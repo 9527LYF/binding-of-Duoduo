@@ -26,7 +26,8 @@
 | 重画 / 精修覆盖包 | `npm run assets:redraw` → `npm run assets:refine` | 退出码 0；41 个重画键；109 键 / 94 refined |
 | 种子预览脚本 | `hero_seed.mjs`、`seed_preview.mjs` | 退出码 0，输出到 `qa/reports/` |
 | 无头自检 | `godot --headless --path game -- --smoke` | 退出码 0（**只打印不断言**，含 1 条退出时 ObjectDB 警告） |
-| Web 构建 | `$env:GODOT_BIN=...; npm run build:web` | 退出码 0；9 个产物，43,094,110 字节 |
+| Web 构建 | `$env:GODOT_BIN=...; npm run build:web` | 退出码 0；9 个产物 43,094,110 字节（主仓库）/ 43,093,566 字节（LF 全新克隆） |
+| 全新克隆复验 | 本地 clone 到临时目录后按 README：`npm ci` → `test:guards` → `build:web` | 536 个跟踪文件；守卫 86/86；构建退出码 0；`build-info.json` 记录与克隆时 HEAD 一致的 `gitCommit`、`gitDirty=false`；构建后 `git status` 干净 |
 | `CHROME_PATH` 缺失负向校验 | 清除变量后 `node qa/tools/web_smoke.mjs` | 退出码 1，输出清晰中文提示 |
 | Web 冒烟 | `node qa/tools/web_smoke.mjs` | 退出码 0；0 错误；canvas 960×540；3 张截图 |
 | Web 五态视觉回归 | `node qa/tools/web_visual_qa.mjs` | **PASS**，退出码 0；6 张截图；0 错误 |
@@ -68,12 +69,12 @@
 
 ### 4.1 Web 构建
 
-- 输出目录 `game/build/web/`（被忽略），产物 9 个，总计 **43,094,110 字节**：
+- 输出目录 `game/build/web/`（被忽略），产物 9 个：主仓库工作区（部分文件仍为 CRLF）构建总计 **43,094,110 字节**；全新克隆（Git 按 `.gitattributes` 规范化为 LF）构建总计 **43,093,566 字节**，两者仅 `index.pck` 不同（CRLF 3,240,048 vs LF 3,239,504 字节），其余 8 个产物字节数一致：
 
 | 产物 | 字节数 |
 |---|---:|
 | `index.wasm` | 39,514,754 |
-| `index.pck` | 3,240,048 |
+| `index.pck` | 3,239,504（全新克隆）/ 3,240,048（主仓库工作区） |
 | `index.js` | 279,815 |
 | `index.png` | 21,443 |
 | `index.apple-touch-icon.png` | 16,013 |
@@ -82,7 +83,7 @@
 | `index.html` | 5,525 |
 | `index.audio.position.worklet.js` | 2,973 |
 
-- `build-info.json`（不入库）记录：`godotVersion=4.7.2.stable.official.ed1daf0bf`、`templateVersion=4.7.2.stable`、`templateFile=web_nothreads_release.zip`、UTC 构建时间与每个产物 SHA-256；`bundleSha256` 以产物清单计算，不参与玩法摘要。
+- `build-info.json`（不入库）记录：`godotVersion=4.7.2.stable.official.ed1daf0bf`、`templateVersion=4.7.2.stable`、`templateFile=web_nothreads_release.zip`、UTC 构建时间与每个产物 SHA-256，以及 `gitCommit` / `gitDirty`；全新克隆构建后 `gitCommit` 与克隆时 HEAD 一致且 `gitDirty=false`。`bundleSha256` 以产物清单计算，不参与玩法摘要；因工作区 CRLF/LF 差异，主仓库与全新克隆的 `index.pck` 及 `bundleSha256` 不同（分别为 `758ed755…` 与 `af996247…`）。
 - 版本/模板/预设不一致时的失败分支代码已审阅，未在本轮做负向执行实验（见 TC-BUILD-003/004）。
 
 ### 4.2 无头自检（仅观察）

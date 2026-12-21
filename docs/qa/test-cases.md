@@ -23,6 +23,7 @@
 | TC-BUILD-002 | Web 构建（Godot 4.7.2 + 模板） | `$env:GODOT_BIN=...; npm run build:web` | 退出码 0，产出 `index.html/wasm/pck` 与 `build-info.json` | ✅ 导出成功，9 个产物约 43.1 MB |
 | TC-BUILD-003 | 缺少 `GODOT_BIN`/Godot 不在 PATH | `npm run build:web` | 清晰报错并退出 1 | ❌ 未在本机做负向执行（脚本含显式错误分支，代码审阅通过） |
 | TC-BUILD-004 | Godot 版本不匹配或模板缺失 | 指向非 4.7.2 或空模板目录 | 打印版本/模板错误并退出 1 | ❌ 未执行负向实验 |
+| TC-BUILD-005 | 全新克隆复验（按 README 步骤） | 本地 `git clone` 到临时目录 → `npm ci` → `node qa/tools/config-guards.mjs` → `node scripts/build_web.mjs` | 536 个跟踪文件、守卫 86/86、构建退出码 0、`gitDirty=false`、构建后 `git status` 干净 | ✅ 通过（LF 克隆产物 43,093,566 字节） |
 | TC-RUN-001 | 无头自检 `--smoke` | `godot --headless --path game -- --smoke` | 退出码 0，打印房型/尺寸/状态 | ✅ 退出码 0（⚠️ 只打印不断言，不作为通过依据） |
 | TC-RUN-002 | 本地静态服务器 | `npm run serve:web` | 监听 8080 并能被 Chrome 加载 | ✅ 配合下列浏览器用例通过 |
 
