@@ -1,0 +1,770 @@
+{
+  "strategy": "alpha-preserving luminance shading + actor edge lift + heart palette restore",
+  "total": 109,
+  "refined": 94,
+  "rows": [
+    {
+      "key": "heroDuoduo_0",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 8,
+      "colorsAfter": 10
+    },
+    {
+      "key": "heroDuoduo_1",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 8,
+      "colorsAfter": 11
+    },
+    {
+      "key": "heroDuoduoF_0",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 8,
+      "colorsAfter": 10
+    },
+    {
+      "key": "heroDuoduoF_1",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 8,
+      "colorsAfter": 11
+    },
+    {
+      "key": "heroLandou_0",
+      "size": "14x19",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 11
+    },
+    {
+      "key": "heroLandou_1",
+      "size": "14x19",
+      "refined": true,
+      "colorsBefore": 9,
+      "colorsAfter": 11
+    },
+    {
+      "key": "heroLandouF_0",
+      "size": "14x19",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 11
+    },
+    {
+      "key": "heroLandouF_1",
+      "size": "14x19",
+      "refined": true,
+      "colorsBefore": 9,
+      "colorsAfter": 11
+    },
+    {
+      "key": "heroJuanjuan_0",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 11,
+      "colorsAfter": 12
+    },
+    {
+      "key": "heroJuanjuan_1",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 13
+    },
+    {
+      "key": "heroJuanjuanF_0",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 11,
+      "colorsAfter": 12
+    },
+    {
+      "key": "heroJuanjuanF_1",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 13
+    },
+    {
+      "key": "wingUp",
+      "size": "10x10",
+      "refined": false,
+      "colorsBefore": 3,
+      "colorsAfter": 3
+    },
+    {
+      "key": "wingDn",
+      "size": "10x10",
+      "refined": false,
+      "colorsBefore": 3,
+      "colorsAfter": 3
+    },
+    {
+      "key": "wingUpF",
+      "size": "10x10",
+      "refined": false,
+      "colorsBefore": 3,
+      "colorsAfter": 3
+    },
+    {
+      "key": "wingDnF",
+      "size": "10x10",
+      "refined": false,
+      "colorsBefore": 3,
+      "colorsAfter": 3
+    },
+    {
+      "key": "piglet_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 8,
+      "colorsAfter": 21
+    },
+    {
+      "key": "piglet_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 8,
+      "colorsAfter": 20
+    },
+    {
+      "key": "ducky_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 18
+    },
+    {
+      "key": "ducky_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 17
+    },
+    {
+      "key": "bird_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 7,
+      "colorsAfter": 10
+    },
+    {
+      "key": "bird_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 8,
+      "colorsAfter": 10
+    },
+    {
+      "key": "wolf_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 24
+    },
+    {
+      "key": "wolf_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 25
+    },
+    {
+      "key": "boss_0",
+      "size": "24x19",
+      "refined": true,
+      "colorsBefore": 7,
+      "colorsAfter": 27
+    },
+    {
+      "key": "boss_1",
+      "size": "24x19",
+      "refined": true,
+      "colorsBefore": 8,
+      "colorsAfter": 28
+    },
+    {
+      "key": "floorVars_0",
+      "size": "16x16",
+      "refined": false,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorVars_1",
+      "size": "16x16",
+      "refined": false,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorVars_2",
+      "size": "16x16",
+      "refined": false,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorVars_3",
+      "size": "16x16",
+      "refined": false,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "wall",
+      "size": "16x16",
+      "refined": false,
+      "colorsBefore": 3,
+      "colorsAfter": 3
+    },
+    {
+      "key": "doorClosed",
+      "size": "16x32",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 27
+    },
+    {
+      "key": "doorOpen",
+      "size": "16x32",
+      "refined": true,
+      "colorsBefore": 2,
+      "colorsAfter": 22
+    },
+    {
+      "key": "rock",
+      "size": "16x14",
+      "refined": false,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "rock2",
+      "size": "16x14",
+      "refined": false,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "mud",
+      "size": "16x11",
+      "refined": false,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "grass",
+      "size": "7x7",
+      "refined": false,
+      "colorsBefore": 2,
+      "colorsAfter": 2
+    },
+    {
+      "key": "pedestal",
+      "size": "16x12",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "exit",
+      "size": "16x14",
+      "refined": true,
+      "colorsBefore": 7,
+      "colorsAfter": 5
+    },
+    {
+      "key": "compassArr",
+      "size": "12x12",
+      "refined": false,
+      "colorsBefore": 1,
+      "colorsAfter": 1
+    },
+    {
+      "key": "arrowL",
+      "size": "12x12",
+      "refined": false,
+      "colorsBefore": 1,
+      "colorsAfter": 1
+    },
+    {
+      "key": "heartFull",
+      "size": "13x12",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 5
+    },
+    {
+      "key": "heartEmpty",
+      "size": "13x12",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 2
+    },
+    {
+      "key": "heartItem",
+      "size": "12x11",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 5
+    },
+    {
+      "key": "tear",
+      "size": "7x7",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 7
+    },
+    {
+      "key": "bullet",
+      "size": "6x6",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "bulletPink",
+      "size": "6x6",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "itemIcons_dmg",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 5,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_speed",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_rate",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 5,
+      "colorsAfter": 5
+    },
+    {
+      "key": "itemIcons_range",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 7,
+      "colorsAfter": 5
+    },
+    {
+      "key": "itemIcons_heartup",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_homing",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_triple",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 5
+    },
+    {
+      "key": "itemIcons_pierce",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_mudspray",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 2,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_explosive",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 7,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_lifesteal",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_freeze",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 3
+    },
+    {
+      "key": "itemIcons_lucky",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_thunder",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 3
+    },
+    {
+      "key": "itemIcons_wings",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 7,
+      "colorsAfter": 2
+    },
+    {
+      "key": "itemIcons_glass",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 8,
+      "colorsAfter": 3
+    },
+    {
+      "key": "itemIcons_bounce",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 3
+    },
+    {
+      "key": "itemIcons_farsight",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 3
+    },
+    {
+      "key": "itemIcons_potion",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 4
+    },
+    {
+      "key": "snail_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 7,
+      "colorsAfter": 8
+    },
+    {
+      "key": "snail_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 7,
+      "colorsAfter": 8
+    },
+    {
+      "key": "frog_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 5,
+      "colorsAfter": 10
+    },
+    {
+      "key": "frog_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 5,
+      "colorsAfter": 10
+    },
+    {
+      "key": "spider_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 2,
+      "colorsAfter": 3
+    },
+    {
+      "key": "spider_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 2,
+      "colorsAfter": 3
+    },
+    {
+      "key": "boss2_0",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 5,
+      "colorsAfter": 22
+    },
+    {
+      "key": "boss2_1",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 23
+    },
+    {
+      "key": "bat_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 2,
+      "colorsAfter": 3
+    },
+    {
+      "key": "bat_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 2,
+      "colorsAfter": 4
+    },
+    {
+      "key": "wraith_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "wraith_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "golem_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "golem_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "cinder_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "cinder_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "imp_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 6
+    },
+    {
+      "key": "imp_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 6
+    },
+    {
+      "key": "magma_0",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "magma_1",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 5
+    },
+    {
+      "key": "boss3_0",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 20
+    },
+    {
+      "key": "boss3_1",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 6,
+      "colorsAfter": 23
+    },
+    {
+      "key": "coin",
+      "size": "10x10",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 4
+    },
+    {
+      "key": "bombPickup",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 5,
+      "colorsAfter": 3
+    },
+    {
+      "key": "key",
+      "size": "12x12",
+      "refined": true,
+      "colorsBefore": 2,
+      "colorsAfter": 2
+    },
+    {
+      "key": "chest",
+      "size": "16x14",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 5
+    },
+    {
+      "key": "chestOpen",
+      "size": "16x14",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 6
+    },
+    {
+      "key": "shopKeeper",
+      "size": "16x20",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 6
+    },
+    {
+      "key": "floorThemes_1_floorVars_0",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_1_floorVars_1",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_1_floorVars_2",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_1_floorVars_3",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_1_wall",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 3
+    },
+    {
+      "key": "floorThemes_2_floorVars_0",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_2_floorVars_1",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_2_floorVars_2",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_2_floorVars_3",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_2_wall",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 3
+    },
+    {
+      "key": "floorThemes_3_floorVars_0",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_3_floorVars_1",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_3_floorVars_2",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_3_floorVars_3",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "floorThemes_3_wall",
+      "size": "16x16",
+      "refined": true,
+      "colorsBefore": 3,
+      "colorsAfter": 3
+    }
+  ]
+}

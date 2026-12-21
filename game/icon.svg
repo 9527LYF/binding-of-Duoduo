@@ -1,0 +1,30 @@
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <rect width="128" height="128" rx="24" fill="#14141e"/>
+  <!-- 青绿背带裤 -->
+  <rect x="28" y="88" width="72" height="28" rx="10" fill="#2f8a8a"/>
+  <rect x="38" y="80" width="10" height="18" rx="4" fill="#2f8a8a"/>
+  <rect x="80" y="80" width="10" height="18" rx="4" fill="#2f8a8a"/>
+  <circle cx="46" cy="102" r="4" fill="#ffce5c"/>
+  <circle cx="82" cy="102" r="4" fill="#ffce5c"/>
+  <!-- 正面圆脸与右耳 -->
+  <circle cx="66" cy="64" r="34" fill="#ee8ea4"/>
+  <circle cx="98" cy="42" r="9" fill="#ee8ea4"/>
+  <!-- 头顶金色小花（P0 新角色标志） -->
+  <circle cx="32" cy="14" r="9" fill="#ffce5c"/>
+  <circle cx="14" cy="32" r="9" fill="#ffce5c"/>
+  <circle cx="50" cy="32" r="9" fill="#ffce5c"/>
+  <circle cx="32" cy="50" r="9" fill="#ffce5c"/>
+  <circle cx="32" cy="32" r="8" fill="#ffeca4"/>
+  <circle cx="32" cy="32" r="5" fill="#d6802c"/>
+  <!-- 居中圆鼻与眼睛 -->
+  <ellipse cx="68" cy="76" rx="19" ry="13" fill="#ffa2b6"/>
+  <ellipse cx="61" cy="75" rx="3" ry="5" fill="#703a50"/>
+  <ellipse cx="75" cy="75" rx="3" ry="5" fill="#703a50"/>
+  <circle cx="52" cy="54" r="6" fill="#1f1720"/>
+  <circle cx="82" cy="54" r="6" fill="#1f1720"/>
+  <circle cx="54" cy="52" r="2" fill="#ffffff"/>
+  <circle cx="84" cy="52" r="2" fill="#ffffff"/>
+  <!-- 腮红 -->
+  <ellipse cx="40" cy="76" rx="6" ry="4" fill="#ff969a"/>
+  <ellipse cx="96" cy="76" rx="6" ry="4" fill="#ff969a"/>
+</svg>

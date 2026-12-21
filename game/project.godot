@@ -1,0 +1,40 @@
+; 朵朵的结合 · Godot 4 工程
+config_version=5
+
+[application]
+
+config/name="朵朵的结合"
+config/description="原创像素 Roguelike 地牢射击游戏（Godot 4 工程）"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+boot_splash/show_image=false
+
+[autoload]
+
+Config="*res://autoload/config.gd"
+Rng="*res://autoload/rng.gd"
+EventBus="*res://autoload/event_bus.gd"
+GameState="*res://autoload/game_state.gd"
+Effects="*res://scenes/fx/effects.gd"
+SpriteFactory="*res://autoload/sprite_factory.gd"
+AudioDirector="*res://autoload/audio_director.gd"
+
+[display]
+
+window/size/viewport_width=960
+window/size/viewport_height=540
+window/size/resizable=false
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=8
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=false

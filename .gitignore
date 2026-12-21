@@ -1,0 +1,35 @@
+# 依赖
+node_modules/
+
+# Godot 缓存与导出产物
+.godot/
+game/.godot/
+game/build/
+build/
+
+# QA 报告与截图/录屏产物
+qa/reports/
+qa_out/
+
+# 本地工具链、旧归档与交付物（仅本地保留，不入库）
+_setup/
+交付物/
+
+# 压缩包、视频与日志
+*.zip
+*.rar
+*.7z
+*.mp4
+*.webm
+*.mov
+*.log
+
+# 环境变量与密钥
+.env
+.env.*
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

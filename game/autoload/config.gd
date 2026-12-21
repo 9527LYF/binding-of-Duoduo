@@ -1,0 +1,114 @@
+extends Node
+## 全局常量与平衡参数，集中存放玩法、视觉与画质配置。
+
+const TILE := 16
+const SCALE := 3
+const CHAR_SCALE := 3.0
+const ENEMY_SCALE := 4.05
+const BOSS_SCALE := 3.0
+const TEAR_SCALE := 3.6
+
+const CANVAS_W := 960
+const CANVAS_H := 540
+const HUD_H := 64
+const ROOM_COLS := 17
+const ROOM_ROWS := 11
+const PLAY_COLS := 15
+const PLAY_ROWS := 9
+const ROOM_W := 272
+const ROOM_H := 176
+const DT := 1.0 / 60.0
+const MAX_HEARTS := 12
+
+const RAGE_MAX := 100.0
+const DINO_DURATION := 8.0
+const MAX_FLOOR := 3          # 三关（泥沼巨像 → 霜铃守卫 → 熔核暴君）
+const PARTICLE_CAP := 460
+
+# 画质强化（门 B 授权）：原缩放常量保持不变以维持 1:1 基线
+const QUALITY_ENABLED := true
+const QUALITY_HD_SPRITES := true
+const QUALITY_PIXEL_SNAP := true
+const QUALITY_GLOW_RES := 192
+const QUALITY_TRAIL_GAP := 0.07
+const QUALITY_TRAIL_CAP := 48
+const QUALITY_TINT_ALPHA := 0.10
+const QUALITY_HITSTOP := 0.045
+const QUALITY_ACTOR_ANIM := true
+
+# 暖石地窖视觉（纯视觉开关，关闭即回到平面路径）
+const QUALITY_PSEUDO_3D := true
+const DOOR_RECESS_W := 26           # 门洞宽/高（逻辑像素，跨 2 格居中）
+const RECESS_SPILL := 10            # 开门暖光向房间溢出深度（逻辑像素）
+const SHELL_FOOT_DARK := 0.10       # 墙脚暗缝压暗比例
+const FLOOR_WARM := 0.16            # 地板中心暖光强度
+const FLOOR_EDGE_DIM := 0.20        # 地板边缘压暗强度
+const VIGNETTE_STRENGTH := 0.34     # 柔和暗角强度
+const AMBIENT_WARM := 0.08          # 中心暖光叠加强度
+
+# 资源决策
+const LOCKED_CHEST_KEY_COST := 1
+const SHOP_INTERACT_DIST := 26.0
+
+# 房间尺寸：ROOM_COLS/ROWS 是起点房与 Boss 房的固定基线，也是旧版逐项对照常量。
+# 普通房围绕基线温和浮动；保持奇数以便门格落在整数中线。
+const ROOM_COLS_VARIANTS := [15, 17, 19]
+const ROOM_ROWS_VARIANTS := [9, 11, 13]
+const ROOM_SIZE_BASE_CHANCE := 0.62
+
+# 精英房
+
+# Boss 读招与护盾核心
+const BOSS_CORE_HP_RATIO := 0.25
+const BOSS_CORE_DAMAGE_MULT := 0.25
+const BOSS_WEAK_DURATION := 3.0
+const BOSS_PHASE_INVULN := 0.6
+const BOSS_CORE_RESPAWN := 8.0
+
+const BOMB_FUSE := 1.25
+const BOMB_RADIUS := 52.0
+const BOMB_DMG := 6.0
+const CHEST_OPEN_DIST := 30.0
+const COIN_DROP_BASE := 0.32
+const KEY_DROP_BASE := 0.04
+const BOMB_DROP_BASE := 0.05
+const HURT_INVULN := 2.0
+
+const MID_COL := 8
+const MID_ROW := 5
+const EDGE := 16
+const CLEAR := 23
+const INSET := 24
+const SNAP := 10
+const DOOR_T := 0.46           # 过门黑场：前半段掩入、后半段揭示
+const DOOR_UNLOCK_T := 0.6     # 锁门解锁的门闩退场动画时长
+const DOOR_HINT_DIST := 42.0   # 门前提示显示距离
+
+# 格子枚举
+const G_FLOOR := 0
+const G_WALL := 1
+const G_ROCK := 2
+const G_MUD := 3
+const G_GRASS := 4
+const G_DOOR_CLOSED := 5
+const G_DOOR_OPEN := 6
+const G_EXIT := 7
+
+# 楼层主题名（旧版 SPR.floorThemes[n].name）
+const FLOOR_NAMES := {1: "泥巴地窖", 2: "冰霜地窖", 3: "熔岩魔窟"}
+const FLOOR_TINTS := {
+	1: Color(0.792, 0.627, 0.416),
+	2: Color(0.561, 0.780, 0.910),
+	3: Color(1.0, 0.416, 0.235),
+}
+const MINIMAP_COLORS := {
+	"start": Color(0.318, 0.647, 0.247),
+	"boss": Color(0.753, 0.290, 0.353),
+	"item": Color(1.0, 0.839, 0.420),
+	"treasure": Color(1.0, 0.541, 0.302),
+	"shop": Color(0.608, 0.482, 0.847),
+	"secret": Color(0.416, 0.816, 0.753),
+	"combat": Color(0.471, 0.471, 0.604),
+}
+const HUD_BG := Color(0.078, 0.078, 0.118)
+const OUTLINE := Color(0.227, 0.165, 0.188)

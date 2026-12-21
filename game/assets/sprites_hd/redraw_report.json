@@ -1,0 +1,211 @@
+{
+  "strategy": "PD-16 soft pixel: 1px outline + bounded palette + 135-degree highlight",
+  "total": 41,
+  "rows": [
+    {
+      "key": "itemIcons_dmg",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_speed",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_rate",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_range",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_heartup",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_homing",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_triple",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_pierce",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_mudspray",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_explosive",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_lifesteal",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_freeze",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_lucky",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_thunder",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_wings",
+      "size": "14x14 -> 14x14",
+      "colors": 2
+    },
+    {
+      "key": "itemIcons_glass",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_bounce",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_farsight",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_potion",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "heroDuoduo_0",
+      "size": "16x21 -> 24x26",
+      "colors": 10
+    },
+    {
+      "key": "heroDuoduoF_0",
+      "size": "16x21 -> 24x26",
+      "colors": 10
+    },
+    {
+      "key": "heroDuoduo_1",
+      "size": "16x21 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroDuoduoF_1",
+      "size": "16x21 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandou_0",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandouF_0",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandou_1",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandouF_1",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroJuanjuan_0",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroJuanjuanF_0",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroJuanjuan_1",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "heroJuanjuanF_1",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "doorClosed",
+      "size": "16x32 -> 28x60",
+      "colors": 27
+    },
+    {
+      "key": "doorOpen",
+      "size": "16x32 -> 28x60",
+      "colors": 22
+    },
+    {
+      "key": "pedestal",
+      "size": "16x12 -> 16x12",
+      "colors": 4
+    },
+    {
+      "key": "exit",
+      "size": "16x14 -> 16x14",
+      "colors": 5
+    },
+    {
+      "key": "chest",
+      "size": "16x14 -> 16x14",
+      "colors": 5
+    },
+    {
+      "key": "chestOpen",
+      "size": "16x14 -> 16x14",
+      "colors": 6
+    },
+    {
+      "key": "shopKeeper",
+      "size": "16x20 -> 16x20",
+      "colors": 6
+    },
+    {
+      "key": "key",
+      "size": "12x12 -> 12x12",
+      "colors": 2
+    },
+    {
+      "key": "coin",
+      "size": "10x10 -> 10x10",
+      "colors": 4
+    },
+    {
+      "key": "bombPickup",
+      "size": "12x12 -> 12x12",
+      "colors": 3
+    }
+  ]
+}

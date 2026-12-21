@@ -1,0 +1,86 @@
+// 帧时测量：静止 / 正常游玩 / 测试模式满配弹幕 三组对比。
+// 用法: node qa/tools/web_perf.mjs [URL]（需 CHROME_PATH，game/web/serve.mjs 已启动）
+import path from 'node:path';
+import { browserEnv } from './env.mjs';
+
+const { chromePath: CHROME, outDir: SHOTS, url: URL } = browserEnv('web_perf');
+const { default: puppeteer } = await import('puppeteer-core');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = await puppeteer.launch({
+	executablePath: CHROME,
+	headless: true,
+	args: [
+		'--no-sandbox', '--disable-setuid-sandbox',
+		'--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl',
+		'--autoplay-policy=no-user-gesture-required',
+	],
+});
+const page = await browser.newPage();
+await page.setViewport({ width: 960, height: 540 });
+
+// 页面级 rAF 采样；Godot 的主循环也挂在同一 rAF 上，间隔能反映实际渲染节奏。
+await page.evaluateOnNewDocument(() => {
+	window.__frames = [];
+	let last = 0;
+	const tick = (t) => {
+		if (last) window.__frames.push(t - last);
+		last = t;
+		requestAnimationFrame(tick);
+	};
+	requestAnimationFrame(tick);
+});
+
+const logs = [];
+page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
+page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));
+
+await page.goto(URL, { waitUntil: 'networkidle2', timeout: 90000 });
+await page.waitForSelector('canvas', { timeout: 90000 });
+await wait(5000);
+await page.click('canvas');
+await wait(300);
+
+async function sample(label, ms) {
+	await page.evaluate(() => { window.__frames = []; });
+	await wait(ms);
+	const frames = await page.evaluate(() => window.__frames.slice());
+	return { label, frames };
+}
+
+function report(s) {
+	const a = s.frames.filter((x) => x > 0 && x < 1000).sort((x, y) => x - y);
+	if (a.length === 0) {
+		console.log(`${s.label}: no frames`);
+		return;
+	}
+	const p = (q) => a[Math.min(a.length - 1, Math.floor(a.length * q))].toFixed(1);
+	const avg = a.reduce((x, y) => x + y, 0) / a.length;
+	const slow = a.filter((x) => x > 25).length;
+	console.log(`${s.label}: frames=${a.length} avg=${avg.toFixed(1)}ms fps=${(1000 / avg).toFixed(1)} p50=${p(0.5)} p90=${p(0.9)} p99=${p(0.99)} slow(>25ms)=${slow}`);
+}
+
+await page.keyboard.press('Enter');
+await wait(2500);
+report(await sample('idle     ', 3000));
+
+await page.keyboard.down('KeyD');
+await page.keyboard.down('ArrowRight');
+report(await sample('play     ', 3000));
+await page.keyboard.up('ArrowRight');
+await page.keyboard.up('KeyD');
+
+await page.keyboard.press('KeyX');
+await wait(800);
+await page.keyboard.down('KeyD');
+await page.keyboard.down('ArrowRight');
+report(await sample('testmode ', 3000));
+await page.keyboard.up('ArrowRight');
+await page.keyboard.up('KeyD');
+await page.screenshot({ path: path.join(SHOTS, 'perf_testmode.png') });
+
+const errors = logs.filter((l) => l.startsWith('[error]') || l.startsWith('[pageerror]'));
+console.log('errors:', errors.length);
+for (const l of errors.slice(0, 10)) console.log('  ' + l);
+await browser.close();
+process.exitCode = errors.length ? 1 : 0;

@@ -1,0 +1,96 @@
+class_name PlayerSystem
+## 玩家更新：移动、瞄准射击、计时器、主动道具与交互。
+
+static func update(dt: float) -> void:
+	var p: Dictionary = GameState.player
+	if p.is_empty():
+		return
+	_tick(p, dt)
+	if bool(p.get("dead", false)):
+		p["dieT"] = float(p["dieT"]) - dt
+		if float(p["dieT"]) <= 0.0:
+			GameState.set_state(GameState.ST_DEATH)
+		return
+	_move(p, dt)
+	_aim(p, dt)
+	ItemEffects.tick_active(p, dt)
+	if Input.is_action_just_pressed("use_active"):
+		ItemEffects.use_active(p)
+	if Input.is_action_just_pressed("place_bomb"):
+		PickupSystem.place_bomb(p)
+	if Input.is_action_just_pressed("interact"):
+		PickupSystem.try_interact(p)
+	PickupSystem.collect_nearby(p, dt)
+
+static func _tick(p: Dictionary, dt: float) -> void:
+	p["invincible"] = maxf(0.0, float(p["invincible"]) - dt)
+	p["flashHit"] = maxf(0.0, float(p["flashHit"]) - dt)
+	p["shield"] = maxf(0.0, float(p["shield"]) - dt)
+	p["shieldFlash"] = maxf(0.0, float(p["shieldFlash"]) - dt)
+	p["fireT"] = maxf(0.0, float(p["fireT"]) - dt)
+	if bool(p.get("dino", false)):
+		p["dinoT"] = float(p["dinoT"]) - dt
+		if float(p["dinoT"]) <= 0.0:
+			p["dino"] = false
+			p["dinoT"] = 0.0
+			Effects.world_text(p["x"], p["y"] - 24.0, "变回原样")
+
+static func _move(p: Dictionary, dt: float) -> void:
+	var vx := 0.0
+	var vy := 0.0
+	if Input.is_action_pressed("move_left"):
+		vx -= 1.0
+	if Input.is_action_pressed("move_right"):
+		vx += 1.0
+	if Input.is_action_pressed("move_up"):
+		vy -= 1.0
+	if Input.is_action_pressed("move_down"):
+		vy += 1.0
+	var v := Vector2(vx, vy)
+	if v.length() > 0.0:
+		v = v.normalized()
+	p["moving"] = v.length() > 0.0
+	p["moveX"] = v.x
+	p["moveY"] = v.y
+	var fly := bool(p.get("fly", false))
+	var mud := DungeonGenerator.is_mud(GameState.room, p["x"], p["y"], fly)
+	var speed := float(p["moveSpeed"]) * (0.72 if mud else 1.0) * Depth.move_mult()
+	var dx := v.x * speed * dt
+	var dy := v.y * speed * dt
+	var r := float(p["r"])
+	if absf(dx) > 0.0 and _can_be_at(p["x"] + dx, p["y"], r, fly):
+		p["x"] = float(p["x"]) + dx
+	if absf(dy) > 0.0 and _can_be_at(p["x"], p["y"] + dy, r, fly):
+		p["y"] = float(p["y"]) + dy
+	if v.length() > 0.0:
+		p["anim"] = float(p["anim"]) + dt * 8.0
+		if absf(v.x) > 0.1:
+			p["facedir"] = 1 if v.x > 0.0 else -1
+	else:
+		p["anim"] = 0.0
+
+static func _can_be_at(x: float, y: float, r: float, fly: bool) -> bool:
+	var room: Dictionary = GameState.room
+	for ox in [-r, r]:
+		for oy in [-r, r]:
+			if DungeonGenerator.point_hits_solid(room, x + ox, y + oy, fly):
+				return false
+	return true
+
+static func _aim(p: Dictionary, _dt: float) -> void:
+	var ax := 0.0
+	var ay := 0.0
+	if Input.is_action_pressed("aim_left"):
+		ax -= 1.0
+	if Input.is_action_pressed("aim_right"):
+		ax += 1.0
+	if Input.is_action_pressed("aim_up"):
+		ay -= 1.0
+	if Input.is_action_pressed("aim_down"):
+		ay += 1.0
+	if Vector2(ax, ay).length() > 0.0:
+		p["aimAngle"] = atan2(ay, ax)
+		p["aimSet"] = true
+		if float(p["fireT"]) <= 0.0:
+			ProjectileSystem.fire_tear(p)
+			p["fireT"] = float(p["fireCd"]) * (0.4 if bool(p.get("dino", false)) else 1.0)

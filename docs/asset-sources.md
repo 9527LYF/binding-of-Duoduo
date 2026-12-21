@@ -1,0 +1,77 @@
+# 素材来源与授权清单
+
+> 核查日期：2026-12-21（P0）。本清单逐项说明公开仓库内全部素材/字体的来源与授权依据；未列出的第三方素材即不存在于本仓库。
+
+## 1. 像素精灵（角色、敌人、Boss、道具、房间与门）
+
+| 项 | 内容 |
+|---|---|
+| 位置 | `game/assets/sprites/*.png`（基线 109 张）+ `game/assets/sprites_hd/*.png`（高清/精修 109 张），索引分别见两目录 `sprites.json` |
+| 来源 | **项目脚本程序化原创绘制**，逐像素生成，不是 AI 图片模型产出，未使用第三方图库或官方素材 |
+| 生成/重绘脚本 | `qa/tools/icon_art.mjs`（绘制函数 + `ART_TARGETS` / `REDRAW_KEYS`）、`qa/tools/redraw_icons.mjs`（重画 41 个关键键：关键图标、12 张角色、2 张门等）、`qa/tools/refine_sprites.mjs`（对 109 个键生成 HD 精修与 `refine_report.json`） |
+| P0 角色重绘 | 三角色 12 张 HD 角色图（`heroDuoduo*` / `heroLandou*` / `heroJuanjuan*`，每角色 4 帧）及对应基线图按新原创设计重绘：朵朵 = 粉脸圆鼻 + 头顶金色小花 + 青绿背带裤；蓝豆 = 蓝色椭豆 + 双叶嫩芽 + 橙围巾；卷卷 = 淡紫云朵羊 + 金色弯角 + 绿背带裤 |
+| 复核证据 | `qa/tools/hero_art_qa.mjs`：12 张 HD 均 24×26、色数 10–13、semi=0、四角透明，两两剪影差异 0.192 / 0.268 / 0.296（阈值 > 0.10）；`qa/tools/art_qa.mjs`：精灵与 HUD 缩放 QA；`redraw_report.json` / `refine_report.json` |
+| 许可状态 | 项目原创生成；整体授权方式待作者确认（仓库暂未附整体许可证）。旧 IP 外观素材已全部替换并从仓库清除 |
+
+## 2. 中文像素字体
+
+| 项 | 内容 |
+|---|---|
+| 文件 | `game/assets/font/fusion-pixel-12px-proportional-zh_hans.ttf`（7,316,996 字节） |
+| 名称/版本 | Fusion Pixel 12px Proportional zh-Hans，release `2026.11.10`（字体内部版本 `2026.11.10`） |
+| 作者/上游 | TakWolf — https://github.com/TakWolf/fusion-pixel-font |
+| 下载地址 | https://github.com/TakWolf/fusion-pixel-font/releases/download/2026.11.10/fusion-pixel-font-12px-proportional-ttf-v2026.11.10.zip |
+| SHA-256 | `7e93fedda2c55bb37badb2262aaf43b08e3cb5976a0e3de2d90986ce59fe902e` |
+| 许可 | **SIL Open Font License 1.1**。原文：`game/assets/font/FusionPixel-OFL.txt`；第三方许可原文：`game/assets/font/FusionPixel-LICENSES/ark-pixel/OFL.txt`、`cubic-11/OFL.txt`、`galmuri/LICENSE.txt`；说明见 `game/assets/font/NOTICE.md` |
+| 使用位置 | `game/systems/bitmap_font.gd` 的 `CN_FONT`，用于全部非 ASCII（中文）文本渲染 |
+| 已移除 | 旧的 `SimHei.ttf`（中文黑体）已从仓库删除，不再被任何脚本引用 |
+
+## 3. ASCII 5×7 位图字模
+
+| 项 | 内容 |
+|---|---|
+| 文件 | `game/assets/font/bitmap5x7.json` |
+| 来源 | 项目自带的 5×7 ASCII 点阵字模数据（`systems/bitmap_font.gd` 读取后生成小纹理），用于 ASCII 数字/英文混排；不是字体文件，也不来自第三方字库 |
+| 许可状态 | 随项目代码一同处理，授权方式待作者确认 |
+
+## 4. 音频（音效与 BGM）
+
+| 项 | 内容 |
+|---|---|
+| 文件 | **仓库无任何 `.wav` / `.ogg` / `.mp3` / `.m4a` / `.flac` 音频文件** |
+| 来源 | `game/autoload/audio_director.gd` 运行时合成：`AudioStreamWAV` 波形（square / triangle / sine / saw / noise）与 16 路 `AudioStreamPlayer` 池，混音采样率 22050Hz；BGM 由 `BASS` / `LEAD` 音符表驱动 |
+| 许可状态 | 项目原创合成，无第三方采样/音乐 |
+
+## 5. 界面、图标与房间视觉
+
+| 项 | 内容 |
+|---|---|
+| 房间/墙/门/光照/粒子 | `game/scenes/world_view.gd`、`game/scenes/fx/effects.gd` 运行时 `CanvasItem` 绘制，无色图文件 |
+| HUD/标题/结算文字与面板 | `game/scenes/ui/hud.gd` + `game/systems/bitmap_font.gd` 运行时绘制 |
+| 应用图标 | `game/icon.svg`（手写 SVG：粉脸、金色四瓣花、青绿背带裤；P0 按新角色重画） |
+| 许可状态 | 项目原创生成，授权方式待作者确认 |
+
+## 6. 构建与导出外壳
+
+| 项 | 内容 |
+|---|---|
+| Godot 导出模板 | Godot 4.7.2.stable 官方导出模板 `web_nothreads_release.zip`（由本机 Godot 安装模板提供；Godot Engine 为 MIT 许可，导出模板同为官方发行物） |
+| 字体/引擎 NOTICE | 字体许可见上；Godot 引擎许可见其官方发行包，本仓库未修改引擎源码 |
+| 仓库入库规则 | `game/build/`、`node_modules/`、`qa/reports/`、`_setup/`、`交付物/`、`*.zip`、视频与日志均被 `.gitignore` 排除，不进入 git 历史 |
+
+## 7. 明确未使用
+
+- 未使用任何旧 IP 的角色名、Boss 名、标题、图标、截图、录屏或压缩包。
+- 未使用文生图 / 图生图 / 文生视频模型生成素材。
+- 未使用第三方图库、第三方字体（除上述 Fusion Pixel 外）、第三方音乐/音效。
+- 未复制或修改任何第三方游戏源码；旧版原型代码未进入本仓库。
+
+## 8. 复核方式
+
+```powershell
+npm run qa:hero-art        # 角色 HD 尺寸/色数/半透明/剪影差异
+npm run qa:sprites         # 精灵与 HUD 缩放 QA
+npm run test:guards        # 含去 IP / 字体许可 / 资产索引静态检查
+```
+
+> 说明：`hero_art_qa.mjs` 与 `art_qa.mjs` 会在被忽略的 `qa/reports/` 下生成检查图与摘要，不随仓库提交。公开前如需再次确认权利状态，请结合 `docs/ai-usage.md` 与本清单人工复核。

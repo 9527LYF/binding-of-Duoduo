@@ -1,0 +1,211 @@
+class_name Combat
+## 战斗规则集：伤害结算、掉落、清房、Boss 出口与炸弹。
+
+static func hit_enemy(e: Dictionary, dmg: float, ang: float, pierce: bool) -> void:
+	if e.get("dead", false):
+		return
+	if int(e.get("ward", 0)) > 0 and dmg > 0.0:
+		e["ward"] = int(e["ward"]) - 1
+		dmg *= 0.5
+	if float(e.get("frozen", 0.0)) > 0.0 and Depth.has_syn("frostbite"):
+		dmg *= 1.35
+	if float(e.get("phaseInvuln", 0.0)) > 0.0:
+		Effects.world_text(e["x"], float(e["y"]) - 30.0, "无敌", false,
+			Color(0.78, 0.84, 1.0))
+		return
+	if bool(e.get("coreActive", false)) and dmg > 0.0:
+		e["coreHp"] = maxf(0.0, float(e["coreHp"]) - dmg)
+		dmg *= Config.BOSS_CORE_DAMAGE_MULT
+		if float(e["coreHp"]) <= 0.0:
+			e["coreActive"] = false
+			e["weakT"] = Config.BOSS_WEAK_DURATION
+			e["coreRespawnT"] = Config.BOSS_CORE_RESPAWN
+			Effects.world_text(e["x"], float(e["y"]) - 36.0, "核心破坏 · 虚弱！", true,
+				Color(1.0, 0.72, 0.38))
+			Effects.ring_wave(e["x"], e["y"], Color(0.55, 0.82, 1.0))
+			AudioDirector.boss_hurt()
+			GameState.add_shake(6.0)
+	elif float(e.get("weakT", 0.0)) > 0.0:
+		dmg *= 2.0
+	e["hp"] = float(e["hp"]) - dmg
+	e["flash"] = 0.12
+	var kb := 60.0 + (0.0 if pierce else 20.0)
+	e["kbx"] = float(e.get("kbx", 0.0)) + cos(ang) * kb
+	e["kby"] = float(e.get("kby", 0.0)) + sin(ang) * kb
+	GameState.damageDealt += dmg
+	GameState.add_rage(dmg)
+	Effects.blood_splash(float(e["x"]), float(e["y"]))
+	Effects.spark_hit(float(e["x"]), float(e["y"]))
+	if Config.QUALITY_ENABLED:
+		GameState.add_shake(2.2)
+		if Rng.chance(0.12):
+			Effects.hit_impact(float(e["x"]), float(e["y"]))
+	var p: Dictionary = GameState.player
+	if float(p.get("freezeChance", 0.0)) > 0.0 and not Enemies.is_boss(String(e["name"])):
+		if Rng.math_random() < float(p["freezeChance"]):
+			e["frozen"] = 1.6
+	AudioDirector.hit()
+	if float(e["hp"]) <= 0.0:
+		kill_enemy(e)
+
+static func damage_enemy(e: Dictionary, dmg: float, ang: float = 0.0) -> void:
+	hit_enemy(e, dmg, ang, false)
+
+static func kill_enemy(e: Dictionary) -> void:
+	if e.get("dead", false):
+		return
+	e["dead"] = true
+	e["deadAt"] = GameState.time
+	GameState.kills += 1
+	GameState.damageDealt += 999.0   # 旧版原有行为
+	if Config.QUALITY_ENABLED:
+		GameState.hitstop = maxf(GameState.hitstop, Config.QUALITY_HITSTOP)
+		GameState.add_shake(5.0)
+		Effects.hit_impact(float(e["x"]), float(e["y"]), Color(1.0, 0.86, 0.45))
+	var p: Dictionary = GameState.player
+	if bool(p.get("lifesteal", false)):
+		p["hearts"] = minf(float(p["maxHearts"]),
+			float(p["hearts"]) + 0.5 + float(p.get("synHeal", 0.0)))
+	var is_boss := Enemies.is_boss(String(e["name"]))
+	if is_boss:
+		for o in GameState.enemies:
+			if not o.get("dead", false) and o["id"] != e["id"]:
+				o["dead"] = true
+				o["deadAt"] = GameState.time
+		drop_boss_loot(e)
+		AudioDirector.boss_dead()
+		GameState.add_shake(8.0)
+		EventBus.boss_killed.emit(e)
+	else:
+		drop_loot(e)
+		Effects.puff(float(e["x"]), float(e["y"]))
+	if GameState.room.get("bossId", -1) == int(e["id"]):
+		GameState.room["bossId"] = -1
+	Depth.on_kill(e)
+	check_room_clear()
+
+static func check_room_clear() -> void:
+	for e in GameState.enemies:
+		if not e.get("dead", false):
+			return
+	var r: Dictionary = GameState.room
+	r["cleared"] = true
+	r["locked"] = false
+	r["unlockT"] = Config.DOOR_UNLOCK_T
+	AudioDirector.clear()
+	Effects.ring_wave(DungeonGenerator.room_w(r) * 0.5,
+		DungeonGenerator.room_h(r) * 0.5, Color(0.55, 1.0, 0.72))
+	EventBus.room_cleared.emit(r)
+	if String(r.get("type", "")) == "boss":
+		activate_boss_exit()
+
+static func room_cleared() -> bool:
+	for e in GameState.enemies:
+		if not e.get("dead", false):
+			return false
+	return true
+
+static func activate_boss_exit() -> void:
+	var r: Dictionary = GameState.room
+	r["exit"] = true
+	r["exitX"] = DungeonGenerator.room_w(r) * 0.5
+	r["exitY"] = DungeonGenerator.room_h(r) * 0.5 + Config.TILE * 2.0
+	r["victory"] = GameState.floor >= Config.MAX_FLOOR
+	r["exitMag"] = 0.0
+
+static func loot_multiplier() -> float:
+	return Curses.num(GameState.curse, "lootMul", 1.0) * Depth.loot_mult()
+
+static func drop_loot(e: Dictionary) -> void:
+	var p: Dictionary = GameState.player
+	var luck := float(p.get("luck", 0.0))
+	var mul := loot_multiplier()
+	var elite := bool(e.get("crown", false))
+	if elite:
+		for i in range(2):
+			spawn_pickup("coin", float(e["x"]) + (i * 12.0 - 6.0), float(e["y"]))
+		if Rng.chance(0.5):
+			GameState.chests.append({
+				"x": e["x"], "y": e["y"] + 14.0, "open": false,
+				"item": GameState.roll_item("chest"), "room": GameState.room,
+			})
+	if Rng.chance(0.12):
+		GameState.draws.append({"x": e["x"], "y": e["y"], "t": 0.0})
+	if Rng.chance((Config.COIN_DROP_BASE + luck * 0.05) * mul):
+		spawn_pickup("coin", e["x"], e["y"])
+		if Rng.chance(0.18 * mul):
+			spawn_pickup("coin", float(e["x"]) + 8.0, float(e["y"]))
+	if Rng.chance((Config.KEY_DROP_BASE + luck * 0.02) * mul):
+		spawn_pickup("key", float(e["x"]) + 6.0, e["y"])
+	if Rng.chance(Config.BOMB_DROP_BASE * mul):
+		spawn_pickup("bomb", float(e["x"]) - 6.0, e["y"])
+
+static func drop_boss_loot(b: Dictionary) -> void:
+	var n := 16 + int(Rng.math_random() * 10.0)
+	for i in range(n):
+		var a := TAU * float(i) / float(n)
+		var rad := 18.0 + Rng.math_random() * 24.0
+		spawn_pickup("coin", float(b["x"]) + cos(a) * rad, float(b["y"]) + sin(a) * rad)
+	spawn_pickup("bomb", float(b["x"]) - 26.0, float(b["y"]) + 6.0)
+	spawn_pickup("bomb", float(b["x"]) + 26.0, float(b["y"]) + 6.0)
+	spawn_pickup("key", b["x"], float(b["y"]) - 26.0)
+	GameState.chests.append({
+		"x": b["x"], "y": float(b["y"]) + 14.0, "open": false,
+		"item": GameState.roll_item("chest"), "room": GameState.room,
+	})
+	Effects.ring_wave(b["x"], b["y"])
+
+static func spawn_pickup(kind: String, x: float, y: float) -> void:
+	GameState.pickups.append({
+		"kind": kind, "x": x, "y": y, "t": 0.0, "room": GameState.room,
+	})
+
+static func hurt_player(dmg: float, _ang: float = 0.0) -> void:
+	var p: Dictionary = GameState.player
+	if p.is_empty() or float(p.get("invincible", 0.0)) > 0.0 or bool(p.get("dead", false)):
+		return
+	if float(p.get("shield", 0.0)) > 0.0:
+		p["shieldFlash"] = 0.18
+		Effects.ring_wave(p["x"], p["y"], Color(0.37, 0.69, 1.0))
+		Effects.blood_splash(p["x"], p["y"])
+		return
+	if bool(p.get("glass", false)):
+		dmg += 0.5
+	p["hearts"] = float(p["hearts"]) - dmg
+	Depth.on_hurt()
+	p["invincible"] = Config.HURT_INVULN
+	p["flashHit"] = 0.25
+	GameState.add_shake(5.0)
+	AudioDirector.hurt()
+	Effects.blood_splash(p["x"], p["y"])
+	EventBus.player_hurt.emit(dmg)
+	if float(p["hearts"]) <= 0.0:
+		p["dead"] = true
+		p["dieT"] = 1.6
+
+static func explode_bomb(b: Dictionary) -> void:
+	b["blasted"] = true
+	var p: Dictionary = GameState.player
+	var bx := float(b["x"])
+	var by := float(b["y"])
+	for e in GameState.enemies:
+		if e.get("dead", false):
+			continue
+		if Rng.dist(bx, by, e["x"], e["y"]) < Config.BOMB_RADIUS + float(e["r"]):
+			var a := Rng.ang_to(bx, by, e["x"], e["y"])
+			hit_enemy(e, Config.BOMB_DMG + float(p.get("plusDmg", 0.0)) * 0.4, a, false)
+			e["kbx"] = float(e.get("kbx", 0.0)) + cos(a) * 120.0
+			e["kby"] = float(e.get("kby", 0.0)) + sin(a) * 120.0
+	for c in GameState.chests:
+		if not bool(c.get("open", false)) and Rng.dist(bx, by, c["x"], c["y"]) < Config.BOMB_RADIUS + Config.TILE:
+			c["open"] = true
+			var coins := 2 + int(Rng.math_random() * 4.0)
+			for i in range(coins):
+				spawn_pickup("coin", float(c["x"]) + Rng.rnd(-12.0, 12.0), float(c["y"]))
+			AudioDirector.charge_up()
+	if float(p.get("invincible", 0.0)) <= 0.0 and Rng.dist(bx, by, p["x"], p["y"]) < Config.BOMB_RADIUS:
+		hurt_player(0.5)
+	GameState.add_shake(7.0)
+	AudioDirector.boom()
+	Effects.burst(bx, by, Color(1.0, 0.72, 0.30), 22, 150.0)
+	Effects.ring_wave(bx, by)
