@@ -1,23 +1,17 @@
 class_name ProjectileSystem
 ## 玩家泪弹与敌方弹幕的移动、碰撞与生命周期。
 
-static var _id := 0
-
-static func next_id() -> int:
-	_id += 1
-	return _id
-
 static func fire_tear(p: Dictionary) -> void:
 	var dino := bool(p.get("dino", false))
 	var count: int = int(p["multishot"]) + (2 if dino else 0)
 	var spread := 0.16
-	var spd := float(p["shotSpeed"]) * (1.0 + Rng.frnd(-0.03, 0.03))
+	var spd := float(p["shotSpeed"]) * (1.0 + Rng.frnd("combat", -0.03, 0.03))
 	var base_ang := float(p["aimAngle"])
 	for i in range(count):
 		var off := (float(i) - float(count - 1) * 0.5) * spread
 		var ang := base_ang + off
 		GameState.tears.append({
-			"id": next_id(),
+			"id": GameState.next_id(),
 			"x": float(p["x"]) + cos(base_ang) * 12.0,
 			"y": float(p["y"]) + sin(base_ang) * 12.0,
 			"vx": cos(ang) * spd, "vy": sin(ang) * spd,
@@ -38,7 +32,7 @@ static func fire_tear(p: Dictionary) -> void:
 
 static func fire_enemy_bullet(x: float, y: float, ang: float, spd: float, kind: int = 0) -> void:
 	GameState.bullets.append({
-		"id": next_id(), "x": x, "y": y, "r": 4.0,
+		"id": GameState.next_id(), "x": x, "y": y, "r": 4.0,
 		"vx": cos(ang) * spd, "vy": sin(ang) * spd,
 		"life": 3.2, "dead": false, "kind": kind,
 	})
@@ -105,7 +99,7 @@ static func _update_tears(dt: float) -> void:
 					for so in [-0.6, 0.6]:
 						var a2 := a0 + float(so)
 						tears.append({
-							"id": next_id(), "x": t["x"], "y": t["y"],
+							"id": GameState.next_id(), "x": t["x"], "y": t["y"],
 							"vx": cos(a2) * spd2, "vy": sin(a2) * spd2,
 							"r": float(t["r"]) * 0.8, "dmg": float(t["dmg"]) * 0.55,
 							"life": 0.6, "homing": false, "pierce": false,

@@ -9,6 +9,9 @@ const ST_DEATH := "DEATH"
 const ST_WIN := "WIN"
 
 var state: String = ST_TITLE
+var tick: int = 0
+var next_id_counter: int = 0
+var run_config: Dictionary = {}
 var floor: int = 1
 var kills: int = 0
 var combo: int = 0
@@ -73,18 +76,40 @@ func set_state(next: String) -> void:
 		AudioDirector.stop_music()
 
 # ---------------------------------------------------------------- 整局流程
-func new_run(char_id: String) -> void:
-	seed = int(Rng.math_random() * 0xFFFFFF)
-	Rng.seed_run(seed)
+## 每局从 1 递增的逻辑 ID（敌人/弹道/掉落/宝箱/炸弹等共用），不进任何静态全局计数。
+func next_id() -> int:
+	next_id_counter += 1
+	return next_id_counter
+
+func _build_run_config(char_id: String, cfg: Dictionary) -> Dictionary:
+	return {
+		"character": char_id,
+		"contracts": (cfg.get("contracts", []) as Array).duplicate(),
+		"challenge": String(cfg.get("challenge", "")),
+		"modifiers": (cfg.get("modifiers", {}) as Dictionary).duplicate(true),
+		"unlockSetHash": String(cfg.get("unlockSetHash", "fixture:none")),
+		"settings": (cfg.get("settings", {}) as Dictionary).duplicate(true),
+	}
+
+## 开局唯一入口：显式种子（<0 时仅在此生成一次默认种子）+ 全量清理上一局状态。
+func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
+	seed = run_seed if run_seed >= 0 else Rng.generate_seed()
+	Rng.reset_run(seed)
+	Depth.reset_run()
+	tick = 0
+	next_id_counter = 0
+	run_config = _build_run_config(char_id, cfg)
 	floor = 1
 	kills = 0
 	combo = 0
 	comboT = 0.0
 	bestCombo = 0
 	damageDealt = 0.0
+	time = 0.0
 	itemsTaken = 0
 	itemCounts = {}
 	itemToast = {}
+	lastErr = {}
 	roomsSeen = 0
 	runTimer = 0.0
 	rage = 0.0
@@ -98,6 +123,23 @@ func new_run(char_id: String) -> void:
 	doorDenyT = 0.0
 	roomToast = {}
 	nextRoomEnter = {}
+	world = {}
+	room = {}
+	enemies = []
+	tears = []
+	bullets = []
+	parts = []
+	draws = []
+	floatingTexts = []
+	pickups = []
+	bombs = []
+	chests = []
+	lastRoom = {}
+	cam_x = -24.0
+	cam_y = 0.0
+	cam_ready = false
+	shake = 0.0
+	shake_offset = Vector2.ZERO
 	items = roll_run_items()
 	player = make_player(char_id)
 	start_floor()
@@ -107,6 +149,7 @@ func start_floor() -> void:
 	curse = Curses.roll(floor) if floor > 1 else {}
 	world = DungeonGenerator.gen_floor(floor, curse)
 	world_serial += 1
+	room = {}
 	enemies = []
 	tears = []
 	bullets = []
@@ -118,6 +161,12 @@ func start_floor() -> void:
 	bombs = []
 	chests = []
 	lastRoom = {}
+	nextRoomEnter = {}
+	doorT = 0.0
+	doorPhase = ""
+	doorDir = ""
+	doorDenyT = 0.0
+	hitstop = 0.0
 	floorT = -1.2
 	cam_ready = false
 	EventBus.floor_enter.emit(floor)
@@ -195,7 +244,7 @@ func drop_active(p: Dictionary) -> void:
 	if x < 16.0:
 		x = float(p["x"]) + 34.0
 	x = clampf(x, 16.0, DungeonGenerator.room_w(room) - 16.0)
-	room.get("droppedItems", []).append({"def": old, "x": x, "y": p["y"], "noPickupT": 0.7})
+	room.get("droppedItems", []).append({"id": next_id(), "def": old, "x": x, "y": p["y"], "noPickupT": 0.7})
 	Effects.world_text(x, p["y"] - 18.0, "脱落 · 去地上拾取可切换")
 	p["active"] = {}
 	p["activeReady"] = false
@@ -255,8 +304,8 @@ func update_camera(dt: float) -> void:
 		cam_y = lerpf(cam_y, target_y, follow)
 	shake = maxf(0.0, shake - dt * 26.0)
 	shake_offset = Vector2(
-		Rng.math_random() * 2.0 - 1.0,
-		Rng.math_random() * 2.0 - 1.0
+		Rng.frnd("presentation", -1.0, 1.0),
+		Rng.frnd("presentation", -1.0, 1.0)
 	) * shake
 
 func world_to_screen(wx: float, wy: float) -> Vector2:

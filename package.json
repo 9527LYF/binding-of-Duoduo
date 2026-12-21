@@ -1,6 +1,6 @@
 {
   "name": "binding-of-duoduo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "《朵朵的结合》——原创像素 Roguelike 地牢射击游戏与质量工程基线",
   "license": "UNLICENSED",
@@ -10,11 +10,17 @@
   "scripts": {
     "test:guards": "node qa/tools/config-guards.mjs",
     "build:web": "node scripts/build_web.mjs",
+    "build:web:qa": "node scripts/build_web.mjs --qa",
     "serve:web": "node game/web/serve.mjs",
     "qa:hero-art": "node qa/tools/hero_art_qa.mjs",
     "qa:sprites": "node qa/tools/art_qa.mjs",
+    "qa:bridge": "node qa/tools/web_bridge_check.mjs",
     "assets:redraw": "node qa/tools/redraw_icons.mjs",
-    "assets:refine": "node qa/tools/refine_sprites.mjs"
+    "assets:refine": "node qa/tools/refine_sprites.mjs",
+    "sim": "node scripts/cli/sim.mjs",
+    "replay": "node scripts/cli/replay.mjs",
+    "trace:diff": "node scripts/cli/trace_diff.mjs",
+    "verify:p1": "node scripts/cli/verify_p1.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "25.6.0"

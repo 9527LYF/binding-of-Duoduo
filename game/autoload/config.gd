@@ -18,6 +18,11 @@ const PLAY_ROWS := 9
 const ROOM_W := 272
 const ROOM_H := 176
 const DT := 1.0 / 60.0
+## 版本与时间基线（P1 确定性核心）
+const GAME_VERSION := "0.2.0"
+const RULESET_VERSION := "ruleset-p1-1"
+const CONTENT_VERSION := "content-p1-1"
+const TICK_RATE := 60
 const MAX_HEARTS := 12
 
 const RAGE_MAX := 100.0

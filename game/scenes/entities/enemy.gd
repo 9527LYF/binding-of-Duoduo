@@ -1,19 +1,13 @@
 class_name EnemySystem
 ## 敌人生成、行为 AI 与三个 Boss 的两阶段弹幕。
 
-static var _id := 0
-
-static func next_id() -> int:
-	_id += 1
-	return _id
-
 static func make_enemy(name: String, x: float, y: float) -> Dictionary:
 	var d: Dictionary = Enemies.def(name).duplicate()
 	var hp := float(d["hp"])
 	if Enemies.is_boss(name):
 		hp = Enemies.boss_hp(name, GameState.floor)
 	var e: Dictionary = {
-		"id": next_id(), "name": name, "x": x, "y": y,
+		"id": GameState.next_id(), "name": name, "x": x, "y": y,
 		"r": float(d["r"]), "hp": hp, "maxHp": hp,
 		"speed": float(d["speed"]), "dmg": float(d["dmg"]),
 		"cost": int(d["cost"]),
@@ -22,7 +16,7 @@ static func make_enemy(name: String, x: float, y: float) -> Dictionary:
 		"erratic": bool(d.get("erratic", false)),
 		"shooter": bool(d.get("shooter", false)),
 		"behavior": String(d.get("behavior", name)),
-		"t": Rng.math_random() * 10.0, "cd": Rng.frnd(1.0, 2.0),
+		"t": Rng.randf("generation") * 10.0, "cd": Rng.frnd("generation", 1.0, 2.0),
 		"kbx": 0.0, "kby": 0.0, "slow": 0.0, "frozen": 0.0,
 		"state": "idle", "stateT": 0.0, "chargeT": 0.0,
 		"flash": 0.0, "dead": false, "deadAt": -99.0, "crown": false,
@@ -40,8 +34,8 @@ static func random_spawn_point() -> Vector2:
 	var rw := DungeonGenerator.room_w(room)
 	var rh := DungeonGenerator.room_h(room)
 	for attempt in range(60):
-		var x := Rng.rnd(Config.TILE * 2.0, rw - Config.TILE * 2.0)
-		var y := Rng.rnd(Config.TILE * 2.0, rh - Config.TILE * 2.0)
+		var x := Rng.rnd("generation", Config.TILE * 2.0, rw - Config.TILE * 2.0)
+		var y := Rng.rnd("generation", Config.TILE * 2.0, rh - Config.TILE * 2.0)
 		if not DungeonGenerator.point_hits_solid(room, x, y):
 			return Vector2(x, y)
 	return Vector2(rw * 0.5, rh * 0.5)
@@ -58,7 +52,7 @@ static func spawn_room_enemies(room: Dictionary, extra: int) -> void:
 		var name := _weighted_pick(pool, floor_n)
 		var pos := random_spawn_point()
 		var e := make_enemy(name, pos.x, pos.y)
-		if Rng.chance(elite_p):
+		if Rng.chance("generation", elite_p):
 			e["r"] = float(e["r"]) * 1.3
 			e["maxHp"] = ceilf(float(e["maxHp"]) * 2.2)
 			e["hp"] = e["maxHp"]
@@ -77,7 +71,7 @@ static func _weighted_pick(pool: Array, floor_n: int) -> String:
 		var w: float = maxf(0.25, 1.3 - cost * 0.18) + floor_n * 0.05 * cost
 		weights.append(w)
 		total += w
-	var r := Rng.rand() * total
+	var r := Rng.rand("generation") * total
 	var acc := 0.0
 	for i in range(pool.size()):
 		acc += float(weights[i])
@@ -226,7 +220,7 @@ static func _update_normal(e: Dictionary, dt: float, p: Dictionary) -> void:
 			elif d < 46.0 and float(e["cd"]) <= 0.0:
 				e["state"] = "wind"
 				e["stateT"] = 0.42
-				e["cd"] = Rng.frnd(1.8, 2.8)
+				e["cd"] = Rng.frnd("combat", 1.8, 2.8)
 			else:
 				_move(e, cos(ang) * sp * mul, sin(ang) * sp * mul, dt)
 		"ducky":
@@ -234,14 +228,14 @@ static func _update_normal(e: Dictionary, dt: float, p: Dictionary) -> void:
 			_move(e, cos(ang) * sp * mul2, sin(ang) * sp * mul2, dt)
 			if float(e["cd"]) <= 0.0:
 				_shoot(e, ang, 130.0, 1)
-				e["cd"] = Rng.frnd(2.2, 3.4)
+				e["cd"] = Rng.frnd("combat", 2.2, 3.4)
 		"wolf", "golem":
 			var mul3 := 1.1 if d > 170.0 else (-0.9 if d < 95.0 else 0.75)
 			_move(e, cos(ang) * sp * mul3, sin(ang) * sp * mul3, dt)
 			if float(e["cd"]) <= 0.0:
 				for off in [-0.22, 0.0, 0.22]:
 					_shoot(e, ang + float(off), 165.0, 0)
-				e["cd"] = Rng.frnd(1.8, 2.8)
+				e["cd"] = Rng.frnd("combat", 1.8, 2.8)
 		"bird", "bat", "cinder":
 			var vx := (cos(ang) + sin(float(e["t"]) * 2.4) * 0.9) * sp * 0.8
 			var vy := sin(ang) * sp * 0.8
@@ -250,7 +244,7 @@ static func _update_normal(e: Dictionary, dt: float, p: Dictionary) -> void:
 			_move(e, cos(ang) * sp, sin(ang) * sp, dt)
 			if float(e["cd"]) <= 0.0:
 				_shoot(e, ang, 78.0, 2)
-				e["cd"] = Rng.frnd(2.0, 3.0)
+				e["cd"] = Rng.frnd("combat", 2.0, 3.0)
 		"frog", "magma":
 			if String(e["state"]) == "leap":
 				e["stateT"] = float(e["stateT"]) - dt
@@ -268,15 +262,15 @@ static func _update_normal(e: Dictionary, dt: float, p: Dictionary) -> void:
 			elif float(e["cd"]) <= 0.0:
 				e["state"] = "wind"
 				e["stateT"] = 0.45
-				e["cd"] = Rng.frnd(2.2, 3.4)
+				e["cd"] = Rng.frnd("combat", 2.2, 3.4)
 			else:
 				_move(e, cos(ang) * sp * 0.4, sin(ang) * sp * 0.4, dt)
 		"spider":
 			e["chargeT"] = float(e["chargeT"]) - dt
 			if float(e["chargeT"]) <= 0.0:
-				e["chargeT"] = Rng.frnd(0.25, 0.6)
-				var a := Rng.math_random() * TAU
-				if d < 150.0 and Rng.chance(0.6):
+				e["chargeT"] = Rng.frnd("combat", 0.25, 0.6)
+				var a := Rng.randf("combat") * TAU
+				if d < 150.0 and Rng.chance("combat", 0.6):
 					a = ang
 				e["dirX"] = cos(a)
 				e["dirY"] = sin(a)
@@ -294,6 +288,7 @@ static func _update_boss(e: Dictionary, dt: float, p: Dictionary) -> void:
 		if not bool(e["phase2"]) and float(e["hp"]) <= float(e["maxHp"]) * 0.5:
 			e["phase2"] = true
 			e["phaseInvuln"] = Config.BOSS_PHASE_INVULN
+			EventBus.boss_phase_changed.emit(e)
 			GameState.add_shake(5.0 if name == "boss2" else 6.0)
 			AudioDirector.boss_hurt()
 			Effects.ring_wave(e["x"], e["y"], Color(1.0, 0.55, 0.35))
@@ -354,19 +349,19 @@ static func _update_boss1(e: Dictionary, dt: float, d: float, ang: float, sp: fl
 			for i in range(10):
 				_shoot(e, TAU * float(i) / 10.0 + sin(float(e["t"])), 120.0, 2)
 			AudioDirector.hit()
-			e["cd"] = Rng.frnd(2.6, 3.6)
+			e["cd"] = Rng.frnd("combat", 2.6, 3.6)
 			e["state"] = "idle"
 		return
 	var drift := 32.0
 	var a := ang if d > 130.0 else sin(float(e["t"]) * 1.3) * PI
 	_move(e, cos(a) * drift, sin(a) * drift, dt)
 	if float(e["cd"]) <= 0.0:
-		if Rng.chance(0.9):
+		if Rng.chance("combat", 0.9):
 			e["state"] = "lunge"
 			e["stateT"] = 0.5
 			e["aim"] = ang
 			AudioDirector.charge()
-			e["cd"] = Rng.frnd(2.6, 3.6)
+			e["cd"] = Rng.frnd("combat", 2.6, 3.6)
 		else:
 			e["state"] = "burst"
 			e["stateT"] = 0.45
@@ -383,7 +378,7 @@ static func _update_boss2(e: Dictionary, _dt: float, d: float, ang: float, _sp: 
 		for off in [-0.26, 0.0, 0.26]:
 			_shoot(e, ang + float(off), 150.0, 2)
 		e["cd"] = 2.0
-		if Rng.chance(0.4):
+		if Rng.chance("combat", 0.4):
 			for i in range(8):
 				_shoot(e, TAU * float(i) / 8.0, 100.0, 2)
 	else:
@@ -399,7 +394,7 @@ static func _update_boss3(e: Dictionary, dt: float, _d: float, ang: float, _sp: 
 		if float(e["stateT"]) <= 0.0:
 			_slam(e)
 			e["state"] = "idle"
-			e["cd"] = Rng.frnd(1.5, 2.2) if phase2 else Rng.frnd(2.2, 3.0)
+			e["cd"] = Rng.frnd("combat", 1.5, 2.2) if phase2 else Rng.frnd("combat", 2.2, 3.0)
 		return
 	if state == "summon":
 		e["stateT"] = float(e["stateT"]) - dt
@@ -414,13 +409,13 @@ static func _update_boss3(e: Dictionary, dt: float, _d: float, ang: float, _sp: 
 				GameState.enemies.append(make_enemy("ducky", pos.x, pos.y))
 			AudioDirector.boss_hurt()
 			e["state"] = "idle"
-			e["cd"] = Rng.frnd(4.0, 5.5) if phase2 else Rng.frnd(6.0, 7.5)
+			e["cd"] = Rng.frnd("combat", 4.0, 5.5) if phase2 else Rng.frnd("combat", 6.0, 7.5)
 		return
 	var sp := 52.0 if phase2 else 38.0
 	_move(e, cos(ang) * sp, sin(ang) * sp, dt)
 	if float(e["cd"]) > 0.0:
 		return
-	var roll := Rng.math_random()
+	var roll := Rng.randf("combat")
 	if roll < 0.45:
 		e["state"] = "windup"
 		e["stateT"] = 0.6

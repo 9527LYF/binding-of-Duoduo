@@ -6,7 +6,7 @@ static func place_bomb(p: Dictionary) -> void:
 		return
 	p["bombs"] = int(p["bombs"]) - 1
 	GameState.bombs.append({
-		"x": p["x"], "y": p["y"], "t": Config.BOMB_FUSE,
+		"id": GameState.next_id(), "x": p["x"], "y": p["y"], "t": Config.BOMB_FUSE,
 		"room": GameState.room, "blasted": false,
 	})
 	AudioDirector.charge_up()
@@ -49,6 +49,7 @@ static func try_buy_shop_item(p: Dictionary) -> void:
 		p["coins"] = int(p["coins"]) - price
 		it["bought"] = true
 		ItemEffects.apply_item(p, it["item"])
+		EventBus.shop_purchased.emit(it)
 		AudioDirector.pickup()
 		Effects.sparkle_pickup(it["x"], it["y"])
 		return
@@ -65,26 +66,27 @@ static func open_chest(c: Dictionary) -> void:
 		p["keys"] = int(p["keys"]) - Config.LOCKED_CHEST_KEY_COST
 		Effects.world_text(c["x"], c["y"] - 18.0, "开锁 -1 钥匙")
 	c["open"] = true
+	EventBus.chest_opened.emit(c)
 	AudioDirector.charge_up()
 	Effects.sparkle_pickup(c["x"], c["y"])
 	if c.has("item") and c["item"] != null:
 		ItemEffects.apply_item(p, c["item"])
 		return
-	var roll := Rng.math_random()
+	var roll := Rng.randf("loot")
 	var luck := float(p.get("luck", 0.0))
 	if locked:
 		if roll < 0.6:
 			ItemEffects.apply_item(p, GameState.roll_item("chest"))
 		else:
-			var coins := 6 + int(Rng.math_random() * 6.0) + int(luck * 2.0)
+			var coins := 6 + int(Rng.randf("loot") * 6.0) + int(luck * 2.0)
 			for i in range(coins):
 				Combat.spawn_pickup("coin",
-					float(c["x"]) + Rng.rnd(-14.0, 14.0), float(c["y"]))
+					float(c["x"]) + Rng.rnd("loot", -14.0, 14.0), float(c["y"]))
 		return
 	if roll < 0.45:
-		var n := 2 + int(Rng.math_random() * 4.0) + int(luck)
+		var n := 2 + int(Rng.randf("loot") * 4.0) + int(luck)
 		for i in range(n):
-			Combat.spawn_pickup("coin", float(c["x"]) + Rng.rnd(-14.0, 14.0), float(c["y"]))
+			Combat.spawn_pickup("coin", float(c["x"]) + Rng.rnd("loot", -14.0, 14.0), float(c["y"]))
 	elif roll < 0.65:
 		p["keys"] = int(p["keys"]) + 1
 		AudioDirector.coin()

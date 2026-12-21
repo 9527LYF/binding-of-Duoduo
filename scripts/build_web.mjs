@@ -13,8 +13,10 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const GAME_DIR = path.join(ROOT, 'game');
-const OUT_DIR = path.join(GAME_DIR, 'build', 'web');
-const PRESET = 'Web';
+const QA_MODE = process.argv.includes('--qa') || process.argv.includes('--preset=WebQA');
+const PRESET = QA_MODE ? 'WebQA' : 'Web';
+const OUT_REL = QA_MODE ? 'build/web-qa' : 'build/web';
+const OUT_DIR = path.join(GAME_DIR, ...OUT_REL.split('/'));
 const EXPECTED_VERSION = '4.7.2';
 const REQUIRED_TEMPLATE = 'web_nothreads_release.zip';
 
@@ -128,12 +130,28 @@ function findTemplates(templateVersion) {
 function checkPreset() {
   const presetPath = path.join(GAME_DIR, 'export_presets.cfg');
   if (!fs.existsSync(presetPath)) fail(`缺少导出预设文件: ${presetPath}`);
-  const txt = fs.readFileSync(presetPath, 'utf8');
-  if (!/^\s*name="Web"\s*$/m.test(txt) || !/^\s*platform="Web"\s*$/m.test(txt)) {
-    fail('game/export_presets.cfg 中缺少名为 "Web" 的 Web 导出预设。');
+  const lines = fs.readFileSync(presetPath, 'utf8').split(/\r?\n/);
+  let block = '';
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\[preset\.\d+\]\s*$/.test(lines[i].trim())) continue;
+    const parts = [];
+    for (let j = i; j < lines.length; j++) {
+      if (j > i && /^\[preset\.\d+\]\s*$/.test(lines[j].trim())) break;
+      parts.push(lines[j]);
+    }
+    const text = parts.join('\n');
+    if (new RegExp('^\\s*name="' + PRESET + '"\\s*$', 'm').test(text)) { block = text; break; }
   }
-  if (!/^\s*export_path="build\/web\/index\.html"\s*$/m.test(txt)) {
-    fail('Web 导出预设的 export_path 应为 "build/web/index.html"。');
+  if (!block) fail(`game/export_presets.cfg 中缺少名为 "${PRESET}" 的 Web 导出预设。`);
+  if (!/^\s*platform="Web"\s*$/m.test(block)) fail(`导出预设 ${PRESET} 的 platform 不是 "Web"。`);
+  const wantPath = `${OUT_REL}/index.html`;
+  if (!block.includes(`export_path="${wantPath}"`)) {
+    fail(`Web 导出预设 ${PRESET} 的 export_path 应为 "${wantPath}"。`);
+  }
+  if (QA_MODE) {
+    if (!/^\s*custom_features="qa"\s*$/m.test(block)) fail('WebQA 导出预设必须声明 custom_features="qa"（只读 QA Bridge 仅在此构建启用）。');
+  } else if (/^\s*custom_features="[^"]*qa/m.test(block)) {
+    fail('生产 Web 导出预设不得包含 qa 特性；QA Bridge 只允许出现在 WebQA 构建。');
   }
 }
 
@@ -179,7 +197,7 @@ function main() {
   const entryPath = path.join(OUT_DIR, 'index.html');
   console.log(`[build:web] Godot ${version} (${godot.source})`);
   console.log(`[build:web] 模板目录: ${templatesDir}`);
-  console.log(`[build:web] 导出预设: ${PRESET} -> ${path.relative(ROOT, entryPath)}`);
+  console.log(`[build:web] 预设: ${PRESET}${QA_MODE ? '（QA 构建，含只读 __TUANZI_QA__，仅本地地址启用）' : '（生产构建，无 QA Bridge）'} -> ${path.relative(ROOT, entryPath)}`);
   const started = Date.now();
   const exp = run(godot.cmd, [
     '--headless',
@@ -210,6 +228,7 @@ function main() {
     schema: 1,
     name: '朵朵的结合',
     preset: PRESET,
+    qaBuild: QA_MODE,
     godotVersion: version,
     templateVersion,
     templateFile: REQUIRED_TEMPLATE,

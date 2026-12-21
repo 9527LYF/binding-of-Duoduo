@@ -9,6 +9,9 @@ const GRADE_NAMES := ["D", "C", "B", "A", "S", "S+"]
 
 static var _blast_depth := 0
 
+static func reset_run() -> void:
+	_blast_depth = 0
+
 static func damage_mult() -> float:
 	return 1.0 + minf(float(GameState.combo), float(COMBO_CAP)) * 0.02
 
@@ -109,10 +112,10 @@ static func _grant_milestone(e: Dictionary) -> void:
 	var y := float(e["y"])
 	var gained := ""
 	if c == 5 or c == 20:
-		GameState.draws.append({"x": x, "y": y, "t": 0.0})
+		GameState.draws.append({"id": GameState.next_id(), "x": x, "y": y, "t": 0.0})
 		gained = "心"
 	if c == 10 or c == 20:
-		GameState.pickups.append({"kind": "key", "x": x + 10.0, "y": y,
+		GameState.pickups.append({"id": GameState.next_id(), "kind": "key", "x": x + 10.0, "y": y,
 			"t": 0.0, "room": GameState.room})
 		gained = "心 + 钥匙" if c == 20 else "钥匙"
 	Effects.world_text(x, y - 32.0, "连击奖励 · " + gained, false, Color(0.62, 1.0, 0.62))

@@ -1,0 +1,219 @@
+{
+  "schemaVersion": "replay-v1",
+  "gameVersion": "0.2.0",
+  "rulesetVersion": "ruleset-p1-1",
+  "contentVersion": "content-p1-1",
+  "godotVersion": "4.7.2.stable.official.ed1daf0bf",
+  "digestVersion": "digest-v1",
+  "snapshotVersion": "snapshot-v1",
+  "tickRate": 60,
+  "seed": 42,
+  "character": "duoduo",
+  "contracts": [],
+  "challenge": "",
+  "modifiers": {},
+  "unlockSetHash": "fixture:none",
+  "settings": {},
+  "inputs": [
+    {
+      "tick": 120,
+      "action": "move_right",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "aim_right",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "rage",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "use_active",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "place_bomb",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "interact",
+      "pressed": true
+    },
+    {
+      "tick": 121,
+      "action": "rage",
+      "pressed": false
+    },
+    {
+      "tick": 121,
+      "action": "use_active",
+      "pressed": false
+    },
+    {
+      "tick": 121,
+      "action": "place_bomb",
+      "pressed": false
+    },
+    {
+      "tick": 121,
+      "action": "interact",
+      "pressed": false
+    },
+    {
+      "tick": 165,
+      "action": "aim_right",
+      "pressed": false
+    },
+    {
+      "tick": 165,
+      "action": "aim_down",
+      "pressed": true
+    },
+    {
+      "tick": 180,
+      "action": "move_right",
+      "pressed": false
+    },
+    {
+      "tick": 180,
+      "action": "move_down",
+      "pressed": true
+    },
+    {
+      "tick": 210,
+      "action": "aim_left",
+      "pressed": true
+    },
+    {
+      "tick": 210,
+      "action": "aim_down",
+      "pressed": false
+    },
+    {
+      "tick": 210,
+      "action": "interact",
+      "pressed": true
+    },
+    {
+      "tick": 211,
+      "action": "interact",
+      "pressed": false
+    },
+    {
+      "tick": 240,
+      "action": "move_left",
+      "pressed": true
+    },
+    {
+      "tick": 240,
+      "action": "move_down",
+      "pressed": false
+    },
+    {
+      "tick": 255,
+      "action": "aim_left",
+      "pressed": false
+    },
+    {
+      "tick": 255,
+      "action": "aim_up",
+      "pressed": true
+    },
+    {
+      "tick": 300,
+      "action": "move_left",
+      "pressed": false
+    },
+    {
+      "tick": 300,
+      "action": "move_up",
+      "pressed": true
+    },
+    {
+      "tick": 300,
+      "action": "aim_right",
+      "pressed": true
+    },
+    {
+      "tick": 300,
+      "action": "aim_up",
+      "pressed": false
+    },
+    {
+      "tick": 300,
+      "action": "interact",
+      "pressed": true
+    },
+    {
+      "tick": 301,
+      "action": "interact",
+      "pressed": false
+    },
+    {
+      "tick": 330,
+      "action": "use_active",
+      "pressed": true
+    },
+    {
+      "tick": 331,
+      "action": "use_active",
+      "pressed": false
+    },
+    {
+      "tick": 345,
+      "action": "aim_right",
+      "pressed": false
+    },
+    {
+      "tick": 345,
+      "action": "aim_down",
+      "pressed": true
+    }
+  ],
+  "initialDigest": "03f13ccb6d358a3be680f2119fa6db692d9ccac4c2434539ab68605bf65f88c6",
+  "checkpoints": [
+    {
+      "tick": 60,
+      "digest": "75bb140cb9cb9e89bb201c72092b0659ba6550b5861397ce374bbea00dff1d74"
+    },
+    {
+      "tick": 120,
+      "digest": "0a745e41735c9fae627ac063ba96a1d943837ea923a3465098884b979fd40ee6"
+    },
+    {
+      "tick": 180,
+      "digest": "b9003617dd023753777e991ffe5eb81379e7b8948f7431a83694ce0c75e0f98f"
+    },
+    {
+      "tick": 240,
+      "digest": "4edac388e4c47518c279a69c39e1aae2789341dfc95f6f134713de23cf652766"
+    },
+    {
+      "tick": 300,
+      "digest": "ca95dd7740f876788dc7400e356f92a7630dbdeb4db172d65c557e06e66a375c"
+    },
+    {
+      "tick": 360,
+      "digest": "d75460f2ba3a70a88221af44ca554dfe2067390d1266b3bcd7ff39d5e3125d3d"
+    }
+  ],
+  "final": {
+    "tick": 360,
+    "digest": "d75460f2ba3a70a88221af44ca554dfe2067390d1266b3bcd7ff39d5e3125d3d",
+    "result": "timeout",
+    "floor": 1,
+    "ending": "timeout"
+  },
+  "annotations": {
+    "bot": "scripted",
+    "maxTicks": 360,
+    "inputTraceSha256": "e70519e11bca7cfcb9cf63dcc4ea040b4f2c077c66aa551833a2928ab6d345da",
+    "eventCount": 2
+  }
+}

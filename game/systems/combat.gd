@@ -38,11 +38,11 @@ static func hit_enemy(e: Dictionary, dmg: float, ang: float, pierce: bool) -> vo
 	Effects.spark_hit(float(e["x"]), float(e["y"]))
 	if Config.QUALITY_ENABLED:
 		GameState.add_shake(2.2)
-		if Rng.chance(0.12):
+		if Effects.roll_hit_impact():
 			Effects.hit_impact(float(e["x"]), float(e["y"]))
 	var p: Dictionary = GameState.player
 	if float(p.get("freezeChance", 0.0)) > 0.0 and not Enemies.is_boss(String(e["name"])):
-		if Rng.math_random() < float(p["freezeChance"]):
+		if Rng.randf("combat") < float(p["freezeChance"]):
 			e["frozen"] = 1.6
 	AudioDirector.hit()
 	if float(e["hp"]) <= 0.0:
@@ -124,40 +124,40 @@ static func drop_loot(e: Dictionary) -> void:
 	if elite:
 		for i in range(2):
 			spawn_pickup("coin", float(e["x"]) + (i * 12.0 - 6.0), float(e["y"]))
-		if Rng.chance(0.5):
+		if Rng.chance("loot", 0.5):
 			GameState.chests.append({
-				"x": e["x"], "y": e["y"] + 14.0, "open": false,
+				"id": GameState.next_id(), "x": e["x"], "y": e["y"] + 14.0, "open": false,
 				"item": GameState.roll_item("chest"), "room": GameState.room,
 			})
-	if Rng.chance(0.12):
-		GameState.draws.append({"x": e["x"], "y": e["y"], "t": 0.0})
-	if Rng.chance((Config.COIN_DROP_BASE + luck * 0.05) * mul):
+	if Rng.chance("loot", 0.12):
+		GameState.draws.append({"id": GameState.next_id(), "x": e["x"], "y": e["y"], "t": 0.0})
+	if Rng.chance("loot", (Config.COIN_DROP_BASE + luck * 0.05) * mul):
 		spawn_pickup("coin", e["x"], e["y"])
-		if Rng.chance(0.18 * mul):
+		if Rng.chance("loot", 0.18 * mul):
 			spawn_pickup("coin", float(e["x"]) + 8.0, float(e["y"]))
-	if Rng.chance((Config.KEY_DROP_BASE + luck * 0.02) * mul):
+	if Rng.chance("loot", (Config.KEY_DROP_BASE + luck * 0.02) * mul):
 		spawn_pickup("key", float(e["x"]) + 6.0, e["y"])
-	if Rng.chance(Config.BOMB_DROP_BASE * mul):
+	if Rng.chance("loot", Config.BOMB_DROP_BASE * mul):
 		spawn_pickup("bomb", float(e["x"]) - 6.0, e["y"])
 
 static func drop_boss_loot(b: Dictionary) -> void:
-	var n := 16 + int(Rng.math_random() * 10.0)
+	var n := 16 + int(Rng.randf("loot") * 10.0)
 	for i in range(n):
 		var a := TAU * float(i) / float(n)
-		var rad := 18.0 + Rng.math_random() * 24.0
+		var rad := 18.0 + Rng.randf("loot") * 24.0
 		spawn_pickup("coin", float(b["x"]) + cos(a) * rad, float(b["y"]) + sin(a) * rad)
 	spawn_pickup("bomb", float(b["x"]) - 26.0, float(b["y"]) + 6.0)
 	spawn_pickup("bomb", float(b["x"]) + 26.0, float(b["y"]) + 6.0)
 	spawn_pickup("key", b["x"], float(b["y"]) - 26.0)
 	GameState.chests.append({
-		"x": b["x"], "y": float(b["y"]) + 14.0, "open": false,
+		"id": GameState.next_id(), "x": b["x"], "y": float(b["y"]) + 14.0, "open": false,
 		"item": GameState.roll_item("chest"), "room": GameState.room,
 	})
 	Effects.ring_wave(b["x"], b["y"])
 
 static func spawn_pickup(kind: String, x: float, y: float) -> void:
 	GameState.pickups.append({
-		"kind": kind, "x": x, "y": y, "t": 0.0, "room": GameState.room,
+		"id": GameState.next_id(), "kind": kind, "x": x, "y": y, "t": 0.0, "room": GameState.room,
 	})
 
 static func hurt_player(dmg: float, _ang: float = 0.0) -> void:
@@ -199,9 +199,9 @@ static func explode_bomb(b: Dictionary) -> void:
 	for c in GameState.chests:
 		if not bool(c.get("open", false)) and Rng.dist(bx, by, c["x"], c["y"]) < Config.BOMB_RADIUS + Config.TILE:
 			c["open"] = true
-			var coins := 2 + int(Rng.math_random() * 4.0)
+			var coins := 2 + int(Rng.randf("loot") * 4.0)
 			for i in range(coins):
-				spawn_pickup("coin", float(c["x"]) + Rng.rnd(-12.0, 12.0), float(c["y"]))
+				spawn_pickup("coin", float(c["x"]) + Rng.rnd("loot", -12.0, 12.0), float(c["y"]))
 			AudioDirector.charge_up()
 	if float(p.get("invincible", 0.0)) <= 0.0 and Rng.dist(bx, by, p["x"], p["y"]) < Config.BOMB_RADIUS:
 		hurt_player(0.5)

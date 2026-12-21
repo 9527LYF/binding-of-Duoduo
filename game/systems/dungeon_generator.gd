@@ -40,9 +40,9 @@ static func door_cell(room: Dictionary, dname: String) -> Vector2i:
 	return Vector2i(c, r)
 
 static func _gentle_dimension(base: int, variants: Array) -> int:
-	if Rng.chance(Config.ROOM_SIZE_BASE_CHANCE):
+	if Rng.chance("generation", Config.ROOM_SIZE_BASE_CHANCE):
 		return base
-	return int(Rng.pick(variants))
+	return int(Rng.pick("generation", variants))
 
 ## Boss 是生成后才从普通房晋级的，因此要把它的网格恢复成固定基线尺寸。
 static func resize_room(room: Dictionary, cols: int, rows: int) -> void:
@@ -85,7 +85,7 @@ static func make_room(gx: int, gy: int, type: String) -> Dictionary:
 		"hiddenFromMap": false, "exit": false, "victory": false,
 		"exitX": 0.0, "exitY": 0.0, "exitMag": 0.0,
 		"bossId": -1, "shopkeep": {}, "unlockT": 0.0,
-		"decorVariant": Rng.irnd(0, 99), "affix": "",
+		"decorVariant": Rng.irnd("generation", 0, 99), "affix": "",
 	}
 
 static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
@@ -100,8 +100,8 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 	var guard := 0
 	while rooms.size() < target and guard < 500:
 		guard += 1
-		var base: Vector2i = Rng.pick(coords)
-		var dname: String = Rng.pick(DIRS.keys())
+		var base: Vector2i = Rng.pick("generation", coords)
+		var dname: String = Rng.pick("generation", DIRS.keys())
 		var np: Vector2i = base + DIRS[dname]
 		var k := key(np.x, np.y)
 		if rooms.has(k):
@@ -114,12 +114,12 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 
 	# 旧版在补分支之前取快照，后加的分支房不参与类型分配与装饰
 	var all_rooms: Array = rooms.values()
-	if Rng.chance(0.4):
+	if Rng.chance("generation", 0.4):
 		var extra_guard := 0
 		while rooms.size() < target + 2 and extra_guard < 500:
 			extra_guard += 1
-			var base2: Vector2i = Rng.pick(coords)
-			var d2: String = Rng.pick(DIRS.keys())
+			var base2: Vector2i = Rng.pick("generation", coords)
+			var d2: String = Rng.pick("generation", DIRS.keys())
 			var np2: Vector2i = base2 + DIRS[d2]
 			var k2 := key(np2.x, np2.y)
 			if rooms.has(k2):
@@ -152,7 +152,7 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 				candidates.append(r)
 	# 洗牌（旧版 sort(() => pick([-1,1]))）
 	for i in range(candidates.size() - 1, 0, -1):
-		var j := Rng.irnd(0, i)
+		var j := Rng.irnd("generation", 0, i)
 		var tmp: Variant = candidates[i]
 		candidates[i] = candidates[j]
 		candidates[j] = tmp
@@ -160,7 +160,7 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 	if idx < candidates.size():
 		candidates[idx]["type"] = "item"
 		idx += 1
-	if idx < candidates.size() and Rng.chance(minf(0.9, 0.5 + floor_n * 0.12)):
+	if idx < candidates.size() and Rng.chance("generation", minf(0.9, 0.5 + floor_n * 0.12)):
 		candidates[idx]["type"] = "treasure"
 		idx += 1
 	if idx < candidates.size():
@@ -177,7 +177,7 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 		if String(r["type"]) == "combat":
 			extra.append(r)
 	for i in range(extra.size() - 1, 0, -1):
-		var j := Rng.irnd(0, i)
+		var j := Rng.irnd("generation", 0, i)
 		var tmp: Variant = extra[i]
 		extra[i] = extra[j]
 		extra[j] = tmp
@@ -258,6 +258,7 @@ static func decorate_room(room: Dictionary) -> void:
 		return
 	if type == "treasure":
 		room["chests"].append({
+			"id": GameState.next_id(),
 			"x": 3.0 * Config.TILE + 8.0, "y": 1.0 * Config.TILE + 8.0,
 			"open": false, "locked": true,
 			"item": GameState.roll_item("treasure"), "room": room,
@@ -266,12 +267,12 @@ static func decorate_room(room: Dictionary) -> void:
 	if type == "boss":
 		grid[2][1] = Config.G_ROCK
 		return
-	var rocks := Rng.irnd(4, 8)
-	var muds := Rng.irnd(1, 3)
-	var grass := Rng.irnd(0, 3)
+	var rocks := Rng.irnd("generation", 4, 8)
+	var muds := Rng.irnd("generation", 1, 3)
+	var grass := Rng.irnd("generation", 0, 3)
 	for i in range(rocks + muds + grass):
-		var c := Rng.irnd(1, cols - 2)
-		var r := Rng.irnd(1, rows - 2)
+		var c := Rng.irnd("generation", 1, cols - 2)
+		var r := Rng.irnd("generation", 1, rows - 2)
 		if blocked.has(key(c, r)):
 			continue
 		if i < rocks:

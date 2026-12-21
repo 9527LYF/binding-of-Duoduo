@@ -9,7 +9,7 @@ const DEFS := [
 ]
 
 static func roll() -> String:
-	var d: Dictionary = Rng.pick(DEFS)
+	var d: Dictionary = Rng.pick("generation", DEFS)
 	return String(d["key"])
 
 static func cn(key: String) -> String:
@@ -34,8 +34,8 @@ static func color(key: String) -> Color:
 static func init_traits(e: Dictionary) -> void:
 	match String(e.get("trait", "")):
 		"vortex":
-			e["traitCd"] = Rng.frnd(0.8, 1.6)
+			e["traitCd"] = Rng.frnd("generation", 0.8, 1.6)
 		"charger":
-			e["traitCd"] = Rng.frnd(1.0, 2.0)
+			e["traitCd"] = Rng.frnd("generation", 1.0, 2.0)
 		"warden":
 			e["ward"] = int(e.get("ward", 0)) + 2

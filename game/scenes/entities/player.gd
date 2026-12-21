@@ -14,11 +14,11 @@ static func update(dt: float) -> void:
 	_move(p, dt)
 	_aim(p, dt)
 	ItemEffects.tick_active(p, dt)
-	if Input.is_action_just_pressed("use_active"):
+	if Controls.is_action_just_pressed("use_active"):
 		ItemEffects.use_active(p)
-	if Input.is_action_just_pressed("place_bomb"):
+	if Controls.is_action_just_pressed("place_bomb"):
 		PickupSystem.place_bomb(p)
-	if Input.is_action_just_pressed("interact"):
+	if Controls.is_action_just_pressed("interact"):
 		PickupSystem.try_interact(p)
 	PickupSystem.collect_nearby(p, dt)
 
@@ -38,13 +38,13 @@ static func _tick(p: Dictionary, dt: float) -> void:
 static func _move(p: Dictionary, dt: float) -> void:
 	var vx := 0.0
 	var vy := 0.0
-	if Input.is_action_pressed("move_left"):
+	if Controls.is_action_pressed("move_left"):
 		vx -= 1.0
-	if Input.is_action_pressed("move_right"):
+	if Controls.is_action_pressed("move_right"):
 		vx += 1.0
-	if Input.is_action_pressed("move_up"):
+	if Controls.is_action_pressed("move_up"):
 		vy -= 1.0
-	if Input.is_action_pressed("move_down"):
+	if Controls.is_action_pressed("move_down"):
 		vy += 1.0
 	var v := Vector2(vx, vy)
 	if v.length() > 0.0:
@@ -80,13 +80,13 @@ static func _can_be_at(x: float, y: float, r: float, fly: bool) -> bool:
 static func _aim(p: Dictionary, _dt: float) -> void:
 	var ax := 0.0
 	var ay := 0.0
-	if Input.is_action_pressed("aim_left"):
+	if Controls.is_action_pressed("aim_left"):
 		ax -= 1.0
-	if Input.is_action_pressed("aim_right"):
+	if Controls.is_action_pressed("aim_right"):
 		ax += 1.0
-	if Input.is_action_pressed("aim_up"):
+	if Controls.is_action_pressed("aim_up"):
 		ay -= 1.0
-	if Input.is_action_pressed("aim_down"):
+	if Controls.is_action_pressed("aim_down"):
 		ay += 1.0
 	if Vector2(ax, ay).length() > 0.0:
 		p["aimAngle"] = atan2(ay, ax)

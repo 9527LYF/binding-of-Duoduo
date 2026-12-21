@@ -10,9 +10,9 @@ const DEFS := {
 const IDS := ["dark", "greed", "shadow", "labyrinth"]
 
 static func roll(floor_n: int) -> Dictionary:
-	if floor_n < 2 or not Rng.chance(0.6):
+	if floor_n < 2 or not Rng.chance("generation", 0.6):
 		return {}
-	var id: String = Rng.pick(IDS)
+	var id: String = Rng.pick("generation", IDS)
 	return DEFS[id].duplicate()
 
 static func has_flag(curse: Dictionary, key: String) -> bool:

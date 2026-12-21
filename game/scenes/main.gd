@@ -1,120 +1,73 @@
 extends Node2D
-## 主控制器：Input Map、六态状态机、主循环与房间切换。
-## 当前由 _process(delta) 驱动 step()，随渲染帧推进玩法；固定 tick 与输入抽象见 docs/determinism.md。
+## 主控制器：固定 60Hz 逻辑 tick 累积器、Controls 输入采样与六态状态机。
+## LIVE 模式：_process(delta) 只负责累积真实时间并按 1/60s 步进；渲染帧率不改变 tick 序列。
+## CLI/回放模式：由 CliRunner 关闭 _process 并逐 tick 手动调用 step()。
 
-@onready var world_view: Node2D = $WorldView
-@onready var hud_view: Node2D = $HUD/HUDView
+const CliRunner = preload("res://cli/cli_runner.gd")
+
+const TICK_RATE := 60
+const TICK_DT := 1.0 / 60.0
+const MAX_TICKS_PER_FRAME := 8
+const MAX_FRAME_DELTA := 0.25
+
+var world_view: Node2D = null
+var hud_view: Node2D = null
 
 var _world_serial := -1
 var _audio_unlocked := false
-
-const ACTIONS := {
-	"move_left": [KEY_A], "move_right": [KEY_D],
-	"move_up": [KEY_W], "move_down": [KEY_S],
-	"aim_left": [KEY_LEFT], "aim_right": [KEY_RIGHT],
-	"aim_up": [KEY_UP], "aim_down": [KEY_DOWN],
-	"rage": [KEY_R], "pause": [KEY_P, KEY_ESCAPE],
-	"confirm": [KEY_ENTER, KEY_SPACE], "use_active": [KEY_SPACE],
-	"place_bomb": [KEY_B], "interact": [KEY_E],
-	"mute": [KEY_M], "music": [KEY_T], "test": [KEY_X],
-	"back_to_title": [KEY_Q],
-	"select_left": [KEY_LEFT, KEY_A], "select_right": [KEY_RIGHT, KEY_D],
-}
+var _manual_mode := false
+var _accum := 0.0
+var _live_step_index := 0
+var _started_new_run_this_step := false
 
 func _ready() -> void:
-	_setup_input_map()
 	GameState.state = GameState.ST_TITLE
-	if OS.get_cmdline_user_args().has("--smoke"):
-		_run_smoke()
+	var args := OS.get_cmdline_user_args()
+	if CliRunner.is_cli_invocation(args):
+		_manual_mode = true
+		set_process(false)
+		call_deferred("_run_cli_entry")
+		return
+	# 无头 CLI 使用独立的轻量场景 res://cli/cli_main.tscn（无 WorldView/HUD 子节点），跳过绘制层初始化。
+	if not _manual_mode:
+		world_view = get_node_or_null("WorldView")
+		hud_view = get_node_or_null("HUD/HUDView")
+		Controls.set_live_mode()
 
-## 无渲染的自检：模拟一局，验证地牢生成、房间进入、敌人 AI 与状态机不抛异常。
-## 用法: godot --headless --path game -- --smoke
-func _run_smoke() -> void:
-	_start_run(true)
-	_sync_world()
-	# 进入一个战斗房，覆盖敌人生成、AI、弹幕与战斗链路
-	for r in GameState.world["rooms"].values():
-		if String(r["type"]) == "combat":
-			_enter_room(r, "")
-			r["affix"] = "rich"
-			if not GameState.enemies.is_empty():
-				var ve: Dictionary = GameState.enemies[0]
-				ve["crown"] = true
-				ve["trait"] = "vortex"
-				ve["traitCd"] = 0.1
-				ve["hp"] = 9999.0
-				ve["maxHp"] = 9999.0
-			break
-	var affixed := 0
-	for ar in GameState.world["rooms"].values():
-		if not String(ar.get("affix", "")).is_empty():
-			affixed += 1
-	var type_counts := {}
-	var size_counts := {}
-	for tr in GameState.world["rooms"].values():
-		var tt := String(tr["type"])
-		type_counts[tt] = int(type_counts.get(tt, 0)) + 1
-		var sk := "%dx%d" % [DungeonGenerator.room_cols(tr), DungeonGenerator.room_rows(tr)]
-		size_counts[sk] = int(size_counts.get(sk, 0)) + 1
-	print("[smoke] room types: ", type_counts)
-	print("[smoke] room sizes: ", size_counts)
-	var boss_room: Dictionary = GameState.world["start"]
-	for br in GameState.world["rooms"].values():
-		if String(br["type"]) == "boss":
-			boss_room = br
-			break
-	print("[smoke] fixed sizes: start=%dx%d boss=%dx%d" % [
-		DungeonGenerator.room_cols(GameState.world["start"]),
-		DungeonGenerator.room_rows(GameState.world["start"]),
-		DungeonGenerator.room_cols(boss_room), DungeonGenerator.room_rows(boss_room)])
-	print("[smoke] start: floor=%d rooms=%d affixed=%d enemies=%d items=%d state=%s" % [
-		GameState.floor, GameState.world["rooms"].size(), affixed, GameState.enemies.size(),
-		GameState.items.size(), GameState.state])
-	var max_bullets := 0
-	for i in range(900):
-		if i % 20 == 0 and not GameState.player.is_empty():
-			GameState.player["aimAngle"] = float(i) * 0.37
-			ProjectileSystem.fire_tear(GameState.player)
-		if i == 400:
-			var dummy: Dictionary = EnemySystem.make_enemy(
-				String(Enemies.pool(GameState.floor)[0]), 100.0, 80.0)
-			dummy["crown"] = true
-			dummy["trait"] = "splitter"
-			GameState.enemies.append(dummy)
-			Combat.kill_enemy(dummy)
-			GameState.player["freezeChance"] = 0.0
-		step(Config.DT)
-		max_bullets = maxi(max_bullets, GameState.bullets.size())
-	print("[smoke] end: state=%s floor=%d kills=%d bestCombo=%d synergies=%d grade=%s enemies=%d maxBullets=%d hp=%.1f tears=%d bullets=%d parts=%d" % [
-		GameState.state, GameState.floor, GameState.kills, GameState.bestCombo,
-		Depth.synergy_count(), Depth.grade(), GameState.enemies.size(), max_bullets,
-		float(GameState.player.get("hearts", 0.0)), GameState.tears.size(),
-		GameState.bullets.size(), GameState.parts.size()])
-	get_tree().quit()
+func _run_cli_entry() -> void:
+	var code: int = CliRunner.run(self, OS.get_cmdline_user_args())
+	get_tree().quit(code)
 
-func _setup_input_map() -> void:
-	for action in ACTIONS.keys():
-		if not InputMap.has_action(action):
-			InputMap.add_action(action)
-		for code in ACTIONS[action]:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = int(code)
-			InputMap.action_add_event(action, ev)
-
-## 主循环跟随渲染帧：Web 上固定物理步长补帧会出现「一帧推进两步、只画一次」的跳跃。
-## dt 钳制到 1/240..1/20，低帧率下不会穿墙，也不会一次推进过量。
+## 固定 60Hz 累积器：每渲染帧只采样一次真实输入，按固定步长消费。
 func _process(delta: float) -> void:
-	step(clampf(delta, 1.0 / 240.0, 1.0 / 20.0))
+	if _manual_mode:
+		return
+	Controls.capture_live_frame()
+	_accum += clampf(delta, 0.0, MAX_FRAME_DELTA)
+	var steps := 0
+	while _accum >= TICK_DT and steps < MAX_TICKS_PER_FRAME:
+		_accum -= TICK_DT
+		steps += 1
+		_live_step_index += 1
+		Controls.begin_tick(_live_step_index)
+		step(TICK_DT)
+	if steps >= MAX_TICKS_PER_FRAME:
+		_accum = 0.0
 
+func _is_active_state(s: String) -> bool:
+	return s == GameState.ST_FLOOR or s == GameState.ST_PLAY \
+		or s == GameState.ST_DEATH or s == GameState.ST_WIN
+
+## 单个固定逻辑 tick：输入已在 tick 边界采样完成（Controls.begin_tick）。
 func step(dt: float) -> void:
+	_started_new_run_this_step = false
 	_unlock_audio_on_first_key()
 	_handle_global_input()
+	var active_before := _is_active_state(GameState.state)
 	if GameState.hitstop > 0.0:
 		GameState.hitstop = maxf(0.0, GameState.hitstop - dt)
 		GameState.tick_timers(dt)
-		_sync_world()
-		world_view.queue_redraw()
-		hud_view.queue_redraw()
+		_finish_tick(active_before)
 		return
 	match GameState.state:
 		GameState.ST_TITLE:
@@ -126,37 +79,53 @@ func step(dt: float) -> void:
 		GameState.ST_PLAY:
 			_update_world(dt)
 		GameState.ST_PAUSE:
-			if Input.is_action_just_pressed("pause"):
+			if Controls.is_action_just_pressed("pause"):
 				GameState.set_state(GameState.ST_PLAY)
 		GameState.ST_DEATH:
 			Effects.update(dt)
-			if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("rage"):
+			if Controls.is_action_just_pressed("confirm") or Controls.is_action_just_pressed("rage"):
 				_start_run(false)
 		GameState.ST_WIN:
-			if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("rage"):
+			if Controls.is_action_just_pressed("confirm") or Controls.is_action_just_pressed("rage"):
 				_start_run(false)
 	GameState.tick_timers(dt)
+	_finish_tick(active_before)
+
+func _finish_tick(active_before: bool) -> void:
+	# 暂停/标题期间逻辑 tick 不前进；本 tick 若在 DEATH/WIN 重开则从新局 tick=0 重新计数。
+	if active_before and not _started_new_run_this_step and _is_active_state(GameState.state):
+		GameState.tick += 1
 	_sync_world()
-	world_view.queue_redraw()
-	hud_view.queue_redraw()
+	if not _manual_mode:
+		if world_view != null:
+			world_view.queue_redraw()
+		if hud_view != null:
+			hud_view.queue_redraw()
 
 func _unlock_audio_on_first_key() -> void:
-	if _audio_unlocked:
+	if _audio_unlocked or _manual_mode or Controls.mode != Controls.MODE_LIVE:
 		return
 	for action in ["confirm", "move_left", "move_right", "move_up", "move_down",
 			"aim_left", "aim_right", "aim_up", "aim_down", "rage", "pause", "test"]:
-		if Input.is_action_just_pressed(action):
+		if Controls.is_action_just_pressed(action):
 			_audio_unlocked = true
 			AudioDirector.on_first_key()
 			return
 
 func _handle_global_input() -> void:
-	if Input.is_action_just_pressed("mute"):
+	# SCRIPT / REPLAY 强制忽略真实键盘上的菜单与调试开关，避免误触污染。
+	if Controls.mode != Controls.MODE_LIVE:
+		return
+	if Controls.is_action_just_pressed("mute"):
 		AudioDirector.toggle_mute()
-	if Input.is_action_just_pressed("music"):
+	if Controls.is_action_just_pressed("music"):
 		AudioDirector.toggle_music()
 	var s := GameState.state
-	if Input.is_action_just_pressed("back_to_title"):
+	if Controls.is_action_just_pressed("copy_seed"):
+		if s == GameState.ST_PAUSE or s == GameState.ST_DEATH or s == GameState.ST_WIN:
+			DisplayServer.clipboard_set(str(GameState.seed))
+			print("[seed] copied: %d" % GameState.seed)
+	if Controls.is_action_just_pressed("back_to_title"):
 		if s == GameState.ST_PAUSE or s == GameState.ST_DEATH or s == GameState.ST_WIN:
 			GameState.set_state(GameState.ST_TITLE)
 			AudioDirector.stop_music()
@@ -167,27 +136,35 @@ func _handle_global_input() -> void:
 		elif s == GameState.ST_PLAY or s == GameState.ST_FLOOR:
 			GameState.set_state(GameState.ST_PAUSE)
 			return
-	if Input.is_action_just_pressed("test"):
+	if Controls.is_action_just_pressed("test"):
 		if s == GameState.ST_TITLE or s == GameState.ST_DEATH or s == GameState.ST_WIN:
 			_start_run(true)
 		elif s == GameState.ST_PLAY or s == GameState.ST_FLOOR or s == GameState.ST_PAUSE:
 			ItemEffects.max_out_player(GameState.player)
 
-func _start_run(test_mode: bool = false) -> void:
+func _start_run(test_mode: bool = false, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	var c: Dictionary = Characters.by_index(GameState.selChar)
-	GameState.new_run(String(c["id"]))
+	start_run_explicit(String(c["id"]), run_seed, cfg, test_mode)
+
+## 显式开局入口（LIVE 默认种子 / 仿真 / 回放 / 重开都走这里）。
+func start_run_explicit(character_id: String, run_seed: int, cfg: Dictionary = {},
+		test_mode: bool = false) -> void:
+	var c: Dictionary = Characters.by_id(character_id)
+	GameState.new_run(String(c["id"]), run_seed, cfg)
 	GameState.set_state(GameState.ST_FLOOR)
+	_started_new_run_this_step = true
 	if test_mode:
 		ItemEffects.max_out_player(GameState.player)
 		GameState.floorT = 0.75       # 跳过楼层横幅
+	_sync_world()
 	AudioDirector.start_music()
 
 func _update_title(dt: float) -> void:
-	if Input.is_action_just_pressed("select_left"):
+	if Controls.is_action_just_pressed("select_left"):
 		GameState.selChar = int(posmod(GameState.selChar + 2, Characters.count()))
-	if Input.is_action_just_pressed("select_right"):
+	if Controls.is_action_just_pressed("select_right"):
 		GameState.selChar = int(posmod(GameState.selChar + 1, Characters.count()))
-	if Input.is_action_just_pressed("confirm"):
+	if Controls.is_action_just_pressed("confirm"):
 		_start_run(false)
 	var diff := float(GameState.selChar) - GameState.selCharAnim
 	if diff > float(Characters.count()) * 0.5:
@@ -199,10 +176,10 @@ func _update_title(dt: float) -> void:
 		GameState.selCharAnim = float(GameState.selChar)
 
 func _update_world(dt: float) -> void:
-	if Input.is_action_just_pressed("pause"):
+	if Controls.is_action_just_pressed("pause"):
 		GameState.set_state(GameState.ST_PAUSE)
 		return
-	if Input.is_action_just_pressed("rage"):
+	if Controls.is_action_just_pressed("rage"):
 		GameState.unleash_rage()
 	# 过门黑场期间冻结战斗与移动，只保留粒子和过门时序
 	var transitioning := GameState.doorT > 0.0 or not GameState.nextRoomEnter.is_empty()
@@ -311,20 +288,22 @@ func _populate_room(room: Dictionary) -> void:
 	var cy := DungeonGenerator.room_h(room) * 0.5
 	match type:
 		"item":
-			room["pedestals"].append({"x": cx, "y": cy - 8.0, "item": GameState.roll_item("item")})
+			room["pedestals"].append({"id": GameState.next_id(), "x": cx, "y": cy - 8.0, "item": GameState.roll_item("item")})
 		"treasure":
-			room["pedestals"].append({"x": cx, "y": cy - 8.0, "item": GameState.roll_item("treasure")})
+			room["pedestals"].append({"id": GameState.next_id(), "x": cx, "y": cy - 8.0, "item": GameState.roll_item("treasure")})
 			room["chests"].append({
+				"id": GameState.next_id(),
 				"x": cx - 40.0, "y": cy, "open": false, "locked": true,
 				"item": GameState.roll_item("chest"), "room": room,
 			})
 			EnemySystem.spawn_room_enemies(room, 2)
 		"shop":
 			room["shopkeep"] = {"x": cx, "y": cy - 34.0}
-			room["shopItems"].append({"x": cx - 34.0, "y": cy, "item": GameState.roll_item("shop"), "price": 12, "bought": false})
-			room["shopItems"].append({"x": cx + 34.0, "y": cy, "item": GameState.roll_item("shop"), "price": 18, "bought": false})
+			room["shopItems"].append({"id": GameState.next_id(), "x": cx - 34.0, "y": cy, "item": GameState.roll_item("shop"), "price": 12, "bought": false})
+			room["shopItems"].append({"id": GameState.next_id(), "x": cx + 34.0, "y": cy, "item": GameState.roll_item("shop"), "price": 18, "bought": false})
 		"secret":
 			room["chests"].append({
+				"id": GameState.next_id(),
 				"x": cx, "y": cy, "open": false, "locked": true,
 				"item": GameState.roll_item("chest"), "room": room,
 			})
@@ -332,17 +311,18 @@ func _populate_room(room: Dictionary) -> void:
 			EnemySystem.spawn_boss(room)
 		"combat":
 			EnemySystem.spawn_room_enemies(room, 0)
-			if Rng.chance(0.3):
+			if Rng.chance("generation", 0.3):
 				room["chests"].append({
-					"x": Rng.rnd(48.0, DungeonGenerator.room_w(room) - 48.0),
-					"y": Rng.rnd(48.0, DungeonGenerator.room_h(room) - 48.0),
+					"id": GameState.next_id(),
+					"x": Rng.rnd("generation", 48.0, DungeonGenerator.room_w(room) - 48.0),
+					"y": Rng.rnd("generation", 48.0, DungeonGenerator.room_h(room) - 48.0),
 					"open": false, "item": GameState.roll_item("chest"), "room": room,
 				})
 		"elite":
-			var n := 2 if Rng.chance(0.35) else 1
+			var n := 2 if Rng.chance("generation", 0.35) else 1
 			for i in range(n):
 				var ee: Dictionary = EnemySystem.make_enemy(
-					String(Rng.pick(Enemies.pool(GameState.floor))),
+					String(Rng.pick("generation", Enemies.pool(GameState.floor))),
 					cx + (float(i) - (float(n) - 1.0) * 0.5) * 44.0, cy)
 				ee["crown"] = true
 				ee["trait"] = EliteTraits.roll()
@@ -404,13 +384,13 @@ func _check_room_transition() -> void:
 	var rw := DungeonGenerator.room_w(room)
 	var rh := DungeonGenerator.room_h(room)
 	var dir := ""
-	if float(p["x"]) < Config.EDGE and Input.is_action_pressed("move_left"):
+	if float(p["x"]) < Config.EDGE and Controls.is_action_pressed("move_left"):
 		dir = "w"
-	elif float(p["x"]) > rw - Config.EDGE and Input.is_action_pressed("move_right"):
+	elif float(p["x"]) > rw - Config.EDGE and Controls.is_action_pressed("move_right"):
 		dir = "e"
-	elif float(p["y"]) < Config.EDGE and Input.is_action_pressed("move_up"):
+	elif float(p["y"]) < Config.EDGE and Controls.is_action_pressed("move_up"):
 		dir = "n"
-	elif float(p["y"]) > rh - Config.EDGE and Input.is_action_pressed("move_down"):
+	elif float(p["y"]) > rh - Config.EDGE and Controls.is_action_pressed("move_down"):
 		dir = "s"
 	if dir.is_empty() or not bool(room["doors"].get(dir, false)):
 		return

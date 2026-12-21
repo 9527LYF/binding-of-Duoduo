@@ -68,11 +68,12 @@ func _draw_hud() -> void:
 	_icon("key", 136, 38, 24, 24)
 	_txt(str(p["keys"]), 162, 42, 1.5, Color(1, 1, 1))
 	_txt("B炸弹 E交互", 196, 42, 1.3, Color(0.416, 0.416, 0.510))
-	# 统计：四行收进 HUD 条内，不再溢出到游戏区
-	_txt("时间 %dS" % int(GameState.runTimer), 392, 6, 1.3, Color(0.85, 0.85, 0.92))
-	_txt("楼层 %d" % GameState.floor, 392, 20, 1.3, Color(0.85, 0.85, 0.92))
-	_txt("击杀 %d" % GameState.kills, 392, 34, 1.3, Color(0.85, 0.85, 0.92))
-	_txt("道具 %d" % GameState.itemsTaken, 392, 48, 1.3, Color(0.85, 0.85, 0.92))
+	# 统计：多行收进 HUD 条内，不再溢出到游戏区（P1 增加种子显示）
+	_txt("时间 %dS" % int(GameState.runTimer), 392, 1, 1.15, Color(0.85, 0.85, 0.92))
+	_txt("楼层 %d" % GameState.floor, 392, 13, 1.15, Color(0.85, 0.85, 0.92))
+	_txt("击杀 %d" % GameState.kills, 392, 25, 1.15, Color(0.85, 0.85, 0.92))
+	_txt("道具 %d" % GameState.itemsTaken, 392, 37, 1.15, Color(0.85, 0.85, 0.92))
+	_txt("种子 %d" % GameState.seed, 392, 49, 1.15, Color(0.72, 0.84, 1.0))
 	_txt("连击 %d %s · 协同 %d%s" % [GameState.combo, Depth.grade(),
 		Depth.synergy_count(), " · 测试" if bool(GameState.player.get("testMode", false)) else ""],
 		672, 48, 1.2, Color(1.0, 0.84, 0.42))
@@ -193,21 +194,24 @@ func _draw_floor_banner() -> void:
 
 func _draw_pause() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.031, 0.031, 0.055, 0.7))
-	_outline("已暂停", 480, 230, 5.0, Color(1, 1, 1), true)
+	_outline("已暂停", 480, 210, 5.0, Color(1, 1, 1), true)
+	_txt("种子 %d" % GameState.seed, 480, 266, 1.8, Color(0.72, 0.84, 1.0), true)
 	_txt("P/ESC 继续", 480, 300, 2.0, Color(0.8, 0.8, 0.9), true)
-	_txt("Q 返回角色选择", 480, 340, 1.8, Color(1, 0.84, 0.42), true)
+	_txt("Q 返回角色选择", 480, 334, 1.8, Color(1, 0.84, 0.42), true)
+	_txt("C 复制种子文本", 480, 364, 1.6, Color(0.75, 0.85, 1.0), true)
 
 func _draw_death() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.078, 0.024, 0.039, 0.86))
 	_outline("啊哦！", 480, 150, 6.0, Color(1, 0.55, 0.62), true)
 	var p: Dictionary = GameState.player
 	_txt("%s没能逃出诅咒地牢" % String(p.get("name", "")), 480, 220, 2.0, Color(1, 1, 1), true)
-	_outline("楼层 %d" % GameState.floor, 480, 380, 2.0, Color(1, 1, 1), true)
-	_txt("击杀 %d" % GameState.kills, 480, 405, 2.0, Color(1, 1, 1), true)
-	_txt("道具 %d" % GameState.itemsTaken, 480, 430, 2.0, Color(1, 1, 1), true)
+	_outline("楼层 %d" % GameState.floor, 480, 372, 2.0, Color(1, 1, 1), true)
+	_txt("击杀 %d" % GameState.kills, 480, 396, 2.0, Color(1, 1, 1), true)
+	_txt("道具 %d" % GameState.itemsTaken, 480, 420, 2.0, Color(1, 1, 1), true)
+	_txt("种子 %d" % GameState.seed, 480, 444, 1.8, Color(0.72, 0.84, 1.0), true)
 	if int(floor(GameState.time * 2.0)) % 2 == 0:
 		_txt("按回车再来一局", 480, 480, 1.8, Color(1, 0.84, 0.42), true)
-	_txt("Q 返回角色选择", 480, 508, 1.5, Color(0.8, 0.8, 0.9), true)
+	_txt("C 复制种子 · Q 返回角色选择", 480, 508, 1.4, Color(0.8, 0.8, 0.9), true)
 
 func _draw_win() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.031, 0.055, 0.039, 0.82))
@@ -218,9 +222,10 @@ func _draw_win() -> void:
 	_txt("击杀数 %d" % GameState.kills, 480, 312, 2.0, Color(1, 1, 1), true)
 	_txt("获得道具 %d" % GameState.itemsTaken, 480, 344, 2.0, Color(1, 1, 1), true)
 	_txt("用时 %d 秒" % int(GameState.runTimer), 480, 376, 2.0, Color(1, 1, 1), true)
+	_txt("种子 %d" % GameState.seed, 480, 404, 1.8, Color(0.72, 0.84, 1.0), true)
 	if int(floor(GameState.time * 2.0)) % 2 == 0:
 		_txt("按 回车 / R / 空格 再来一局", 480, 460, 1.8, Color(1, 0.84, 0.42), true)
-	_txt("Q 返回角色选择", 480, 498, 1.5, Color(0.8, 0.8, 0.9), true)
+	_txt("C 复制种子 · Q 返回角色选择", 480, 498, 1.5, Color(0.8, 0.8, 0.9), true)
 
 func _draw_title() -> void:
 	# 棋盘背景

@@ -66,7 +66,7 @@ func _make_wav(freq: float, dur: float, wave: String, vol: float, slide: float) 
 			"square": s = 1.0 if sin(phase) >= 0.0 else -1.0
 			"triangle": s = 2.0 / PI * asin(sin(phase))
 			"saw": s = 2.0 * (fmod(phase / TAU, 1.0) - 0.5)
-			"noise": s = Rng.math_random() * 2.0 - 1.0
+			"noise": s = Rng.randf("presentation") * 2.0 - 1.0
 			_: s = sin(phase)
 		var env := pow(1.0 - u, 2.2)
 		var v := int(clampf(s * env * vol * MASTER * 32767.0, -32767.0, 32767.0))

@@ -25,22 +25,22 @@ func burst(x: float, y: float, color: Color, count: int, speed: float) -> void:
 func blood_splash(x: float, y: float, color: Color = Color(0.949, 0.553, 0.690),
 		count: int = 6, speed: float = 60.0) -> void:
 	for i in range(count):
-		var a := Rng.math_random() * TAU
-		var s := speed * (0.4 + Rng.math_random() * 0.8)
+		var a := Rng.randf("presentation") * TAU
+		var s := speed * (0.4 + Rng.randf("presentation") * 0.8)
 		spawn_particle(x, y, cos(a) * s, sin(a) * s,
 			0.42, color, 2.0, 60.0)
 
 func spark_hit(x: float, y: float) -> void:
 	for i in range(5):
-		var a := Rng.math_random() * TAU
-		var s := 40.0 + Rng.math_random() * 70.0
+		var a := Rng.randf("presentation") * TAU
+		var s := 40.0 + Rng.randf("presentation") * 70.0
 		spawn_particle(x, y, cos(a) * s, sin(a) * s, 0.22,
 			Color(1.0, 0.94, 0.72), 1.6, 0.0)
 
 func mud_splash(x: float, y: float) -> void:
 	for i in range(8):
-		var a := Rng.math_random() * TAU
-		var s := 30.0 + Rng.math_random() * 60.0
+		var a := Rng.randf("presentation") * TAU
+		var s := 30.0 + Rng.randf("presentation") * 60.0
 		spawn_particle(x, y, cos(a) * s, sin(a) * s - 40.0,
 			0.5, Color(0.55, 0.40, 0.24), 2.0, 260.0)
 
@@ -52,7 +52,7 @@ func sparkle_pickup(x: float, y: float) -> void:
 
 func puff(x: float, y: float) -> void:
 	for i in range(5):
-		var a := Rng.math_random() * TAU
+		var a := Rng.randf("presentation") * TAU
 		spawn_particle(x, y, cos(a) * 34.0, sin(a) * 34.0,
 			0.34, Color(0.85, 0.85, 0.9), 2.2, 0.0)
 
@@ -67,6 +67,10 @@ func tear_trail(x: float, y: float, color: Color = Color(0.6, 0.85, 1.0)) -> voi
 		"size": 2.4, "grav": 0.0, "glow": true, "kind": "glow",
 	})
 	GameState.trail_count += 1
+
+## 纯表现判定也走独立 presentation 流，不消耗任何玩法流。
+func roll_hit_impact() -> bool:
+	return Rng.randf("presentation") < 0.12
 
 func hit_impact(x: float, y: float, color: Color = Color(1.0, 0.94, 0.72)) -> void:
 	if not Config.QUALITY_ENABLED:

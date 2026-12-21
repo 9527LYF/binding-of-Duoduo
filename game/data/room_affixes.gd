@@ -19,7 +19,7 @@ static func def(key: String) -> Dictionary:
 	return {}
 
 static func roll(floor_n: int) -> String:
-	if not Rng.chance(CHANCE):
+	if not Rng.chance("generation", CHANCE):
 		return ""
 	var pool: Array = []
 	var total := 0.0
@@ -30,7 +30,7 @@ static func roll(floor_n: int) -> String:
 		total += float(d["weight"])
 	if pool.is_empty():
 		return ""
-	var r := Rng.rand() * total
+	var r := Rng.rand("generation") * total
 	var acc := 0.0
 	for d in pool:
 		acc += float(d["weight"])
