@@ -69,7 +69,7 @@
 
 ### 4.1 Web 构建
 
-- 输出目录 `game/build/web/`（被忽略），产物 9 个：主仓库工作区（部分文件仍为 CRLF）构建总计 **43,094,110 字节**；全新克隆（Git 按 `.gitattributes` 规范化为 LF）构建总计 **43,093,566 字节**，两者仅 `index.pck` 不同（CRLF 3,240,048 vs LF 3,239,504 字节），其余 8 个产物字节数一致：
+- 输出目录 `game/build/web/`（被忽略），产物 9 个：主仓库工作区（部分文件仍为 CRLF）构建总计 **43,094,110 字节**；全新克隆（Git 按 `.gitattributes` 规范化为 LF）构建总计 **43,093,566 字节**。两者 8 个产物字节数一致，仅 `index.pck` 不同（主仓库工作区 3,240,048 / 全新克隆 3,239,504 字节）：
 
 | 产物 | 字节数 |
 |---|---:|
@@ -83,7 +83,7 @@
 | `index.html` | 5,525 |
 | `index.audio.position.worklet.js` | 2,973 |
 
-- `build-info.json`（不入库）记录：`godotVersion=4.7.2.stable.official.ed1daf0bf`、`templateVersion=4.7.2.stable`、`templateFile=web_nothreads_release.zip`、UTC 构建时间与每个产物 SHA-256，以及 `gitCommit` / `gitDirty`；全新克隆构建后 `gitCommit` 与克隆时 HEAD 一致且 `gitDirty=false`。`bundleSha256` 以产物清单计算，不参与玩法摘要；因工作区 CRLF/LF 差异，主仓库与全新克隆的 `index.pck` 及 `bundleSha256` 不同（分别为 `758ed755…` 与 `af996247…`）。
+- `build-info.json`（不入库）记录：`godotVersion=4.7.2.stable.official.ed1daf0bf`、`templateVersion=4.7.2.stable`、`templateFile=web_nothreads_release.zip`、UTC 构建时间与每个产物 SHA-256，以及 `gitCommit` / `gitDirty`；全新克隆构建后 `gitCommit` 与克隆时 HEAD 一致且 `gitDirty=false`。`bundleSha256` 以产物清单计算，不参与玩法摘要；主仓库工作区与全新克隆的 `bundleSha256` 不同，且同一全新克隆连续两次构建的 `bundleSha256` 相同。本轮未做跨机器/跨平台字节级可复现性验证，不声称跨环境产物哈希一致。
 - 版本/模板/预设不一致时的失败分支代码已审阅，未在本轮做负向执行实验（见 TC-BUILD-003/004）。
 
 ### 4.2 无头自检（仅观察）
