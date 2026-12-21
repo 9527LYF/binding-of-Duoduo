@@ -346,6 +346,168 @@ add('字体：SimHei 已移除且使用 Fusion Pixel 开源字体',
 	&& fontGd.includes(FONT_FILE) && !fontGd.includes('SimHei'),
 	badFonts.length ? `多余字体: ${badFonts.join(',')}` : FONT_FILE);
 
+/* ---------------- 6. P1 确定性核心 / 回放 / QA Bridge ---------------- */
+const GD_FILES = [];
+(function walkGame(dir) {
+	for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+		if (ent.isDirectory()) {
+			if (['.godot', 'build', 'node_modules'].includes(ent.name)) continue;
+			walkGame(path.join(dir, ent.name));
+		} else if (ent.name.endsWith('.gd')) {
+			GD_FILES.push(path.join(dir, ent.name));
+		}
+	}
+})(GAME_DIR);
+const gdText = new Map(GD_FILES.map((f) => [path.relative(GAME_DIR, f).replace(/\\/g, '/'), fs.readFileSync(f, 'utf8')]));
+const gdLines = (rel) => (gdText.get(rel) || '').split(/\r?\n/);
+const hasGd = (rel) => gdText.has(rel);
+const readFile = (p) => fs.readFileSync(p, 'utf8');
+function countMatches(re) {
+	let n = 0;
+	for (const txt of gdText.values()) {
+		const m = txt.match(re);
+		if (m) n += m.length;
+	}
+	return n;
+}
+function linesMatching(source) {
+	const out = [];
+	for (const [rel, txt] of gdText) {
+		txt.split(/\r?\n/).forEach((line, i) => {
+			const re = new RegExp(source.source, source.flags.replace('g', ''));
+			if (re.test(line)) out.push({ rel, line: i + 1, text: line.trim().slice(0, 100) });
+		});
+	}
+	return out;
+}
+const mainGd = gdText.get('scenes/main.gd') || '';
+const controlsGd = gdText.get('autoload/controls.gd') || '';
+const rngGd = gdText.get('autoload/rng.gd') || '';
+const stateGd = gdText.get('autoload/game_state.gd') || '';
+const bridgeGd = gdText.get('autoload/qa_bridge.gd') || '';
+
+add('P1 随机：math_random / seed_run 已清除', countMatches(/math_random|seed_run/g) === 0, `命中 ${countMatches(/math_random|seed_run/g)}`);
+add('P1 随机：玩法代码无引擎直接随机调用（仅 rng.gd 白名单）',
+	linesMatching(/(?<![.\w])(randf|randi|randi_range|randomize)\s*\(|RandomNumberGenerator\.new\s*\(/).filter((h) => h.rel !== 'autoload/rng.gd').length === 0,
+	linesMatching(/(?<![.\w])(randf|randi|randi_range|randomize)\s*\(|RandomNumberGenerator\.new\s*\(/).filter((h) => h.rel !== 'autoload/rng.gd').slice(0, 3).map((h) => `${h.rel}:${h.line}`).join(','));
+const noStreamRand = linesMatching(/Rng\.(?:rand|randf|chance|frnd|rnd|irnd|randi_range|pick)\(\s*(?!")/);
+add('P1 随机：所有 Rng 随机调用显式传入命名流', noStreamRand.length === 0, noStreamRand.slice(0, 3).map((h) => `${h.rel}:${h.line}`).join(','));
+const PRESENTATION_FILES = new Set(['autoload/rng.gd', 'autoload/audio_director.gd', 'autoload/game_state.gd', 'scenes/fx/effects.gd']);
+const presentationHits = linesMatching(/"presentation"/).filter((h) => !PRESENTATION_FILES.has(h.rel));
+add('P1 随机：presentation 流只出现在表现白名单文件', presentationHits.length === 0, presentationHits.slice(0, 3).map((h) => `${h.rel}:${h.line}`).join(','));
+add('P1 随机：命名流清单与 SHA-256 域分隔派生',
+	/const STREAMS := \["generation", "combat", "loot", "bot", "presentation"\]/.test(rngGd)
+	&& rngGd.includes('const DIGEST_STREAMS := ["generation", "combat", "loot"]')
+	&& rngGd.includes('"duoduo/rng/v1/"') && rngGd.includes('HashingContext.new()')
+	&& rngGd.includes('func reset_run(seed_value: int)') && rngGd.includes('func state_snapshot()')
+	&& rngGd.includes('func churn_presentation(count: int)'));
+
+add('P1 开局：显式种子入口 + 每局重置逻辑 ID/计数器',
+	stateGd.includes('func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {})')
+	&& stateGd.includes('Rng.reset_run(seed)') && stateGd.includes('func next_id() -> int')
+	&& stateGd.includes('next_id_counter = 0') && stateGd.includes('Depth.reset_run()')
+	&& stateGd.includes('Rng.generate_seed()'));
+add('P1 改牌保真：roll_item 仍保持原型逆序发牌（P3 再改池/权重）',
+	stateGd.includes('func roll_item(_where: String = "") -> Dictionary') && stateGd.includes('avail[avail.size() - 1]'));
+
+const inputHits = linesMatching(/Input\.(?:is_action_pressed|is_action_just_pressed|is_action_just_released|is_physical_key_pressed|is_key_pressed)\b/).filter((h) => h.rel !== 'autoload/controls.gd');
+add('P1 输入：玩法代码直接 Input 读取 = 0（仅 Controls 白名单）', inputHits.length === 0, inputHits.slice(0, 4).map((h) => `${h.rel}:${h.line}`).join(','));
+add('P1 输入：Controls 三种来源与事件缓冲/回放事件表',
+	controlsGd.includes('const MODE_LIVE := "LIVE"') && controlsGd.includes('const MODE_SCRIPT := "SCRIPT"')
+	&& controlsGd.includes('const MODE_REPLAY := "REPLAY"') && controlsGd.includes('func capture_live_frame()')
+	&& controlsGd.includes('func _input(event: InputEvent)') && controlsGd.includes('func set_script_state(state: Dictionary)')
+	&& controlsGd.includes('func load_replay_events(events: Array)') && controlsGd.includes('func begin_tick(tick_index: int)')
+	&& controlsGd.includes('func action_trace_line(tick_index: int)'));
+const inputSection = (project.match(/\[input\]([\s\S]*?)(?:\n\[|$)/) || ['', ''])[1];
+const actionNames = [...inputSection.matchAll(/^([a-z_]+)=\{$/gm)].map((m) => m[1]);
+const controlsAllMatch = /const ALL_ACTIONS := \[([\s\S]*?)\]/.exec(controlsGd);
+const controlsGameplayMatch = /const GAMEPLAY_ACTIONS := \[([\s\S]*?)\]/.exec(controlsGd);
+const allActions = controlsAllMatch ? [...controlsAllMatch[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]) : [];
+const gameplayActions = controlsGameplayMatch ? [...controlsGameplayMatch[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]) : [];
+add('P1 输入：project.godot Input Map 覆盖 Controls 全部动作',
+	allActions.length >= 20 && allActions.every((a) => actionNames.includes(a)) && gameplayActions.length >= 12,
+	`project=${actionNames.length} controlsAll=${allActions.length} gameplay=${gameplayActions.length}`);
+
+add('P1 tick：固定 60Hz 累积器 / tick 边界采样 / 暂停不推进',
+	mainGd.includes('const TICK_RATE := 60') && mainGd.includes('const TICK_DT := 1.0 / 60.0')
+	&& mainGd.includes('const MAX_TICKS_PER_FRAME := 8')
+	&& mainGd.includes('_accum += clampf(delta, 0.0, MAX_FRAME_DELTA)')
+	&& mainGd.includes('while _accum >= TICK_DT') && mainGd.includes('Controls.capture_live_frame()')
+	&& mainGd.includes('Controls.begin_tick(_live_step_index)') && mainGd.includes('GameState.tick += 1')
+	&& mainGd.includes('func _is_active_state(s: String) -> bool'));
+add('P1 tick：Config 版本/时间基线', /const GAME_VERSION := "/.test(cfg) && /const RULESET_VERSION := "/.test(cfg)
+	&& /const CONTENT_VERSION := "/.test(cfg) && /const TICK_RATE := 60/.test(cfg));
+
+const digestGd = gdText.get('systems/digest.gd') || '';
+add('P1 摘要：snapshot-v1 / digest-v1 规范化与字段级 diff',
+	hasGd('systems/digest.gd')
+	&& digestGd.includes('const SNAPSHOT_VERSION := "snapshot-v1"') && digestGd.includes('const DIGEST_VERSION := "digest-v1"')
+	&& digestGd.includes('static func canonicalize') && digestGd.includes('sha256_text()')
+	&& digestGd.includes('static func diff_snapshots') && digestGd.includes('"rng": Rng.state_snapshot()'));
+add('P1 摘要：快照排除表现/提示/相机字段', digestGd.includes('for pk in ["deadAt", "flash", "telegraph", "telegraphKind", "telegraphAim"]') && digestGd.includes('e.erase("room")')
+	&& !digestGd.includes('"parts": GameState.parts') && !digestGd.includes('"cam_x"') );
+add('P1 事件：进房/清房/Boss/宝箱/商店/结局信号接线',
+	gdText.get('autoload/event_bus.gd').includes('signal chest_opened(chest)')
+	&& gdText.get('autoload/event_bus.gd').includes('signal shop_purchased(shop_item)')
+	&& gdText.get('autoload/event_bus.gd').includes('signal boss_phase_changed(enemy)')
+	&& gdText.get('scenes/entities/pickups.gd').includes('EventBus.chest_opened.emit(c)')
+	&& gdText.get('scenes/entities/pickups.gd').includes('EventBus.shop_purchased.emit(it)')
+	&& gdText.get('scenes/entities/enemy.gd').includes('EventBus.boss_phase_changed.emit(e)'));
+
+let replaySchemaOK = false; let replayExampleOK = false; let replayDetail = '';
+try {
+	const schema = JSON.parse(readRepo('qa/replay/replay-v1.schema.json'));
+	const ex = JSON.parse(readRepo('qa/replay/example-replay-v1.json'));
+	replaySchemaOK = schema.$schema && schema.type === 'object' && Array.isArray(schema.required) && schema.properties?.final?.properties?.result?.enum?.length === 3;
+	const hex64 = /^[0-9a-f]{64}$/;
+	const req = ['schemaVersion', 'gameVersion', 'rulesetVersion', 'contentVersion', 'godotVersion', 'digestVersion', 'snapshotVersion', 'tickRate', 'seed', 'character', 'contracts', 'challenge', 'modifiers', 'unlockSetHash', 'settings', 'inputs', 'initialDigest', 'checkpoints', 'final'];
+	const inputsOK = ex.inputs.every((e) => Number.isInteger(e.tick) && e.tick >= 0 && gameplayActions.includes(e.action) && typeof e.pressed === 'boolean');
+	const cpOK = ex.checkpoints.length >= 1 && ex.checkpoints.every((c, i) => Number.isInteger(c.tick) && hex64.test(c.digest) && (i === 0 || c.tick > ex.checkpoints[i - 1].tick));
+	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v1' && ex.digestVersion === 'digest-v1'
+		&& ex.snapshotVersion === 'snapshot-v1' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
+		&& hex64.test(ex.initialDigest) && hex64.test(ex.final.digest) && inputsOK && cpOK;
+	replayDetail = `${ex.inputs.length} inputs / ${ex.checkpoints.length} checkpoints`;
+} catch (e) { replayDetail = `解析失败: ${e.message}`; }
+add('P1 回放：replay-v1 schema 与示例文件合法', replaySchemaOK && replayExampleOK, replayDetail);
+
+const cliFiles = ['scripts/cli/sim.mjs', 'scripts/cli/replay.mjs', 'scripts/cli/trace_diff.mjs', 'scripts/cli/verify_p1.mjs',
+	'scripts/cli/common.mjs', 'game/cli/cli_runner.gd', 'game/cli/run_session.gd', 'game/cli/bots.gd',
+	'game/systems/replay.gd', 'game/systems/failure_bundle.gd'];
+const missingCli = cliFiles.filter((p) => !fs.existsSync(path.join(REPO_ROOT, p)));
+add('P1 CLI/回放/失败包/机器人文件齐备', missingCli.length === 0, missingCli.join(',') || `${cliFiles.length} 个文件`);
+const fbGd = gdText.get('systems/failure_bundle.gd') || '';
+add('P1 失败包：六类现场文件 + 目录命名约定',
+	['meta.json', 'replay.json', 'snapshot.json', 'digest.json', 'log.txt', 'report.md'].every((f) => fbGd.includes(f))
+	&& fbGd.includes('_truncate_log') && fbGd.includes('{BUNDLE_REL}'));
+const botsGd = gdText.get('cli/bots.gd') || '';
+add('P1 Bot：ScriptedBot + GreedyBot 实现，ExplorerBot 明确未实现',
+	botsGd.includes('class ScriptedBot') && botsGd.includes('class GreedyBot') && botsGd.includes('Rng.randf("bot")')
+	&& botsGd.includes('ExplorerBot 属 P3-D，尚未实现') && !/class ExplorerBot/.test(botsGd));
+add('P1 回放运行器：版本不匹配退出码 3 / 强制 REPLAY / 首错 tick 定位',
+	gdText.get('systems/replay.gd').includes('"code": 3') && gdText.get('cli/run_session.gd').includes('Controls.set_replay_mode(replay_events)')
+	&& gdText.get('cli/cli_runner.gd').includes('return 3') && gdText.get('cli/cli_runner.gd').includes('"firstMismatch": first'));
+
+const presetBlocks = preset.split(/^\[preset\.\d+\]\s*$/m);
+const webBlock = presetBlocks.find((b) => /^\s*name="Web"\s*$/m.test(b)) || '';
+const qaBlock = presetBlocks.find((b) => /^\s*name="WebQA"\s*$/m.test(b)) || '';
+add('P1 Web：生产预设无 qa，WebQA 预设启用 qa 特性',
+	/^\s*custom_features=""\s*$/m.test(webBlock) && /^\s*custom_features="qa"\s*$/m.test(qaBlock)
+	&& qaBlock.includes('export_path="build/web-qa/index.html"'));
+add('P1 QA Bridge：只读三方法 + 双保险（qa 特性 + 本地地址）并冻结对象',
+	hasGd('autoload/qa_bridge.gd') && bridgeGd.includes('OS.has_feature("web")') && bridgeGd.includes('OS.has_feature("qa")')
+	&& bridgeGd.includes('func _is_local_host()') && bridgeGd.includes('__TUANZI_QA__')
+	&& bridgeGd.includes('Object.freeze') && !/set_hp|teleport|set_seed|god_mode|speed_up/i.test(bridgeGd)
+	&& project.includes('QaBridge="*res://autoload/qa_bridge.gd"'));
+const buildWebJs = readRepo('scripts/build_web.mjs');
+const serveJs = readFile(path.join(GAME_DIR, 'web', 'serve.mjs'));
+add('P1 构建/服务：WebQA 构建入口与可指定目录的本地服务',
+	buildWebJs.includes("QA_MODE = process.argv.includes('--qa')") && buildWebJs.includes("preset: PRESET") && buildWebJs.includes('qaBuild: QA_MODE')
+	&& serveJs.includes('--dir='));
+
+const p1Docs = ['docs/determinism.md', 'qa/replay/replay-v1.schema.json', 'qa/replay/example-replay-v1.json', 'qa/tools/web_bridge_check.mjs'];
+const missingP1Docs = p1Docs.filter((p) => !fs.existsSync(path.join(REPO_ROOT, p)));
+add('P1 文档/规范/示例/浏览器验收脚本存在', missingP1Docs.length === 0, missingP1Docs.join(',') || `${p1Docs.length} 项`);
+
 /* ---------------- 输出 ---------------- */
 let failed = 0;
 for (const c of checks) {
