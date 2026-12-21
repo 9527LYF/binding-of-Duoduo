@@ -1,11 +1,12 @@
 # AI 使用声明
 
-> 最近更新：2026-12-21（P0 工程底座完成后）。本文如实记录 AI 参与范围、人工介入内容与本轮 P0 的改写事实；不夸大个人编码量，也不把 AI 产出表述为手写原创。
+> 最近更新：2026-12-22（P1 确定性核心完成后）。本文如实记录 AI 参与范围、人工介入内容与本轮 P0–P1 的改写事实；不夸大个人编码量，也不把 AI 产出表述为手写原创。
 
 ## 1. 使用的工具与模型
 
 - 原型阶段：使用 **CodeBuddy 内置 AI 编程助手（Tencent Hunyuan Hy）** 完成需求拆解、GDScript 编写、资产绘制算法设计与文档整理；调用项目内「游戏大师」技能做美术/像素纪律与试玩验收规范。
 - P0 工程底座阶段：使用 **AI 编程助手（OpenCode 会话）** 完成去 IP 改名、角色与图标程序化重绘、开源字体替换、QA 工具环境变量化、静态守卫合并、Web 构建脚本与文档整理，并在本机执行自动化验证。
+- P1 确定性核心阶段：使用 **AI 编程助手（OpenCode 会话）** 完成命名流 RNG、Controls 输入抽象、固定 60Hz tick、快照/摘要、replay-v1、无头仿真 CLI/基础 Bot、失败现场包、Web QA Bridge、P1 验收脚本与文档更新，并在本机执行实测；规划中未实现部分（P2/P3）如实保留为未实现。
 - 辅助工具：Godot 4.7.2、Node.js 24、puppeteer-core 25.6.0、ffmpeg（可选，仅录屏脚本使用）。
 - **未调用文生图、图生图、文生视频等外部生成式模型**；游戏内像素图由项目脚本逐像素绘制/精修，演示视频由浏览器真实运行录屏得到。中文像素字体为第三方开源字体（TakWolf Fusion Pixel Font，SIL OFL 1.1），不是 AI 生成。
 
@@ -16,8 +17,8 @@
 ## 3. AI 生成与改写的内容
 
 - **文本与代码为主**：
-  - Godot 侧 GDScript：26 个 `.gd` 文件（约 4,728 行，含注释与空行），包括 `game/scenes/world_view.gd`、`game/scenes/main.gd`、`game/autoload/*`、`game/systems/*` 等。
-  - QA 与资产工具：`qa/tools/` 下 16 个 `.mjs`（约 2,593 行），含 `icon_art.mjs` 的像素绘制函数、`config-guards.mjs` 静态守卫、`web_*.mjs` 浏览器脚本、`build_web.mjs` 构建封装等。
+  - Godot 侧 GDScript：34 个 `.gd` 文件（约 7,601 行，含注释与空行；含 P1 的 `game/cli/*`、`game/systems/digest.gd`/`replay.gd`/`failure_bundle.gd`、`game/autoload/controls.gd`/`qa_bridge.gd`），包括 `game/scenes/world_view.gd`、`game/scenes/main.gd`、`game/autoload/*`、`game/systems/*` 等。
+  - QA 与资产工具：`qa/tools/` 下 17 个 `.mjs`（约 2,959 行），含 `icon_art.mjs` 的像素绘制函数、`config-guards.mjs` 静态守卫、`web_*.mjs` 浏览器脚本、`web_bridge_check.mjs` QA Bridge 验收等；`scripts/` 下 6 个 `.mjs`（约 1,028 行），含 `build_web.mjs` 与 `cli/` 5 个脚本。以上为 P1 完成时统计，不含 `node_modules`、构建产物与报告。
   - 文档：`README.md`、`docs/` 下全部文档、旧版规划与开发日志。
 - **像素资产**：`game/assets/sprites/` 与 `game/assets/sprites_hd/` 各 109 张 PNG 均由脚本逐像素生成，不是 AI 直接输出的图片文件。
   - P0 中三角色共 12 张 HD 角色精灵及其 12 张基线图由 AI 按新的原创角色方案重写绘制函数并重新生成：朵朵（粉脸、居中圆鼻、头顶四瓣金色小花、青绿背带裤）、蓝豆（蓝色椭圆豆子、双叶嫩芽、橙色围巾）、卷卷（淡紫云朵小羊、金色弯角、绿色背带裤）。
@@ -29,6 +30,7 @@
 - 用户负责：需求定义、选题与玩法方向、角色/视觉取舍、审阅种子图与截图、给出验收结论；公开前查重、商标/著作权风险评估与整体许可证选择由用户决定并执行。
 - 原型阶段用户人工给出多轮方向性反馈并批准过两张种子图（房间视觉、三角色剪影）；用户**未逐行手写代码**，但掌控美术方向与验收结论。
 - P0 阶段：AI 按「去 IP + 原创配色/剪影差异化」要求重画三角色，保证配色、头饰与剪影与原 IP 有可辨识差异（`hero_art_qa.mjs` 实测两两剪影差异 0.192 / 0.268 / 0.296，阈值 > 0.10），替换掉旧角色名、旧 Boss 名、旧标题、旧字体与旧 IP 图标；本机运行了静态守卫、无头 smoke、Web 导出、浏览器冒烟/五态视觉/角色选择回归，并目视检查了渲染截图（截图保存在被忽略的 `qa/reports/`，不随仓库发布）。
+- P1 阶段：AI 按规划完成确定性核心/回放/无头仿真/失败包/只读 QA Bridge 与对应验收脚本；未修改三角色像素资产；实测结果（含未通过/未实现项）以 `docs/qa/quality-report.md` 与 `docs/determinism.md` 为准。用户参与需求确认、进度指令（含「继续」）与验收，未逐行手写代码。
 - 本声明与 `docs/qa/quality-report.md` 中的数字均来自仓库脚本实测或文件统计；未测项标为「待测 / 尚未实现」，不编造代码量、测试数、缺陷数或性能数据。
 
 ## 5. 权利与授权检查

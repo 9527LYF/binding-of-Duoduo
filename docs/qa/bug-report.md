@@ -1,6 +1,6 @@
 # 缺陷记录
 
-> 更新：2026-12-21。状态：Open / 待验证 / Closed。级别：S1 阻塞 / S2 严重 / S3 一般 / S4 轻微。
+> 更新：2026-12-22（P1）。状态：Open / 待验证 / Closed。级别：S1 阻塞 / S2 严重 / S3 一般 / S4 轻微。
 > 本表只列有源码或实测证据的条目；未复现的推断标注「待验证」，不写成已确认缺陷。
 
 ## 1. 缺陷模板
@@ -26,67 +26,72 @@
 
 ### BUG-0001 玩法随机源未统一，同种子不可复现
 
-- 状态：Open（计划 P1 修复）
+- 状态：**Closed**（P1 修复，2026-12-22）
 - 级别：S2
 - 影响版本：P0 基线（commit 见仓库历史）
-- 证据：`game/autoload/rng.gd` 中 `math_random()` 直接委托 `_native.randf()`；静态扫描 21 处 `Rng.math_random()` 调用，其中 11 处影响玩法（`game_state.gd:77`、`enemy.gd:25/278/423`、`pickups.gd:73/79/85`、`combat.gd:45/144/147/202`），明细见 `docs/determinism.md` §2。
-- 实际结果：固定 `seed` 后开箱、冰冻、Boss 招式/掉落与开局种子仍可能不同。
-- 期望结果：玩法随机全部走显式种子流，同种子 + 同输入状态摘要一致。
-- 关联用例：TC-DET-001 / TC-DET-005。
-- 备注：P0 只审计未改玩法逻辑。
+- 证据（修复前）：`game/autoload/rng.gd` 中 `math_random()` 直接委托 `_native.randf()`；静态扫描 21 处 `Rng.math_random()` 调用，其中 11 处影响玩法（`game_state.gd:77`、`enemy.gd:25/278/423`、`pickups.gd:73/79/85`、`combat.gd:45/144/147/202`），明细见 P0 审计记录。
+- 修复：重写 `rng.gd` 为 `generation/combat/loot/bot/presentation` 命名流 + SHA-256 域分隔派生；全部玩法调用改为显式流；表现调用走 `presentation`；`math_random`/`seed_run` 已删除；静态守卫 `math_random|seed_run` 命中 0。
+- 回归验证：`verify_p1.mjs` P1-DET-01/02/03/04、P1-REPLAY-01/02 通过（同种子 3 次摘要一致、presentation 额外消耗 100 次/ tick 摘要不变、回放一致）；守卫通过。详见 `docs/determinism.md` §9。
+- 关联用例：TC-DET-001 / TC-DET-002 / TC-DET-003 / TC-DET-005。
 
 ### BUG-0002 输入直接耦合 `Input` 单例，无输入抽象
 
-- 状态：Open（计划 P1 修复）
+- 状态：**Closed**（P1 修复，2026-12-22）
 - 级别：S2
-- 证据：`game/scenes/entities/player.gd` 11 处 + `game/scenes/main.gd` 19 处，共 30 处 `Input.is_action_pressed / is_action_just_pressed`；`docs/determinism.md` §3 有逐行清单。
-- 影响：无头/回放/脚本模式无法按 tick 注入输入，无法做精确回放与首次偏差定位。
-- 关联用例：TC-IN-001。
+- 证据（修复前）：`player.gd` 11 处 + `main.gd` 19 处，共 30 处直接 `Input.is_action_*`。
+- 修复：新增 autoload `Controls`（`LIVE/SCRIPT/REPLAY`）；`main.gd`/`player.gd` 全部改走 `Controls`；输入动作迁入 `project.godot` `[input]`；`Controls._input` 缓冲浏览器帧间极短按键。静态守卫确认仅 `autoload/controls.gd` 可调用 `Input.is_action_*`。
+- 回归验证：`verify_p1.mjs` P1-IN-01（SCRIPT 与 REPLAY 逐 tick 动作快照文件字节一致）、P1-WEB-01（真实键盘 Enter/P 驱动与暂停冻结 tick 通过）；守卫通过。
+- 关联用例：TC-IN-001 / TC-WEB-008。
 
 ### BUG-0003 开局种子来自原生 RNG 且未记录
 
-- 状态：Open（计划 P1 修复）
+- 状态：**Closed**（P1 修复，2026-12-22）
 - 级别：S2
-- 证据：`game/autoload/game_state.gd:77` `seed = int(Rng.math_random() * 0xFFFFFF)` 后 `Rng.seed_run(seed)`；界面与工具链均未保存/显示该种子。
-- 影响：Bug 复现时无法得知该局种子，更无法从种子重放。
+- 证据（修复前）：`game_state.gd:77` `seed = int(Rng.math_random() * 0xFFFFFF)` 后 `Rng.seed_run(seed)`；界面与工具链未显示/保存种子。
+- 修复：`GameState.new_run(char_id, run_seed=-1, cfg={})` 显式接收种子；仅 `run_seed<0` 时在开局点用 `Crypto` 生成一次 24 位种子并保存在 `GameState.seed`；HUD/暂停/死亡/胜利页显示种子，暂停/结算页 `C` 复制纯数字种子；回放头部固化 `seed`。
+- 回归验证：`P1-CAP-01`、`P1-REPLAY-01/02`（回放使用文件固化种子）、`P1-WEB-01`（Bridge `getState.seed` 为数值并与开局一致）。
 
 ### BUG-0004 `roll_item()` 逆序固定发牌且池空恒返回 `dmg`
 
-- 状态：Open（按计划留待 P3 改造；P0 明确不改玩法逻辑）
+- 状态：Open（按计划留待 P3-B 改造；P1 明确保持玩法基线不变）
 - 级别：S3
-- 证据：`game/autoload/game_state.gd:140-151` 忽略 `_where`，取 `avail[avail.size() - 1]`，池空 `return Items.by_id("dmg")`；`game/data/items.gd` 注释已标明权重在原型中失效。
+- 证据：`game/autoload/game_state.gd` 的 `roll_item()` 忽略 `_where`，取 `avail[avail.size() - 1]`，池空 `return Items.by_id("dmg")`；`game/data/items.gd` 注释已标明权重在原型中失效。
 - 实际结果：18 件道具按列表逆序固定发放，权重/品质/池定义不起作用，抽完 18 件后永远返回「叉子」。
 - 期望结果：显式池 + 权重轮盘 + 不放回 + 池空显式降级并记录事件（规划 P3-B）。
+- 备注：P1 只把这一确定性原型的调用放入已纳入快照的 `itemPool` 状态（`id/used` 顺序），静态守卫记录其尚未改造。
 
-### BUG-0005 追加分支房不参与类型分配与装饰（已由代码确认，运行时影响待验证）
+### BUG-0005 追加分支房不参与类型分配与装饰（已运行时复现，P3-A 修复）
 
-- 状态：待验证 / 已知原型行为（计划 P3-A 连同管线一起修）
+- 状态：**已复现 / 已知原型行为**（P1 运行时确认，2026-12-22；计划 P3-A 连同管线一起修）
 - 级别：S3
-- 证据：`game/systems/dungeon_generator.gd:115-131` 注释「旧版在补分支之前取快照，后加的分支房不参与类型分配与装饰」；`all_rooms` 在追加分支房前取值，后续类型分配/装饰循环遍历 `all_rooms`，新追加的 2 间房只存在于 `rooms` 与 `coords` 中。
-- 实际影响（静态阅读）：当 40% 补分支触发时，追加的 2 间房保持 `combat` 且不参与特殊房分配与装饰；对连通性、Boss 选取与通关的实际影响尚未用运行时种子测试验证。
-- 关联计划：P3-A 规则化楼层图，先修管线再扩容。
+- 证据（源码）：`game/systems/dungeon_generator.gd:115-131` 注释「旧版在补分支之前取快照，后加的分支房不参与类型分配与装饰」；`all_rooms` 在追加分支房前取值，后续类型分配/装饰循环遍历 `all_rooms`，新追加的 2 间房只存在于 `rooms` 与 `coords` 中。
+- 运行时证据（`node scripts/cli/sim.mjs --audit=generation --seeds=1-40`）：40 种子 × 3 层 = 120 层，其中 49 层触发 40% 分支追加；追加房间（按插入顺序最后 2 个键）全部未生成岩石/泥沼/草丛装饰（`decorationTiles=0`）；83 个追加房间保持 `type=="combat"`（少数被后续精英分配循环改为 `elite`），所有追加房间仍正常参与词缀掷选并保持连通/可进入/可刷怪。例：seed 1 floor 1 rooms=8、target=6，追加 `1,-1` 与 `1,1` 均为 `combat` 且 `decorationTiles=0`。
+- 影响：追加房间不会成为道具/商店/宝藏/隐藏/ Boss 房，也没有房间内装饰障碍；不影响楼层连通与通关可达性。P1 只审计记录，不修改生成规则（P3-A 统一 finalize）。
+- 关联计划：P3-A 规则化楼层图与 `INV-GEN` 不变量。
 
 ### BUG-0006 主循环随渲染帧推进，无固定 tick / 摘要 / 回放
 
-- 状态：Open（计划 P1）
+- 状态：**Closed**（P1 修复，2026-12-22）
 - 级别：S3
-- 证据：`game/scenes/main.gd:106-107` `step(clampf(delta, 1/240.0, 1/20.0))`；无固定步长累积器、无状态摘要、无回放格式、无失败现场包。
-- 影响：不同帧率/负载下逻辑步长与步数不同；无法逐 tick 对比、无法自动定位首次偏差。
+- 证据（修复前）：`main.gd` `step(clampf(delta, 1/240, 1/20))`；无固定步长、摘要、回放、失败包。
+- 修复：`main._process` 改为固定 60Hz 累积器（每帧最多 8 tick）；`RunSession` 逐 tick 驱动同一 `step()`；新增 `snapshot-v1/digest-v1`、检查点、`replay-v1`、`sim/replay` CLI 与失败包。
+- 回归验证：`P1-DET-01/02/03/04`、`P1-REPLAY-01/02`、`P1-MUT-01/02/03`、`P1-TRACE-01`、`P1-FAIL-00/01/02`。
 - 关联用例：TC-DET-002 / TC-DET-003 / TC-DET-004。
 
 ### BUG-0007 无头 `--smoke` 只打印不断言
 
-- 状态：Open（计划 P1–P2 用单测/场景测试替代）
+- 状态：**Closed**（P1 修复，2026-12-22）
 - 级别：S4
-- 证据：`godot --headless --path game -- --smoke` 退出码 0，但输出仅为打印（`[smoke] room types: ...` 等），未对结果做断言，也未在失败时返回非 0。
-- 影响：不能作为「测试通过」证据；README 与质量报告已明确标注。
+- 证据（修复前）：`--smoke` 退出码 0 但只打印，无断言。
+- 修复：`--smoke` 由 `CliRunner` 复用 `RunSession` 执行固定种子 12345 的 900 tick 脚本场景（进入 combat 房、精英词缀、炸弹/主动/冰冻/协同路径），对楼层、击杀、峰值敌弹、粒子/特效、玩家坐标有限性、结束状态做断言；失败打印原因并退出码 1。
+- 回归验证：`godot --headless --path game -- --smoke` 实测 `smoke: PASS`、退出码 0，无 `SCRIPT ERROR/ERROR`。
 
 ### BUG-0008 `web_perf.mjs` 只采样不门禁，无基线/环境指纹
 
 - 状态：Open（计划 P2）
 - 级别：S4
-- 证据：`qa/tools/web_perf.mjs` 仅打印帧率文本；`config-guards.mjs --perf` 的 `fps ≥ 50` 检查为可选且需要外部 JSON；P0 未采集新性能基线，旧记录不沿用。
-- 影响：无性能回归门禁；`docs/qa/quality-report.md` 不写性能结论。
+- 证据：`qa/tools/web_perf.mjs` 仅打印帧率文本；`config-guards.mjs --perf` 的 `fps ≥ 50` 检查为可选且需要外部 JSON；P1 未采集新性能基线。
+- 影响：无性能回归门禁；本报告不写性能结论。
 
 ### BUG-0009 `coin` HUD 图标非整数倍缩放
 
@@ -102,12 +107,16 @@
 - 证据：`npm run qa:sprites` 输出「半透明(0<a<255): 2 张含, 合计 112 像素」；逐像素核对为低分辨率 `game/assets/sprites/heartEmpty.png`（64 像素，alpha 1–3）与 `heartFull.png`（48 像素，alpha 0/1/3/8/255）。高清 `sprites_hd` 心形与 12 张角色 HD 的 `semi=0`。
 - 影响：低分辨率素材在硬边放大时可能出现极轻微描边杂色；是否需要清理待美术确认。
 
-### BUG-0011 无头 `--smoke` 退出时报告 2 个 ObjectDB 实例泄漏
+### BUG-0011 无头运行退出时报告若干 ObjectDB 实例泄漏警告
 
-- 状态：Open（观察项，待 P1 排查退出清理；不影响退出码）
+- 状态：Open（观察项；P1 已排查但未定位根因，不影响退出码）
 - 级别：S4
-- 证据：`godot --headless --path game -- --smoke` 退出码 0，stderr 打印 `WARNING: 2 ObjectDB instances were leaked at exit (run with --verbose for details).`（`--verbose` 未展开定位）。
-- 影响：单次进程退出时存在未释放对象；是否影响 Web 运行时或批量仿真（P1 将在同进程连跑多局）尚未验证。
+- 证据：P0 `--smoke` 偶见 `WARNING: 2 ObjectDB instances were leaked at exit`；P1 无头 sim/replay 部分运行偶见同类警告（实测 2–10 个实例不等，次数不稳定）。`--verbose` 下未稳定复现 `Leaked instance` 明细；进程退出码 0，stdout/stderr 无 `SCRIPT ERROR/ERROR`；`verify_p1.mjs` 包装器只把 `ERROR/SCRIPT ERROR/Parse Error/USER ERROR/Failed to load script` 判为未预期引擎错误，因此不把该 WARNING 计为失败。
+- 影响：仅进程退出阶段警告，未见影响局内逻辑或 Web 运行；具体泄漏对象待 P2 用 `--verbose`/最小复现脚本定位。
+
+## 4. P1 排查结论（不构成已确认缺陷）
+
+- **15×9 小房型出生点/装饰/宝箱越界疑点**：P1 生成审计 `node scripts/cli/sim.mjs --audit=generation --seeds=1-40` 覆盖 120 层全部房间（其中 15×9 房间 16 间），检查门格/回门/边界格/内圈装饰/宝箱/基座/商店与商店主坐标均未越界（`violations=0`）。**本轮未复现**，不登记为缺陷；后续 P3-A 用更大种子图扫描复核。
 
 ## 3. P0 已关闭项（本轮验证）
 

@@ -1,103 +1,150 @@
-# 确定性现状审计（P0 草稿）
+# 确定性规格与实测（P1）
 
-> 审计日期：2026-12-21。**当前尚未完成确定性改造**（属 P1）；本文只记录 P0 基线中与「同种子 / 同输入 / 同结果」相关的真实现状与风险，所有「目标」条目均为计划，不是已实现能力。
+> 更新：2026-12-22。状态：P1 确定性核心、回放、无头仿真、失败现场包与只读 QA Bridge 已实现并在本机实测；未测/未实现项在 §10–§11 明确列出，不作超出实测的承诺。
 
-## 1. 结论速览
+## 1. 保证范围与不保证范围
 
-| 维度 | 当前现状 | 确定性结论 |
+**保证（本机、同一构建）**：在本仓库同一提交、同一 Godot 4.7.2 构建与同一运行方式（本机 Windows 无头/Web Chromium）下，只要满足
+
+> 同一构建 + 同一种子 + 同角色/配置 + 同一初始配置 + 同一逐 tick 输入脚本
+
+则固定 60Hz 逻辑 tick 下的检查点摘要与最终摘要一致。覆盖的玩法状态包括：章节/楼层/房间图（当前为 3 层、无章节系统；含隐藏房揭示/访问/宝箱/商店/掉落/词缀/诅咒）、玩家全部属性与资源（心/金币/炸弹/钥匙/道具/协同/测试模式标记）、敌人与三个 Boss（血量/阶段/核心/招式计时/状态）、泪弹与敌弹、炸弹、宝箱、基座、商店、修正器占位字段、计时器、连击、结局判定（当前仅死亡/通关）与 RNG 流状态。
+
+**不保证（排除在玩法摘要之外）**：
+- 渲染帧率、绘制顺序、相机/震动、粒子、飘字、音效/BGM、HUD/菜单动画与 toast；这些使用独立的 `presentation` 流或纯表现字段，不进入 `snapshot-v1`。
+- 仿真 Bot 自身决策随机使用 `bot` 流；Bot 输入在录制时固化到回放 `inputs`，因此 `bot` 流也不进入玩法摘要。
+- 尚未实现的系统不在此文档中声称：章节点/3 结局、契约、挑战、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴、半心与魂心、商店 3 格与恶魔/天使交易、隐藏门爆破等均属 P3；P1 只在 `runConfig` 中固化空数组/空对象/`fixture:none` 占位。
+- **未宣称跨平台/跨机器浮点一致性**。当前仅在本机 Windows（Windows / Node 24.13.0 / Godot 4.7.2.stable.official.ed1daf0bf / Chrome 156.0.8078.80）实测；不同平台/编译器/Godot 版本的摘要一致性未验证，回放会拒绝不同 Godot 版本的头部。
+- 逻辑 tick 只使用 `Config.TICK_RATE = 60` 的固定步长与累积计时；不读取系统墙钟/真实 `delta` 参与玩法。
+
+## 2. 命名随机流（`game/autoload/rng.gd`）
+
+- 每条流一个独立 `RandomNumberGenerator`，其 64 位种子由主种子经
+  `SHA-256("duoduo/rng/v1/" + stream + ":" + seed)` 的前 8 字节派生（`HashingContext` + `decode_u32`）。
+- 流列表（`Rng.STREAMS`）与职责：
+
+| 流 | 调用域（示例） | 进入 `snapshot-v1` / 摘要 |
 |---|---|---|
-| 逻辑随机源 | 双轨：`Rng.rand()`（mulberry32，种子可控）+ `Rng.math_random()`（委托引擎原生 `RandomNumberGenerator`）；21 处 `math_random()` 调用中 **11 处影响玩法** | ❌ 同种子不可复现 |
-| 开局种子 | `GameState.new_run()` 用 `Rng.math_random()` 生成并 `Rng.seed_run(seed)`；种子未显示在界面，也未写入任何回放/摘要 | ❌ 无法事后知道本局种子 |
-| 输入来源 | `Input.is_action_pressed / is_action_just_pressed` 共 30 处（`player.gd` 11、`main.gd` 19），直接读取引擎单例 | ❌ 无头/回放无法注入输入 |
-| 主循环 | `main.gd` 的 `_process(delta)` 直接 `step(clampf(delta, 1/240, 1/20))`，随渲染帧推进；无固定 tick 累积器 | ❌ 跨帧率不一致 |
-| 时间/时钟依赖 | 全仓 `Time.`、`Time.get_ticks_msec`、`OS.get_ticks` 扫描结果为 0；玩法只用累积 `dt` 计时器 | ✅ 未发现墙钟依赖 |
-| 状态摘要 / 回放 | 无规范化状态序列化、无 checkpoint/摘要、无回放格式、无无头批量仿真 CLI、无失败现场包 | ❌ 未实现 |
-| 道具发牌 | `GameState.roll_item()` 忽略入参，按 `items` 列表逆序取未用项；池空恒返回 `dmg` | ⚠️ 确定但非设计意图（P3 改造） |
-| 地牢生成 | `dungeon_generator.gd` 通过 `Rng.chance/pick/irnd` 等种子流随机（见下方注意点） | ⚠️ 依赖 Rng 种子状态；`gen_floor` 多次调用摘要一致性**未测** |
+| `generation` | 楼层/房间尺寸/房间连接/功能房分配/装饰格/隐藏房/精英与 Boss 房间生成、诅咒与楼层词缀、进房布置（精英数量/词缀/掉落池以外）、敌人初始化相位与出生点、精英词缀掷选 | 是 |
+| `combat` | 泪弹速度抖动、敌人 AI 冷却/蜘蛛随机方向/Boss 招式选择、冰冻概率 | 是 |
+| `loot` | 击杀掉落、Boss 金币数量/位置、开箱 60/40 与金币数量位置、炸弹开箱金币（道具发牌仍走 `GameState.roll_item()` 的逆序原型逻辑，不消耗随机流，属 P3-B 改造） | 是 |
+| `bot` | 仿真 Bot 距离并列/探索方向等自身随机（`Rng.randf("bot")`） | 否（输入录制后固化，不计入玩法状态） |
+| `presentation` | 粒子方向/速度/溅射、音效噪声波形、相机震动偏移、受击表现触发 | 否（只影响表现） |
 
-扫描方式：对 `game/` 下 26 个 `.gd` 文件做正则统计（`\bInput\.`、`Rng\.math_random\(`、`RandomNumberGenerator`、`\brandf\(`、`\brandi\(`、`Time\.`、`OS\.get_ticks`）。结果可随代码变化，复测时请重新统计并更新本文。
+- 调用接口全部显式传流名：`Rng.randf(stream)`、`Rng.chance(stream, p)`、`Rng.frnd/rnd(stream, a, b)`、`Rng.irnd(stream, a, b)`、`Rng.randi_range(stream, a, b)`、`Rng.pick(stream, arr)`、`Rng.rand(stream)`；纯数学工具 `Rng.dist/ang_to/clamp_*/lerp_num` 不消耗随机。未知流名会 `push_error` 而不静默回退。
+- 开局/重开唯一入口：`GameState.new_run(char_id, run_seed = -1, cfg = {})` 先确定种子（`run_seed < 0` 时只在此时调用一次 `Rng.generate_seed()`：`Crypto.generate_random_bytes(4)` 取 24 位，随后作为普通整数保存/显示/写入回放），再调用 `Rng.reset_run(seed)` 同时重置所有流；`Rng.reset_run` 也在 `_ready()` 以种子 0 初始化，避免未初始化状态。
+- 表现白名单（静态守卫强制 `"presentation"` 字面量只出现在这些 `.gd`）：`autoload/rng.gd`、`autoload/audio_director.gd`、`autoload/game_state.gd`（相机震动偏移）、`scenes/fx/effects.gd`。验收用的额外消耗统一走 `Rng.churn_presentation(n)`。
+- 当前玩法代码中 `Rng.math_random`、`Rng.seed_run` 调用数为 **0**；除 `autoload/rng.gd` 外无 `RandomNumberGenerator.new()` 或直接 `randf()/randi()/randomize()`。延期项：`GameState.roll_item()` 仍保留 P0 的“按 `items` 逆序取未用项、池空回退 dmg”原型行为（确定但不合设计，属 P3-B 改造），见 `docs/qa/bug-report.md` BUG-0004。
+- 种子显示：HUD 统计列显示 `种子 <seed>`；暂停/死亡/胜利结算页居中显示种子，并在暂停/结算页按 `C` 将纯数字种子复制到系统剪贴板（`DisplayServer.clipboard_set`；Web 端复制成功与否取决于浏览器剪贴板权限，仅验证无报错）。
 
-## 2. 随机源审计
+## 3. 输入抽象 `Controls`（`game/autoload/controls.gd`）
 
-### 2.1 双轨实现（`game/autoload/rng.gd`）
+- 作为 autoload 全局访问；玩法与菜单状态机只通过 `Controls` 读取，`project.godot` 的 `[input]` 定义全部 21 个动作（12 个玩法动作 + 9 个菜单/系统动作）。
+- 三种来源（`Controls.MODE_LIVE / MODE_SCRIPT / MODE_REPLAY`）：
+  - `LIVE`：`main._process` 每渲染帧调用 `Controls.capture_live_frame()` 一次；除 `Input.is_action_pressed` 外，`_input(event)` 会缓冲按下/抬起事件，保证浏览器在两次渲染帧之间完成的极短按键（如自动化 `keyboard.press`）至少被一个固定 tick 消费，再在下一帧释放。
+  - `SCRIPT`：仿真/Bot 每 tick 调 `Controls.set_script_state(dict)`，`begin_tick` 时应用并计算按下/松开边沿；未提供的动作视为松开。
+  - `REPLAY`：`Controls.set_replay_mode(events)` 按 `{tick, action, pressed}` 重建状态；同一 tick 可多次读取 `just_pressed` 结果稳定。
+- 动作集合：`move_left/right/up/down`、`aim_left/right/up/down`、`rage`、`use_active`、`place_bomb`、`interact` 为玩法动作（回放 `inputs` 只允许这些）；`pause/confirm/back_to_title/copy_seed/test/mute/music/select_left/right` 仅 LIVE 生效。
+- `SCRIPT`/`REPLAY` 强制忽略真实键盘上的菜单、测试与静音开关（`main._handle_global_input` 在非 LIVE 直接返回），避免键盘误触污染。菜单/标题仍走 `Controls`（LIVE）读取，不直接调用 `Input.is_action_*`。
+- 暂停：在 `ST_PLAY` 按 `pause` 进入 `ST_PAUSE`，暂停期间不进入 FLOOR/PLAY/DEATH/WIN 分支，`GameState.tick` 不递增；`pause` 与其余系统动作不写入回放输入。恢复后从原 tick 继续。
+- 逐 tick 动作快照：`Controls.action_trace_line(tick)` 输出固定顺序的 `tick|action=0/1,...`；回放/测试用 `--dump-actions` 可直接 diff，录制时同时把整局动作序列哈希写入 `annotations.inputTraceSha256`，回放结束时校验。
+- 静态守卫：除 `autoload/controls.gd` 外，玩法 `.gd` 中 `Input.is_action_*` / `Input.is_key_pressed` 等直接读取计数为 0。
 
-- `_native := RandomNumberGenerator.new()`，`_ready()` 中调用 `_native.randomize()`（1 处 `RandomNumberGenerator`）。
-- `seed_run(s)` 写入 mulberry32 状态并置 `_seeded = true`；`rand()` 在 `_seeded` 为真时走 mulberry32，否则返回 `_native.randf()`。
-- `math_random()` **直接返回 `_native.randf()`**，完全绕开 mulberry32 种子流。
-- `frnd / rnd / irnd / pick / chance` 均经 `rand()`，属于种子流；`randf(` 仅出现在 `rng.gd` 内部（2 处），业务代码未直接调用引擎 `randf`/`randi`。
+## 4. 固定 60Hz tick 与更新顺序
 
-### 2.2 `Rng.math_random()` 调用点（21 处）
+- `scenes/main.gd`：`TICK_RATE = 60`、`TICK_DT = 1/60`；`_process(delta)` 将真实帧时间钳制到 0.25s 后累加，每帧最多消费 8 个固定 tick（超出清零防螺旋）。
+- 每个固定 tick 的边界顺序：
+  1. `Controls.capture_live_frame()`（每渲染帧一次）/ `Controls.begin_tick(tick_index)` 应用本 tick 输入；
+  2. `_unlock_audio_on_first_key()`、`_handle_global_input()`（仅 LIVE）；
+  3. 若 `GameState.hitstop > 0`：只递减顿帧与计时器，结束本 tick；
+  4. 按状态分派：TITLE 选角/开始；FLOOR 楼层横幅计时（1.95s 后进入 PLAY）；PLAY 中依次 `PlayerSystem.update → ProjectileSystem.update → PickupSystem.update_bombs → EnemySystem.update → Depth.tick → Effects.update → 过门时序/解锁保险 → GameState.update_camera → _check_room_transition`；PAUSE 仅处理恢复；DEATH/WIN 等待确认并重开；
+  5. `GameState.tick_timers(dt)`（`time/runTimer/提示/门拒绝计时`）；
+  6. `_finish_tick`：仅当本 tick 开始与结束时都处于活跃状态且非本 tick 新开局时 `GameState.tick += 1`；随后 `_sync_world()` 进入新楼层/新局的起始房并请求重绘。
+- 无头/回放路径不运行 `_process`：`main._ready` 检测 CLI 参数后 `set_process(false)`，由 `RunSession` 逐 tick 调用 `Controls.begin_tick(GameState.tick)` + `main.step(TICK_DT)`，与 LIVE 共用同一 `step()`。
+- 逻辑 ID：`GameState.next_id()` 每局从 1 递增（`next_id_counter` 在 `new_run` 清零），用于敌人、泪弹、敌弹、拾取物、宝箱、炸弹、地面心（draws）、基座与商店条目；`EnemySystem/ProjectileSystem` 不再持有跨局静态计数器。表现字段 `deadAt/flash/telegraph*` 不写入快照；实体的逻辑顺序在快照中按 ID 排序，在模拟中保持生成顺序。
 
-| 文件 | 行号 | 调用上下文 | 分类 |
-|---|---|---|---|
-| `autoload/audio_director.gd` | 69 | 噪声波形随机 | 表现/音频 |
-| `autoload/game_state.gd` | 77 | `seed = int(Rng.math_random() * 0xFFFFFF)` | **玩法：开局种子** |
-| `autoload/game_state.gd` | 258–259 | 震屏随机偏移（2 处） | 表现/音频 |
-| `scenes/entities/enemy.gd` | 25 | 敌人初始化动画相位 `"t"`（写入实体字典，影响实体初始状态） | **玩法**（实体状态） |
-| `scenes/entities/enemy.gd` | 278 | 蜘蛛敌人冲刺随机方向 `Rng.math_random() * TAU` | **玩法** |
-| `scenes/entities/enemy.gd` | 423 | Boss 招式选择 `roll`（windup / summon / …） | **玩法** |
-| `scenes/entities/pickups.gd` | 73 | 开箱 60/40 判定 `roll`（上锁箱） | **玩法** |
-| `scenes/entities/pickups.gd` | 79 | 上锁箱金币数 `6 + rand*6 + luck*2` | **玩法** |
-| `scenes/entities/pickups.gd` | 85 | 普通箱金币数 `2 + rand*4 + luck` | **玩法** |
-| `scenes/fx/effects.gd` | 28, 29, 35, 36, 42, 43, 55 | 粒子方向/速度（7 处） | 表现/音频 |
-| `systems/combat.gd` | 45 | 冰冻概率判定 | **玩法** |
-| `systems/combat.gd` | 144 | Boss 死亡金币数 `16 + rand*10` | **玩法**（掉落数量） |
-| `systems/combat.gd` | 147 | Boss 金币散布半径 `18 + rand*24` | **玩法**（掉落位置） |
-| `systems/combat.gd` | 202 | 炸弹金币数 `2 + rand*4` | **玩法** |
+## 5. 快照 `snapshot-v1` 与摘要 `digest-v1`（`game/systems/digest.gd`）
 
-合计 **21 处调用**：玩法相关 11 处（`game_state.gd:77`、`enemy.gd:25/278/423`、`pickups.gd:73/79/85`、`combat.gd:45/144/147/202`），表现/音频 10 处（`audio_director.gd:69`、`game_state.gd:258–259`、`effects.gd` 7 处）。（`rng.gd` 内另有 3 处 `math_random` 文本：函数定义与两行注释，不计入调用。）
+- 版本常量：`Config.GAME_VERSION="0.2.0"`、`RULESET_VERSION="ruleset-p1-1"`、`CONTENT_VERSION="content-p1-1"`、`TICK_RATE=60`；快照/摘要版本为 `snapshot-v1` / `digest-v1`。改变规则/内容/格式时必须同步升级版本，旧回放会被拒绝。
+- 快照顶层字段（`Digest.state_snapshot()`）：
+  `schemaVersion, digestVersion, gameVersion, rulesetVersion, contentVersion, tickRate, tick, seed, runStatus, floor, runConfig, run{kills,combo,comboT,bestCombo,damageDealt,itemsTaken,itemCounts,roomsSeen,time,runTimer,floorT,rage,curse,doorT,doorPhase,doorDir,doorDenyT,bossBarT,hitstop}, player{...全部玩家字段}, world{rooms{<gx,gy>: 房间完整网格/门/访问/锁定/解锁计时/词缀/宝箱/基座/商店/掉落/心/拾取/炸弹/敌人}, start, target}, currentRoom, pendingTransition{dir,fromDir,target}, tears, bullets, itemPool[{id,used}按池顺序], nextId, rng{generation,combat,loot:{seed,state}}`。
+- 每个房间内的列表（enemies/chests/pedestals/shopItems/droppedItems/draws/pickups/bombs）去掉指向房间的循环引用 `room`，敌人去掉表现字段，列表按逻辑 ID 升序；房间字典键按字典序。
+- **不进入快照**：`parts`、`floatingTexts`、`itemToast`、`roomToast`、`lastErr`、`selChar/selCharAnim`、`cam_x/cam_y/cam_ready`、`shake/shake_offset`、`trail_count`、`world_serial`、`lastRoom`、`presentation`/`bot` 流状态、音频/渲染节点、`build-info.json`、构建时间/机器名/绝对路径。
+- 规范化与摘要：`canonicalize()` 将浮点四舍五入到 4 位小数（`roundf(v*10000)/10000`，非有限值编码为 `"__nonfinite__"`，`-0.0` 归一为 `0.0`）；`JSON.stringify(..., sort_keys=true, full_precision=true)` 得到唯一文本；`SHA-256` 十六进制小写字符串即摘要。`Digest.diff_snapshots(a,b)` 递归输出字段路径/期望/实际，最多 80 条。
+- 检查点：`RunSession` 生成 `initialDigest`（tick 0）+ 每 60 tick + 终局 tick 的 `{tick,digest}`；`--trace-digest` 每 tick 写 `{tick,digest}` JSONL（含 tick 0），`--snapshots-dir` 每 tick 另存规范化快照 `000000.json` 供字段级 diff。关键事件由 `EventBus` 信号采集（`floor_enter/room_entered/room_cleared/boss_killed/boss_phase_changed/chest_opened/shop_purchased/item_picked/run_win/run_death`），记录 `{tick,type,...}`，不参与摘要。
 
-### 2.3 风险
+## 6. 回放 `replay-v1`、CLI 与失败现场包
 
-- 同样的种子与操作两次运行，开箱/冰冻/Boss 掉落/弹幕角度/开局种子都可能不同；`seed` 本身来自原生 RNG，「重放同一种子」目前只能靠外部记录 `seed` 值并手动 `Rng.seed_run`，但玩法中仍有 11 处 `math_random()` 逃逸，结果仍不一致。
-- `Rng.chance/frnd` 等种子流调用与 `math_random()` 共用引擎内部时间无直接关系，但两者对同一逻辑序列的消费顺序尚未被任何测试锁定。
+- 回放格式：
+  - 头部：`schemaVersion, gameVersion, rulesetVersion, contentVersion, godotVersion, digestVersion, snapshotVersion, tickRate, seed, character, contracts, challenge, modifiers, unlockSetHash, settings`；
+  - 输入：`inputs[{tick, action, pressed}]` 只记录变化事件，tick 升序、同 tick 同动作唯一；不写绝对路径/机器名/时间戳；
+  - 校验：`initialDigest, checkpoints[{tick,digest}], final{tick,digest,result,floor,ending}`；`annotations`（只读说明，含 `bot/maxTicks/inputTraceSha256/eventCount`，不参与摘要）。
+  - JSON Schema：`qa/replay/replay-v1.schema.json`；示例：`qa/replay/example-replay-v1.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick，可由回放运行器直接通过）。
+- 回放运行器（`node scripts/cli/replay.mjs <replay.json> [--out=...] [--trace-digest[=FILE]] [--snapshots-dir=DIR] [--dump-actions=FILE] [--failure-dir=DIR] [--expect-snapshots=DIR]`，底层 `game/cli/cli_runner.gd` 的 replay 模式）：
+  - 强制 `Controls.REPLAY`；回放只读取文件内固化配置，不读实时档案/解锁/系统日期。
+  - 结构性错误返回退出码 2；`schemaVersion/rulesetVersion/contentVersion/digestVersion/snapshotVersion/tickRate/godotVersion` 任一不匹配返回退出码 **3** 并明确打印期望/实际，不跑出“假不一致”；音频/菜单/真实键盘输入在回放中不生效。
+  - 逐 tick 比较期望检查点；检测首个不一致 tick 区间与类型（`initial_digest/checkpoint_digest/checkpoint_missing/final_tick/final_digest/final_result/final_floor/final_ending/input_trace`），并对照 `annotations.inputTraceSha256` 验证逐 tick 动作重建一致。
+  - 通过：退出码 0，写 `replay-result-v1` JSON（`--out` 缺省为 `qa/reports/replay/replay-result-v1.json`），**不创建失败包目录**。不一致：退出码 1，自动写失败现场包。
+- 无头仿真（`node scripts/cli/sim.mjs --seeds=... --character=... --bot=none|scripted|greedy | --bots=none,greedy ...`）：
+  - 同进程连续跑多局，复用主场景；每局 `start_run_explicit` → `GameState.new_run` 重置全部状态与 `Rng`；结果逐行 JSONL 写 `--out`（未给则 stdout），包含 seed/character/contracts/challenge/unlockSetHash/bot/result/ending/ticks/floor/kills/roomsSeen/items/completedSynergies/finalStats/initialDigest/finalDigest/peakEntities/error/replayPath/failureBundlePath 等字段；`chapter/sets/deal` 当前为 `null`（P3 系统未实现，不编造）。
+  - `--events=events.jsonl` 写关键事件；`--record-dir` 写每局 `replay-v1`；`--trace-digest[=FILE|DIR]`、`--snapshots-dir`、`--dump-actions` 可选；`--repeat=N` 连续重复；`--fail-fast`；`--expect-digest=HEX` 用于失败注入自检（不一致时写失败包并退出码 1）；`--presentation-churn=N` 仅验收用。
+  - Bot：`ScriptedBot`（按 tick 的固定动作脚本）、`GreedyBot`（清房时靠近并 8 向瞄准射击、残血/主动道具、清房后拾取/开箱/购买、按房间图走门/出口；无法处理的复杂机制未实现，仅用于确定性与健壮性冒烟，不代表人类难度或通关率）；`none` 不发动作。`--bot=random|explorer` 与 `ExplorerBot` 属后续阶段，P1 明确报错（退出码 2）不假装支持；`--contracts/--challenge` 非空同样明确报错；`--unlock-profile` 仅接受 `none|fixture` 并写入 `runConfig.unlockSetHash`（`fixture:none` / `fixture:p1-default`，无实际局外解锁）。
+  - 包装器 `scripts/cli/*.mjs` 负责解析路径、调用 `godot --headless --path game -- ...`、扫描 stderr 中未预期引擎错误（`SCRIPT ERROR:/ERROR:/Parse Error:/USER ERROR:/Failed to load script`）并在 Godot 未自建现场包时兜底生成，整体退出码非 0。
+  - `--smoke` 兼容入口改为通过同一 CLI 驱动执行 900 tick 脚本场景并做真实断言（失败退出码 1），不再只是打印。
+- 失败现场包（`game/systems/failure_bundle.gd`）：目录 `qa/reports/failures/<case>-<seed>-<build>-<YYYYMMDD-HHMMSS-mmm>/`（时间只用于目录名与 `meta.generatedAt`，不进回放/摘要）。固定文件：
+  - `meta.json`：case/seed/buildId/版本/Godot 版本/OS/命令参数/失败类型/首错 tick/区间；
+  - `replay.json`：该局回放（回放不一致时为变异/实际输入文件原件；仿真失败时为按失败 tick 结束的该局回放）；
+  - `snapshot.json`：首错 tick（或结束 tick）的 `snapshot-v1` 实际快照；
+  - `digest.json`：期望/实际摘要、首错、全部不一致列表、`fieldDiff`（若提供 `--expect-snapshots` 或 trace 对比）；
+  - `log.txt`：stdout/stderr（Godot 自身日志 + 包装器追加，超过 64,000 字符固定保留首尾各半并标记截断）；
+  - `report.md`：一页摘要 + **一行可复制复现命令**（`node scripts/cli/replay.mjs qa/reports/failures/<dir>/replay.json` 或 sim 复现命令，`{BUNDLE_REL}` 占位替换为仓库相对路径）。
+- 跨构建定位：两次运行分别加 `--trace-digest=a.jsonl --snapshots-dir=snapsA` 与 B 同样参数，再运行
+  `node scripts/cli/trace_diff.mjs a.jsonl b.jsonl snapsA snapsB --max=20`，输出首个不同 tick 与字段级 `A=... B=...` 差异（退出码 1 表示有差异，0 表示一致）。同一工具也用于比较同回放的不同变异输入。
 
-## 3. 输入审计
+## 7. 重开清理清单（`GameState.new_run` / `start_floor`）
 
-| 文件 | `Input.` 次数 | 主要位置 |
+- `new_run` 重置：`seed/tick/next_id_counter/run_config/floor/kills/combo/comboT/bestCombo/damageDealt/time/runTimer`（含 `time` 以便 `deadAt` 等可视化引用不跨局残留）、`itemsTaken/itemCounts/itemToast/lastErr/roomsSeen/rage/hitstop/trail_count/curse/bossBarT/doorT/doorPhase/doorDir/doorDenyT/roomToast/nextRoomEnter/world/room/enemies/tears/bullets/parts/draws/floatingTexts/pickups/bombs/chests/lastRoom`、相机 `cam_x/cam_y/cam_ready/shake/shake_offset`、道具池 `items`、玩家 `player`，调用 `Rng.reset_run(seed)` 与 `Depth.reset_run()`（清空连锁爆炸递归深度静态变量），随后 `start_floor()`。
+- `start_floor` 重置：`curse/world/world_serial/room/enemies/tears/bullets/parts/trail_count/draws/floatingTexts/pickups/bombs/chests/lastRoom/nextRoomEnter/doorT/doorPhase/doorDir/doorDenyT/hitstop/floorT/cam_ready` 并发出 `floor_enter`。
+- 不重置但非玩法状态的字段：`state`（由 `start_run_explicit` 设为 `FLOOR`）、`selChar`（标题选角索引，不进入摘要）、`world_serial`（渲染缓存失效用，单调递增且不进摘要）、`AudioDirector/SpriteFactory` 单例内部缓存（不参与快照）。
+- 验收采用两条独立证据：同一进程内 200 局混合 Bot/角色/种子后每局 `initialDigest` 与**独立新进程**同种子/同角色 `--max-ticks=0` 的 `initialDigest` 逐一比对；以及 200 局过程由包装器扫描无 `ERROR/SCRIPT ERROR`。实测结果见 §9。
+
+## 8. 原型遗留问题运行时验证（只记录实测）
+
+- **追加分支房未进 `all_rooms`**（BUG-0005）：`DungeonGenerator.gen_floor` 在补齐分支房前固化 `all_rooms = rooms.values()`。用 `node scripts/cli/sim.mjs --audit=generation --seeds=1-40 --out=<jsonl>` 实测：40 个种子 × 3 层 = 120 层，其中 49 层触发 40% 分支追加；追加房间（按字典插入顺序的最后 2 个键）存在 `type=="combat"` 且 `decorationTiles==0` 的现象（共 83 个追加房间受旧快照影响，少数被后续精英分配循环改成 `elite`）；这些房间仍可进入、连通与正常刷怪，只是不参与特殊房型分配且不生成岩石/泥沼/草丛装饰。该行为已由运行时种子确认，P1 只记录不修（P3-A 统一修）。
+- **15×9 小房型越界**：同次审计覆盖 120 层全部房间（`minSize=15x9`，共 16 间 15×9 房间），检查门格、对侧回门、边界格、装饰格只在内圈、宝箱/基座/商店/商店主位置均在可通行内圈；`violations=0`。P1 审计中**未复现** 15×9 出生点/装饰/宝箱越界，不记为已确认缺陷（待后续更大种子扫描/P3-A 验证；规划中 BUG-0005 一栏同时保留“待验证”说明）。
+
+## 9. P1 验收实测（本机 2026-12-22）
+
+统一入口：`node scripts/cli/verify_p1.mjs --web`（结果目录 `qa/reports/p1/` 已在 `.gitignore`；下列数字来自该次实测输出，未执行项不填“通过”）。
+
+| 验收项 | 判定 | 实测 |
 |---|---|---|
-| `game/scenes/entities/player.gd` | 11 | `update()` 中 `use_active`、`place_bomb`、`interact`（3 处 just_pressed）；`_move()` 4 个方向（`is_action_pressed`）；`_aim()` 4 个方向（`is_action_pressed`） |
-| `game/scenes/main.gd` | 19 | `step()`/`_unlock_audio_on_first_key()`/`_handle_global_input()`/`_update_title()`/`_update_world()`/过门边缘吸附（`407–413`） |
+| 同种子 + 同脚本连续 3 次摘要一致 | 3/3 一致 | ✅ ScriptedBot seed 20261222 600 tick：initial/final 3/3 一致，final `23bb1b43b8e7a781…`；GreedyBot seed 42：death @1104 tick，final `30bae1a6483704a6…` |
+| 表现流不影响玩法摘要 | 一致 | ✅ 每 tick 额外 100 次 `presentation` 随机（600 tick）后 final 仍为 `23bb1b43b8e7a781…` |
+| 玩法目录 `math_random` / 直接 `Input` | 0 / 0（白名单见 §2–§3） | ✅ 守卫实测 0 / 0（`math_random|seed_run` 0；仅 `autoload/controls.gd` 读 `Input.is_action_*`） |
+| 回放录制 → 3 次回放 | 检查点与最终摘要一致 | ✅ seed 777/蓝豆/ScriptedBot 480 tick 录制→回放 3/3 退出 0、ok=true、initial/final 与录制一致（`1959b66d09b217ff…`）；GreedyBot seed 42 回放通过；SCRIPT 与 REPLAY 动作快照文件 66,130 字节逐字节一致 |
+| 变异回放可检测 + 首个差异 tick 可定位 | 通过 | ✅ 种子+1：exit 1，`initial_digest` tick 0；输入改 1 事件：exit 1，`checkpoint_digest` tick 180（区间 [120,180]）；版本变更：exit 3 且不建包；trace 工具：`firstDiffTick=146`、5 条字段 diff（例 `player.x`） |
+| 无头连续 200 局无泄漏/无崩溃/无未预期错误 | 通过 | ✅ 单进程 seeds 1000–1199、none/greedy 各 100、角色 67/67/66、max-ticks=600：200 行、0 error、0 失败包、0 未预期引擎错误；`initialDigest` 与 200 个独立新进程 `--max-ticks=0` 逐局一致（200/200，0 mismatch） |
+| 失败包可复现 | 通过 | ✅ 变异回放自动写 `meta/replay/snapshot/digest/log/report` 六件非空；`report.md` 命令按原文复跑 exit 1 且 kind 一致；正常通过用例不建包（0 目录） |
+| 生产 Web 构建无 QA Bridge | 通过 | ✅ 生产构建加载后与开始游戏后 `typeof window.__TUANZI_QA__ === "undefined"`；QA 构建仅本地启用只读冻结 3 方法，13/13 项通过，0 控制台错误 |
+| SCRIPT vs REPLAY 逐 tick 动作快照 | 一致 | ✅ `actions-sim.txt` 与回放导出逐字节一致（480 tick / 66,130 字节） |
+| 跨构建 trace 差异字段定位（临时注入差异后回退） | 通过 | ✅ 临时移速 ×1.01：`DIFFERENT firstDiffTick=146`，`player.x A=138.5 B=138.525`、`tears[0].x A=155.5343 B=155.5593`；注入版回放 `checkpoint_digest` tick 180 失败；回退后回放 PASS、trace A/C `IDENTICAL ticksA=361 ticksB=361` |
 
-- 全部为 `Input.is_action_pressed` 或 `Input.is_action_just_pressed` 的直接调用，无输入抽象层、无 tick 级输入快照。
-- `main.gd` 在 `_ready()` 里用 `InputMap` 注册 `ACTIONS`（`physical_keycode`），属于配置初始化，不涉及每帧输入读取。
-- 影响：无头脚本/回放无法精确喂入输入；「同输入」只能指真实键盘事件，无法跨机器/跨帧率对齐。
+## 10. P1 明确未实现 / 待测
 
-## 4. 主循环与时间
+- 回放/契约/解锁相关：契约与挑战系统、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴、3 结局与章节均为 P3（CLI 非空参数明确报错，不假装支持）。
+- Bot：`ExplorerBot`/`--bot=random|explorer` 未实现；GreedyBot 仅作确定性与健壮性冒烟，未做通关率或难度评估。
+- 游戏内手存最近一局回放的热键/入口未实现；录制仅在 CLI `--record-dir` 下提供，发布构建不自动写回放。
+- Web E2E 失败包目前只包含 `screenshot.png`、`console.log`、`log.txt`、`meta.json`、`digest.json`、`report.md`，**未包含** `trace.zip`（Playwright/CI fixture 属 P2）；`perf.json` 不属 P1。
+- 持久化/用户配置、跨进程浮点一致性、Linux/macOS 构建、真实 GPU 性能未测。
+- 无头退出时个别场景仍可能打印 `WARNING: N ObjectDB instances were leaked at exit`（非 `ERROR/SCRIPT ERROR`，包装器不判失败；见 BUG-0011，待 P2 排查）。`verify_p1.mjs` 将其视为引擎警告而非未预期错误。
 
-- `scenes/main.gd:106-107`：
+## 11. 白名单与静态守卫
 
-  ```gdscript
-  func _process(delta: float) -> void:
-      step(clampf(delta, 1.0 / 240.0, 1.0 / 20.0))
-  ```
+`qa/tools/config-guards.mjs` 中 P1 新增规则（当前全量 110 项）：
+- `math_random|seed_run` 命中 = 0；业务 `.gd` 无直接引擎随机调用（仅 `autoload/rng.gd` 可 `RandomNumberGenerator.new()`）；所有 `Rng.<随机函数>` 首参为显式流字面量；`"presentation"` 仅出现在 §2 白名单文件。
+- `Input.is_action_* / is_key_pressed` 仅允许在 `autoload/controls.gd`；`project.godot` 的 Input Map 必须覆盖 `Controls` 的 21 个动作。
+- `main.gd` 必须保留固定 tick 累积器、每帧一次输入采样、`GameState.tick += 1`；`Config` 必须含版本/时间常量；`Digest` 必须含 `snapshot-v1/digest-v1`、规范化/摘要/diff 函数与 `rng` 状态字段。
+- `replay-v1` schema 与示例结构校验、CLI/失败包/Bot 关键文件与关键字、`WebQA` 预设 `custom_features="qa"` 且生产 `Web` 预设无 qa、`qa_bridge.gd` 双保险/冻结/只读无写接口（无改血、传送、改种子等关键字）。
 
-  没有累加器或固定步长补帧；不同刷新率/负载下 `step` 的次数与每步 `dt` 都可能不同。
-- `autoload/audio_director.gd:144` 另有 `_process(delta)` 驱动 BGM 步进（只听感相关，不进玩法摘要）。
-- `physics/common/physics_ticks_per_second=60` 仅在工程设置中声明，当前无 `_physics_process` 使用。
-- `hitstop > 0` 时 `step()` 仅推进计时器/特效并提前返回（`main.gd:112-118`），顿帧消耗的 `dt` 与渲染帧率相关。
-- 未发现 `Time.*` / `OS.get_ticks*` / 系统时间读取；`GameState.time / runTimer` 等均为 `delta` 累积。
-
-## 5. 状态、发牌与生成
-
-- **状态容器**：`GameState` 以一个 Node 单例持有大量 `Dictionary`/`Array`（玩家、世界、房间、箱子、拾取物、弹幕、粒子、UI 提示等），无规范化序列化、版本号或摘要函数。
-- **重开**：`new_run()` 手工清空各字段并重建玩家/世界；是否有遗漏字段导致跨局泄漏**未验证**（P1 需要「重开后状态全等」单测与连续多局检查）。
-- **道具发牌**：`GameState.roll_item(_where)`（`game_state.gd:140-151`）忽略 `_where`，直接从 `items` 末尾取一个 `_used == false` 的道具；池空时 `return Items.by_id("dmg")`。`data/items.gd` 注释已标明这是原型逻辑，P0 按要求**未修改**。结果确定但不符合权重/池设计，P3 改为显式池 + 权重 + 记录抽选事件。
-- **地牢/房间生成**：`systems/dungeon_generator.gd` 使用 `Rng.chance/pick/irnd` 等种子流接口；`gen_floor` 与房间修饰的调用顺序未纳入摘要把关。另有已知待验证风险：追加分支房后类型分配/装饰循环是否使用追加前的 `all_rooms` 快照（见 `docs/qa/bug-report.md` 的 BUG-0005），需要在 P1 用种子测试与快照断言确认。
-- **`-- --smoke`**：`main.gd` 的 `_run_smoke()` 在无头模式下模拟一局并打印房型/尺寸/状态，无断言；输出仅作人工观察。
-
-## 6. P1 计划（未开始，完成后回填实测）
-
-| 计划项 | 目标 / 验收口径（来自项目规划，尚未实测） | 当前状态 |
-|---|---|---|
-| 流式 RNG 统一 | 玩法相关 `math_random()` 全部改为显式种子流；表现/音频可保留独立非摘要流；`randf/randi` 不直接散落业务代码 | 未开始 |
-| 开局种子显式化 | `_start_run(seed)` 显式先 `Rng.seed_run(seed)`，种子显示于 HUD/暂停页并写入回放头部 | 未开始 |
-| 输入抽象 `Controls` | LIVE / REPLAY / SCRIPT 三种来源，每 tick 读取一份 action 状态；替换 30 处 `Input.` 直接调用 | 未开始 |
-| 固定 tick | 主循环改为固定步长累积器（目标 60Hz），渲染帧率不影响推进次数 | 未开始 |
-| 状态摘要 | 规范化 JSON 摘要 + 版本；`build-info.json` 不参与摘要；固定种子 `gen_floor` 连续 100 次一致性 `[待测]` | 未开始 |
-| 回放格式 | 录制/回放种子 + 初始配置 + 每 tick 输入；首次偏差 tick 定位 | 未开始 |
-| 无头仿真 CLI / Bot | 批量种子/单局仿真与状态摘要输出；连续 200 局无崩溃、无状态泄漏 `[待测]` | 未开始 |
-| 失败现场包 | seed + 回放 + 快照 + 日志 + 截图/trace 一键打包 | 未开始 |
-| QA Bridge | 只读观测接口，从浏览器/测试脚本读取状态与快照 | 未开始 |
-
-> 在这些改造完成并通过实测前，README 与质量报告不声称任何「确定性」「可复现回放」能力。
+> 静态守卫只是源码/配置契约检查，不是运行时测试；运行时结果以 §9 与 `docs/qa/quality-report.md` 为准。

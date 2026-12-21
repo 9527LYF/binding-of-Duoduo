@@ -1,137 +1,150 @@
-# 质量报告（P0 工程底座）
+# 质量报告（P1 确定性核心 / 回放 / 无头仿真 / QA Bridge）
 
-> 报告日期：2026-12-21 ｜ 阶段：P0 ｜ 结论：**P0 静态守卫、构建与浏览器冒烟/视觉回归在本机通过；单元测试、确定性/回放、属性测试、CI 与性能门禁尚未实现，性能未测。**
+> 报告日期：2026-12-22 ｜ 阶段：P1 ｜ 结论：**P1 确定性核心、回放、无头仿真、失败现场包与只读 QA Bridge 已实现并在本机实测；P0 静态守卫/资产/Web 回归复跑通过；单元测试、属性测试、CI 与性能门禁属 P2，尚未实现，性能未测。**
 
 ## 1. 被测对象与环境
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `binding-of-Duoduo`（P0 基线） |
-| 工程 | Godot 4.7.2 工程 `game/`，Web 预设 `Web` → `game/build/web/index.html` |
-| 操作系统 | Windows（win32） |
-| Node.js / npm | v24.13.0 / 11.6.2 |
+| 仓库 | `binding-of-Duoduo`（P1 累计提交见 git 历史；本报告不绑定短提交哈希） |
+| 工程 | Godot 4.7.2 工程 `game/`，游戏版本 `0.2.0`，规则版本 `ruleset-p1-1`，内容版本 `content-p1-1` |
+| Web 预设 | `Web` → `game/build/web/index.html`（`custom_features=""`，无 QA Bridge）；`WebQA` → `game/build/web-qa/index.html`（`custom_features="qa"`） |
+| 操作系统 | Windows（win32，32 逻辑核） |
+| Node.js / npm | v24.13.0 / 11.6.2（`engines: >=24 <25`） |
 | Godot | `4.7.2.stable.official.ed1daf0bf` |
-| 导出模板 | `4.7.2.stable`，`web_nothreads_release.zip`（本机 `%APPDATA%\Godot\export_templates\4.7.2.stable\`） |
+| 导出模板 | `4.7.2.stable`，`web_nothreads_release.zip` |
 | 浏览器 | Chrome `156.0.8078.80`（puppeteer-core `25.6.0`，`headless: true`，`--use-gl=angle --use-angle=swiftshader --enable-webgl`） |
-| 视口 | 浏览器用例桌面视口 960×540；`web_visual_qa` 另有 375×667 手机视口 |
+| 视口 | 桌面 960×540；`web_visual_qa` 另有 375×667 手机视口 |
+
+> 说明：`verify_p1 --web` 的 17/17 实测（`buildId=p1-verify`，生成于 2026-12-21T16:59:52Z）运行于修正失败包 `meta.bundleDir` 自定义目录取值之前；该一字段修正（`game/systems/failure_bundle.gd`）后已重建两套 Web（本表构建哈希为最终产物），并复跑 `web_bridge_check.mjs`（13/13 PASS，2026-12-21T17:01:36Z）与定向失败包复验（`meta.bundleDir` 与实际相对目录一致，六件文件齐全）。本机 Godot 编辑器版无头进程启动/退出单次约 4–9 秒（空工程 0.15 秒，原因未定位），因此 P1 验收的 200 局同进程仿真与 200 次独立新进程基线耗时较长；这是测试环境启动开销，不是游戏逻辑耗时，未据此给出性能结论。
 
 ## 2. 结果汇总
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
-| 依赖安装 | `npm ci --no-audit --no-fund` | 退出码 0，added 25 packages |
-| 静态配置守卫 | `npm run test:guards` | **86 OK / 0 FAIL**（`配置守卫通过：86/86`），退出码 0 |
-| 角色 HD 像素 QA | `npm run qa:hero-art` | **PASS**，退出码 0 |
-| 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0 |
-| 重画 / 精修覆盖包 | `npm run assets:redraw` → `npm run assets:refine` | 退出码 0；41 个重画键；109 键 / 94 refined |
-| 种子预览脚本 | `hero_seed.mjs`、`seed_preview.mjs` | 退出码 0，输出到 `qa/reports/` |
-| 无头自检 | `godot --headless --path game -- --smoke` | 退出码 0（**只打印不断言**，含 1 条退出时 ObjectDB 警告） |
-| Web 构建 | `$env:GODOT_BIN=...; npm run build:web` | 退出码 0；9 个产物 43,094,110 字节（主仓库）/ 43,093,566 字节（LF 全新克隆） |
-| 全新克隆复验 | 本地 clone 到临时目录后按 README：`npm ci` → `test:guards` → `build:web` | 536 个跟踪文件；守卫 86/86；构建退出码 0；`build-info.json` 记录与克隆时 HEAD 一致的 `gitCommit`、`gitDirty=false`；构建后 `git status` 干净 |
-| `CHROME_PATH` 缺失负向校验 | 清除变量后 `node qa/tools/web_smoke.mjs` | 退出码 1，输出清晰中文提示 |
-| Web 冒烟 | `node qa/tools/web_smoke.mjs` | 退出码 0；0 错误；canvas 960×540；3 张截图 |
-| Web 五态视觉回归 | `node qa/tools/web_visual_qa.mjs` | **PASS**，退出码 0；6 张截图；0 错误 |
-| 标题页角色选择回归 | `node qa/tools/web_char_select.mjs` | 退出码 0；0 错误；3 个标题变体；可开局并返回重选 |
-| `X` 测试模式诊断 | `node qa/tools/web_test_x.mjs` | 退出码 0；0 错误；标题/游戏内截图均变化 |
-| 单元 / 属性 / 回放 / 批量仿真 / CI / 性能门禁 | — | **未实现 / 未测**（见 §5） |
+| 静态配置守卫 | `npm run test:guards` | **110 OK / 0 FAIL**（`配置守卫通过：110/110`，退出码 0；其中 P1 新增 24 项） |
+| 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0（P1 未改资产，复跑通过） |
+| 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0（P1 未改资产，复跑通过） |
+| 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`（输出见 §3.1） |
+| 生产 Web 构建 | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，43,431,014 字节；`bundleSha256=f20a90aa9628f630823657f933fb0da0b7a29614130aff5e9991df51695cd9ad`；`qaBuild=false`（`builtAt=2026-12-21T17:00:40Z`） |
+| QA Web 构建 | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，43,431,018 字节；`bundleSha256=02cbdd7df0e2c55f85b3e3a75e0233f98c04b34906064e387cbb52410ad6a75c`；`qaBuild=true`（`builtAt=2026-12-21T17:00:56Z`） |
+| P1 验收汇总 | `node scripts/cli/verify_p1.mjs --web` | **17/17 通过**，退出码 0；结果见 `qa/reports/p1/verify-summary.json`、§3.2 与 §3.5（`verify_p1 --web` 之后修正了失败包 `meta.bundleDir` 的自定义目录取值并重建 Web，见 §1 说明） |
+| QA Bridge 浏览器验收 | `npm run qa:bridge`（或 verify 内执行） | **PASS（13/13）**：生产构建无 `__TUANZI_QA__`（加载后与开始游戏后）、QA 构建本地启用只读冻结 Bridge、`getBuildInfo`/`getState` 字段正确、真实键盘 Enter 进入 PLAY、P 暂停后 tick 冻结（120→120）且恢复后继续增长、0 控制台错误；`verify_p1 --web` 与最终构建上的 `npm run qa:bridge` 均通过 |
+| P0 浏览器回归（Web 冒烟/五态视觉/角色选择/X 模式） | `web_smoke.mjs` / `web_visual_qa.mjs` / `web_char_select.mjs` / `web_test_x.mjs` | 全部通过（4 个脚本退出码 0，0 控制台/页面/请求错误；详见 §5.2） |
+| 生成审计 | `node scripts/cli/sim.mjs --audit=generation --seeds=1-40` | 40 种子 / 120 层；分支追加 49 层，未 finalize 追加房 83 个；15×9 房间 16 间；`violations=0` |
+| 单元/属性/场景测试、CI、性能门禁 | — | **未实现 / 未测**（P2，见 §6） |
 
-## 3. 静态与资产检查明细
+## 3. P1 实测明细
 
-### 3.1 `npm run test:guards`（86 项）
+### 3.1 无头 `--smoke`（断言版）
 
-覆盖分组：数据集合与配置（角色 `duoduo/landou/juanjuan`、18 道具、16 敌人、3 Boss 名、4 诅咒、6 状态、关键常量、项目名、Web 预设）、深潜四系统配置与 14 处接线、玩法机制静态断言、资产覆盖包（基线 109 / 覆盖 109 / 缺失 0、重画 41、精修 109、角色 12 与门 2 尺寸）、去 IP 文本/文件名/索引键命中均为 0、README 致敬句仅出现 1 次、SimHei 已移除且 Fusion Pixel 与 OFL 文件存在、必需文档与入口存在。
-
-> 注意：这是静态源码/资产检查，不是运行时单元测试。
-
-### 3.2 角色美术 QA（`qa/tools/hero_art_qa.mjs`）
-
-- 12 张 HD 角色精灵全部 `24×26`，可见色数 10–13，`semi=0`（无半透明像素），四角透明。
-- 三角色剪影两两差异：朵朵 vs 蓝豆 `0.268`、朵朵 vs 卷卷 `0.192`、蓝豆 vs 卷卷 `0.296`（阈值 > 0.10）。
-- 结论行：`hero art QA: PASS`（退出码 0）。
-- 人工目视：已查看 `qa/reports/web_smoke/web_title.png`，三只新角色（粉脸+金花+背带裤、蓝色豆子+嫩芽+橙围巾、淡紫云朵羊+弯角）辨识差异明确，与原 IP 形象不同。
-
-### 3.3 精灵与 HUD 像素 QA（`qa/tools/art_qa.mjs`）
-
-- 样本 109 张，RGBA8、无交点，元数据不一致 0 处；尺寸范围 `6×6 .. 32×32`。
-- 可见色数：min=1，p50=4，p90=8，max=11；无 32 色以上图片（0/109）。
-- 半透明像素：2 张基线低分辨率图含半透明像素，共 112 像素（`heartEmpty.png` 64、`heartFull.png` 48，alpha 1–8）；角色 HD 均为 `semi=0`。记录为观察项 BUG-0010。
-- 种子资产 16×16：色数 6、alphaLevels=2、semi=0 → PASS。
-- HUD `_icon` 可解析 13 处，非整数缩放 1 处：`coin` 10×10 → 24×24（rx=ry=2.4），记录为 BUG-0009。
-- 缩放常量：`SCALE=3`、`CHAR_SCALE=3`、`ENEMY_SCALE=4.05`（非整数）、`BOSS_SCALE=3`、`TEAR_SCALE=3.6`（非整数）。
-
-### 3.4 资产重生成脚本
-
-- `assets:redraw`：`[redraw_icons] 41 icons -> game/assets/sprites_hd`，退出码 0。
-- `assets:refine`：`[refine] 109 sprites, 94 refined -> game/assets/sprites_hd`，退出码 0。
-- 两者按「先 redraw 后 refine」顺序执行；未做跨机器字节级可复现性比对，故只证明本机可重跑。
-
-## 4. 构建与浏览器实测明细
-
-### 4.1 Web 构建
-
-- 输出目录 `game/build/web/`（被忽略），产物 9 个：主仓库工作区（部分文件仍为 CRLF）构建总计 **43,094,110 字节**；全新克隆（Git 按 `.gitattributes` 规范化为 LF）构建总计 **43,093,566 字节**。两者 8 个产物字节数一致，仅 `index.pck` 不同（主仓库工作区 3,240,048 / 全新克隆 3,239,504 字节）：
-
-| 产物 | 字节数 |
-|---|---:|
-| `index.wasm` | 39,514,754 |
-| `index.pck` | 3,239,504（全新克隆）/ 3,240,048（主仓库工作区） |
-| `index.js` | 279,815 |
-| `index.png` | 21,443 |
-| `index.apple-touch-icon.png` | 16,013 |
-| `index.audio.worklet.js` | 7,298 |
-| `index.icon.png` | 6,241 |
-| `index.html` | 5,525 |
-| `index.audio.position.worklet.js` | 2,973 |
-
-- `build-info.json`（不入库）记录：`godotVersion=4.7.2.stable.official.ed1daf0bf`、`templateVersion=4.7.2.stable`、`templateFile=web_nothreads_release.zip`、UTC 构建时间与每个产物 SHA-256，以及 `gitCommit` / `gitDirty`；全新克隆构建后 `gitCommit` 与克隆时 HEAD 一致且 `gitDirty=false`。`bundleSha256` 以产物清单计算，不参与玩法摘要；主仓库工作区与全新克隆的 `bundleSha256` 不同，且同一全新克隆连续两次构建的 `bundleSha256` 相同。本轮未做跨机器/跨平台字节级可复现性验证，不声称跨环境产物哈希一致。
-- 版本/模板/预设不一致时的失败分支代码已审阅，未在本轮做负向执行实验（见 TC-BUILD-003/004）。
-
-### 4.2 无头自检（仅观察）
-
-`godot --headless --path game -- --smoke` 退出码 0，关键打印：
+`godot --headless --path game -- --smoke` 退出码 0：
 
 ```text
 [test] 测试模式开启: 道具=18 协同=8 伤害=4.35 多重射击=5
-[smoke] room types: { "start": 1, "combat": 1, "boss": 1, "item": 1, "shop": 1, "secret": 1 }
-[smoke] room sizes: { "17x11": 5, "19x11": 1 }
+[smoke] room types: { "start": 1, "combat": 3, "boss": 1, "item": 1 }
+[smoke] room sizes: { "17x11": 5, "19x9": 1 }
 [smoke] fixed sizes: start=17x11 boss=17x11
-[smoke] start: floor=1 rooms=6 affixed=3 enemies=3 items=18 state=FLOOR
-[smoke] end: state=PLAY floor=1 kills=5 bestCombo=3 synergies=8 grade=D enemies=6 maxBullets=6 hp=4.0 tears=13 bullets=0 parts=170
+[smoke] start: floor=1 rooms=6 affixed=1 enemies=3 items=18 state=FLOOR seed=12345
+[smoke] end: state=PLAY floor=1 kills=5 bestCombo=3 synergies=8 grade=D enemies=7 maxBullets=6 hp=6.0 tears=29 bullets=0 parts=161
+smoke: PASS
 ```
 
-- stderr 出现 `WARNING: 2 ObjectDB instances were leaked at exit`（退出时 2 个对象未释放），已在 `bug-report.md` 记为观察项 BUG-0011。
-- 该命令**无断言**，不计为测试通过。
+- `--smoke` 用 `cli/cli_main.tscn`（无绘制层）复用 `RunSession` 与 `ScriptedBot` 驱动真实 `main.step()`；断言项：楼层=1、击杀≥1、场景中出现敌弹（`maxBullets≥1`）、生成粒子特效、玩家字典非空且坐标有限、结束状态为 PLAY/DEATH/WIN 之一。失败会打印 `smoke: FAIL (原因)` 并退出 1。
+- 本轮 smoke 捕获的 stderr 无 `ERROR/WARNING`；其他无头 CLI 运行偶见 `WARNING: N ObjectDB instances were leaked at exit`（见 §6 观察项 BUG-0011），但均无 `ERROR/SCRIPT ERROR`。
 
-### 4.3 浏览器回归
+### 3.2 确定性 / 回放 / 变异 / trace（`verify_p1.mjs` 实际输出）
 
-| 用例 | 实测输出 |
-|---|---|
-| `web_smoke.mjs` | `canvas: {"w":960,"h":540,"visible":true}`；`errors: 0`；截图 `web_title.png` 24,868 B、`web_play.png` 71,817 B、`web_action.png` 70,503 B |
-| `web_visual_qa.mjs` | 截图 6 张：`visual_open` 68,294、`visual_wall` 68,723、`visual_transition` 68,674、`visual_locked` 72,214、`visual_bullets` 90,057、`visual_mobile` 40,530 字节；`console errors: 0`；`visual QA: PASS` |
-| `web_char_select.mjs` | `title variants (of 4): 3`；`returned to title: true | reselectable: true`；`console lines: 9 errors: 0`；截图 7 张（24479–30171 B） |
-| `web_test_x.mjs` | `x_0_title.png` 哈希 `9ad358e0b8fa`、`x_1_after_title_x.png` `3713fcd0ec3e`、`x_2_after_play_x.png` `209f7f5aceb6`；`title -> after X@TITLE : DIFFERENT`、`after X@TITLE -> X@PLAY: DIFFERENT`；`test-mode prints: 2`；`errors: 0` |
-| 缺 `CHROME_PATH` 负向校验 | `[web_smoke] 缺少环境变量 CHROME_PATH：请将其设为 Chrome/Chromium 可执行文件的绝对路径。` 并退出 1 |
+```text
+PASS P1-DET-01 同种子+同脚本连续 3 次摘要一致  runs=3 initial相同=true final相同=true final=23bb1b43b8e7a781 ticks=600
+PASS P1-DET-02 每 tick 额外消耗 100 次 presentation 随机后玩法摘要不变  base=23bb1b43b8e7a781 churn=23bb1b43b8e7a781
+PASS P1-DET-03 GreedyBot 同种子连续 3 次摘要一致  runs=3 final相同=true result=death ticks=1104 final=30bae1a6483704a6
+PASS P1-CAP-01 sim 录制产出 replay-v1 与事件日志  replay=run0000-seed777-landou-scripted.json events=2
+PASS P1-REPLAY-01 录制的 ScriptedBot 回放 3 次全部通过且摘要一致  3/3 ok=true final=1959b66d09b217ff
+PASS P1-IN-01 SCRIPT 与 REPLAY 逐 tick 动作快照文件完全一致  actions-sim.txt 66130 bytes
+PASS P1-FAIL-00 正常通过用例不产生失败包  bundleDirs=0
+PASS P1-REPLAY-02 录制 GreedyBot 回放通过（bot 流不进摘要）  status=0 final=30bae1a6483704a6 result=death
+PASS P1-MUT-01 改种子后回放被检测（退出码 1 + 首错 tick 0）  exit=1 kind=initial_digest tick=0
+PASS P1-FAIL-01 失败自动生成现场包且六类文件齐全非空  dir=replay-initial_digest-778-p1-verify-20261221-165254-221 files=6/6
+PASS P1-FAIL-02 失败包 report.md 的一行命令可复现同一失败  target=qa/reports/p1/failures/replay-initial_digest-778-p1-verify-20261221-165254-221/replay.json exists=true exit=1 kind=initial_digest
+PASS P1-MUT-02 改 1 个输入事件后回放被检测并定位首个受影响检查点  exit=1 kind=checkpoint_digest tick=180 interval=[120,180]
+PASS P1-MUT-03 版本不匹配回放被明确拒绝（退出码 3，不产生虚假摘要不一致）  exit=3 bundles=2 (before=2, seed=1)
+PASS P1-TRACE-01 trace-digest 定位首个差异 tick 并输出字段级 diff  diffExit=1 firstDiffTick=146 fieldDiffs=5 e.g. - player.anim: A=0.1333 B=0
+PASS P1-SIM-01 无头单进程连跑 200 局（none+greedy 混合/角色轮换）无错误  runs=200 exit=0 bots=greedy+none results={"timeout":200} peakKills=4 maxFloor=1
+PASS P1-DET-04 200 局每局初始快照 == 独立全新进程同种子/同角色初始快照  compared=200/200 freshFailures=0 mismatches=0
+PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge + 暂停冻结 tick）  exit=0 web bridge check: PASS (13/13)
+[verify_p1] 17/17 通过（buildId=p1-verify，生成时间 2026-12-21T16:59:52Z）
+```
 
-- 以上截图与 `visual_qa_report.json` 均保存在被忽略的 `qa/reports/`，不进入仓库。
-- 人工目视 `web_title.png`：标题「朵朵的结合」使用 Fusion Pixel 字体正常渲染；选角面板显示「朵朵 / 大招·泥团震击 / 生命 3 伤害 1.5 射速 0.42 移速 150」等中文，无缺字方框。`web_play.png`：进入房间，角色为新的朵朵造型，HUD/门/地砖正常。
+### 3.3 失败现场包
 
-## 5. 未测 / 未实现（不得写成已验证）
+- 变异回放（seed +1）自动生成：`qa/reports/p1/failures/replay-initial_digest-<seed>-p1-verify-<时间>/`，含 `meta.json / replay.json / snapshot.json / digest.json / log.txt / report.md` 六件，全部非空。
+- `report.md` 的一行复现命令（`node scripts/cli/replay.mjs qa/reports/p1/failures/.../replay.json`）已按原文执行：退出码 1，复现同一 `initial_digest` 不一致；`digest.json` 同时记录期望/实际摘要与不一致数组。
+- 改 1 个输入事件（tick 120 的 `move_right` 按下改为松开）：回放在检查点 tick 180 检测到 `checkpoint_digest` 不一致，区间 `[120,180]`，最早受影响 tick 位于区间内；失败包同样包含六类文件。
+- 版本不匹配（`rulesetVersion` 改为 `ruleset-old`）：退出码 3，打印 `rulesetVersion: 期望 ruleset-p1-1，回放中为 ruleset-old`，不创建新失败包。
+- 正常通过用例（录制回放 3 次、GreedyBot 回放）在指定 `--failure-dir` 下产生的包目录数 = 0。
+- Web Bridge 验收失败时写 `screenshot.png / console.log / log.txt / meta.json / digest.json / report.md` 到 `qa/reports/failures/`；本轮 Bridge 验收通过，未产生包。未包含 `trace.zip`（Playwright 属 P2）。
+
+### 3.4 trace-digest 首个差异 tick 与字段级 diff
+
+- 工具自检（`verify_p1` P1-TRACE-01）：同回放基线 trace（481 行，tick 0–480 + 快照 481 个）vs 改 1 个输入事件的回放 trace：`firstDiffTick=146`，字段差异 5 条：`player.anim`、`player.moveX`、`player.moving`、`player.x`、`tears[0].x`（`A/B` 值见 `qa/reports/p1/trace-diff.txt`）。
+- 跨构建流程实测（临时注入差异后回退）：临时把 `player.gd` 移动速度乘以 1.01（`# TEMP_TRACE_INJECT`），用同一示例回放 `qa/replay/example-replay-v1.json` 生成 trace B / 快照 B 与 `--build-id=p1-trace-injected`；`trace_diff.mjs` 输出 `DIFFERENT firstDiffTick=146`、字段 `player.x: A=138.5 B=138.525`、`tears[0].x: A=155.5343 B=155.5593`（2 条）；注入版回放在检查点 tick 180 报 `checkpoint_digest` 失败（退出码 1）并写失败包。恢复 `player.gd`（SHA-256 与备份一致）后重跑：回放 PASS、最终摘要 `d75460f2…` 与原示例一致，trace A/C 对比 `IDENTICAL ticksA=361 ticksB=361`。源码中未保留注入改动（已按注入前备份恢复并校验 SHA-256 一致）。
+
+### 3.5 连续 200 局与重开清理
+
+- 单进程 `sim.mjs --seeds=1000-1199 --character=rotate --bots=none,greedy --max-ticks=600`：200/200 行 JSONL，退出码 0；`none` 100 局 + `greedy` 100 局，角色轮换 duoduo/landou/juanjuan=67/67/66；600 tick 上限内结果全部为 `timeout`，0 error，0 失败包；greedy 中 100 局均离开起始房（`roomsSeen>1`）、71 局有击杀、3 局拾取道具；最大击杀 4、最大 roomsSeen 4、峰值实体数 17；200 个 `initialDigest` 与 200 个 `finalDigest` 均互不相同（种子/角色/输入不同）。
+- 每局初始快照 vs 独立全新进程同种子/同角色 `--max-ticks=0`：200/200 一致（`compared=200/200 freshFailures=0 mismatches=0`，`qa/reports/p1/fresh-compare.json`）；每个对照都是独立启动的新 Godot 进程，以相同 `seed`/`character`、`--bot=none --max-ticks=0` 取初始快照。
+- 说明：600 tick 上限内所有对局以 `timeout` 结束（`none` 不发输入；`greedy` 在 600 tick 内最多击杀 4 只、到达楼层 1，尚未打完首层或死亡）；更长的 GreedyBot 对局在 §3.2（seed 42：death @1104 tick）与录制回放中覆盖。该检查用于无崩溃/无未预期错误/无状态泄漏，不作为通关率或难度数据。
+
+### 3.6 生成审计（追加分支房与 15×9 边界）
+
+- `sim.mjs --audit=generation --seeds=1-40`：40 种子 × 3 层 = 120 层；`branchFloors=49`，`branchAnomalies=83`，`tiny15x9=16`，`minSize=15x9`，`violations=0`。
+- 追加分支房（每层 2 间）实测全部 `decorationTiles=0`，其中 83 间保持 `type=combat`，其余被后续精英分配改为 `elite`；全部仍连通、可进入。该行为已由源码与运行时共同确认，登记为 BUG-0005（已知原型行为，P3-A 修复），P1 不改玩法。
+- 15×9 房间（16 间）的门格/回门/边界/装饰格/宝箱/基座/商店与商店主坐标全部通过审计，**未复现越界**，不登记为缺陷。
+
+## 4. 静态守卫明细（110 项）
+
+- P0 组（86 项）：数据集合与常量、深潜系统接线、玩法机制静态断言、资产覆盖包与重画、去 IP 文本/文件名/索引键、README 致敬句唯一、Fusion Pixel 字体与许可、必需文档/入口。
+- P1 新增 24 项（见 `docs/determinism.md` §11）：随机流命名/清零/白名单、显式种子开局与逻辑 ID、`roll_item` 保真、Controls 三模式与 Input Map 21 动作、固定 60Hz tick 累积器、Config 版本常量、Digest 规范化/排除字段、关键事件信号、replay-v1 schema 与示例合法性、CLI/回放/失败包/Bot 文件、失败包六文件、Bot 实现与未实现声明、版本退出码 3/首错定位、Web/WebQA 预设隔离、QA Bridge 双保险与只读冻结、构建/服务入口、P1 文档与脚本存在。
+- 重要口径：静态守卫只是源码/契约检查，**不是单元测试**，不能证明玩法规则正确；玩法正确性证据来自运行时验收、回放与生成审计。
+
+## 5. P0 回归（P1 代码改动后复跑）
+
+### 5.1 资产与构建
+
+- `qa:hero-art` / `qa:sprites`：PASS（P1 未改资产与画质配置）。
+- `build:web` / `build:web:qa`：均退出码 0，产物 9 个；`build-info.json` 中 `preset/qaBuild/gitCommit/gitDirty/builtAt/artifacts/bundleSha256` 字段存在且 `qaBuild` 分别为 false/true。Web 构建哈希范围仍仅声明“同一构建流程可重复”，不声明跨机器/跨平台一致。
+- 构建产物位于被忽略的 `game/build/web`、`game/build/web-qa`。
+
+### 5.2 浏览器回归（真实 Chrome headless + SwiftShader）
+
+- `web_smoke.mjs`（生产构建 `Web`，本机随机端口）：退出码 0；`canvas: {"w":960,"h":540,"visible":true}`；`errors: 0`；截图 `web_title.png` 24,868 B、`web_play.png` 72,589 B、`web_action.png` 73,019 B（开局/动作截图与标题不同）。
+- `web_visual_qa.mjs`：退出码 0；`visual QA: PASS`；6 张截图 68,706 / 68,530 / 68,656 / 71,926 / 92,911 / 41,020 B 均 >1000 B；`console errors: 0`。
+- `web_char_select.mjs`：退出码 0；`title variants (of 4): 3`；`returned to title: true | reselectable: true`；`console lines: 10 errors: 0`。
+- `web_test_x.mjs`：退出码 0；`title -> after X@TITLE : DIFFERENT`；`after X@TITLE -> X@PLAY: DIFFERENT`；`test-mode prints: 2`；`errors: 0`。
+- 人工目视 `qa/reports/web_smoke/web_play.png`（被忽略）：HUD 统计列正常显示第五行 `种子 <数字>`，与时间/楼层/击杀/道具同列不重叠，中文像素字体无缺字；标题/三角色新造型与 P0 一致。
+- 说明：以上为 P1 代码冻结后、重建最终两套 Web 产物上的生产构建回归；`web_bridge_check.mjs` 在本轮 verify 中 13/13 通过，修复失败包 meta 相对路径并重建后再次复跑仍为 PASS。
+
+## 6. 未测 / 未实现 / 已知限制（不得写成已验证）
 
 | 项 | 状态 |
 |---|---|
-| 运行时单元测试（GdUnit4/GUT） | 尚未引入，0 条 |
-| 固定种子确定性 / `gen_floor` 100 次摘要一致 | 未实现，未测（现状见 `docs/determinism.md`） |
-| 回放录制/回放一致性/首次偏差定位 | 未实现，未测 |
-| 属性测试（500 种子）、无头批量仿真（200 局） | 未实现，未测 |
-| GitHub Actions CI（PR/Nightly） | 未实现 |
-| 性能基线（idle/play/testmode fps） | 本轮未采集；不沿用旧记录的数字，不给出 fps 结论 |
-| `record_demo.mjs` 录屏与演示视频 | 本轮未执行；旧视频不进入新仓库 |
-| `fetch_web_template.mjs` 下载模板 | 本轮未执行（使用本机已装模板） |
-| Godot Web 在真实 GPU / 移动设备上的兼容性 | 未测（仅 headless SwiftShader 桌面与手机视口模拟） |
-| `git ls-files` 仓库卫生与旧 IP 扫描 | 提交前 `git add -A` 后复核：`git ls-files` 共 536 个文件（game 506、qa/tools 16、docs 8、scripts 1、根配置 5），不含 `_setup/`、`build/`、`.godot/`、`node_modules/`、`qa/reports/`、zip/视频/导出产物；候选文件全量扫描旧 IP 关键词命中 0，致敬词仅出现在 README 致敬句；单文件最大为字体 TTF 7,316,996 字节，仓库候选总计约 8.0 MB |
+| 运行时单元测试（GdUnit4/GUT） | 尚未引入，0 条（P2） |
+| 属性测试（500 种子）、场景测试 | 尚未实现（P2）；P1 仅有 40 种子生成审计与 P1 验收脚本 |
+| Playwright E2E、关键路径用例化、失败 trace.zip | 未实现（P2）；当前为 P0 浏览器脚本 + `web_bridge_check.mjs` |
+| GitHub Actions CI / Nightly | 未配置（P2） |
+| 性能基线（逻辑/Web）与门禁 | 未采集/未实现（P2）；本报告不写 fps 或耗时结论 |
+| 契约/挑战/每日/种子码输入/局外解锁/3 结局/交易/商店 3 格/`ExplorerBot` | P3 范围，未实现；CLI 非空参数明确退出 2 |
+| 游戏内手存最近一局回放入口/热键 | 未实现；仅 CLI `--record-dir` 录制（发布构建不自动写回放） |
+| 跨机器/跨平台（Linux/macOS）确定性 | 未验证；回放版本头部绑定 `godotVersion` 并以退出码 3 拒绝不同版本 |
+| 非 localhost 的 QA Web 部署禁用 Bridge | 代码路径存在（`location.hostname` 检查）但本轮只实测 localhost；生产构建无 Bridge 已实测 |
+| Web E2E 失败包 `trace.zip`、`perf.json` | 未实现（P1 仅 CLI 完整六件 + Web Bridge 截图/日志包） |
+| `record_demo.mjs` 录屏、`fetch_web_template.mjs` 下载模板、`web_perf.mjs` | 本轮未执行 |
+| ObjectDB 退出警告 BUG-0011 | 观察项，偶发 2–10 个实例 WARNING，未影响退出码与验收；原因未定位 |
+| Godot 编辑器版无头进程启动偏慢 | 观察项：本机单次 4–9 秒；已改用轻量 `cli/cli_main.tscn` 跳过 WorldView/HUD，但基础启动仍慢；原因未定位，不影响逻辑计时 |
 
-## 6. 结论与下一步
+## 7. 结论与下一步
 
-- P0 工程底座检查项：去 IP（文本/文件名/索引键命中 0、角色美术重绘通过）、字体替换（OFL 随附、中文渲染正常）、可复现 Web 构建（Godot 4.7.2 + 模板校验、`build-info.json`）、工具环境变量化（`CHROME_PATH` 缺失清晰报错）、静态守卫（86 项通过）、文档骨架（README + `docs/` 8 份，其中 QA 4 份）均已完成并有本轮实测输出。
-- **未完成**：P1（确定性随机、输入抽象、固定 tick、摘要、回放、无头仿真 CLI、失败包、QA Bridge）与 P2（单元/属性/场景测试、CI、性能门禁）。本报告不声称这些能力已存在。
-- 下一步建议：按 `docs/determinism.md` §6 先完成 P1；在引入 CI 前先选定 GdUnit4/GUT 与 Playwright/puppeteer 路线；公开前完成名称查重、许可证选择与权利复核。
+- P1 目标「同一构建 + 同种子 + 同初始配置 + 同输入脚本 → 同一逻辑状态」已在本机通过可重复实测：命名流 RNG + Controls 输入抽象 + 固定 60Hz tick + 规范化快照/摘要 + 回放/变异/失败包 + 无头仿真 + 只读 QA Bridge 全部落地，并有 `verify_p1.mjs --web` 统一验收入口与真实输出记录。
+- **未完成/不得宣称**：P2 的单元/属性/场景/E2E/CI/性能门禁全部未做；P3 的玩法扩容未做；跨平台确定性、真实 GPU 性能、通关率/难度结论均未测。
+- 下一步：按规划进入 P2-1（先验证 GdUnit4/GUT 与 Godot 4.7.2 兼容性）并补齐 `docs/qa/test-cases.md` 中 P2 用例；P3 前先修 BUG-0005 生成器管线与 BUG-0004 发牌池（作为规则单测/属性测试的首批目标）。

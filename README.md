@@ -1,8 +1,8 @@
 # 朵朵的结合（binding-of-Duoduo）
 
-原创像素 Roguelike 地牢射击游戏，Godot 4.7.2 工程，可导出为 Web 版；仓库同时包含静态配置守卫、像素资产 QA 与浏览器回归脚本。
+原创像素 Roguelike 地牢射击游戏，Godot 4.7.2 工程，可导出为 Web 版；仓库同时包含静态配置守卫、像素资产 QA、浏览器回归、确定性回放/无头仿真 CLI 与失败现场包。
 
-> 当前阶段：**P0 工程底座**——去 IP 改名与原创角色重绘、开源字体替换、可复现 Web 构建、工具环境变量化、文档骨架。玩法逻辑保持基线未改动；P1 的确定性核心与 P2 的测试金字塔尚未开始。
+> 当前阶段：**P1 确定性核心**——命名流随机与显式种子、Controls 输入抽象、固定 60Hz tick、规范化快照/摘要、replay-v1 录制与回放运行器、无头仿真 CLI 与基础 Bot、失败现场包、只读 QA Bridge。P2 测试金字塔/CI/性能门禁与 P3 玩法扩容尚未开始，未实测项均在文档中明确标注。
 
 ## 游戏是什么
 
@@ -12,136 +12,162 @@
 - 3 层、3 个 Boss：**泥沼巨像**（`boss`）、**霜铃守卫**（`boss2`）、**熔核暴君**（`boss3`）。
 - 16 个敌人定义（13 小怪 + 3 Boss）、18 种道具、4 种楼层诅咒、8 组协同、6 种房间词缀、4 种精英词缀。
 
-操作：`WASD` 移动 ｜ 方向键 瞄准射击 ｜ `R` 怒气大招 ｜ `空格` 主动道具 ｜ `B` 放炸弹 ｜ `E` 交互/开箱/购买 ｜ `P` / `Esc` 暂停 ｜ `Q` 返回标题 ｜ `X` 测试模式（标题页直接开局并满配）｜ `M` 静音 ｜ `T` 音乐开关 ｜ `回车` 开始游戏 / 标题页 `A`/`D` 或方向键切换角色。
+操作：`WASD` 移动 ｜ 方向键 瞄准/射击 ｜ `R` 怒气大招 ｜ `空格` 主动道具 ｜ `B` 放炸弹 ｜ `E` 交互/开箱/购买 ｜ `P` / `Esc` 暂停 ｜ `Q` 返回标题/角色选择 ｜ `C` 暂停/结算页复制种子 ｜ `X` 测试模式（标题页直接开局并满配）｜ `M` 静音 ｜ `T` 音乐开关 ｜ `回车` 开始游戏 / 标题页 `A`/`D` 或方向键切换角色。
 
 ## 当前状态（如实说明）
 
 | 项 | 状态 |
 |---|---|
-| 去 IP 改名、角色重绘、旧 IP 关键词与素材清零 | 已完成，静态守卫覆盖 |
-| Fusion Pixel 字体替换与许可随附 | 已完成，Web 导出截图中文字正常渲染 |
-| `qa/tools/*` 环境变量化（`CHROME_PATH` / `GAME_URL` / `QA_OUT_DIR` / `FFMPEG_PATH`） | 已完成；缺失 `CHROME_PATH` 时清晰报错并退出 1 |
-| `scripts/build_web.mjs` 与根 `package.json` / lockfile | 已完成，本机 Godot 4.7.2 实测导出成功 |
-| 静态配置守卫 `npm run test:guards` | 通过（静态源码/资产/文档/去 IP 检查） |
-| 无头自检 `godot --headless --path game -- --smoke` | 退出码 0（**只打印，不断言**） |
-| Web 冒烟 / 五态视觉 / 角色选择回归 | 本机通过：0 控制台错误（详见 `docs/qa/quality-report.md`） |
-| 单元测试、属性测试、回放、无头批量仿真、CI、性能门禁 | **尚未实现 / 待测**（P1–P2 计划） |
+| P0 去 IP 改名、角色重绘、Fusion Pixel 字体、环境变量化、Web 构建、文档骨架 | 已完成，P1 回归复跑通过（详见质量报告） |
+| 命名流 RNG `generation/combat/loot/bot/presentation` + 显式种子 | 已完成；`math_random`/`seed_run` 清零；玩法随机不读引擎全局随机 |
+| HUD/暂停/结算显示种子；`C` 复制种子文本 | 已完成（HUD 统计列 `种子 <seed>`；暂停/死亡/胜利页显示；复制内容为纯数字） |
+| `Controls` 输入抽象（LIVE/SCRIPT/REPLAY） | 已完成；玩法代码直接 `Input.is_action_*` 计数 0（仅 `controls.gd` 白名单，含极短按键事件缓冲） |
+| 固定 60Hz tick 累积器与统一 `step()` | 已完成；LIVE 每帧采样一次输入、固定步进；无头/回放逐 tick 驱动同一 `step()` |
+| `snapshot-v1` / `digest-v1` 与检查点 | 已完成；规范化 SHA-256、已生成房间图与 RNG 状态；每 60 tick + 终局检查点；`--trace-digest` 每 tick |
+| `replay-v1` 格式、录制、回放运行器 | 已完成；`qa/replay/replay-v1.schema.json` 与可回放示例；版本不匹配退出码 3 |
+| 无头仿真 CLI 与 Bot | 已完成 `sim.mjs` / `replay.mjs` / `trace_diff.mjs`；Bot 支持 `none/scripted/greedy`；`ExplorerBot/random` 属 P3，P1 明确报错 |
+| 失败现场包 | 已完成（`meta.json/replay.json/snapshot.json/digest.json/log.txt/report.md`，一行复现命令） |
+| 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
+| 静态配置守卫 `npm run test:guards` | **110/110 通过**（静态源码/配置/资产/去 IP 检查，**不是单元测试**） |
+| 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
+| P1 验收 `verify_p1.mjs --web` | **17/17 通过**（本机 2026-12-22，`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现与 Web QA Bridge） |
+| P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
+| 运行时单元测试、属性测试、E2E 用例化、CI、性能门禁 | **尚未实现 / 待测**（P2 计划） |
 
-> 配置守卫是**静态源码检查**，用来防止配置、接线、资产与命名回退，**不是单元测试**，也不能证明玩法逻辑正确。
+> 配置守卫是**静态源码检查**，用来防止配置、接线、资产、命名与确定性契约回退，**不是单元测试**，也不能证明玩法逻辑正确。确定性只在本机 Windows + Godot 4.7.2 + 本机 Chromium 实测范围内声明；未做跨平台一致性验证。
 
 ## 环境要求
 
-- **Node.js 24.x**（`engines: >=24.0.0 <25`；P0 实测 `v24.13.0`，npm `11.6.2`）。
-- **Godot 4.7.2 stable 标准版**（实测 `4.7.2.stable.official.ed1daf0bf`）。仅构建 Web 不需要 .NET 版。
+- **Node.js 24.x**（`engines: >=24.0.0 <25`；实测 `v24.13.0`，npm `11.6.2`）。
+- **Godot 4.7.2 stable 标准版**（实测 `4.7.2.stable.official.ed1daf0bf`）。CLI 与构建均拒绝非 4.7.2 版本。仅构建 Web 不需要 .NET 版。
 - **Godot 4.7.2.stable 导出模板**，至少包含 `web_nothreads_release.zip`。默认查找路径：
   - Windows：`%APPDATA%\Godot\export_templates\4.7.2.stable\`
   - macOS：`~/Library/Application Support/Godot/export_templates/4.7.2.stable/`
   - Linux：`~/.local/share/godot/export_templates/4.7.2.stable/`
   - 也可用环境变量 `GODOT_TEMPLATES_DIR` 指向该版本目录或其上级目录。
-- **Chrome / Chromium**：仅浏览器 QA 脚本需要，通过 `CHROME_PATH` 指定（实测 Chrome `156.0.8078.80`）。
+- **Chrome / Chromium**：仅浏览器 QA 脚本与 `web_bridge_check.mjs` 需要，通过 `CHROME_PATH` 指定（实测 Chrome `156.0.8078.80`）。
 - **ffmpeg**：仅 `qa/tools/record_demo.mjs` 录屏需要，通过 `FFMPEG_PATH` 指定（默认 `ffmpeg`）。
 
 ## 快速开始
 
-### 1. 安装依赖
+PowerShell 示例（bash 把 `$env:X = "..."` 换为 `export X=...`）：
 
 ```powershell
+$env:GODOT_BIN = "C:\path\to\Godot_v4.7.2-stable_win64_console.exe"
 npm ci
 ```
 
 `npm ci` 只安装 `devDependencies`（`puppeteer-core 25.6.0`），供浏览器 QA 脚本使用；仓库本身没有前端打包依赖。
 
-### 2. 打开 Godot 工程
+### 1. 打开 Godot 工程
 
-用 Godot 4.7.2 编辑器导入/打开 `game/` 目录（`game/project.godot`）。命令行等价写法：
+用 Godot 4.7.2 编辑器导入/打开 `game/` 目录（`game/project.godot`）。命令行等价写法：`godot --path game --editor`。
+
+### 2. 静态守卫与资产 QA
 
 ```powershell
-godot --path game --editor
+npm run test:guards     # 110 项静态检查（RNG/Input/tick/摘要/回放/WebQA/去IP/资产等）
+npm run qa:hero-art     # 角色 HD 像素 QA
+npm run qa:sprites      # 精灵与 HUD 像素 QA
 ```
 
-Windows 上若未把 Godot 加入 `PATH`，请把 `godot` 换成 Godot 4.7.2 可执行文件的绝对路径。
-
-### 3. 无头自检（只打印）
+### 3. 无头 `--smoke`（断言冒烟）
 
 ```powershell
 godot --headless --path game -- --smoke
 ```
 
-该命令模拟一局并打印房型/房间尺寸/状态等数据，**只打印不断言**，不能替代单元测试。
+固定种子 12345 的 900 tick 脚本场景，断言楼层/击杀/敌弹/粒子/坐标有限性/结束状态；通过打印 `smoke: PASS` 并退出 0，失败打印原因并退出 1。它不是单元测试，也不替代回放/仿真验收。
 
-### 4. 构建 Web
-
-`scripts/build_web.mjs` 会依次校验 Web 导出预设、Godot 版本、导出模板，执行 `--headless --export-release "Web" game/build/web/index.html`，并在 `game/build/web/build-info.json` 写入版本、commit（若可用）、UTC 时间、产物字节数与 SHA-256。
-
-PowerShell：
+### 4. 构建 Web（生产与 QA 两套预设）
 
 ```powershell
-$env:GODOT_BIN = "C:\path\to\Godot_v4.7.2-stable_win64_console.exe"
-npm run build:web
+npm run build:web        # 生产预设 Web   → game/build/web/    （无 QA Bridge，qaBuild=false）
+npm run build:web:qa     # QA 预设 WebQA  → game/build/web-qa/ （custom_features="qa"，仅本地地址启用只读 Bridge）
 ```
 
-bash：
-
-```bash
-GODOT_BIN=/path/to/Godot_v4.7.2-stable_linux.x86_64 npm run build:web
-```
-
-- Windows 上若 `GODOT_BIN` 指向 `*_win64.exe`，脚本会在同目录存在 `*_win64_console.exe` 时自动改用 console 包装器，便于捕获导出日志。
-- 版本不匹配（非 `4.7.2`）或缺少模板时脚本直接失败并给出明确提示；不会静默产出。
-- 构建产物写入 `game/build/web/`（已在 `.gitignore` 中忽略）。`build-info.json` 仅用于报告与界面展示，**不参与玩法摘要**。
+- 脚本先校验预设、Godot 版本 4.7.2、导出模板与产物，再在 `build-info.json` 写入 `preset/qaBuild/gitCommit/gitDirty/builtAt/产物字节数/SHA-256/bundleSha256`。产物在 `.gitignore` 范围内，不入库。
+- Web 构建只声明“同一构建流程可重复/元数据可追溯”，**不声明跨机器或跨平台字节级一致**；`build-info.json` 不参与玩法摘要。
+- 版本/模板/预设不匹配时脚本直接失败并给出明确提示；生产预设若出现 `qa` 特性、WebQA 预设缺少 `qa` 特性都会失败。
 
 ### 5. 本地运行 Web 版
 
 ```powershell
-npm run serve:web
-# 浏览器打开 http://localhost:8080/
+npm run serve:web                   # 默认 8080，从 game/build/web 提供
+node game/web/serve.mjs 8081 --dir=build/web-qa   # 指定端口与目录（相对 game/）
+# 浏览器打开 http://localhost:8080/ 或 http://localhost:8081/
 ```
 
-`game/web/serve.mjs` 是零依赖 Node 静态服务器，从 `game/build/web/` 提供文件；线程版模板需要时自动附带 COOP/COEP 响应头。Godot Web 导出不能用 `file://` 直接打开。
+`game/web/serve.mjs` 是零依赖 Node 静态服务器；端口 `0` 由系统分配并打印实际地址。Godot Web 导出不能用 `file://` 直接打开。
 
-### 6. 静态配置守卫
+### 6. 无头仿真 / 回放 / 追踪对比 CLI
+
+底层由 `godot --headless --path game res://cli/cli_main.tscn -- ...` 运行轻量 CLI 场景（无绘制层），包装器捕获 stdout/stderr 并扫描未预期引擎错误；未设置 `GODOT_BIN` 时回退 PATH 中的 `godot`/`godot4`。
 
 ```powershell
-npm run test:guards
-# 等价于: node qa/tools/config-guards.mjs
+# 单进程批量仿真（JSONL；--out 缺省写 stdout）
+npm run sim -- --seeds=1-10 --character=rotate --bots=none,greedy --max-ticks=1000 --out=qa/reports/sim/run.jsonl
+
+# 录制一局（产出 replay-v1 文件）
+npm run sim -- --seed=777 --character=landou --bot=scripted --max-ticks=480 --record-dir=qa/reports/replays --out=qa/reports/sim/rec.jsonl
+
+# 回放（退出码 0 通过 / 1 不一致并写失败包 / 2 结构或参数错误 / 3 版本不匹配）
+npm run replay -- qa/replay/example-replay-v1.json --out=qa/reports/replays/result.json
+
+# 一次录制 + 每 tick trace + 快照（用于跨构建/跨输入首个差异 tick 与字段级 diff）
+npm run replay -- <replay.json> --trace-digest=qa/reports/traces/a.jsonl --snapshots-dir=qa/reports/traces/snapsA
+npm run trace:diff -- qa/reports/traces/a.jsonl qa/reports/traces/b.jsonl qa/reports/traces/snapsA qa/reports/traces/snapsB
+
+# P1 验收汇总（--web 需先构建两套 Web 并设置 CHROME_PATH；结果在 qa/reports/p1/）
+npm run verify:p1 -- --web
 ```
 
-覆盖：数据集合与常量、深潜四系统接线、玩法机制静态断言、资产覆盖包/重画/精修索引、去 IP 文本与文件名扫描、README 致敬句唯一性、字体与许可文件、必需文档与入口存在。可选 `--perf <path>` 对 `web_perf.mjs` 输出做 `fps ≥ 50` 门禁（P0 未把性能采集当成验收依据）。
+- 参数详情见 `node scripts/cli/sim.mjs --help`、`node scripts/cli/replay.mjs --help` 与 `docs/determinism.md` §6。未实现的 `--bot=random|explorer`、非空 `--contracts/--challenge` 会明确报错（退出码 2），不假装支持。
+- 生成审计：`node scripts/cli/sim.mjs --audit=generation --seeds=1-40 --out=qa/reports/audit.jsonl`。
+- 失败现场包自动写入 `qa/reports/failures/<case>-<seed>-<build>-<timestamp>/`（`qa/reports/` 已忽略），包内 `report.md` 给出仓库根目录可直接执行的一行复现命令。
 
-### 7. 浏览器 QA（需先启动 `npm run serve:web`）
+### 7. 浏览器 QA
 
 ```powershell
 $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
-node qa/tools/web_smoke.mjs        # 标题/开局/移动/射击截图 + 控制台错误
-node qa/tools/web_visual_qa.mjs    # 五态 + 手机视口截图与报告
-node qa/tools/web_char_select.mjs  # 标题页换角色回归
-node qa/tools/web_test_x.mjs       # X 测试模式/快照像素诊断
-node qa/tools/web_perf.mjs         # 帧率采样（仅打印，非门禁）
+npm run serve:web        # 另开终端；默认 http://localhost:8080/（生产构建）
+node qa/tools/web_smoke.mjs          # 标题/开局/移动/射击截图 + 控制台错误
+node qa/tools/web_visual_qa.mjs      # 五态 + 手机视口截图与报告
+node qa/tools/web_char_select.mjs    # 标题页换角色/返回重选回归
+node qa/tools/web_test_x.mjs         # X 测试模式/快照像素诊断
+npm run qa:bridge                    # 自起生产+QA 两个静态服务，验收只读 QA Bridge 与暂停冻结 tick
+
+# 可选：自定义地址 / 输出目录
+$env:GAME_URL = "http://localhost:8081/"
+$env:QA_OUT_DIR = "qa/reports/custom"
 ```
 
-- `CHROME_PATH` 必填：未设置或文件不存在时脚本打印清晰错误并以退出码 1 结束。
-- 可选 `GAME_URL`（默认 `http://localhost:8080/`）或把 URL 作为第一个位置参数传入。
-- 可选 `QA_OUT_DIR` 覆盖输出目录；默认输出到 `qa/reports/<脚本名>/`（已忽略，不入库）。
+- `CHROME_PATH` 必填：未设置或文件不存在时清晰报错并退出 1。
+- `web_bridge_check.mjs` 不需要手动开服务；前提是 `game/build/web` 与 `game/build/web-qa` 均已构建。失败时在 `qa/reports/failures/` 写 `screenshot.png / console.log / log.txt / meta.json / digest.json / report.md`。
 
 ## 目录结构
 
 ```text
 binding-of-Duoduo/
-├─ game/                          Godot 4.7.2 工程（project.godot / export_presets.cfg）
-│  ├─ autoload/                   全局单例：Config / Rng / EventBus / GameState / Effects / SpriteFactory / AudioDirector
+├─ game/                          Godot 4.7.2 工程（project.godot 含 Input Map / export_presets.cfg 含 Web + WebQA）
+│  ├─ autoload/                   Config / Rng / Controls / EventBus / GameState / SpriteFactory / AudioDirector / QaBridge
 │  ├─ data/                       角色、道具、敌人、诅咒、协同、房间词缀、精英词缀
-│  ├─ systems/                    战斗、道具效果、地牢生成、深潜协议、位图字体
-│  ├─ scenes/                     主场景、世界绘制、HUD、实体与特效
+│  ├─ systems/                    战斗、道具效果、地牢生成、深潜协议、digest（快照/摘要）、replay、failure_bundle、位图字体
+│  ├─ scenes/                     主场景、世界绘制、HUD、实体（player/enemy/pickups/projectiles）与特效
+│  ├─ cli/                        cli_main.tscn（轻量无头场景）、cli_runner.gd、run_session.gd、bots.gd
 │  ├─ assets/sprites/             109 张基线像素精灵 + sprites.json
 │  ├─ assets/sprites_hd/          109 张高分辨率/精修精灵 + 报告
 │  ├─ assets/font/                Fusion Pixel 12px TTF + OFL 许可 + ASCII 5x7 位图字模
-│  ├─ web/serve.mjs               零依赖本地静态服务器
-│  └─ build/                      导出产物（gitignore）
+│  ├─ web/serve.mjs               零依赖本地静态服务器（支持端口与 --dir）
+│  └─ build/                      导出产物（gitignore）：web/ 与 web-qa/
 ├─ qa/
-│  ├─ tools/                      配置守卫、像素 QA、素材脚本、浏览器 QA（16 个 .mjs）
-│  └─ reports/                    生成报告与截图（gitignore）
-├─ scripts/build_web.mjs          可复现 Web 构建入口
-├─ docs/                          架构、确定性现状、素材来源、AI 声明、QA 文档
+│  ├─ tools/                      配置守卫、像素 QA、素材脚本、浏览器 QA（含 web_bridge_check.mjs）
+│  ├─ replay/                     replay-v1.schema.json、example-replay-v1.json
+│  └─ reports/                    生成报告/截图/失败包/验收产物（gitignore）
+├─ scripts/
+│  ├─ build_web.mjs               生产/QA Web 构建入口
+│  └─ cli/                        common.mjs、sim.mjs、replay.mjs、trace_diff.mjs、verify_p1.mjs
+├─ docs/                          架构、确定性规格与实测、素材来源、AI 声明、QA 文档（test-plan/test-cases/bug-report/quality-report）
 ├─ package.json / package-lock.json
 ├─ .gitignore / .gitattributes
 └─ README.md
@@ -151,19 +177,27 @@ binding-of-Duoduo/
 
 | 命令 | 作用 | 依赖 |
 |---|---|---|
-| `npm run test:guards` | 静态配置守卫（非单元测试） | Node |
-| `npm run build:web` | 校验版本/模板并导出 Web，写 `build-info.json` | Godot 4.7.2 + 模板 |
-| `npm run serve:web` | 本地静态服务 `game/build/web/` | Node |
-| `npm run qa:hero-art` | 角色 HD 精灵尺寸/颜色/半透明/剪影差异 QA | Node |
-| `npm run qa:sprites` | 像素精灵与 HUD 图标缩放 QA | Node |
-| `npm run assets:redraw` | 重画关键图标、角色与门（需在精修前运行） | Node |
-| `npm run assets:refine` | 对基线精灵做确定性精修并更新覆盖包 | Node |
-| `node qa/tools/hero_seed.mjs` / `seed_preview.mjs` | 生成角色种子图 / 房间视觉预览 | Node |
-| `node qa/tools/fetch_web_template.mjs` | 下载并校验 Godot 4.7.2 Web 导出模板 | Node + 网络 |
-| `node qa/tools/web_*.mjs` | 浏览器冒烟、角色选择、视觉回归、性能采样 | Node + Chrome + `serve:web` |
+| `npm run test:guards` | 静态配置/确定性契约守卫（110 项，非单元测试） | Node |
+| `npm run build:web` / `npm run build:web:qa` | 校验版本/模板并导出生产 Web / QA Web，写 `build-info.json` | Godot 4.7.2 + 模板 |
+| `npm run serve:web` | 本地静态服务 `game/build/web`（`node game/web/serve.mjs [端口] [--dir=...]`） | Node |
+| `npm run qa:bridge` | 生产/QA 两套构建的只读 QA Bridge + 暂停冻结 tick 浏览器验收 | Node + Chrome + 两套 Web 构建 |
+| `npm run qa:hero-art` / `npm run qa:sprites` | 角色 HD / 精灵与 HUD 像素 QA | Node |
+| `npm run assets:redraw` / `npm run assets:refine` | 重画关键图标/角色/门；确定性精修覆盖包 | Node |
+| `npm run sim -- ...` | 无头仿真/录制/生成审计（`scripts/cli/sim.mjs`） | Node + Godot 4.7.2 |
+| `npm run replay -- <replay.json>` | 回放运行与校验（`scripts/cli/replay.mjs`） | Node + Godot 4.7.2 |
+| `npm run trace:diff -- a b [snapsA] [snapsB]` | 首个差异 tick 与字段级 diff | Node |
+| `npm run verify:p1 -- --web` | P1 验收汇总（可加 `--skip-heavy --skip-trace --skip-web`） | Node + Godot 4.7.2（`--web` 另需 Chrome 与两套构建） |
+| `node qa/tools/web_*.mjs` | P0 浏览器冒烟、角色选择、视觉回归、测试模式/性能采样 | Node + Chrome + `serve:web` |
+| `node qa/tools/hero_seed.mjs` / `seed_preview.mjs` | 角色种子图 / 房间视觉预览 | Node |
 | `node qa/tools/record_demo.mjs` | 真实运行录屏 | Node + Chrome + ffmpeg |
 
-环境变量：`CHROME_PATH`（浏览器 QA 必填）、`GAME_URL`、`QA_OUT_DIR`、`GODOT_BIN`、`GODOT_TEMPLATES_DIR`、`GIT_COMMIT`、`FFMPEG_PATH`。
+环境变量：`GODOT_BIN`（构建与 CLI）、`GODOT_TEMPLATES_DIR`、`GIT_COMMIT`、`P1_BUILD_ID`（失败包/验收 buildId，缺省取短 commit，脏工作区带 `-dirty`）、`CHROME_PATH`（浏览器 QA 必填）、`GAME_URL`、`QA_OUT_DIR`、`QA_FAILURE_DIR`、`FFMPEG_PATH`。
+
+## 确定性边界（摘要）
+
+- 保证（同一构建/本机）：同种子 + 同角色/配置 + 同初始配置 + 同逐 tick 输入脚本 → 同 `snapshot-v1` 摘要（检查点每 60 tick + 终局）。玩法随机流 `generation/combat/loot` 进摘要；`bot`（输入已录制固化）与 `presentation`（纯表现）不进摘要；构建信息/时间/绝对路径不进摘要。
+- 明确未覆盖：渲染帧率、粒子、相机、音效、HUD 动画；未实现的 P3 系统（契约/挑战/每日/3 结局/交易/商店 3 格/`ExplorerBot` 等）；跨平台/跨机器浮点一致性（未实测，回放拒绝不同 Godot 版本）。
+- 完整规格、白名单、回放/失败包字段、重开清理清单、BUG-0005 分支房实测与 15×9 边界审计结论见 [`docs/determinism.md`](docs/determinism.md)；实测数字见 [`docs/qa/quality-report.md`](docs/qa/quality-report.md)。
 
 ## 字体、素材与 AI 声明
 
@@ -177,12 +211,13 @@ binding-of-Duoduo/
 
 - [docs/ai-usage.md](docs/ai-usage.md) — AI 使用声明与人工介入范围
 - [docs/asset-sources.md](docs/asset-sources.md) — 逐项素材来源、字体许可与复核方式
-- [docs/architecture.md](docs/architecture.md) — 工程结构、状态机、构建与 QA 工具链
-- [docs/determinism.md](docs/determinism.md) — 确定性现状审计（P0 草稿，P1 改造前基线）
-- [docs/qa/test-plan.md](docs/qa/test-plan.md) — 测试计划骨架
-- [docs/qa/test-cases.md](docs/qa/test-cases.md) — 当前自动化检查与计划用例
-- [docs/qa/bug-report.md](docs/qa/bug-report.md) — 缺陷模板、P0 已关闭项与已知问题
-- [docs/qa/quality-report.md](docs/qa/quality-report.md) — P0 实测质量报告（2026-12-21）
+- [docs/architecture.md](docs/architecture.md) — 工程结构、autoload、固定 tick/输入/确定性数据流、CLI 与 QA 工具链
+- [docs/determinism.md](docs/determinism.md) — P1 确定性规格、随机流/输入/tick/快照/回放/失败包、白名单与实测表
+- [docs/qa/test-plan.md](docs/qa/test-plan.md) — 测试计划（P1 现状与 P2/P3 计划）
+- [docs/qa/test-cases.md](docs/qa/test-cases.md) — 自动化检查与用例结果清单（P0/P1 实测 + P2/P3 计划）
+- [docs/qa/bug-report.md](docs/qa/bug-report.md) — 缺陷记录、P1 修复闭环与排查结论
+- [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 实测质量报告（本机 2026-12-22）
+- [qa/replay/replay-v1.schema.json](qa/replay/replay-v1.schema.json) — 回放 JSON Schema；示例 [example-replay-v1.json](qa/replay/example-replay-v1.json)
 
 ## 致谢
 
