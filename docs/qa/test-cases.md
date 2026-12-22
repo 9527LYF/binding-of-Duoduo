@@ -46,7 +46,7 @@
 | TC-WEB-007 | QA Bridge 验收 | `npm run qa:bridge` | 13 项全 OK：生产无 Bridge、QA 本地只读冻结、版本字段、真实键盘开局、暂停 tick 冻结/恢复、0 错误 | ✅ 13/13（verify 与最终构建复跑） |
 | TC-WEB-008 | 真实 GPU + 移动视口 QA | `npm run qa:gpu-mobile` | 硬件 GPU（非 SwiftShader）、桌面/移动截图、游玩 fps≥50、0 错误 | ✅ ANGLE D3D11 NVIDIA GeForce RTX 4060 Laptop GPU；playFps 60.4；375×667 触屏视口截图；0 错误 |
 | TC-WEB-009 | WebAudio 输出端音频自动化 | `npm run qa:audio` | 点击后 Enter 与纯键盘 Enter 两条路径：音乐/射击 RMS 非零、无静音空洞、0 错误 | ✅ 两条路径 PASS（具体 RMS 见质量报告 §8） |
-| TC-WEB-010 | 真实 GPU 标题页帧率 | `qa/reports/web_gpu_mobile/gpu_mobile.json` | 观察项 | ⚠️ headless D3D11 标题 rAF 采样 20.6–34.7fps（p90 有长帧）；游玩 60.4fps；原因未定位，未作门禁 |
+| TC-WEB-010 | 真实 GPU 标题页帧率 | `qa/reports/web_gpu_mobile/gpu_mobile.json` | 观察项 | ⚠️ headless D3D11 标题 rAF 采样 20.6–34.7fps（最终干净构建轮 22.5fps，p90 有长帧）；游玩 60.4fps；原因未定位，未作门禁 |
 
 ## D. P1 确定性 / 回放 / 仿真验收（P2 复跑保持）
 
@@ -89,7 +89,7 @@
 | TC-MANUAL-003 | 实体手机 / 平板真机 | ❌ 未执行：仅 375×667 触屏视口模拟（TC-WEB-008） |
 | TC-MANUAL-004 | 录屏/演示视频（`record_demo.mjs`） | ❌ 本轮未执行（需要 ffmpeg 与人工审片） |
 | TC-MANUAL-005 | GitHub Actions 远端实际运行 | ❌ 未执行：工作流文件已配置，本地 `ci:quick`/`ci:full` 已通过 |
-| TC-MANUAL-006 | 真实 GPU 标题页 headless 帧率异常 | ⚠️ 观察项：D3D11 标题 rAF 采样 20.6–34.7fps，点击/游玩 60.4fps；未定位，未设门禁 |
+| TC-MANUAL-006 | 真实 GPU 标题页 headless 帧率异常 | ⚠️ 观察项：D3D11 标题 rAF 采样 20.6–34.7fps（最终轮 22.5fps），点击/游玩 60.4fps；未定位，未设门禁 |
 | TC-MANUAL-007 | 原生窗口端 6 帧动画/标题与真实 GPU 观感 | ⚠️ 仅通过浏览器截图/临时探针目视检查，未做真人观感评审 |
 
 ## G. 判定规则

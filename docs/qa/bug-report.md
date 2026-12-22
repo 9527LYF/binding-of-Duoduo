@@ -171,7 +171,7 @@
 - 状态：Open（观察项；不影响游玩帧率与自动验收门禁）
 - 级别：S4
 - 发现日期：2026-12-22（P2 真实 GPU QA）
-- 证据：Chrome headless + D3D11（ANGLE，NVIDIA GeForce RTX 4060 Laptop GPU）下 `qa/tools/web_gpu_mobile_qa.mjs` 的标题页 1.5s rAF 采样 `idleFps` 多次实测为 20.6–34.7fps（p90 长帧约 100ms+）；同一页面点击后进入游戏（`playFps=60.4`，121 帧/2006ms）恢复 60fps；SwiftShader 下无此现象。`gpu_mobile.json` 将标题页采样记为仅供参考，不作为门禁。
+- 证据：Chrome headless + D3D11（ANGLE，NVIDIA GeForce RTX 4060 Laptop GPU）下 `qa/tools/web_gpu_mobile_qa.mjs` 的标题页 1.5s rAF 采样 `idleFps` 多次实测为 20.6–34.7fps（最终干净构建轮 22.5fps / 34 帧 / 1514ms；p90 长帧约 100ms+）；同一页面点击后进入游戏（`playFps=60.4`，121 帧/2006ms）恢复 60fps；SwiftShader 下无此现象。`gpu_mobile.json` 将标题页采样记为仅供参考，不作为门禁。
 - 影响：可能仅影响 headless 真实 GPU 的标题首屏采样或 GPU 预热阶段；真人有头浏览器观感未确认，未定为已确认缺陷。
 - 后续：P3 前在可见 Chrome 窗口重复采样并做帧时间分布定位。
 
