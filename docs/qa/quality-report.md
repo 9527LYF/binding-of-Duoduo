@@ -24,7 +24,7 @@
 |---|---|---|
 | 静态配置守卫 | `npm run test:guards` | **124 OK / 0 FAIL**（`配置守卫通过：124/124`，退出码 0；P2 6 帧 + P3-S 池/构筑/半心/房间/Boss/版本/文档；带 `--perf` 为 125/125） |
 | 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0；36/36 帧（3 角色 × 2 朝向 × 6 帧），每组 6 帧互异（P3-S 未改角色帧） |
-| 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0；203 张精灵（含 6 个新池道具图标；>32 色 0 张）、22 组 × 6 帧 PASS、HUD 非整数缩放失败 0 |
+| 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0；204 张精灵（含 6 个新池道具图标；>32 色 0 张）、22 组 × 6 帧 PASS、HUD 非整数缩放失败 0 |
 | 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`；测试模式 24 道具/16 协同/1 套装（§9） |
 | 生产 Web 构建（P3-S 最终干净） | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，44,062,310 字节；`bundleSha256=7a611191f800526e…`；`qaBuild=false`；`gitCommit=c105d60`、`gitDirty=false`（`builtAt=2026-12-22T12:15:24Z`）；full 轮同代码构建数据见 §9.3 |
 | QA Web 构建（P3-S 最终干净） | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，44,062,330 字节；`bundleSha256=d3322aea94442abc…`；`qaBuild=true`；`gitCommit=c105d60`、`gitDirty=false`（`builtAt=2026-12-22T12:15:46Z`）；full 轮数据见 §9.3 |
@@ -318,7 +318,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - **房间规则**：`RoomRules` 2 波挑战房（wave/betweenT/done/reward/rewardGranted 进快照；`Combat.room_cleared` 在波间返回 false，主循环保险解锁跳过 pending；最终清空在中央放 `risk` 池奖励基座）；安全宝藏房无怪、不锁门、1 基座 + 1 上锁箱；`gen_floor` 修复 BUG-0005（分支补完后统一 `all_rooms`），类型分配包含 item/treasure/shop/secret/elite 与 floor≥2 的 challenge；Boss 旁挂 `deal` 房（`sealed=true`），Boss 清场 `activate_boss_exit` 解除并在首次进入时生成 2 个 `deal_devil` 报价（容器 1–2，奇物 2；可买多件直到不够保留 1 颗容器），`devilDealsTaken` 进快照。
 - **Boss 新招式**：`BossPatterns` 为 3 个 Boss 各定义 3 个数据表招式（原行为数据化 + 新 `mire`/`shards`/`pulse`），`pick()` 权重轮盘只走 `combat` 流、`cooldown()` 二阶段 ×0.82；预警 kind 扩展 circle；核心/破核/虚弱/重建不变。
 - **快照/摘要/回放 v2**：`snapshot-v2`/`digest-v2`/`replay-v2`；`qa/replay` 旧 v1 文件替换为 `replay-v2.schema.json` + `example-replay-v2.json`（seed 42/朵朵/ScriptedBot/360 tick）；旧规则回放退出码 3。版本常量 `0.3.0`/`ruleset-p3-1`/`content-p3-1`。
-- **资产**：`qa/tools/extend_item_icons.mjs` 为 6 个新道具生成 14×14 基线图标（PD-16 画法）；`redraw_icons` 重画 71 键、`refine_sprites` 覆盖 203 键（188 精修）；`godot_import` 生成 .import。回归与说明见 `docs/adr/0001-*`、`docs/adr/0002-*`。
+- **资产与表现增补**：`qa/tools/extend_item_icons.mjs` 为 6 个新道具生成 14×14 基线图标并新增 16×20 契约商人 `dealKeeper`（PD-16 画法）；`redraw_icons` 重画 72 键、`refine_sprites` 覆盖 204 键（189 精修）；`godot_import` 生成 .import。恶魔交易房首次进入时在报价上方生成契约商人 NPC（`dealKeeper` 位置由 `ShopSystem.populate_deal` 写入，仅表现字段不进快照/摘要）；玩家靠近商店或交易房任一未售道具（`SHOP_INTERACT_DIST + 10` 内）时，`world_view._draw_offer_tooltips()` 绘制名称/类型/描述/价格/交互提示浮窗（纯读取，不写状态、不消费随机数）。窗口化探针截图目视确认：交易房 NPC + 玻璃心描述浮窗、商店双叶芽描述浮窗（`qa/reports/npc_qa/*.png`，被忽略不提交）。回归与说明见 `docs/adr/0001-*`、`docs/adr/0002-*`。
 
 ### 9.2 实测结果（当前规则版本）
 
@@ -333,7 +333,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | 回放示例 | `replay.mjs qa/replay/example-replay-v2.json` | PASS（seed 42，360 tick，final `352aa608b21b9101…`） |
 | 50 种子运行快扫 | `sim.mjs --seeds=1-50 --character=rotate --bot=greedy --max-ticks=900 --out=qa/reports/p3/quick50.jsonl --quiet` | 50 行 JSONL、0 error、0 崩溃；结果 timeout 49 / death 1（900 tick 内均停在 1 层，属 Bot 移动/清房节奏局限，不作难度结论）；用时 61.9s |
 | 小样本仿真 | `npm run test:p3-balance` | 12 局（seeds 1–12，max 2400 tick，GreedyBot，角色轮换）：errors=0，timeout=10，death=2，wins=0；详见 `docs/qa/balance-report.md`（仅健壮性，不代表人类难度/通关率） |
-| 像素 QA | `qa:hero-art` / `qa:sprites` | 36/36 角色帧、203 张精灵、22 组×6 帧、HUD 整数缩放 0 失败 |
+| 像素 QA | `qa:hero-art` / `qa:sprites` | 36/36 角色帧、204 张精灵、22 组×6 帧、HUD 整数缩放 0 失败 |
 | Web 浏览器（P3-S 后） | 分项脚本 / 最终 `ci:quick`/`ci:full` | smoke/visual/char_select/test_x 0 错误；bridge 13/13；E2E 4 用例×3 连 12/12 + 失败四件套；GPU D3D11 RTX 4060 play 60.4fps；音频双路径 RMS 非零 0 静音；性能门禁通过（详见 §9.3） |
 
 ### 9.3 最终全量套件与构建（ci:full 实跑，2026-12-22）

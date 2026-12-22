@@ -235,6 +235,7 @@ func _draw() -> void:
 	_draw_aim_reticle()
 	_draw_chests()
 	_draw_shopkeeper()
+	_draw_deal_keeper()
 	_draw_pickups()
 	_draw_bombs()
 	_draw_wall_lip(GameState.room)
@@ -243,6 +244,7 @@ func _draw() -> void:
 	_draw_fade()
 	_draw_lights()
 	_draw_fx_overlay()
+	_draw_offer_tooltips()
 
 ## 墙脚软阴影：从房间内沿向中心叠 5 层渐淡暗带，给平铺地板一点体积感。
 func _draw_room_ao() -> void:
@@ -1506,6 +1508,87 @@ func _draw_player() -> void:
 			draw_arc(s, 18.0 * Config.SCALE * 0.4, 0.0, TAU, 32,
 				Color(0.37, 0.69, 1.0, 0.75), 3.0)
 
+## 靠近商店/恶魔交易报价时显示道具描述浮窗（名称/类型/描述/价格/交互提示）。
+## 只读取逻辑状态与固定价格字段，不写玩家状态、不消费随机数。
+func _draw_offer_tooltips() -> void:
+	if GameState.state != GameState.ST_PLAY:
+		return
+	var p: Dictionary = GameState.player
+	if p.is_empty() or bool(p.get("dead", false)):
+		return
+	var room: Dictionary = GameState.room
+	var best: Dictionary = {}
+	var best_mode := ""
+	var best_d := 1e9
+	for it in room.get("shopItems", []):
+		if bool(it.get("bought", false)):
+			continue
+		var d := Rng.dist(float(p["x"]), float(p["y"]), float(it["x"]), float(it["y"]))
+		if d < best_d:
+			best_d = d
+			best = it
+			best_mode = "shop"
+	for offer in room.get("dealOffers", []):
+		if bool(offer.get("bought", false)):
+			continue
+		var d2 := Rng.dist(float(p["x"]), float(p["y"]), float(offer["x"]), float(offer["y"]))
+		if d2 < best_d:
+			best_d = d2
+			best = offer
+			best_mode = "deal"
+	if best.is_empty() or best_d >= Config.SHOP_INTERACT_DIST + 10.0:
+		return
+	var item: Dictionary = best["item"]
+	var kind := String(item.get("kind", ""))
+	var kind_cn := "道具"
+	if kind == "active":
+		kind_cn = "主动"
+	elif kind == "passive":
+		kind_cn = "被动"
+	elif kind == "consumable":
+		kind_cn = "消耗品"
+	var title_txt := "%s · %s" % [String(item.get("cn", "?")), kind_cn]
+	var desc := String(item.get("desc", ""))
+	var price_txt := ""
+	var action_txt := ""
+	var accent := Color(1.0, 0.84, 0.42)
+	if best_mode == "deal":
+		price_txt = "%d 颗红心容器" % int(best.get("containers", 1))
+		action_txt = "E 交易 · 至少留 1 颗红心"
+		accent = Color(1.0, 0.50, 0.64)
+	else:
+		price_txt = "%d 金币" % int(best.get("price", 0))
+		action_txt = "E 购买"
+	var w_title := BitmapFont.text_width(title_txt, 1.35)
+	var w_desc := BitmapFont.text_width(desc, 1.0)
+	var w_foot := BitmapFont.text_width(price_txt, 1.05) + 18.0 + BitmapFont.text_width(action_txt, 1.05)
+	var panel_w := clampf(maxf(maxf(w_title, w_desc), w_foot) + 26.0, 170.0, 456.0)
+	var panel_h := 60.0
+	var s := _screen(float(best["x"]), float(best["y"]))
+	var px := clampf(s.x - panel_w * 0.5, 8.0, float(Config.CANVAS_W) - panel_w - 8.0)
+	var py := s.y - 50.0 - panel_h
+	if py < 74.0:
+		py = clampf(s.y + 42.0, 74.0, float(Config.CANVAS_H) - panel_h - 8.0)
+	var panel := Rect2(px, py, panel_w, panel_h)
+	draw_rect(panel, Color(0.035, 0.03, 0.055, 0.94))
+	draw_rect(panel, Color(accent.r, accent.g, accent.b, 0.82), false, 2.0)
+	draw_rect(Rect2(px + 5.0, py + 5.0, panel_w - 10.0, 1.0), Color(1, 1, 1, 0.10))
+	draw_rect(Rect2(px, py, 4.0, panel_h), Color(accent.r, accent.g, accent.b, 0.92))
+	for corner in [[px + 4.0, py + 4.0], [px + panel_w - 8.0, py + panel_h - 8.0]]:
+		draw_rect(Rect2(float(corner[0]), float(corner[1]), 4.0, 2.0),
+			Color(1.0, 0.90, 0.66, 0.55))
+		draw_rect(Rect2(float(corner[0]), float(corner[1]), 2.0, 4.0),
+			Color(1.0, 0.90, 0.66, 0.55))
+	var tx := px + 14.0
+	BitmapFont.draw_outline(self, title_txt, tx, py + 6.0, 1.35,
+		Color(1.0, 0.94, 0.78), false)
+	BitmapFont.draw_outline(self, desc, tx, py + 24.0, 1.0,
+		Color(0.90, 0.90, 0.96), false)
+	BitmapFont.draw_outline(self, price_txt, tx, py + 42.0, 1.05, accent, false)
+	var aw := BitmapFont.text_width(action_txt, 1.05)
+	BitmapFont.draw_outline(self, action_txt, px + panel_w - aw - 12.0, py + 42.0, 1.05,
+		Color(0.62, 1.0, 0.62), false)
+
 ## 星轨环表现：位置完全由玩家的 orbitAngle 逻辑字段推导，不在绘制层自转。
 func _draw_player_orbit() -> void:
 	var p: Dictionary = GameState.player
@@ -1599,6 +1682,32 @@ func _draw_chests() -> void:
 			var hint := "E·钥匙" if locked else "E"
 			var hint_col := Color(0.62, 0.80, 1.0) if locked else Color(1, 0.91, 0.55)
 			BitmapFont.draw_outline(self, hint, s.x, s.y, 1.4, hint_col, true)
+
+## 恶魔交易房 NPC「契约商人」：纯表现，位置由 populate_deal 写入房间（不进逻辑快照）。
+func _draw_deal_keeper() -> void:
+	var dk: Dictionary = GameState.room.get("dealKeeper", {})
+	if dk.is_empty():
+		return
+	var x := float(dk.get("x", 0.0))
+	var y := float(dk.get("y", 0.0))
+	var bob := sin(GameState.time * 2.2) * 1.2
+	_draw_ground_shadow(x, y, 11.0, 0.34)
+	var s := _screen(x, y - 12.0)
+	if _glow != null:
+		var pulse := 0.72 + 0.28 * sin(GameState.time * 3.1)
+		var r := 22.0 + 2.5 * sin(GameState.time * 2.3)
+		draw_texture_rect(_glow, Rect2(s.x - r, s.y - r * 0.95, r * 2.0, r * 1.9),
+			false, Color(0.82, 0.24, 0.46, 0.22 * pulse))
+	# 兜帽上方两缕魂火（每帧从固定相位上升，纯表现）
+	for k in range(2):
+		var life := fposmod(GameState.time * 0.6 + float(k) * 0.5, 1.0)
+		var fx := s.x + (float(k) * 2.0 - 1.0) * 7.0 + sin(GameState.time * 3.6 + float(k) * 1.7) * 2.5
+		var fy := s.y - 20.0 - life * 16.0
+		draw_rect(Rect2(roundf(fx), roundf(fy), 2.0, 2.0),
+			Color(1.0, 0.48, 0.62, (1.0 - life) * 0.75))
+	_blit(SpriteFactory.tex("dealKeeper"), x, y + bob, 16 * Config.SCALE, 20 * Config.SCALE)
+	var ns := _screen(x, y - 24.0 + bob * 0.4)
+	BitmapFont.draw_outline(self, "契约商人", ns.x, ns.y, 1.0, Color(1.0, 0.64, 0.76), true)
 
 func _draw_shopkeeper() -> void:
 	var sk: Dictionary = GameState.room.get("shopkeep", {})

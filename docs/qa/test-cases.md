@@ -15,8 +15,8 @@
 | TC-GUARD-005 | 玩法代码直接 `Input.is_action_*` 清零 | 守卫规则 | 仅 `autoload/controls.gd` 白名单 | ✅ 0 |
 | TC-GUARD-006 | `presentation` 流白名单 | 守卫规则 | 仅 `rng.gd/audio_director.gd/game_state.gd/effects.gd` 出现字面量 | ✅ |
 | TC-ART-001 | 角色 HD 精灵 QA（6 帧） | `npm run qa:hero-art` | PASS，36/36（3 角色 × 2 朝向 × 6 帧） | ✅ 36/36：24×26、色数 ≤14、semi=0、四角透明、剪影差异 0.192/0.268/0.296、每组 6 帧互异 |
-| TC-ART-002 | 精灵 203 张（含 24 个道具图标）/ 22 组 6 帧 / HUD 缩放 QA | `npm run qa:sprites` | 退出码 0，6 帧覆盖 PASS | ✅ 203 张、>32 色 0 张、HUD 非整数缩放失败 0、22 组 × 6 帧 PASS、退出 0 |
-| TC-ART-003 | 6 帧扩展/重画/精修/导入流水线可重跑 | `npm run assets:rebuild` | 退出 0，产物与索引一致 | ✅ extend +24 角色帧 / +64 敌人帧；icons +6；redraw 71 键；refine 203（188 变化）；`godot --import` PASS |
+| TC-ART-002 | 精灵 204 张（含 24 个道具图标）/ 22 组 6 帧 / HUD 缩放 QA | `npm run qa:sprites` | 退出码 0，6 帧覆盖 PASS | ✅ 204 张、>32 色 0 张、HUD 非整数缩放失败 0、22 组 × 6 帧 PASS、退出 0 |
+| TC-ART-003 | 6 帧扩展/重画/精修/导入流水线可重跑 | `npm run assets:rebuild` | 退出 0，产物与索引一致 | ✅ extend +24 角色帧 / +64 敌人帧；icons +6；redraw 72 键；refine 204（188 变化）；`godot --import` PASS |
 | TC-ART-004 | 种子预览脚本 | `hero_seed.mjs`、`seed_preview.mjs` | 退出码 0 | ✅（P0 实测，P1/P2 未改脚本） |
 | TC-ART-005 | 6 帧序列帧播放接线与状态映射 | `npm run test:unit`/`qa:sprites`/守卫 | 行走 0..3 / 攻击 4 / 受击 5 接线存在 | ✅ `world_view.gd _enemy_frame/_player_frame` + 守卫 + 真实截图目视（见质量报告 §8） |
 
@@ -100,6 +100,7 @@
 | TC-P3-DEAL-001 | 恶魔交易房：初始 sealed、Boss 清场开启、2 个 devil 报价（容器 1–2）、可买多件但至少留 1 颗红心容器、不足拒绝且不扣 | P3-DEAL-01 | ✅ 库存 2 件均合法；支付后红心<=容器；仅剩 1 颗容器时第二件拒绝且 devilDealsTaken 保持 1 |
 | TC-P3-BOSS-001 | 3 Boss 各 1 个数据表新招式（mire/shards/pulse）+ 权重/冷却/预警 + 实际 Boss 战胜利流程 | P3-BOSS-01、`test:boss` BOSS-01..06 | ✅ 3 Boss 各 3 招（cdMin 9 处）；权重轮盘只返回合法招式；`test:boss` 6/6 仍通过（第 3 层 boss3 清场→出口→WIN） |
 | TC-P3-DIGEST-001 | snapshot-v2 含半心字段、sets、devilDealsTaken/poolExhausted、房间新字段；replay-v2 示例可回放 | P3-DIGEST-01、`replay.mjs example-replay-v2.json` | ✅ 快照字段齐全；示例 seed 42/360 tick 回放 PASS（final `352aa608b21b9101…`） |
+| TC-P3-VISUAL-001 | 恶魔交易房契约商人 NPC + 靠近道具描述浮窗（商店/交易房） | `world_view._draw_deal_keeper/_draw_offer_tooltips`；临时窗口化探针（未提交）截图 `qa/reports/npc_qa/deal_npc_tooltip.png`、`shop_tooltip.png` | ✅ NPC 位于报价上方（名牌「契约商人」+ 红紫魂火），靠近玻璃心/双叶芽时浮窗显示「名称·类型 / 描述 / 价格 / E 交互」；静态守卫校验接线；不改快照/摘要 |
 | TC-P3-BALANCE-001 | 小样本 GreedyBot 仿真（seeds 1–12，max 2400 tick）错误/结果/道具协同频次写出报告 | `npm run test:p3-balance` | ✅ 12 局 0 错误（timeout 10、death 2）；`docs/qa/balance-report.md` 如实注明 Bot 局限，不代表人类难度 |
 
 ## F. 未执行 / 需人工确认（不得写成已验证）

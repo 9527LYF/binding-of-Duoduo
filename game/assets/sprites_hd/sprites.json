@@ -1013,5 +1013,10 @@
     "file": "itemIcons_souljar.png",
     "w": 14,
     "h": 14
+  },
+  "dealKeeper": {
+    "file": "dealKeeper.png",
+    "w": 16,
+    "h": 20
   }
 }

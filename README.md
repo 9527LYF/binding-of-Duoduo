@@ -30,8 +30,8 @@
 | 失败现场包 | 已完成（`meta.json/replay.json/snapshot.json/digest.json/log.txt/report.md`，一行复现命令） |
 | 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
 | 静态配置守卫 `npm run test:guards` | **124/124 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S 契约检查，**不是单元测试**；带 `--perf` 为 125/125） |
-| 6 帧序列帧（角色/敌人） | 已完成：22 个基础组 × 6 帧 = 132 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 203 张 + HD 203 张（P3-S 新增 6 个道具图标），`qa:hero-art` 36 帧与 `qa:sprites` 22 组全覆盖 |
-| P3-S 玩法系统 | 已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 池空降级余烬；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房；3 Boss 各 1 个新招式；`snapshot-v2`/`digest-v2`/`replay-v2` |
+| 6 帧序列帧（角色/敌人） | 已完成：22 个基础组 × 6 帧 = 132 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 204 张 + HD 204 张（P3-S 新增 6 个道具图标与契约商人 NPC），`qa:hero-art` 36 帧与 `qa:sprites` 22 组全覆盖 |
+| P3-S 玩法系统 | 已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 池空降级余烬；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房（新增契约商人 NPC）；靠近商店/交易房道具显示名称/类型/描述/价格/交互浮窗；3 Boss 各 1 个新招式；`snapshot-v2`/`digest-v2`/`replay-v2` |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
 | P1 验收 `verify_p1.mjs --web` | **18/18 通过**（本机 2026-12-22，当前 `ruleset-p3-1` 经 `ci:full` 复跑；`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现、Boss 贴墙回归与 Web QA Bridge） |
 | P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
@@ -71,7 +71,7 @@ npm ci
 ```powershell
 npm run test:guards     # 124 项静态检查（RNG/Input/tick/摘要/回放/WebQA/6 帧资产/P3-S 池与半心契约/去IP 等）
 npm run qa:hero-art     # 角色 HD 36 帧 QA（尺寸/色数/剪影/6 帧互异）
-npm run qa:sprites      # 203 张精灵、22 组 6 帧、24 个道具图标与 HUD 缩放 QA
+npm run qa:sprites      # 204 张精灵、22 组 6 帧、24 个道具图标与 HUD 缩放 QA
 ```
 
 ### 3. 无头 `--smoke`（断言冒烟）
@@ -193,8 +193,8 @@ binding-of-Duoduo/
 │  ├─ scenes/                     主场景、世界绘制、HUD、实体（player/enemy/pickups/projectiles）与特效
 │  ├─ cli/                        cli_main.tscn（轻量无头场景）、cli_runner.gd、run_session.gd、bots.gd
 │  ├─ qa_tests/                   P2 运行时测试场景与断言（unit/scene/prop/boss/perf）
-│  ├─ assets/sprites/             203 张基线像素精灵（含 6 帧序列与 24 个道具图标）+ sprites.json
-│  ├─ assets/sprites_hd/          203 张高分辨率/精修精灵 + 报告
+│  ├─ assets/sprites/             204 张基线像素精灵（含 6 帧序列与 24 个道具图标）+ sprites.json
+│  ├─ assets/sprites_hd/          204 张高分辨率/精修精灵 + 报告
 │  ├─ assets/font/                Fusion Pixel 12px TTF + OFL 许可 + ASCII 5x7 位图字模
 │  ├─ web/serve.mjs               零依赖本地静态服务器（支持端口与 --dir）
 │  └─ build/                      导出产物（gitignore）：web/ 与 web-qa/
@@ -251,7 +251,7 @@ binding-of-Duoduo/
 ## 字体、素材与 AI 声明
 
 - **字体**：中文使用 TakWolf 的 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font) `12px proportional zh_Hans`（release `2026.11.10`），许可为 **SIL OFL 1.1**。字体文件与原始许可文本随包放在 `game/assets/font/`（`fusion-pixel-12px-proportional-zh_hans.ttf`、`FusionPixel-OFL.txt`、`FusionPixel-LICENSES/` 下的第三方 OFL/Galmuri 许可、`NOTICE.md`）。旧的中文黑体 `SimHei.ttf` 已移除。ASCII 使用仓库内 5x7 位图字模 `bitmap5x7.json`。
-- **像素素材**：`game/assets/sprites/` 与 `game/assets/sprites_hd/` 下各 203 张 PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修（含 P3-S 6 个新道具图标）；含 22 个角色/敌人基础组 × 6 帧（行走 0..3 / 攻击 4 / 受击 5）。P0 用新的原创角色设计（朵朵：粉脸 + 头顶金色小花 + 青绿背带裤；蓝豆：蓝色豆子 + 双叶嫩芽 + 橙围巾；卷卷：淡紫云朵羊 + 金色弯角 + 绿背带裤）重绘三角色 HD 帧与对应基线图。
+- **像素素材**：`game/assets/sprites/` 与 `game/assets/sprites_hd/` 下各 204 张 PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修（含 P3-S 6 个新道具图标与契约商人 NPC）；含 22 个角色/敌人基础组 × 6 帧（行走 0..3 / 攻击 4 / 受击 5）。P0 用新的原创角色设计（朵朵：粉脸 + 头顶金色小花 + 青绿背带裤；蓝豆：蓝色豆子 + 双叶嫩芽 + 橙围巾；卷卷：淡紫云朵羊 + 金色弯角 + 绿背带裤）重绘三角色 HD 帧与对应基线图。
 - **音频**：仓库不含任何外部音频文件，音效/BGM 由 `game/autoload/audio_director.gd` 运行时合成。
 - **AI 使用**：代码、像素绘制算法、工具脚本与文档在 AI 编程助手辅助下生成/改写，由用户给出需求、视觉取舍与验收结论；未使用文生图/图生视频模型。详见 [`docs/ai-usage.md`](docs/ai-usage.md) 与 [`docs/asset-sources.md`](docs/asset-sources.md)。
 - **授权说明**：仓库目前未附整体开源许可证（`package.json` 标为 `UNLICENSED`），代码与原创美术的授权方式待作者确认；字体按 OFL 1.1 随附许可。公开前请自行完成名称查重与商标/著作权风险评估。

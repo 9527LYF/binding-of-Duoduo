@@ -112,7 +112,7 @@ qa/tools/
 ├─ icon_art.mjs / redraw_icons.mjs / refine_sprites.mjs / art_qa.mjs / hero_art_qa.mjs   像素资产脚本与 QA
 ├─ hero_seed.mjs / seed_preview.mjs / fetch_web_template.mjs / record_demo.mjs
 ├─ web_smoke.mjs / web_test_x.mjs / web_char_select.mjs / web_visual_qa.mjs / web_perf.mjs   P0 浏览器回归 + 性能基线/门禁
-├─ extend_item_icons.mjs   P3-S：为 24 件池道具补齐 14×14 基线图标（新增 6 个）
+├─ extend_item_icons.mjs   P3-S：补齐 24 件池道具 14×14 基线图标（新增 6 个）与 16×20 契约商人 `dealKeeper`
 ├─ web_bridge_check.mjs    P1：生产无 Bridge / QA 只读 Bridge / 暂停 tick 冻结（版本字段已更新 P3-S）
 ├─ web_gpu_mobile_qa.mjs   P2：D3D11 真实 GPU 检查、桌面/375×667 触屏视口截图与帧率
 └─ audio_qa.mjs            P2：WebAudio 输出端 Analyser 采样（音乐/射击 RMS；点击与纯键盘两条路径）

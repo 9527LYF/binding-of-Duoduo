@@ -1,6 +1,6 @@
 {
   "strategy": "PD-16 soft pixel: 1px outline + bounded palette + 135-degree highlight",
-  "total": 71,
+  "total": 72,
   "rows": [
     {
       "key": "itemIcons_dmg",
@@ -341,6 +341,11 @@
       "key": "shopKeeper",
       "size": "16x20 -> 16x20",
       "colors": 6
+    },
+    {
+      "key": "dealKeeper",
+      "size": "16x20 -> 16x20",
+      "colors": 12
     },
     {
       "key": "key",

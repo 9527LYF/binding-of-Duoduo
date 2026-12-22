@@ -197,7 +197,7 @@ const hdMap = JSON.parse(read('assets/sprites_hd/sprites.json'));
 const baseKeys = Object.keys(baseMap);
 const missingHd = baseKeys.filter((k) => !hdMap[k]);
 add('精修覆盖包索引完整', missingHd.length === 0, `基线 ${baseKeys.length} / 覆盖 ${Object.keys(hdMap).length} / 缺失 ${missingHd.length}`);
-add('基线索引 = 203 且键唯一（含角色/敌人 6 帧扩展与 6 个新道具图标）', baseKeys.length === 203 && new Set(baseKeys).size === 203, baseKeys.length);
+add('基线索引 = 204 且键唯一（含角色/敌人 6 帧扩展、6 个新道具图标与契约商人 NPC）', baseKeys.length === 204 && new Set(baseKeys).size === 204, baseKeys.length);
 
 const hdDir = path.join(GAME_DIR, 'assets/sprites_hd');
 const hearts = ['heartFull', 'heartEmpty', 'heartItem'];
@@ -215,11 +215,11 @@ const sizeOK = redraw.rows.every((r) => baseMap[r.key] && hdMap[r.key] && (() =>
 	const target = ART_TARGETS[r.key] || [baseMap[r.key].w, baseMap[r.key].h];
 	return hdMap[r.key].w === target[0] && hdMap[r.key].h === target[1];
 })());
-const NEW_ITEM_ICON_KEYS = ['itemIcons_blink', 'itemIcons_purify', 'itemIcons_nova', 'itemIcons_sprout', 'itemIcons_orbit', 'itemIcons_souljar'];
+const NEW_ITEM_ICON_KEYS = ['itemIcons_blink', 'itemIcons_purify', 'itemIcons_nova', 'itemIcons_sprout', 'itemIcons_orbit', 'itemIcons_souljar', 'dealKeeper'];
 const oldRedrawRows = redraw.rows.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
 const oldChanged = changed.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
-add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 71 && oldChanged.length === oldRedrawRows.length && sizeOK,
-	`报告 ${redraw.rows.length} / 旧键实际变更 ${oldChanged.length}/${oldRedrawRows.length} / 新图标 6（基线即 PD-16 画法，与 HD 字节相同）`);
+add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 72 && oldChanged.length === oldRedrawRows.length && sizeOK,
+	`报告 ${redraw.rows.length} / 旧键实际变更 ${oldChanged.length}/${oldRedrawRows.length} / 新图标 7（基线即 PD-16 画法，与 HD 字节相同）`);
 add('重画清单覆盖全部重画键', [...REDRAW_KEYS].every((k) => redraw.rows.some((r) => r.key === k)), REDRAW_KEYS.size);
 
 const heroKeys = Object.keys(ART_TARGETS).filter((k) => k.startsWith('hero'));
@@ -613,8 +613,11 @@ add('P3 房间：安全宝藏/挑战 2 波/交易房 sealed 与 Boss 清场开�
 	&& genGd.includes('static func _free_dir') && genGd.includes('deal_room["sealed"] = true')
 	&& !genGd.includes('roll_item') && mainGd.includes('ShopSystem.populate_deal(room, GameState.player)')
 	&& pickupsGd.includes('func try_buy_deal') && mainGd.includes('if type == "treasure":') === false
-	&& mainGd.includes('安全宝藏房'),
-	`treasure-populate=${mainGd.includes('安全宝藏房')}`);
+	&& mainGd.includes('安全宝藏房')
+	&& shopGd.includes('room["dealKeeper"] = {"x": cx, "y": cy - 40.0}') && world.includes('func _draw_deal_keeper')
+	&& world.includes('func _draw_offer_tooltips') && world.includes('_draw_deal_keeper()') && world.includes('_draw_offer_tooltips()')
+	&& world.includes('String(item.get("desc", ""))') && world.includes('"契约商人"'),
+	`treasure-populate=${mainGd.includes('安全宝藏房')} / dealKeeper+tooltip=${world.includes('_draw_deal_keeper') && world.includes('_draw_offer_tooltips')}`);
 
 add('P3 Boss：3 Boss 各新增 1 个数据表招式且走权重/冷却/预警',
 	(bossGd.match(/"cdMin":/g) || []).length >= 9 && bossGd.includes('const NEW_MOVES := {"boss": "mire", "boss2": "shards", "boss3": "pulse"}')

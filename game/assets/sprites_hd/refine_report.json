@@ -1,7 +1,7 @@
 {
   "strategy": "alpha-preserving luminance shading + actor edge lift + heart palette restore",
-  "total": 203,
-  "refined": 188,
+  "total": 204,
+  "refined": 189,
   "rows": [
     {
       "key": "heroDuoduo_0",
@@ -1423,6 +1423,13 @@
       "refined": true,
       "colorsBefore": 6,
       "colorsAfter": 6
+    },
+    {
+      "key": "dealKeeper",
+      "size": "16x20",
+      "refined": true,
+      "colorsBefore": 12,
+      "colorsAfter": 12
     }
   ]
 }

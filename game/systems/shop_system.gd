@@ -33,6 +33,8 @@ static func populate_deal(room: Dictionary, _p: Dictionary) -> void:
 	var cx := DungeonGenerator.room_w(room) * 0.5
 	var cy := DungeonGenerator.room_h(room) * 0.5
 	room["dealType"] = "devil"
+	# 契约商人 NPC（纯表现位置；不参与玩法随机与快照字段）
+	room["dealKeeper"] = {"x": cx, "y": cy - 40.0}
 	room["dealOffers"] = []
 	for i in range(Config.DEAL_OFFER_COUNT):
 		var item: Dictionary = GameState.roll_item("deal_devil")

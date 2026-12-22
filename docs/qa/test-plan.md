@@ -21,7 +21,7 @@
 |---|---|---|---|
 | L0 P3-S 规则数据/契约 | 24 件池道具/5 池/16 协同/1 套 3 件/半心字段贯穿/经济与房间规则/Boss 招式表/版本 v2 静态检查 | `npm run test:guards`（`qa/tools/config-guards.mjs` P3 段） | ✅ 124/124（带 `--perf` 125/125；**静态检查，不是单元测试**） |
 | L0 静态配置守卫 | 数据集合/常量/接线点/资产索引/重画与精修报告/去 IP/README 致敬唯一性/字体许可/必需文档 + P1 随机/输入/tick/摘要/回放/失败包/WebQA Bridge 规则 + P2 6 帧覆盖/播放接线 + **P3-S 池/构筑/半心/房间/Boss/版本/文档**/--perf 阈值 | `npm run test:guards`（`qa/tools/config-guards.mjs`） | ✅ 124 项全通过（带 `--perf` 为 125 项；**静态检查，不是单元测试**） |
-| L0 像素资产 QA | 36 张角色 HD 帧尺寸/颜色/半透明/剪影/6 帧互异；203 张精灵（含 22 组 × 6 帧与 6 个新池道具图标）与 HUD 缩放/调色板 | `npm run qa:hero-art`、`npm run qa:sprites` | ✅ PASS（2026-12-22 P2 扩展） |
+| L0 像素资产 QA | 36 张角色 HD 帧尺寸/颜色/半透明/剪影/6 帧互异；204 张精灵（含 22 组 × 6 帧与 6 个新池道具图标）与 HUD 缩放/调色板 | `npm run qa:hero-art`、`npm run qa:sprites` | ✅ PASS（2026-12-22 P2 扩展） |
 | L1 无头冒烟 | `--smoke` 固定种子 900 tick 脚本场景 + 真实断言 | `npm run test:smoke`（`scripts/cli/smoke_run.mjs`） | ✅ 已断言（失败退出码 1） |
 | L1 确定性/回放（CLI） | 同种子重复、presentation 流隔离、录制→回放 3 次、变异检测、版本拒绝、trace 首错定位、失败包 | `npm run verify:p1 -- --web`（包装 `sim.mjs`/`replay.mjs`/`trace_diff.mjs`） | ✅ P1 验收脚本；结果在 `qa/reports/p1/` |
 | L1 无头批量仿真 | 200 局单进程混合 Bot/角色/种子 + 独立新进程初始快照逐局对照 | `sim.mjs --seeds=1000-1199 --character=rotate --bots=none,greedy --max-ticks=600`（由 `verify_p1.mjs` 驱动） | ✅ 已实测（结果见质量报告） |
@@ -79,7 +79,7 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 - `npm run test:property`：读 500 种子数据集 `qa/reports/p2/property-seeds.jsonl`，fast-check 500 次抽样 + 全量扫描，写 `qa/reports/p2/property.json`。
 - `npm run test:e2e`：Playwright 关键路径（`scripts/cli/e2e_playwright.mjs`），写 `qa/reports/p2/e2e.json` 与失败/探针包 `qa/reports/p2/e2e-failures/`；可用 `--repeat=N` 控制每个关键用例的重复次数。
 - `npm run qa:perf` + `--perf` 门禁：`qa/reports/web_perf/perf.json`（环境指纹 + 三模式帧率 + 阈值 50fps）；`npm run qa:gpu-mobile`：D3D11 硬件 GPU 检查 + 桌面/手机视口截图；`npm run qa:audio`：两条用户手势路径的 WebAudio 输出端 RMS 验证。
-- `npm run assets:rebuild`：6 帧扩展 → 池道具图标（`extend_item_icons.mjs`，P3-S 新增 6 个）→ 71 键重画 → 203 键 HD 精修 → Godot `--import`；`npm run assets:import` 单独触发导入。
+- `npm run assets:rebuild`：6 帧扩展 → 池道具图标（`extend_item_icons.mjs`，P3-S 新增 6 个）→ 72 键重画 → 204 键 HD 精修 → Godot `--import`；`npm run assets:import` 单独触发导入。
 - `npm run test:p3-balance`：`scripts/cli/p3_balance_sample.mjs` 跑 GreedyBot 小样本并写 `docs/qa/balance-report.md` 与 `qa/reports/p3/balance-sample-summary.json`（原始 JSONL 被忽略）。
 - `npm run ci:quick` / `npm run ci:full`：本地与 GitHub Actions 共用的 PR 快套件 / Nightly 全量编排。
 

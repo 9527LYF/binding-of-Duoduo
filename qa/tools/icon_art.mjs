@@ -565,6 +565,27 @@ const ROOM = {
     box(c, 6, 8, 4, 1, P.R);
     disc(c, 2, 5, 2, P.Y); box(c, w - 5, 12, 4, 4, P.O);
   },
+  dealKeeper(c, w, h) {
+    // 契约商人：双角兜帽 + 紫红斗篷 + 发光黄眼 + 手持契约卷轴
+    // 双角（金色）与顶部暗火
+    box(c, 2, 2, 2, 4, P.Y); box(c, 12, 2, 2, 4, P.Y);
+    put(c, 1, 1, P.O); put(c, 14, 1, P.O); put(c, 1, 2, P.Y); put(c, 14, 2, P.Y);
+    // 兜帽
+    ellipse(c, 8, 7, 5, 4, P.V); box(c, 4, 7, 8, 3, P.V);
+    box(c, 5, 5, 6, 1, P.L);
+    // 脸（深色）与发光眼
+    box(c, 5, 7, 6, 4, [36, 26, 46]);
+    put(c, 6, 8, P.Y); put(c, 9, 8, P.Y); put(c, 6, 9, P.O); put(c, 9, 9, P.O);
+    box(c, 7, 10, 2, 1, P.R);
+    // 斗篷与肩部
+    ellipse(c, 8, 14, 6, 5, [104, 38, 74]); box(c, 5, 11, 6, 2, [132, 52, 88]);
+    box(c, 4, 12, 8, 7, P.K); box(c, 5, 12, 6, 6, [96, 34, 68]);
+    // 金边与腰带
+    box(c, 5, 18, 6, 1, P.Y); box(c, 7, 13, 2, 2, P.O); put(c, 7, 14, P.Y);
+    // 右手契约卷轴 + 左手魂火
+    box(c, 12, 11, 3, 5, P.W); box(c, 13, 12, 1, 2, P.R); put(c, 12, 15, P.Y);
+    disc(c, 2, 12, 1, P.C); put(c, 2, 10, P.B);
+  },
   key(c, w, h) {
     ring(c, 3, 4, 2, P.Y); box(c, 4, 5, 7, 2, P.Y);
     box(c, 8, 7, 2, 3, P.Y); box(c, 10, 7, 2, 2, P.Y);
@@ -591,7 +612,7 @@ export const REDRAW_KEYS = new Set([
   ...Object.keys(ITEM).map((id) => 'itemIcons_' + id),
   ...Object.keys(HERO),
   'doorClosed', 'doorOpen', 'pedestal', 'exit', 'chest', 'chestOpen',
-  'shopKeeper', 'key', 'coin', 'bombPickup',
+  'shopKeeper', 'dealKeeper', 'key', 'coin', 'bombPickup',
 ]);
 
 const NO_INK = new Set(['doorClosed', 'doorOpen']);
