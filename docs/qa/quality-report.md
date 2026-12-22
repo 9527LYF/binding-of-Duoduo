@@ -26,9 +26,9 @@
 | 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0；36/36 帧（3 角色 × 2 朝向 × 6 帧），每组 6 帧互异（P3-S 未改角色帧） |
 | 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0；203 张精灵（含 6 个新池道具图标；>32 色 0 张）、22 组 × 6 帧 PASS、HUD 非整数缩放失败 0 |
 | 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`；测试模式 24 道具/16 协同/1 套装（§9） |
-| 生产 Web 构建 | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，43,618,230 字节；`bundleSha256=1d18643f07845baa82073307243da4532a840faf1175de595516e4fe09685be4`；`qaBuild=false`（`builtAt=2026-12-22T06:50:26.254Z`，含全部表现层改动） |
-| QA Web 构建 | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，43,618,234 字节；`bundleSha256=3d40d188a13e5829812820e33115409a4cd01f492bd874c6dc17c025b8498266`；`qaBuild=true`（`builtAt=2026-12-22T06:50:45.094Z`，含全部表现层改动） |
-| P1 验收汇总（历史 `ruleset-p1-2`） | `node scripts/cli/verify_p1.mjs --web` | P1 阶段 18/18；当前 `ruleset-p3-1` 重跑结果见 §9（同种子 3 连/回放/变异/200 局对照/Boss 贴墙） |
+| 生产 Web 构建（P3-S） | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，44,062,182 字节；`bundleSha256=e65211659f054c6c…`；`qaBuild=false`；`gitCommit=dd039d4`、`gitDirty=false`（`builtAt=2026-12-22T11:52:59Z`）；最终文档提交后的干净重建数据见 §9.3 |
+| QA Web 构建（P3-S） | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，44,062,202 字节；`bundleSha256=b288aa2629b640a7…`；`qaBuild=true`；`gitDirty=true`（仅文档未提交，`builtAt=2026-12-22T11:53:20Z`）；最终干净重建数据见 §9.3 |
+| P1 验收汇总（当前 `ruleset-p3-1`） | `node scripts/cli/verify_p1.mjs --web` | **18/18 通过**（`ci:full` 同源复跑；同种子 3 连/回放 3 次/变异与版本拒绝/trace/200 局+200 独立进程对照/失败包/Boss 贴墙/Web Bridge 13/13；详见 §9.3） |
 | QA Bridge 浏览器验收 | `npm run qa:bridge`（或 verify 内执行） | **PASS（13/13）**：生产构建无 `__TUANZI_QA__`（加载后与开始游戏后）、QA 构建本地启用只读冻结 Bridge、`getBuildInfo`/`getState` 字段正确、真实键盘 Enter 进入 PLAY、P 暂停后 tick 冻结（123→123）且恢复后继续增长（123→131）、0 控制台错误；`verify_p1 --web` 与最终构建上的 `npm run qa:bridge` 均通过 |
 | P0 浏览器回归（Web 冒烟/五态视觉/角色选择/X 模式） | `web_smoke.mjs` / `web_visual_qa.mjs` / `web_char_select.mjs` / `web_test_x.mjs` | 全部通过（4 个脚本退出码 0，0 控制台/页面/请求错误；详见 §5.2） |
 | 生成审计 | `node scripts/cli/sim.mjs --audit=generation --seeds=1-40`；P2 属性 1–500 | P1 40 种子/120 层 `violations=0`；P2 500 种子 × 3 层 = 1500 层 `violations=0`（含新增连通性检查），fast-check 500 runs PASS（§8.2） |
@@ -111,10 +111,10 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - 修复：`EnemySystem._tick` 的击退改为复用 `_move` 的逐轴碰撞检查；新增 `_unstick` / `_nearest_open_tile` 安全网，中心已在实心格时 BFS 找最近可行走格并脱困；未扩大 Boss 碰撞半径，未改泪弹销毁距离。
 - 回归：同一探针输出 `boss_x=17.07 min_x=16.00 solid_max_run=0 hits=15 damage=28.13 escaped_tick=10`，`boss-wall: PASS`；人为把中心置入 `x=-6.0` 后 10 tick 内回到可行走区域。`verify_p1.mjs` 的 `P1-REG-01` 在最终构建上通过，`stderr` 无 `ERROR/SCRIPT ERROR`。
 
-## 4. 静态守卫明细（112 项；带 `--perf` 为 113 项）
+## 4. 静态守卫明细（P2 时点 112 项；P3-S 后 124 项，见 §9）
 
 - P0/P1 组 110 项：数据集合与常量、深潜系统接线、玩法机制静态断言、资产覆盖包与重画、去 IP 文本/文件名/索引键、README 致敬句唯一、Fusion Pixel 字体与许可、必需文档/入口；P1 随机流/显式种子/`roll_item`/Controls 三模式/固定 60Hz tick/Config 版本/Digest 排除字段/关键事件/replay-v1/CLI 与失败包/QA Bridge 双保险/Web 预设隔离等。
-- P2 新增 2 项：22 个角色/敌人基础组 × 6 帧序列帧资产覆盖与 HD 互异；`world_view.gd` 的 `_enemy_frame`/`_player_frame` 行走 0..3 / 攻击 4 / 受击 5 播放接线；`--perf` 时新增帧率阈值检查共 113 项。
+- P2 时点：22 个角色/敌人基础组 × 6 帧序列帧资产覆盖与 HD 互异；`world_view.gd` 的 `_enemy_frame`/`_player_frame` 行走 0..3 / 攻击 4 / 受击 5 播放接线；`--perf` 时新增帧率阈值检查共 113 项。
 - 重要口径：静态守卫只是源码/契约检查，**不是单元测试**，不能证明玩法规则正确；玩法正确性证据来自运行时验收、回放、运行时测试、属性测试与生成审计。
 
 ## 5. P0 回归（P1 代码改动后复跑）
@@ -331,13 +331,25 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | 静态守卫（带 perf） | `config-guards.mjs --perf qa/reports/web_perf/perf.json` | 125/125 PASS（Web 性能门禁由最终全量套件重新生成后复核） |
 | P1 验收（当前规则重跑） | `verify_p1.mjs (--web)` | 见 §9.3 最终全量套件回填；P1 的 200 局单进程/独立进程初始快照对照、回放 3 次、变异/版本拒绝、trace 首错、失败包六件套、Boss 贴墙回归均在新规则下重新通过 |
 | 回放示例 | `replay.mjs qa/replay/example-replay-v2.json` | PASS（seed 42，360 tick，final `352aa608b21b9101…`） |
+| 50 种子运行快扫 | `sim.mjs --seeds=1-50 --character=rotate --bot=greedy --max-ticks=900 --out=qa/reports/p3/quick50.jsonl --quiet` | 50 行 JSONL、0 error、0 崩溃；结果 timeout 49 / death 1（900 tick 内均停在 1 层，属 Bot 移动/清房节奏局限，不作难度结论）；用时 61.9s |
 | 小样本仿真 | `npm run test:p3-balance` | 12 局（seeds 1–12，max 2400 tick，GreedyBot，角色轮换）：errors=0，timeout=10，death=2，wins=0；详见 `docs/qa/balance-report.md`（仅健壮性，不代表人类难度/通关率） |
 | 像素 QA | `qa:hero-art` / `qa:sprites` | 36/36 角色帧、203 张精灵、22 组×6 帧、HUD 整数缩放 0 失败 |
 | Web 浏览器（P3-S 后） | 分项脚本 / 最终 `ci:quick`/`ci:full` | smoke/visual/char_select/test_x 0 错误；bridge 13/13；E2E 4 用例×3 连 12/12 + 失败四件套；GPU D3D11 RTX 4060 play 60.4fps；音频双路径 RMS 非零 0 静音；性能门禁通过（详见 §9.3） |
 
-### 9.3 最终全量套件与干净构建（由 `ci:full` 回填）
+### 9.3 最终全量套件与构建（ci:full 实跑，2026-12-22）
 
-- 待最终干净提交后的 `node scripts/ci/full.mjs` 实跑后，在此回填 19 步结果、`verify_p1` 当前 final 摘要、`runtime-all` 断言数/耗时、Web 性能三模式、GPU/Audio 数值与两套 Web 构建的 `gitDirty=false` 哈希/字节数。
+- 运行命令：`node scripts/ci/full.mjs`（代码提交 `dd039d4`；运行期间仅有文档工作区改动，代码与提交一致）；报告 `qa/reports/p2/ci-full.json`：**19/19 步全部 PASS**（`pass=true`）：
+  - guards 699ms；qa-hero-art 467ms；qa-sprites 637ms；build-web 20,941ms；build-web-qa 21,071ms；smoke 21,539ms；**verify-p1 648,505ms**；**runtime-all 118,822ms**；property 612ms；web-smoke 20,162ms；web-visual-qa 26,305ms；web-char-select 23,320ms；web-test-x 18,787ms；web-perf 27,122ms；gpu-mobile-qa 23,836ms；audio-qa 28,948ms；guards-perf 4,261ms；web-bridge 27,285ms；e2e-critical-x3 126,462ms。
+- `verify_p1` **18/18**（`qa/reports/p1/verify-summary.json`）：P1-DET-01 final `1b101de56d8d4e98…`（seed 20261222，600 tick，3/3 一致）；P1-DET-02 churn 后仍 `1b101de56d8d4e98…`；P1-DET-03 GreedyBot 3/3 一致（timeout@2500 tick，final `ca8ec78c67037df6…`）；P1-CAP-01 replay 录制；P1-REPLAY-01 回放 3/3 一致（final `ce142a22a452f48a…`）；P1-IN-01 动作快照 66,130 bytes 一致；P1-MUT-01/02/03 退出码 1/1/3；P1-TRACE-01 firstDiffTick=146、fieldDiffs=5；P1-SIM-01 200 局 0 error（timeout=200，peakKills=3，maxFloor=1）；P1-DET-04 200/200 独立进程初始快照一致；P1-REG-01 `solid_max_run=0`、hits=12、damage=22.50、escaped_tick=10；P1-WEB-01 **13/13**。
+- 运行时 `runtime-all`（`qa/reports/p2/runtime-summary.json`）：共 **83 条断言全部通过 / 0 失败**：unit 58（18,381ms）、scene 11（17,753ms）、prop 5（42,234ms，500 种子 × 3 层 = 1500 层 0 违反）、boss 6（19,046ms）、perf 3（18,699ms）。逻辑性能 `logic-perf.json`：generate_100=786.8ms、sim_600=401.1ms、newrun_50=383.9ms（阈值各 <8000ms，仅本机同构建数据）。
+- 属性 `property.json`：fast-check 5.0.1，500 行数据集全量扫描 + 500 次抽样 PASS；`seeds=500, floors=1500, branchFloors=589`。
+- Web 性能 `qa/reports/web_perf/perf.json`（headless Chrome 156 + SwiftShader，环境指纹 win32 x64 / Node v24.13.0）：idle 60.0fps（181 帧 slow=0）、play 60.0fps（181 帧 slow=0）、testmode 59.7fps（180 帧 slow=1），errors=0，三模式阈值 50 PASS。
+- 真实 GPU `qa/reports/web_gpu_mobile/gpu_mobile.json`：ANGLE D3D11 NVIDIA GeForce RTX 4060 Laptop GPU（`hardwareGpu=true`）；playFps=60.3（121 帧/2008ms）；标题 headless idleFps=22（观察项，不作门禁）；截图 gpu_title 90,752 / gpu_play 92,452 / gpu_mobile 48,971 / gpu_mobile_tap 48,965 bytes；errors=0。
+- 音频 `qa/reports/audio_qa/audio.json`：click_then_enter 音乐 avg RMS 0.1018 / max 0.1722、射击 avg 0.1148 / max 0.2975；keyboard_only_enter 音乐 avg 0.1048 / max 0.1686、射击 avg 0.1088 / max 0.2767；两路径 zeros=0、errors=0（输出端 RMS 自动化，非人耳听感）。
+- E2E `qa/reports/p2/e2e.json`：repeat=3，**12/12 通过**；失败探针 `screenshot.png/console.log/meta.json/trace.zip` 四件套 PASS。
+- 构建（全量轮）：生产 Web 9 产物 **44,062,182 B**、`bundleSha256=e6521165…`、`gitDirty=false`、builtAt 11:52:59Z；QA Web 9 产物 **44,062,202 B**、`bundleSha256=b288aa26…`、`gitDirty=true`（仅文档工作区改动）、builtAt 11:53:20Z。**最终文档回填提交后再次干净重建两套 Web 并以 quick 套件复验（见下方“最终干净重建”）。**
+- 最终干净重建（docs 回填提交后）：`pending`。
+- 局限：GitHub Actions 远端未实际执行；实物手机/人耳听感/真人盲测/新系统真人试玩未执行；GreedyBot 200 局与 12 局样本仅健壮性数据，不代表人类通关率或难度。
 
 ### 9.4 限制（不得写成已验证）
 

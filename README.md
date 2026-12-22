@@ -24,8 +24,8 @@
 | HUD/暂停/结算显示种子；`C` 复制种子文本 | 已完成（HUD 统计列 `种子 <seed>`；暂停/死亡/胜利页显示；复制内容为纯数字） |
 | `Controls` 输入抽象（LIVE/SCRIPT/REPLAY） | 已完成；玩法代码直接 `Input.is_action_*` 计数 0（仅 `controls.gd` 白名单，含极短按键事件缓冲） |
 | 固定 60Hz tick 累积器与统一 `step()` | 已完成；LIVE 每帧采样一次输入、固定步进；无头/回放逐 tick 驱动同一 `step()` |
-| `snapshot-v1` / `digest-v1` 与检查点 | 已完成；规范化 SHA-256、已生成房间图与 RNG 状态；每 60 tick + 终局检查点；`--trace-digest` 每 tick |
-| `replay-v1` 格式、录制、回放运行器 | 已完成；`qa/replay/replay-v1.schema.json` 与可回放示例；版本不匹配退出码 3 |
+| `snapshot-v2` / `digest-v2` 与检查点 | 已完成；规范化 SHA-256、已生成房间图与 RNG 状态；每 60 tick + 终局检查点；`--trace-digest` 每 tick |
+| `replay-v2` 格式、录制、回放运行器 | 已完成；`qa/replay/replay-v2.schema.json` 与可回放示例；版本不匹配退出码 3 |
 | 无头仿真 CLI 与 Bot | 已完成 `sim.mjs` / `replay.mjs` / `trace_diff.mjs`；Bot 支持 `none/scripted/greedy`；`ExplorerBot/random` 仍属 P3-D，CLI 明确报错退出 2 |
 | 失败现场包 | 已完成（`meta.json/replay.json/snapshot.json/digest.json/log.txt/report.md`，一行复现命令） |
 | 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
@@ -33,7 +33,7 @@
 | 6 帧序列帧（角色/敌人） | 已完成：22 个基础组 × 6 帧 = 132 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 203 张 + HD 203 张（P3-S 新增 6 个道具图标），`qa:hero-art` 36 帧与 `qa:sprites` 22 组全覆盖 |
 | P3-S 玩法系统 | 已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 池空降级余烬；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房；3 Boss 各 1 个新招式；`snapshot-v2`/`digest-v2`/`replay-v2` |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
-| P1 验收 `verify_p1.mjs --web` | **18/18 通过**（本机 2026-12-22，`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现、Boss 贴墙回归与 Web QA Bridge） |
+| P1 验收 `verify_p1.mjs --web` | **18/18 通过**（本机 2026-12-22，当前 `ruleset-p3-1` 经 `ci:full` 复跑；`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现、Boss 贴墙回归与 Web QA Bridge） |
 | P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
 | 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **已完成（本机实测）**：无头运行时 58 单元 + 11 场景 + 6 Boss 流程 + 3 性能断言；500 种子 × 3 层属性 0 违反（fast-check 500 runs）；Playwright E2E 4 用例 × 3 连 + 失败四件套；真实 D3D11 GPU（RTX 4060）游玩 60.4fps；CI 工作流已配置（远端未实际执行）；详见质量报告 §8 |
 
@@ -111,11 +111,11 @@ node game/web/serve.mjs 8081 --dir=build/web-qa   # 指定端口与目录（相�
 # 单进程批量仿真（JSONL；--out 缺省写 stdout）
 npm run sim -- --seeds=1-10 --character=rotate --bots=none,greedy --max-ticks=1000 --out=qa/reports/sim/run.jsonl
 
-# 录制一局（产出 replay-v1 文件）
+# 录制一局（产出 replay-v2 文件）
 npm run sim -- --seed=777 --character=landou --bot=scripted --max-ticks=480 --record-dir=qa/reports/replays --out=qa/reports/sim/rec.jsonl
 
 # 回放（退出码 0 通过 / 1 不一致并写失败包 / 2 结构或参数错误 / 3 版本不匹配）
-npm run replay -- qa/replay/example-replay-v1.json --out=qa/reports/replays/result.json
+npm run replay -- qa/replay/example-replay-v2.json --out=qa/reports/replays/result.json
 
 # 一次录制 + 每 tick trace + 快照（用于跨构建/跨输入首个差异 tick 与字段级 diff）
 npm run replay -- <replay.json> --trace-digest=qa/reports/traces/a.jsonl --snapshots-dir=qa/reports/traces/snapsA
@@ -244,7 +244,7 @@ binding-of-Duoduo/
 
 ## 确定性边界（摘要）
 
-- 保证（同一构建/本机）：同种子 + 同角色/配置 + 同初始配置 + 同逐 tick 输入脚本 → 同 `snapshot-v1` 摘要（检查点每 60 tick + 终局）。玩法随机流 `generation/combat/loot` 进摘要；`bot`（输入已录制固化）与 `presentation`（纯表现）不进摘要；构建信息/时间/绝对路径不进摘要。
+- 保证（同一构建/本机）：同种子 + 同角色/配置 + 同初始配置 + 同逐 tick 输入脚本 → 同 `snapshot-v2` 摘要（检查点每 60 tick + 终局）。玩法随机流 `generation/combat/loot` 进摘要；`bot`（输入已录制固化）与 `presentation`（纯表现）不进摘要；构建信息/时间/绝对路径不进摘要。
 - 明确未覆盖：渲染帧率、粒子、相机、音效、HUD 动画；P3-A～D 未实现（6 层章节、36 道具/24 协同/3 套装、天使/诅咒/牺牲房、爆破隐藏门、3 结局、契约、挑战、每日、种子码/历史、档案/解锁、`ExplorerBot`、批量矩阵报告）；跨平台/跨机器浮点一致性（未实测，回放拒绝不同 Godot 版本）。P3-S 的平衡报告仅为 GreedyBot 小样本健壮性数据，不代表人类难度。
 - 完整规格、白名单、回放/失败包字段、重开清理清单、BUG-0005 分支房实测与 15×9 边界审计结论见 [`docs/determinism.md`](docs/determinism.md)；实测数字见 [`docs/qa/quality-report.md`](docs/qa/quality-report.md)。
 
@@ -268,7 +268,7 @@ binding-of-Duoduo/
 - [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 + P2 + P3-S 实测质量报告（本机 2026-12-22）
 - [docs/qa/balance-report.md](docs/qa/balance-report.md) — P3-S 小样本健壮性/平衡冒烟报告（GreedyBot 规则代理）
 - [docs/adr/0001-p3-s-item-pools-and-build.md](docs/adr/0001-p3-s-item-pools-and-build.md) / [0002-p3-s-half-heart-shop-and-deal.md](docs/adr/0002-p3-s-half-heart-shop-and-deal.md) — P3-S 设计与取舍
-- [qa/replay/replay-v1.schema.json](qa/replay/replay-v1.schema.json) — 回放 JSON Schema；示例 [example-replay-v1.json](qa/replay/example-replay-v1.json)
+- [qa/replay/replay-v2.schema.json](qa/replay/replay-v2.schema.json) — 回放 JSON Schema；示例 [example-replay-v2.json](qa/replay/example-replay-v2.json)（`ruleset-p3-1`）
 
 ## 致谢
 
