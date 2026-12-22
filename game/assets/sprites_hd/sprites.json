@@ -543,5 +543,445 @@
     "file": "floorThemes_3_wall.png",
     "w": 16,
     "h": 16
+  },
+  "heroDuoduo_2": {
+    "file": "heroDuoduo_2.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduo_3": {
+    "file": "heroDuoduo_3.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduo_4": {
+    "file": "heroDuoduo_4.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduo_5": {
+    "file": "heroDuoduo_5.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_2": {
+    "file": "heroDuoduoF_2.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_3": {
+    "file": "heroDuoduoF_3.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_4": {
+    "file": "heroDuoduoF_4.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_5": {
+    "file": "heroDuoduoF_5.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_2": {
+    "file": "heroLandou_2.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_3": {
+    "file": "heroLandou_3.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_4": {
+    "file": "heroLandou_4.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_5": {
+    "file": "heroLandou_5.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_2": {
+    "file": "heroLandouF_2.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_3": {
+    "file": "heroLandouF_3.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_4": {
+    "file": "heroLandouF_4.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_5": {
+    "file": "heroLandouF_5.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_2": {
+    "file": "heroJuanjuan_2.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_3": {
+    "file": "heroJuanjuan_3.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_4": {
+    "file": "heroJuanjuan_4.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_5": {
+    "file": "heroJuanjuan_5.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_2": {
+    "file": "heroJuanjuanF_2.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_3": {
+    "file": "heroJuanjuanF_3.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_4": {
+    "file": "heroJuanjuanF_4.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_5": {
+    "file": "heroJuanjuanF_5.png",
+    "w": 24,
+    "h": 26
+  },
+  "piglet_2": {
+    "file": "piglet_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "piglet_3": {
+    "file": "piglet_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "piglet_4": {
+    "file": "piglet_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "piglet_5": {
+    "file": "piglet_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "ducky_2": {
+    "file": "ducky_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "ducky_3": {
+    "file": "ducky_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "ducky_4": {
+    "file": "ducky_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "ducky_5": {
+    "file": "ducky_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "bird_2": {
+    "file": "bird_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "bird_3": {
+    "file": "bird_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "bird_4": {
+    "file": "bird_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "bird_5": {
+    "file": "bird_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "wolf_2": {
+    "file": "wolf_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "wolf_3": {
+    "file": "wolf_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "wolf_4": {
+    "file": "wolf_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "wolf_5": {
+    "file": "wolf_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "snail_2": {
+    "file": "snail_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "snail_3": {
+    "file": "snail_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "snail_4": {
+    "file": "snail_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "snail_5": {
+    "file": "snail_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "frog_2": {
+    "file": "frog_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "frog_3": {
+    "file": "frog_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "frog_4": {
+    "file": "frog_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "frog_5": {
+    "file": "frog_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "spider_2": {
+    "file": "spider_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "spider_3": {
+    "file": "spider_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "spider_4": {
+    "file": "spider_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "spider_5": {
+    "file": "spider_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "bat_2": {
+    "file": "bat_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "bat_3": {
+    "file": "bat_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "bat_4": {
+    "file": "bat_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "bat_5": {
+    "file": "bat_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "wraith_2": {
+    "file": "wraith_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "wraith_3": {
+    "file": "wraith_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "wraith_4": {
+    "file": "wraith_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "wraith_5": {
+    "file": "wraith_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "golem_2": {
+    "file": "golem_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "golem_3": {
+    "file": "golem_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "golem_4": {
+    "file": "golem_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "golem_5": {
+    "file": "golem_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "cinder_2": {
+    "file": "cinder_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "cinder_3": {
+    "file": "cinder_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "cinder_4": {
+    "file": "cinder_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "cinder_5": {
+    "file": "cinder_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "imp_2": {
+    "file": "imp_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "imp_3": {
+    "file": "imp_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "imp_4": {
+    "file": "imp_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "imp_5": {
+    "file": "imp_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "magma_2": {
+    "file": "magma_2.png",
+    "w": 12,
+    "h": 12
+  },
+  "magma_3": {
+    "file": "magma_3.png",
+    "w": 12,
+    "h": 12
+  },
+  "magma_4": {
+    "file": "magma_4.png",
+    "w": 12,
+    "h": 12
+  },
+  "magma_5": {
+    "file": "magma_5.png",
+    "w": 12,
+    "h": 12
+  },
+  "boss_2": {
+    "file": "boss_2.png",
+    "w": 24,
+    "h": 19
+  },
+  "boss_3": {
+    "file": "boss_3.png",
+    "w": 24,
+    "h": 19
+  },
+  "boss_4": {
+    "file": "boss_4.png",
+    "w": 24,
+    "h": 19
+  },
+  "boss_5": {
+    "file": "boss_5.png",
+    "w": 24,
+    "h": 19
+  },
+  "boss2_2": {
+    "file": "boss2_2.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss2_3": {
+    "file": "boss2_3.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss2_4": {
+    "file": "boss2_4.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss2_5": {
+    "file": "boss2_5.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss3_2": {
+    "file": "boss3_2.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss3_3": {
+    "file": "boss3_3.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss3_4": {
+    "file": "boss3_4.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss3_5": {
+    "file": "boss3_5.png",
+    "w": 32,
+    "h": 32
   }
 }

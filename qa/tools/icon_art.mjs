@@ -222,23 +222,43 @@ const heroEyes = (c, frame, bob, left, right, y) => {
 };
 
 // 朵朵：正面花朵粉猪——圆脸 + 居中圆鼻 + 头顶金色小花 + 青绿背带裤（区别于侧面长鼻红裙旧形象）。
+// 6 帧：0..3 四帧行走，4 攻击，5 受击。
 function drawDuoduo(c, w, h, frame, flip) {
   const t = canvas(w, h);
-  const b = frame === 1 ? 1 : 0;
+  const atk = frame === 4;
+  const hurt = frame === 5;
+  const b = (frame === 1 || frame === 3 || hurt) ? 1 : 0;
+  const lf = frame === 2 ? 1 : 0;
+  const rf = frame === 3 ? 1 : 0;
   const skin = [238, 142, 164], skinHi = [255, 184, 198], skinDk = [214, 108, 136];
   const snout = [255, 162, 182], nostril = [112, 58, 80];
   const petal = [255, 206, 92], petalHi = [255, 236, 164];
   const outfit = [64, 154, 154], outfitDk = [38, 100, 112];
   const blush = [255, 150, 154];
-  // 短腿与小靴
-  box(t, 7, 22 + b, 3, 3, outfitDk); box(t, 14, 22 + b, 3, 3, outfitDk);
-  // 青绿背带裤与手臂
+  // 短腿与小靴（行走交替抬脚，攻击跨步，受击并拢）
+  const fl = atk ? 6 : (hurt ? 8 : 7);
+  const fr = atk ? 15 : (hurt ? 13 : 14);
+  box(t, fl, 22 + b - lf, 3, 3, outfitDk);
+  box(t, fr, 22 + b - rf, 3, 3, outfitDk);
+  // 青绿背带裤与背带
   box(t, 6, 17 + b, 12, 5, outfit); box(t, 5, 20 + b, 14, 3, outfit);
   box(t, 5, 22 + b, 14, 1, outfitDk);
   box(t, 7, 15 + b, 2, 3, outfit); box(t, 15, 15 + b, 2, 3, outfit);
   put(t, 8, 18 + b, petal); put(t, 15, 18 + b, petal);
-  box(t, 3, 18 + b, 3, 3, skin); box(t, 18, 18 + b, 3, 3, skin);
-  put(t, 3, 20 + b, skinDk); put(t, 20, 20 + b, skinDk);
+  // 手臂：行走摆臂 / 攻击前伸 / 受击上抬
+  if (atk) {
+    box(t, 3, 18 + b, 3, 3, skin);
+    box(t, 19, 15 + b, 4, 3, skin);
+    put(t, 22, 15 + b, skinHi);
+    put(t, 3, 20 + b, skinDk);
+  } else if (hurt) {
+    box(t, 3, 16, 3, 3, skin); box(t, 18, 16, 3, 3, skin);
+    put(t, 3, 16, skinHi); put(t, 20, 16, skinHi);
+  } else {
+    const sw = frame === 2 ? 1 : (frame === 3 ? -1 : 0);
+    box(t, 3, 18 + b + sw, 3, 3, skin); box(t, 18, 18 + b - sw, 3, 3, skin);
+    put(t, 3, 20 + b + sw, skinDk); put(t, 20, 20 + b - sw, skinDk);
+  }
   // 圆脸与右耳（左耳位置让给花朵）
   disc(t, 12, 10 + b, 7, skin);
   box(t, 5, 6 + b, 5, 2, skin); box(t, 4, 8 + b, 4, 4, skin);
@@ -250,8 +270,22 @@ function drawDuoduo(c, w, h, frame, flip) {
   // 居中圆鼻、眼睛与腮红
   ellipse(t, 12, 12 + b, 4, 3, snout);
   box(t, 10, 11 + b, 1, 2, nostril); box(t, 13, 11 + b, 1, 2, nostril);
-  box(t, 8, 8 + b, 2, 2, P.K); box(t, 14, 8 + b, 2, 2, P.K);
-  if (frame === 1) { put(t, 9, 8 + b, P.W); put(t, 15, 8 + b, P.W); }
+  if (hurt) {
+    line(t, 8, 8 + b, 10, 8 + b, P.K);
+    line(t, 14, 8 + b, 16, 8 + b, P.K);
+  } else if (atk) {
+    box(t, 8, 8 + b, 2, 1, P.K); box(t, 14, 8 + b, 2, 1, P.K);
+    put(t, 9, 8 + b, P.W); put(t, 15, 8 + b, P.W);
+  } else {
+    box(t, 8, 8 + b, 2, 2, P.K); box(t, 14, 8 + b, 2, 2, P.K);
+    if (frame === 1 || frame === 3) { put(t, 9, 8 + b, P.W); put(t, 15, 8 + b, P.W); }
+  }
+  if (atk) {
+    ellipse(t, 12, 13 + b, 2, 1.5, [98, 46, 66]);
+    put(t, 12, 13 + b, skinHi);
+  } else if (hurt) {
+    box(t, 11, 13 + b, 2, 2, [98, 46, 66]);
+  }
   box(t, 5, 12 + b, 2, 2, blush); box(t, 17, 12 + b, 2, 2, blush);
   // 卷尾
   put(t, 21, 20 + b, skin); put(t, 22, 19 + b, skin); put(t, 22, 20 + b, skinDk);
@@ -259,30 +293,54 @@ function drawDuoduo(c, w, h, frame, flip) {
 }
 
 // 蓝豆：蓝色豆子精灵——椭圆豆身 + 头顶双叶嫩芽 + 橙色围巾（不再使用小猪造型）。
+// 6 帧：0..3 四帧行走，4 攻击，5 受击。
 function drawLandou(c, w, h, frame, flip) {
   const t = canvas(w, h);
-  const b = frame === 1 ? 1 : 0;
+  const atk = frame === 4;
+  const hurt = frame === 5;
+  const b = (frame === 1 || frame === 3 || hurt) ? 1 : 0;
+  const lf = frame === 2 ? 1 : 0;
+  const rf = frame === 3 ? 1 : 0;
   const bean = [74, 142, 224], beanHi = [128, 190, 248], beanDk = [40, 92, 168];
   const leaf = [112, 206, 132], leafDk = [62, 146, 94], leafHi = [186, 240, 188];
   const scarf = [246, 158, 72], scarfDk = [204, 106, 48];
   const shoe = [44, 60, 96];
   // 小脚
-  box(t, 8, 22 + b, 3, 3, shoe); box(t, 13, 22 + b, 3, 3, shoe);
-  // 椭圆豆身与小手臂
+  box(t, 8, 22 + b - lf, 3, 3, shoe);
+  box(t, 13, 22 + b - rf, 3, 3, shoe);
+  // 椭圆豆身与小手臂（攻击前伸，受击上抬）
   ellipse(t, 12, 12.5 + b, 7, 8.5, bean);
-  disc(t, 4, 15 + b, 2, bean); disc(t, 20, 15 + b, 2, bean);
+  if (atk) {
+    box(t, 19, 14 + b, 4, 3, bean); put(t, 22, 14 + b, beanHi);
+    box(t, 3, 16 + b, 3, 2, bean);
+  } else if (hurt) {
+    box(t, 3, 15 + b, 3, 2, bean); box(t, 18, 15 + b, 3, 2, bean);
+  } else {
+    disc(t, 4, 15 + b, 2, bean); disc(t, 20, 15 + b, 2, bean);
+  }
   // 高光与暗部
   box(t, 8, 7 + b, 2, 5, beanHi); put(t, 8, 7 + b, P.W);
   box(t, 16, 18 + b, 2, 2, beanDk);
-  // 头顶嫩芽与双叶
-  line(t, 12, 5 + b, 12, 2 + b, leafDk, 1);
-  ellipse(t, 8, 3 + b, 3, 1.5, leaf); ellipse(t, 16, 3 + b, 3, 1.5, leaf);
-  put(t, 7, 3 + b, leafHi); put(t, 15, 3 + b, leafHi);
-  put(t, 6, 4 + b, leafDk); put(t, 18, 4 + b, leafDk);
-  // 面部：大眼 + 小笑嘴
-  box(t, 8, 10 + b, 2, 2, P.K); box(t, 15, 10 + b, 2, 2, P.K);
-  put(t, 8, 10 + b, P.W); put(t, 15, 10 + b, P.W);
-  line(t, 11, 14 + b, 13, 14 + b, beanDk, 1); put(t, 10, 13 + b, beanDk); put(t, 14, 13 + b, beanDk);
+  // 头顶嫩芽与双叶（受击压低）
+  const tilt = hurt ? 1 : 0;
+  line(t, 12, 5 + b, 12 + tilt, 2 + b, leafDk, 1);
+  ellipse(t, 8 - tilt, 3 + b, 3, 1.5, leaf); ellipse(t, 16 + tilt, 3 + b, 3, 1.5, leaf);
+  put(t, 7 - tilt, 3 + b, leafHi); put(t, 15 + tilt, 3 + b, leafHi);
+  put(t, 6 - tilt, 4 + b, leafDk); put(t, 18 + tilt, 4 + b, leafDk);
+  // 面部：大眼 + 小笑嘴 / 攻击张口 / 受击眯眼
+  if (hurt) {
+    line(t, 8, 11 + b, 10, 11 + b, P.K);
+    line(t, 15, 11 + b, 17, 11 + b, P.K);
+    line(t, 11, 15 + b, 13, 15 + b, beanDk);
+  } else {
+    box(t, 8, 10 + b, 2, 2, P.K); box(t, 15, 10 + b, 2, 2, P.K);
+    if (frame !== 2) { put(t, 8, 10 + b, P.W); put(t, 15, 10 + b, P.W); }
+    if (atk) {
+      box(t, 11, 14 + b, 3, 2, beanDk); put(t, 12, 14 + b, beanHi);
+    } else {
+      line(t, 11, 14 + b, 13, 14 + b, beanDk, 1); put(t, 10, 13 + b, beanDk); put(t, 14, 13 + b, beanDk);
+    }
+  }
   box(t, 6, 12 + b, 1, 1, [128, 190, 248]); box(t, 17, 12 + b, 1, 1, [128, 190, 248]);
   // 橙色围巾与小尾巴
   box(t, 5, 17 + b, 14, 2, scarf); box(t, 17, 18 + b, 3, 2, scarfDk);
@@ -291,22 +349,36 @@ function drawLandou(c, w, h, frame, flip) {
 }
 
 // 卷卷：淡紫云朵小羊——大团紫云卷毛 + 金色弯角 + 绿色背带裤（区别于白色卷毛粉裙旧形象）。
+// 6 帧：0..3 四帧行走，4 攻击，5 受击。
 function drawJuanjuan(c, w, h, frame, flip) {
   const t = canvas(w, h);
-  const b = frame === 1 ? 1 : 0;
+  const atk = frame === 4;
+  const hurt = frame === 5;
+  const b = (frame === 1 || frame === 3 || hurt) ? 1 : 0;
+  const lf = frame === 2 ? 1 : 0;
+  const rf = frame === 3 ? 1 : 0;
   const wool = [176, 148, 236], woolHi = [214, 194, 252], woolDk = [112, 86, 176];
   const face = [255, 228, 204], faceDk = [214, 154, 142], rose = [255, 154, 172];
   const horn = [244, 194, 92], hornHi = [255, 228, 152], hornDk = [188, 128, 56];
   const outfit = [64, 162, 122], outfitDk = [36, 104, 82];
   const shoe = [56, 48, 78];
   // 小蹄
-  box(t, 7, 22 + b, 3, 3, shoe); box(t, 14, 22 + b, 3, 3, shoe);
+  box(t, 7, 22 + b - lf, 3, 3, shoe);
+  box(t, 14, 22 + b - rf, 3, 3, shoe);
   // 绿色背带裤与手臂
   box(t, 6, 17 + b, 12, 5, outfit); box(t, 5, 20 + b, 14, 3, outfit);
   box(t, 5, 22 + b, 14, 1, outfitDk);
   box(t, 7, 15 + b, 2, 3, outfit); box(t, 15, 15 + b, 2, 3, outfit);
   put(t, 8, 18 + b, horn); put(t, 15, 18 + b, horn);
-  box(t, 3, 18 + b, 3, 3, face); box(t, 18, 18 + b, 3, 3, face);
+  if (atk) {
+    box(t, 3, 18 + b, 3, 3, face);
+    box(t, 19, 15 + b, 4, 3, wool); put(t, 22, 15 + b, woolHi);
+  } else if (hurt) {
+    box(t, 3, 16, 3, 3, wool); box(t, 18, 16, 3, 3, wool);
+    put(t, 3, 16, woolHi); put(t, 20, 16, woolHi);
+  } else {
+    box(t, 3, 18 + b, 3, 3, face); box(t, 18, 18 + b, 3, 3, face);
+  }
   // 淡紫云朵卷毛（蓬松外轮廓）
   for (const [cx, cy, r, col] of [
     [6, 6, 4, wool], [11, 4, 4, wool], [17, 5, 4, wool],
@@ -322,9 +394,19 @@ function drawJuanjuan(c, w, h, frame, flip) {
   ellipse(t, 12, 12.5 + b, 6, 5, face);
   disc(t, 8, 7 + b, 2, woolHi); disc(t, 12, 6 + b, 2, woolHi); disc(t, 16, 7 + b, 2, woolHi);
   // 眼睛、鼻嘴与腮红
-  box(t, 8, 11 + b, 2, 2, P.K); box(t, 14, 11 + b, 2, 2, P.K);
-  if (frame === 1) { put(t, 9, 11 + b, P.W); put(t, 15, 11 + b, P.W); }
-  put(t, 12, 14 + b, faceDk); put(t, 11, 15 + b, faceDk); put(t, 13, 15 + b, faceDk);
+  if (hurt) {
+    line(t, 8, 11 + b, 10, 11 + b, P.K);
+    line(t, 14, 11 + b, 16, 11 + b, P.K);
+    box(t, 11, 14 + b, 2, 2, faceDk);
+  } else if (atk) {
+    box(t, 8, 11 + b, 2, 1, P.K); box(t, 14, 11 + b, 2, 1, P.K);
+    put(t, 9, 11 + b, P.W); put(t, 15, 11 + b, P.W);
+    box(t, 11, 14 + b, 3, 2, faceDk); put(t, 12, 14 + b, [120, 60, 70]);
+  } else {
+    box(t, 8, 11 + b, 2, 2, P.K); box(t, 14, 11 + b, 2, 2, P.K);
+    if (frame === 1 || frame === 3) { put(t, 9, 11 + b, P.W); put(t, 15, 11 + b, P.W); }
+    put(t, 12, 14 + b, faceDk); put(t, 11, 15 + b, faceDk); put(t, 13, 15 + b, faceDk);
+  }
   box(t, 6, 14 + b, 2, 2, rose); box(t, 16, 14 + b, 2, 2, rose);
   blitHero(c, t, w, h, flip);
 }
@@ -333,7 +415,7 @@ const HERO = {};
 for (const [base, painter] of Object.entries({
   heroDuoduo: drawDuoduo, heroLandou: drawLandou, heroJuanjuan: drawJuanjuan,
 })) {
-  for (const frame of [0, 1]) {
+  for (const frame of [0, 1, 2, 3, 4, 5]) {
     HERO[`${base}_${frame}`] = (c, w, h) => painter(c, w, h, frame, false);
     HERO[`${base}F_${frame}`] = (c, w, h) => painter(c, w, h, frame, true);
   }
@@ -461,7 +543,7 @@ const ROOM = {
 
 export const ART_TARGETS = {};
 for (const base of ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF']) {
-  for (const frame of [0, 1]) ART_TARGETS[`${base}_${frame}`] = [24, 26];
+  for (const frame of [0, 1, 2, 3, 4, 5]) ART_TARGETS[`${base}_${frame}`] = [24, 26];
 }
 ART_TARGETS.doorClosed = [28, 60];
 ART_TARGETS.doorOpen = [28, 60];

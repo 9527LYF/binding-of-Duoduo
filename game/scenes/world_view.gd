@@ -1187,6 +1187,37 @@ func _draw_boss_core() -> void:
 			BitmapFont.draw_outline(self, "虚弱!", s.x, s.y - 14.0, 1.3,
 				Color(1.0, 0.78, 0.35), true)
 
+## 敌人 6 帧映射：0..3 四帧行走循环，4 攻击/蓄力，5 受击/死亡。
+func _enemy_frame(e: Dictionary, dead_f: float, flash: float) -> int:
+	if dead_f > 0.0 or flash > 0.35:
+		return 5
+	var name := String(e["name"])
+	var state := String(e.get("state", "idle"))
+	var boss := Enemies.is_boss(name)
+	if state == "charge" or state == "wind" or state == "leap" \
+			or state == "lunge" or state == "burst" or state == "windup" or state == "summon":
+		return 4
+	if boss and name == "boss2":
+		var cd := float(e.get("cd", 0.0))
+		if cd > 0.0 and cd <= 0.45:
+			return 4
+	var moving := Vector2(float(e.get("dirX", 0.0)), float(e.get("dirY", 0.0))).length() > 0.15
+	if moving:
+		return int(floor(float(e["t"]) * 8.0 + float(int(e.get("id", 1))) * 0.37)) % 4
+	if boss and name == "boss2" and bool(e.get("phase2", false)):
+		return 2 if int(floor(float(e.get("t", 0.0)) * 2.0)) % 2 == 0 else 0
+	return 0
+
+## 玩家 6 帧映射：0..3 行走，4 射击攻击，5 受击/倒地（纯表现，不写规则状态）。
+func _player_frame(p: Dictionary, moving: bool, hurt: float, die_f: float, recoil: float) -> int:
+	if die_f > 0.0 or hurt > 0.35:
+		return 5
+	if recoil > 0.35:
+		return 4
+	if moving and float(p["anim"]) > 0.0:
+		return int(floor(float(p["anim"]))) % 4
+	return 0
+
 func _draw_enemies() -> void:
 	if not Config.QUALITY_ACTOR_ANIM:
 		_draw_enemies_plain()
@@ -1199,20 +1230,13 @@ func _draw_enemies() -> void:
 				continue
 			dead_f = clampf(dead_age / 0.24, 0.0, 1.0)
 		var name := String(e["name"])
-		var frame := 0
 		var boss := Enemies.is_boss(name)
-		if boss:
-			if name == "boss":
-				frame = 1 if (String(e["state"]) == "lunge" or String(e["state"]) == "burst") else 0
-			else:
-				frame = 1 if bool(e["phase2"]) else 0
-		else:
-			frame = int(floor(float(e["t"]) * 6.0)) % 2
+		var flash := clampf(float(e["flash"]) / 0.09, 0.0, 1.0)
+		var frame := _enemy_frame(e, dead_f, flash)
 		var scale := Config.BOSS_SCALE if boss else Config.ENEMY_SCALE
 		if bool(e.get("crown", false)):
 			scale *= 1.3
 		var col := Color.WHITE
-		var flash := clampf(float(e["flash"]) / 0.09, 0.0, 1.0)
 		if flash > 0.0:
 			col = Color(1.0, 0.82 + 0.14 * (1.0 - flash), 0.78)
 		var seed := float(int(e.get("id", 1))) * 0.371 + float(e["y"]) * 0.013
@@ -1277,15 +1301,10 @@ func _draw_enemies_plain() -> void:
 		if bool(e["dead"]):
 			continue
 		var name := String(e["name"])
-		var frame := 0
-		if Enemies.is_boss(name):
-			if name == "boss":
-				frame = 1 if (String(e["state"]) == "lunge" or String(e["state"]) == "burst") else 0
-			else:
-				frame = 1 if bool(e["phase2"]) else 0
-		else:
-			frame = int(floor(float(e["t"]) * 6.0)) % 2
-		var scale := Config.BOSS_SCALE if Enemies.is_boss(name) else Config.ENEMY_SCALE
+		var boss := Enemies.is_boss(name)
+		var flash := clampf(float(e["flash"]) / 0.09, 0.0, 1.0)
+		var frame := _enemy_frame(e, 0.0, flash)
+		var scale := Config.BOSS_SCALE if boss else Config.ENEMY_SCALE
 		if bool(e.get("crown", false)):
 			scale *= 1.3
 		var col := Color.WHITE
@@ -1421,7 +1440,7 @@ func _draw_player() -> void:
 		var wing := SpriteFactory.tex("wingUp" if int(floor(p["anim"])) % 2 == 0 else "wingDn")
 		_blit(wing, float(p["x"]) + ox - 12.0, wy - 10.0,
 			10 * Config.SCALE, 10 * Config.SCALE)
-	var frame := int(floor(float(p["anim"]))) % 2 if float(p["anim"]) > 0.0 else 0
+	var frame := _player_frame(p, moving, hurt, die_f, recoil)
 	var col := Color.WHITE
 	if float(p["invincible"]) > 0.0 and int(floor(GameState.time * 12.0)) % 2 == 0 and not dead:
 		col = Color(1, 1, 1, 0.45)
@@ -1481,9 +1500,11 @@ func _draw_player_plain() -> void:
 	if bool(p.get("fly", false)):
 		var wing := SpriteFactory.tex("wingUp" if int(floor(p["anim"])) % 2 == 0 else "wingDn")
 		_blit(wing, p["x"] - 12.0, p["y"] - 10.0, 10 * Config.SCALE, 10 * Config.SCALE)
-	var frame := int(floor(float(p["anim"]))) % 2 if float(p["anim"]) > 0.0 else 0
 	var dead := bool(p.get("dead", false))
 	var die_f := clampf(1.0 - float(p.get("dieT", 0.0)) / 1.6, 0.0, 1.0) if dead else 0.0
+	var hurt := clampf(float(p.get("flashHit", 0.0)) / 0.25, 0.0, 1.0)
+	var recoil := float(GameState.fx.get("recoil", 0.0))
+	var frame := _player_frame(p, bool(p.get("moving", false)), hurt, die_f, recoil)
 	var col := Color.WHITE
 	if float(p["invincible"]) > 0.0 and int(floor(GameState.time * 12.0)) % 2 == 0 and not dead:
 		col = Color(1, 1, 1, 0.45)

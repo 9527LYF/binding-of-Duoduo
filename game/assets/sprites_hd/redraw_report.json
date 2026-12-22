@@ -1,6 +1,6 @@
 {
   "strategy": "PD-16 soft pixel: 1px outline + bounded palette + 135-degree highlight",
-  "total": 41,
+  "total": 65,
   "rows": [
     {
       "key": "itemIcons_dmg",
@@ -118,6 +118,46 @@
       "colors": 11
     },
     {
+      "key": "heroDuoduo_2",
+      "size": "16x21 -> 24x26",
+      "colors": 10
+    },
+    {
+      "key": "heroDuoduoF_2",
+      "size": "16x21 -> 24x26",
+      "colors": 10
+    },
+    {
+      "key": "heroDuoduo_3",
+      "size": "16x21 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroDuoduoF_3",
+      "size": "16x21 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroDuoduo_4",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "heroDuoduoF_4",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "heroDuoduo_5",
+      "size": "16x21 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroDuoduoF_5",
+      "size": "16x21 -> 24x26",
+      "colors": 11
+    },
+    {
       "key": "heroLandou_0",
       "size": "14x19 -> 24x26",
       "colors": 11
@@ -134,6 +174,46 @@
     },
     {
       "key": "heroLandouF_1",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandou_2",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandouF_2",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandou_3",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandouF_3",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandou_4",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandouF_4",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandou_5",
+      "size": "14x19 -> 24x26",
+      "colors": 11
+    },
+    {
+      "key": "heroLandouF_5",
       "size": "14x19 -> 24x26",
       "colors": 11
     },
@@ -156,6 +236,46 @@
       "key": "heroJuanjuanF_1",
       "size": "16x21 -> 24x26",
       "colors": 13
+    },
+    {
+      "key": "heroJuanjuan_2",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroJuanjuanF_2",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroJuanjuan_3",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "heroJuanjuanF_3",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "heroJuanjuan_4",
+      "size": "16x21 -> 24x26",
+      "colors": 14
+    },
+    {
+      "key": "heroJuanjuanF_4",
+      "size": "16x21 -> 24x26",
+      "colors": 14
+    },
+    {
+      "key": "heroJuanjuan_5",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroJuanjuanF_5",
+      "size": "16x21 -> 24x26",
+      "colors": 12
     },
     {
       "key": "doorClosed",

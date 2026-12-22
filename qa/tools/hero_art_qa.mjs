@@ -50,7 +50,21 @@ const pairs = [
   ['heroLandou_0', 'heroJuanjuan_0'],
 ].map(([a, b]) => ({ pair: `${a} vs ${b}`, ratio: +diff(masks[a], masks[b]).toFixed(3) }));
 const silhouettesOK = pairs.every((p) => p.ratio > 0.10);
-const pass = rows.every((r) => r.ok) && silhouettesOK;
+// 6 帧互异：每个角色朝向的 0..5 帧剪影都必须不同（行走 4 帧 + 攻击 + 受击）。
+const FRAME_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF'];
+const frameDiversity = {};
+let framesOK = true;
+for (const base of FRAME_BASES) {
+  const set = new Set();
+  for (let f = 0; f < 6; f++) {
+    const m = masks[`${base}_${f}`];
+    if (!m) { set.add(`missing_${f}`); continue; }
+    set.add(m.join(''));
+  }
+  frameDiversity[base] = set.size;
+  if (set.size !== 6 || !masks[`${base}_0`]) framesOK = false;
+}
+const pass = rows.every((r) => r.ok) && silhouettesOK && framesOK && rows.length === 36;
 
 // 实际 PNG 放大对照图（不是 painter 重画），用于游戏外实看
 const S = 6, CW = 24 * S + 16, CH = 26 * S + 16;
@@ -74,8 +88,11 @@ for (let k = 0; k < keys.length; k++) {
   }
 }
 fs.writeFileSync(path.join(SHOTS, 'heroes_actual.png'), encodePNG(out));
-fs.writeFileSync(path.join(SHOTS, 'hero_art_qa_report.json'), JSON.stringify({ pass, rows, pairs }, null, 2));
+fs.writeFileSync(path.join(SHOTS, 'hero_art_qa_report.json'), JSON.stringify({
+  pass, frames: { total: rows.length, uniquePerBase: frameDiversity }, rows, pairs,
+}, null, 2));
 for (const r of rows) console.log(`${r.key}: ${r.w}x${r.h} colors=${r.colors} semi=${r.semi} ${r.ok ? 'OK' : 'FAIL'}`);
 for (const p of pairs) console.log(`silhouette ${p.pair}: ${p.ratio}`);
+console.log('frame diversity (6/6 required):', FRAME_BASES.map((b) => `${b}=${frameDiversity[b]}`).join(' '));
 console.log('hero art QA:', pass ? 'PASS' : 'FAIL');
 process.exitCode = pass ? 0 : 1;

@@ -195,7 +195,7 @@ const hdMap = JSON.parse(read('assets/sprites_hd/sprites.json'));
 const baseKeys = Object.keys(baseMap);
 const missingHd = baseKeys.filter((k) => !hdMap[k]);
 add('精修覆盖包索引完整', missingHd.length === 0, `基线 ${baseKeys.length} / 覆盖 ${Object.keys(hdMap).length} / 缺失 ${missingHd.length}`);
-add('基线索引 = 109 且键唯一', baseKeys.length === 109 && new Set(baseKeys).size === 109, baseKeys.length);
+add('基线索引 = 197 且键唯一（含角色/敌人 6 帧扩展）', baseKeys.length === 197 && new Set(baseKeys).size === 197, baseKeys.length);
 
 const hdDir = path.join(GAME_DIR, 'assets/sprites_hd');
 const hearts = ['heartFull', 'heartEmpty', 'heartItem'];
@@ -213,16 +213,40 @@ const sizeOK = redraw.rows.every((r) => baseMap[r.key] && hdMap[r.key] && (() =>
 	const target = ART_TARGETS[r.key] || [baseMap[r.key].w, baseMap[r.key].h];
 	return hdMap[r.key].w === target[0] && hdMap[r.key].h === target[1];
 })());
-add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 41 && changed.length === redraw.rows.length && sizeOK,
+add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 65 && changed.length === redraw.rows.length && sizeOK,
 	`报告 ${redraw.rows.length} / 实际变更 ${changed.length}`);
 add('重画清单覆盖全部重画键', [...REDRAW_KEYS].every((k) => redraw.rows.some((r) => r.key === k)), REDRAW_KEYS.size);
 
 const heroKeys = Object.keys(ART_TARGETS).filter((k) => k.startsWith('hero'));
-const heroOK = heroKeys.length === 12 && heroKeys.every((k) => redraw.rows.some((r) => r.key === k)
+const heroOK = heroKeys.length === 36 && heroKeys.every((k) => redraw.rows.some((r) => r.key === k)
 	&& hdMap[k] && hdMap[k].w === 24 && hdMap[k].h === 26);
 const doorOK = ['doorClosed', 'doorOpen'].every((k) => redraw.rows.some((r) => r.key === k)
 	&& hdMap[k] && hdMap[k].w === 28 && hdMap[k].h === 60);
 add('角色 24x26 与门 28x60 高分辨率资产', heroOK && doorOK, `角色 ${heroKeys.length} / 门 2`);
+add('角色/敌人 6 帧序列帧资产（行走 0..3 / 攻击 4 / 受击 5）', (() => {
+	const bases = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF',
+		'piglet', 'ducky', 'bird', 'wolf', 'snail', 'frog', 'spider', 'bat', 'wraith', 'golem',
+		'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3'];
+	const missing = [];
+	const dup = [];
+	for (const base of bases) {
+		const set = new Set();
+		for (const f of [0, 1, 2, 3, 4, 5]) {
+			const key = `${base}_${f}`;
+			if (!baseMap[key] || !hdMap[key]) { missing.push(key); continue; }
+			const p1 = path.join(GAME_DIR, 'assets', 'sprites', baseMap[key].file);
+			const p2 = path.join(hdDir, hdMap[key].file);
+			if (!fs.existsSync(p1) || !fs.existsSync(p2)) { missing.push(key); continue; }
+			set.add(fs.readFileSync(p2).toString('base64'));
+		}
+		if (set.size < 6) dup.push(`${base}:${set.size}`);
+	}
+	add._actorFrames = { missing, dup };
+	return missing.length === 0 && dup.length === 0;
+})(), `${(add._actorFrames || {}).missing?.length || 0} 缺失 / ${(add._actorFrames || {}).dup?.length || 0} 重复`);
+add('角色/敌人序列帧播放接线（行走 0..3 / 攻击 4 / 受击 5）',
+	world.includes('func _enemy_frame') && world.includes('func _player_frame')
+	&& world.includes('dead_f > 0.0 or flash > 0.35') && world.includes('return 4') && world.includes('% 4'));
 
 const alphaMask = (key) => {
 	const buf = fs.readFileSync(path.join(hdDir, `${key}.png`));

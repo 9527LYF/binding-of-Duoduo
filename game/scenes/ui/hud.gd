@@ -292,9 +292,9 @@ func _draw_hud() -> void:
 	var cs := 1.0 + coin_pulse * 0.16
 	_icon("coin", 24.0 - 12.0 * cs, 50.0 - 12.0 * cs, 24.0 * cs, 24.0 * cs)
 	_txt(str(p["coins"]), 38, 44, 1.5, Color(1, 0.84, 0.42))
-	_icon("bombPickup", 76, 39, 22, 22)
+	_icon("bombPickup", 76, 38, 24, 24)
 	_txt(str(p["bombs"]), 102, 44, 1.5, Color(1, 1, 1))
-	_icon("key", 136, 39, 22, 22)
+	_icon("key", 136, 38, 24, 24)
 	_txt(str(p["keys"]), 162, 44, 1.5, Color(1, 1, 1))
 	_txt("B炸弹 E交互", 196, 43, 1.25, Color(0.416, 0.416, 0.510))
 	# 统计：多行收进 HUD 条内，不再溢出到游戏区（P1 增加种子显示）

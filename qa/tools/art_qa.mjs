@@ -130,6 +130,29 @@ const semiTotal = rows.reduce((s, r) => s + r.semi, 0);
 const filterTypes = [...new Set(rows.flatMap((r) => r.filters))].sort();
 const metaMismatch = rows.filter((r) => !r.metaOK);
 
+/* ---------------- 1b. 角色 / 敌人 6 帧序列（行走 0..3 / 攻击 4 / 受击 5） ---------------- */
+const ACTOR_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF',
+  'piglet', 'ducky', 'bird', 'wolf', 'snail', 'frog', 'spider', 'bat', 'wraith', 'golem',
+  'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3'];
+const actorFrameIssues = [];
+const actorFrameDiversity = {};
+for (const base of ACTOR_BASES) {
+  const hashes = new Set();
+  for (let f = 0; f < 6; f++) {
+    const key = `${base}_${f}`;
+    const meta = map[key];
+    if (!meta || !fs.existsSync(path.join(SPR, meta.file))) { actorFrameIssues.push(`${key}:missing`); continue; }
+    const buf = fs.readFileSync(path.join(SPR, meta.file));
+    hashes.add(buf.toString('base64'));
+    const img = decodePNG(buf);
+    const m = measure(img);
+    if (m.opaque === 0) actorFrameIssues.push(`${key}:empty`);
+  }
+  actorFrameDiversity[base] = hashes.size;
+  if (hashes.size !== 6) actorFrameIssues.push(`${base}:unique=${hashes.size}`);
+}
+const actorFramesOK = actorFrameIssues.length === 0;
+
 /* ---------------- 2. 缩放纪律实测 ---------------- */
 const cfg = fs.readFileSync(path.join(ROOT, 'autoload', 'config.gd'), 'utf8');
 const scales = [];
@@ -282,6 +305,7 @@ const report = {
   badHudDrawScales: badScales,
   seed: { file: 'seed_hud_heart_full.png', ...seedM, pass: seedPass },
   contactSheet: { file: 'contact_sheet.png', w: sheet.w, h: sheet.h, zoom: ZOOM, darkBG: BG_DARK, floorBG: BG_FLOOR, picked },
+  actorFrames: { pass: actorFramesOK, bases: ACTOR_BASES.length, framesPerBase: 6, unique: actorFrameDiversity, issues: actorFrameIssues },
 };
 fs.writeFileSync(path.join(OUT, 'pixel_qa_report.json'), JSON.stringify(report, null, 2));
 
@@ -296,4 +320,6 @@ console.log('缩放常量:', scales.map((s) => `${s.name}=${s.value}${s.integer 
 console.log(`HUD _icon 可解析 ${drawScales.length} 处，非整数倍/失比 ${badScales.length} 处`);
 for (const d of badScales.slice(0, 8)) console.log(`  - ${d.key}: ${d.src} -> ${d.draw} (rx=${d.rx} ry=${d.ry})`);
 console.log(`种子资产: 16x16 色数=${seedM.colors} alphaLevels=${seedM.alphaLevels} semi=${seedM.semi} -> ${seedPass ? 'PASS' : 'FAIL'}`);
+console.log(`角色/敌人 6 帧序列: ${ACTOR_BASES.length} 组 × 6 帧 -> ${actorFramesOK ? 'PASS' : 'FAIL ' + actorFrameIssues.slice(0, 6).join(',')}`);
 console.log(`输出目录: ${OUT}`);
+process.exitCode = actorFramesOK ? 0 : 1;
