@@ -20,6 +20,7 @@
 
 - **范围**：糖糖（隐藏角色，通关任意结局解锁）、宝库房（1 钥匙开启，boss+risk 基座）、雷暴套装（thunder/coil/battery）、凶暴房间词缀；E2E-09～13、新协同/被动独立行为断言、诅咒房进入支付场景；修复霜星+暴风雪重复霜爆。
 - **本机实测**：guards **135/135**；runtime **110/110**（unit 83、scene 12、prop 5、boss 7、perf 3）；prop 500 种子×6 层=3000 层 0 违反；smoke PASS（sets=4）；qa:sprites **246 张 / 27 组**；qa:hero-art **48/48**；QA Bridge **13/13**；P3-D E2E-09～13 **5/5**；example replay-v5 PASS（seed 42/360 tick，final `e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f`）。
+- **干净构建**：代码 commit `2f8a700a8c35b6f1b86203eb74381a4bec92889b`、`gitDirty=false`；生产 9 文件 44,563,542 B、`bundleSha256=c9548b78…`；QA 9 文件 44,563,562 B、`bundleSha256=efb4c5c6…`；干净构建上 Bridge 13/13、P3-D E2E 5/5。
 - **不做**：深层模式、AI 失败分诊、真人试玩/平衡、p3-sweep/p3-balance 重跑（v0.5.0 报告保留历史）。
 
 ---

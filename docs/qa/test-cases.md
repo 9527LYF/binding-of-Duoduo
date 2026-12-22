@@ -144,7 +144,7 @@
 | TC-P3D-BOT-001 | `ExplorerBot` 可创建，按房型价值探索；小矩阵批量报告 | `test:unit` P3D-BOT-01；`npm run test:p3-sweep` | ✅ Bot 存在；26 局（maxTicks 7200）**0 通关 / 16 死亡 / 10 超时 / 0 错误**，4 局到第 2 层；报告 `docs/qa/p3-sweep-report.md`（commit c497319 干净工作区）；Bot 是规则代理，不代表人类 |
 | TC-P3D-REPLAY-001 | replay-v5 示例重录并回放 | `node scripts/cli/replay.mjs qa/replay/example-replay-v5.json` | ✅ seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p3-6`；final `e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f`，6 checkpoints；旧 v4 退出码 3 |
 | TC-P3D-UI-001 | 标题 `1`–`5` 元信息/种子码输入/档案面板/结局显示；E2E-09～13 | E2E-09～13；`config-guards` | ✅ P3-D 专项 E2E **5/5 PASS**：每日/历史、种子码、契约/6 挑战、档案持久化/清空确认、HUD 字段 |
-| TC-P3D-WEB-001 | P3 完整版重建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 干净构建 commit `609e643`、`gitDirty=false`：生产 9 文件 44,458,734 B、`bundleSha256=faf91b99…`；QA 9 文件 44,458,770 B、`bundleSha256=7749aed8…`；Bridge **13/13 PASS**；版本 `0.5.0/ruleset-p3-5/content-p3-4/digest-v4/snapshot-v4`（质量报告 §13） |
+| TC-P3D-WEB-001 | P3-L 重建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 干净构建 commit `2f8a700`、`gitDirty=false`：生产 9 文件 44,563,542 B、`bundleSha256=c9548b78…`；QA 9 文件 44,563,562 B、`bundleSha256=efb4c5c6…`；Bridge **13/13 PASS**；版本 `0.6.0/ruleset-p3-6/content-p3-5/digest-v5/snapshot-v5`（质量报告 §14） |
 | TC-P3D-BALANCE-001 | P3 完整版小样本 GreedyBot 报告 | `npm run test:p3-balance` | ⚠️ v0.5.0 历史样本：12 局 0 error、0 通关 / 1 死亡 / 11 超时；本轮未重跑，不代表人类难度 |
 
 ### P3-L 与质量缺口（当前）

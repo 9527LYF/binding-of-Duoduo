@@ -504,6 +504,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - `npm run qa:sprites`：**246 张 / 27 组 × 6 帧 PASS**；`npm run qa:hero-art`：**48/48 PASS**（糖糖剪影与 6 帧互异通过）。
   - `npm run qa:bridge`：**13/13 PASS**（`0.6.0/ruleset-p3-6/content-p3-5/digest-v5/snapshot-v5`；生产无 `__TUANZI_QA__`、QA 只读 3 方法冻结、真实键盘/暂停 tick 冻结、控制台错误 0）。
   - P3-D 专项浏览器 E2E：**5/5 PASS**（`p3d_daily_history`、`p3d_seed_code`、`p3d_contracts_challenges`、`p3d_meta_persistence`、`p3d_hud_readability`；P3-D 用例 repeat=1，关键路径仍默认 3 连）。
+- **干净 Web 构建（代码 commit `2f8a700a8c35b6f1b86203eb74381a4bec92889b`，`gitDirty=false`）**：生产 `Web` 9 产物 **44,563,542 B**、`bundleSha256=c9548b786dc32572a98d213635dc768274aedc47773344e58309b81e93d0f21a`（builtAt 2026-12-22T19:01:38.419Z）；QA `WebQA` 9 产物 **44,563,562 B**、`bundleSha256=efb4c5c636dd0c1fe52e3bfda54b97aa9706115aa2226b45a59d7fdb100ac4f2`（builtAt 2026-12-22T19:01:52.612Z）；干净构建上 `qa:bridge` **13/13 PASS**、P3-D E2E **5/5 PASS**。
 - **已知限制（不得写成通过）**：
   - 深层/无尽模式、AI 失败分诊、真人试玩、平衡评审、`p3-sweep`/`p3-balance` 重跑本轮未做；现有 v0.5.0 报告只代表历史 Bot 小样本。
   - nightly 远端 CI、跨平台确定性、GPU/音频/实体手机仍未验证；P3-L 后的新规则没有新的平衡结论。
