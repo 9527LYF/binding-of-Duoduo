@@ -16,7 +16,7 @@
 | 浏览器 | Chrome `156.0.8078.80`（puppeteer-core `25.6.0`，`headless: true`，`--use-gl=angle --use-angle=swiftshader --enable-webgl`） |
 | 视口 | 桌面 960×540；`web_visual_qa` 另有 375×667 手机视口 |
 
-> 说明：`verify_p1 --web` 本轮 **18/18** 通过（`buildId=cf4dc83-dirty`，复核于 2026-12-22），覆盖新增 `P1-REG-01` Boss 贴墙回归。P1 验收期间发现并修复 BUG-0012（Boss 击退进墙后卡死、无法命中），规则版本升至 `ruleset-p1-2`，示例回放已重录；本表两套 Web 构建均为修复后产物。随后完成两轮纯表现打磨：手感包 P0（音频分层重做 + 射击/命中/死亡/墙面反馈 + Boss 血条残影与 HUD 脉冲）与房间节奏/Boss 演出/标题重做（进房生成环、清房横幅、Boss 入场/阶段/击破、拾取飞入 HUD、标题场景背景与壁灯）。用户试玩反馈 Web 端无声后定位并修复 BUG-0013：原增益过低，且 Godot 4.7.2 单线程 Web 导出在存在额外总线/总线效果时 AudioWorklet 输出恒为 0；现改为单 Master 总线、整体重新增益并让 BGM 音符交叠（见 §5.6）。全部不改规则，`RULESET_VERSION` 仍为 `ruleset-p1-2`，核心摘要 `6437133abd88f976` / `20e77f5672777ca6` 与改动前一致，详见 §5.4。本机 Godot 编辑器版无头进程启动/退出单次约 4–9 秒（空工程 0.15 秒，原因未定位），因此 P1 验收的 200 局同进程仿真与 200 次独立新进程基线耗时较长；这是测试环境启动开销，不是游戏逻辑耗时，未据此给出性能结论。
+> 说明：`verify_p1 --web` 本轮 **18/18** 通过（`buildId=cf4dc83-dirty`，复核于 2026-12-22），覆盖新增 `P1-REG-01` Boss 贴墙回归。P1 验收期间发现并修复 BUG-0012（Boss 击退进墙后卡死、无法命中），规则版本升至 `ruleset-p1-2`，示例回放已重录；本表两套 Web 构建均为修复后产物。随后完成三轮纯表现打磨：手感包 P0（音频分层重做 + 射击/命中/死亡/墙面反馈 + Boss 血条残影与 HUD 脉冲）、房间节奏/Boss 演出/标题重做（进房生成环、清房横幅、Boss 入场/阶段/击破、拾取飞入 HUD、标题场景背景与壁灯）、以及美术样板（HUD 石质/铜边外框与资源底板、按楼层主题烘焙的地面裂纹/苔藓/水洼、墙脚软阴影、顶墙壁灯与火焰光池、Boss 房地面法阵）。用户试玩反馈 Web 端无声后定位并修复 BUG-0013：原增益过低，且 Godot 4.7.2 单线程 Web 导出在存在额外总线/总线效果时 AudioWorklet 输出恒为 0；现改为单 Master 总线、整体重新增益并让 BGM 音符交叠（见 §5.6）。全部不改规则，`RULESET_VERSION` 仍为 `ruleset-p1-2`，核心摘要 `6437133abd88f976` / `20e77f5672777ca6` 与改动前一致，详见 §5.4/§5.6/§5.7。本机 Godot 编辑器版无头进程启动/退出单次约 4–9 秒（空工程 0.15 秒，原因未定位），因此 P1 验收的 200 局同进程仿真与 200 次独立新进程基线耗时较长；这是测试环境启动开销，不是游戏逻辑耗时，未据此给出性能结论。
 
 ## 2. 结果汇总
 
@@ -26,8 +26,8 @@
 | 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0（P1 未改资产，复跑通过） |
 | 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0（P1 未改资产，复跑通过） |
 | 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`（输出见 §3.1） |
-| 生产 Web 构建 | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，43,565,126 字节；`bundleSha256=3df0f9963fea8885ad737845da45dea519205c37614baac8f8765bc7bb857e18`；`qaBuild=false`（`builtAt=2026-12-22T06:04:55.447Z`，含手感包、标题/演出与 BUG-0013 音频修复） |
-| QA Web 构建 | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，43,565,130 字节；`bundleSha256=df15f9030f1d1d495ab43f477c4da9de402d9317bc68936d30f0156335a94e85`；`qaBuild=true`（`builtAt=2026-12-22T06:04:29.683Z`，含手感包、标题/演出与 BUG-0013 音频修复） |
+| 生产 Web 构建 | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，43,596,374 字节；`bundleSha256=1b686c5f5ee1826b53061cc00290b3a9a439b9d6d6c57bc4a5c3c6372fbd9f13`；`qaBuild=false`（`builtAt=2026-12-22T06:26:57.709Z`，含手感包、标题/演出、音频修复与美术样板） |
+| QA Web 构建 | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，43,596,378 字节；`bundleSha256=8d9ff722bfac44998e5350c8d8af91b816f27f113c7037fe4412a5276b00f830`；`qaBuild=true`（`builtAt=2026-12-22T06:27:16.557Z`，含手感包、标题/演出、音频修复与美术样板） |
 | P1 验收汇总 | `node scripts/cli/verify_p1.mjs --web` | **18/18 通过**，退出码 0；结果见 `qa/reports/p1/verify-summary.json`、§3.2 与 §3.5；新增 `P1-REG-01` Boss 贴墙回归（§3.7） |
 | QA Bridge 浏览器验收 | `npm run qa:bridge`（或 verify 内执行） | **PASS（13/13）**：生产构建无 `__TUANZI_QA__`（加载后与开始游戏后）、QA 构建本地启用只读冻结 Bridge、`getBuildInfo`/`getState` 字段正确、真实键盘 Enter 进入 PLAY、P 暂停后 tick 冻结（123→123）且恢复后继续增长（123→131）、0 控制台错误；`verify_p1 --web` 与最终构建上的 `npm run qa:bridge` 均通过 |
 | P0 浏览器回归（Web 冒烟/五态视觉/角色选择/X 模式） | `web_smoke.mjs` / `web_visual_qa.mjs` / `web_char_select.mjs` / `web_test_x.mjs` | 全部通过（4 个脚本退出码 0，0 控制台/页面/请求错误；详见 §5.2） |
@@ -74,7 +74,7 @@ PASS P1-SIM-01 无头单进程连跑 200 局（none+greedy 混合/角色轮换�
 PASS P1-DET-04 200 局每局初始快照 == 独立全新进程同种子/同角色初始快照   compared=200/200 freshFailures=0 mismatches=0
 PASS P1-REG-01 Boss 贴墙：击退不进入实心格且异常进墙可脱困   exit=0 [boss-wall] boss_x=17.07 min_x=16.00 solid_max_run=0 hits=15 damage=28.13 escaped_tick=10
 PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge + 暂停冻结 tick）   exit=0 web bridge check: PASS (13/13)
-[verify_p1] 18/18 通过（buildId=cf4dc83-dirty，BUG-0013 音频修复后复核）
+[verify_p1] 18/18 通过（buildId=cf4dc83-dirty，美术样板改动后复核）
 ```
 
 ### 3.3 失败现场包
@@ -125,11 +125,11 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 
 ### 5.2 浏览器回归（真实 Chrome headless + SwiftShader）
 
-- `web_smoke.mjs`（生产构建 `Web`，本机随机端口）：退出码 0；`canvas: {"w":960,"h":540,"visible":true}`；`errors: 0`；截图 `web_title.png` 91,043 B、`web_play.png` 71,907 B、`web_action.png` 71,102 B（开局/动作截图与标题不同）。
-- `web_visual_qa.mjs`：退出码 0；`visual QA: PASS`；6 张截图 68,741 / 69,349 / 68,613 / 71,527 / 97,176 / 42,359 B 均 >1000 B；`console errors: 0`。
+- `web_smoke.mjs`（生产构建 `Web`，本机随机端口）：退出码 0；`canvas: {"w":960,"h":540,"visible":true}`；`errors: 0`；截图 `web_title.png` 90,885 B、`web_play.png` 87,098 B、`web_action.png` 91,535 B（开局/动作截图与标题不同）。
+- `web_visual_qa.mjs`：退出码 0；`visual QA: PASS`；6 张截图 86,286 / 86,723 / 86,619 / 89,632 / 115,251 / 46,703 B 均 >1000 B；`console errors: 0`。
 - `web_char_select.mjs`：退出码 0；`title variants (of 4): 4`；`returned to title: true | reselectable: true (title pink px inGame=0, afterReturn=923)`；`console lines: 10 errors: 0`。说明：标题改为场景背景并带火光/浮尘动画后，原脚本“截图 < 40 KB 即视为回到标题”的字节数判据失效（标题截图约 91 KB，且每帧动画不同）；已将判据改为用页面内 2D canvas 读取标题区粉色像素数（游戏内 0、回到标题后 923），不再依赖旧版纯色背景的体积特征。
 - `web_test_x.mjs`：退出码 0；`title -> after X@TITLE : DIFFERENT`；`after X@TITLE -> X@PLAY: DIFFERENT`；`test-mode prints: 2`；`errors: 0`。
-- `web_perf.mjs`（本机 headless Chrome + SwiftShader，非真实 GPU，BUG-0013 修复后复跑）：`errors: 0`；`idle` 181 帧 avg 16.7ms / fps 60.0 / slow(>25ms)=0；`play` 176 帧 avg 17.0ms / fps 58.7 / slow=2；`testmode` 177 帧 avg 17.0ms / fps 58.7 / slow=2。只作本机烟测，不作为性能门禁或跨机结论；`play`/`testmode` 偶发 2 个慢帧的波动原因未定位。
+- `web_perf.mjs`（本机 headless Chrome + SwiftShader，非真实 GPU，美术样板改动后复跑）：`errors: 0`；`idle` 181 帧 avg 16.7ms / fps 60.0 / slow(>25ms)=0；`play` 176 帧 avg 17.0ms / fps 58.7 / slow=1；`testmode` 176 帧 avg 17.0ms / fps 58.7 / slow=2。只作本机烟测，不作为性能门禁或跨机结论；`play`/`testmode` 偶发 1–2 个慢帧的波动原因未定位。
 - 人工目视 `qa/reports/web_smoke/web_play.png`（被忽略）：HUD 统计列正常显示第五行 `种子 <数字>`，与时间/楼层/击杀/道具同列不重叠，中文像素字体无缺字；标题/三角色新造型与 P0 一致。
 - 说明：以上为 P1 收尾修复 BUG-0012 后、重建最终两套 Web 产物上的生产构建回归；`web_bridge_check.mjs` 在 18/18 验收中 13/13 通过，Boss 贴墙定向回归 `P1-REG-01` 亦通过。手感包两轮改动后两套 Web 均已重建，并复跑上述全部脚本与 `web_bridge_check.mjs`（13/13）通过。
 
@@ -164,6 +164,18 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - 回归：`verify_p1` 18/18（摘要不变）；`config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS；浏览器四项 + `web_bridge_check` 13/13 通过。
 - 未验证：物理扬声器/耳机的人耳听感与音量平衡（自动化为音频图 RMS 测量，不是听感评审）；真实 GPU/移动端浏览器；引擎侧多总线输出为 0 的根因未继续定位。
 
+### 5.7 美术样板：HUD 外框 / 地面材质 / 光照与 Boss 房法阵（纯表现层，第三轮）
+
+- 改动范围（仅 `world_view.gd` 与 `hud.gd`）：
+  - **地面材质**：在 `_floor_bg` 缓存里新增确定性烘焙（不占每帧 draw call）——每层 3 条裂纹线段、3 处苔藓/霜斑/灰烬斑、2 处水洼/薄冰（三层为发光裂隙与灰烬）、24 粒砂砾；颜色与形状随楼层主题变化（泥地/霜地/熔岩）。
+  - **光照层次**：新增墙脚软阴影（5 层渐淡内投影）；`_draw_lights` 的全局环境光改为按楼层 `FLOOR_TINTS` 着色（泥地暖橙、霜地冷蓝、熔岩橙红）；顶墙新增两盏壁灯（铁托架 + 动态火焰 + 火星 + 光池），位置随顶墙下沿避免被 HUD 遮挡。
+  - **Boss 房**：地面新增双环符文法阵（脉动红环 + 刻度 + 中心微光），绘于地板层、实体之下。
+  - **HUD 外框**：顶栏改三层石质渐变底 + 铜色上下边线 + 四角铆钉 + 分区竖线；心形区加铜边底板；金币/炸弹/钥匙各加铜边小底板；怒气条加外框、内槽、25% 刻度与顶部高光；主动道具槽加底板（HUD 布局坐标基本不变，仅资源图标 24→22px、文字 y 42→44）。
+- 确定性：全部改动只在绘制层与地板纹理缓存；地面细节使用局部 LCG 生成，不调用 `Rng` 命名流、不写 `GameState` 玩法字段；`RULESET_VERSION` 仍为 `ruleset-p1-2`，摘要 `P1-DET-01=6437133abd88f976`、`P1-DET-03=20e77f5672777ca6` 不变。
+- 验证：`config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；两套 Web 重建；`verify_p1` 18/18；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` / `web_bridge_check` 13/13 全过、0 控制台错误；`web_perf` 见 §5.2（idle 60.0fps，play/testmode 58.7fps，1–2 个慢帧）。
+- 人工走查：临时窗口化探针（已删除，未提交）截取并目视 5 张 960×540 截图：泥地起点/战斗/Boss 房、霜地起点、熔岩起点；确认壁灯火焰/光池、墙脚阴影、地面细节、Boss 法阵、HUD 外框均正常渲染且无脚本错误。期间修正壁灯被顶部 HUD 遮挡、水洼高光像“眼睛”、裂纹过长等问题。
+- 未做/未验证：**4–6 帧角色/敌人行走与攻击序列帧精灵未实现**（仍需 2 帧精灵 + 程序化挤压/后坐/脚步尘土）；道具/宝箱/敌人独立高光贴图、墙体材质重绘、真实 GPU 观感与移动端表现未验证。
+
 ## 6. 未测 / 未实现 / 已知限制（不得写成已验证）
 
 | 项 | 状态 |
@@ -181,7 +193,8 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | `record_demo.mjs` 录屏、`fetch_web_template.mjs` 下载模板 | 本轮未执行 |
 | `web_perf.mjs` | 本机 headless Chrome + SwiftShader 烟测已执行（§5.2），非真实 GPU 性能基线；未纳入门禁 |
 | 手感包人工听感/盲测/录屏对比 | 未执行；Web 端仅用浏览器输出端 analyser 测到非零音乐/射击 RMS（§5.6），未经人耳听感评审；临时探针截图人工目视仅覆盖画面 |
-| ObjectDB 退出警告 BUG-0011 | 观察项，偶发 WARNING（本轮无头 CLI 实测出现 12/21/25/27 个 `AudioStreamWAV`/`AudioStreamPlaybackWAV` 实例；`--smoke` 本轮也出现 21 个）；退出码仍 0，未影响验收；原因未定位 |
+| 4–6 帧角色/敌人序列帧动画 | 未实现；当前仍为 2 帧精灵 + 程序化挤压/后坐/脚步尘土（§5.7） |
+| ObjectDB 退出警告 BUG-0011 | 观察项，偶发 WARNING（本轮无头 CLI 实测出现 12/18/21/25/27 个 `AudioStreamWAV`/`AudioStreamPlaybackWAV` 实例；`--smoke` 本轮也出现 18 个）；退出码仍 0，未影响验收；原因未定位 |
 | Godot 编辑器版无头进程启动偏慢 | 观察项：本机单次 4–9 秒；已改用轻量 `cli/cli_main.tscn` 跳过 WorldView/HUD，但基础启动仍慢；原因未定位，不影响逻辑计时 |
 | Boss 贴墙回归覆盖范围 | 仅覆盖 Boss 房左墙 + 人为异常进墙的定向场景；未覆盖全部 Boss、全部地形与完整 Boss 战 E2E（P2 场景测试） |
 
