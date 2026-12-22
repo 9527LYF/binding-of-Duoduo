@@ -22,7 +22,7 @@
 - 回归验证：
 ```
 
-## 2. 开放问题与已知技术债（P0 结束时）
+## 2. 开放问题与已知技术债（P0/P1）
 
 ### BUG-0001 玩法随机源未统一，同种子不可复现
 
@@ -114,11 +114,34 @@
 - 证据：P0 `--smoke` 偶见 `WARNING: 2 ObjectDB instances were leaked at exit`；P1 无头 sim/replay 部分运行偶见同类警告（实测 2–10 个实例不等，次数不稳定）。`--verbose` 下未稳定复现 `Leaked instance` 明细；进程退出码 0，stdout/stderr 无 `SCRIPT ERROR/ERROR`；`verify_p1.mjs` 包装器只把 `ERROR/SCRIPT ERROR/Parse Error/USER ERROR/Failed to load script` 判为未预期引擎错误，因此不把该 WARNING 计为失败。
 - 影响：仅进程退出阶段警告，未见影响局内逻辑或 Web 运行；具体泄漏对象待 P2 用 `--verbose`/最小复现脚本定位。
 
-## 4. P1 排查结论（不构成已确认缺陷）
+### BUG-0012 Boss 被击退推入墙体后永久卡死，泪弹无法命中
+
+- 状态：**Closed**（P1 验收缺陷修复，2026-12-22；提交见仓库历史）
+- 级别：S1（阻塞 Boss 房，无法继续游戏）
+- 发现日期：2026-12-22
+- 影响版本：P1 验收构建（`ruleset-p1-1`，生产构建 `f20a90aa…`）；Web 与无头 CLI 共用同一逻辑代码
+- 复现步骤：
+  1. 进入 Boss 房，站在 Boss 右侧持续向左射击，把 Boss 压到左墙边；
+  2. 继续射击，泪弹的击退把 Boss 中心推入墙体；
+  3. 停止射击后尝试从任意方向攻击，Boss 不再移动，泪弹在墙前销毁，生命/核心不再下降。
+- 期望结果：击退不能把敌人中心推进实心格；即使因异常状态进入实心格，也应能脱困并继续被命中。
+- 实际结果：Boss 中心进入墙体后，`_move` 的 x/y 两轴都因中心位于实心格而被拒绝，Boss 永久冻结；泪弹在墙前 `probe=r+2` 处销毁，无法命中。
+- 证据：
+  - 修复前临时探针（`godot --headless --path game -- --cli=boss-wall`）：`boss_x=-5.49 min_x=-5.49 tile=16 solid_now=true solid_ticks=416 max_depth_ticks=416 stuck_ticks=228 hits=2 damage=3.75`（420 tick 内仅 2 次命中，伤害停在 3.75）。
+  - 修复后同一探针：`boss_x=17.07 min_x=16.00 solid_max_run=0 hits=15 damage=28.13 escaped_tick=10`，`boss-wall: PASS`；人为把中心放到 `x=-6.0` 后 10 tick 内回到可行走区域。
+  - 根因代码：`game/systems/combat.gd` 的 `hit_enemy` 对 Boss 也累加 `kbx/kby`；`game/scenes/entities/enemy.gd` 的 `_tick` 直接 `x += kbx*dt`，未做碰撞检查；`_move` 只检查中心点，中心进入实心格后两轴都被判实心。
+- 修复：
+  - `_tick` 的击退改为复用 `_move` 的逐轴碰撞检查，击退不再能把中心推入实心格；
+  - 新增 `_unstick` / `_nearest_open_tile` 安全网：中心已在实心格时，BFS 找最近可行走格中心并按固定速度脱困；
+  - 未扩大 Boss 碰撞半径，未改泪弹销毁距离，避免改变平衡与既有规则。
+- 回归验证：`verify_p1.mjs` 新增 `P1-REG-01`（`--cli=boss-wall`）：420 tick 内 `solid_max_run=0`、命中 15 次、伤害 28.13，异常进墙 10 tick 内脱困；同次验收的 DET/REPLAY/MUT/TRACE/SIM/WEB 项全部通过。规则版本随碰撞行为变更升至 `ruleset-p1-2`，旧回放按版本检查退出 3。
+- 关联用例：TC-REG-001；`docs/qa/quality-report.md` §3.2/§3.7。
+
+## 3. P1 排查结论（不构成已确认缺陷）
 
 - **15×9 小房型出生点/装饰/宝箱越界疑点**：P1 生成审计 `node scripts/cli/sim.mjs --audit=generation --seeds=1-40` 覆盖 120 层全部房间（其中 15×9 房间 16 间），检查门格/回门/边界格/内圈装饰/宝箱/基座/商店与商店主坐标均未越界（`violations=0`）。**本轮未复现**，不登记为缺陷；后续 P3-A 用更大种子图扫描复核。
 
-## 3. P0 已关闭项（本轮验证）
+## 4. P0 已关闭项（本轮验证）
 
 | 原问题 | 级别 | 关闭日期 | 处理与验证证据 |
 |---|---|---|---|

@@ -65,7 +65,7 @@
 
 ## 5. 快照 `snapshot-v1` 与摘要 `digest-v1`（`game/systems/digest.gd`）
 
-- 版本常量：`Config.GAME_VERSION="0.2.0"`、`RULESET_VERSION="ruleset-p1-1"`、`CONTENT_VERSION="content-p1-1"`、`TICK_RATE=60`；快照/摘要版本为 `snapshot-v1` / `digest-v1`。改变规则/内容/格式时必须同步升级版本，旧回放会被拒绝。
+- 版本常量：`Config.GAME_VERSION="0.2.0"`、`RULESET_VERSION="ruleset-p1-2"`、`CONTENT_VERSION="content-p1-1"`、`TICK_RATE=60`；快照/摘要版本为 `snapshot-v1` / `digest-v1`。改变规则/内容/格式时必须同步升级版本，旧回放会被拒绝。
 - 快照顶层字段（`Digest.state_snapshot()`）：
   `schemaVersion, digestVersion, gameVersion, rulesetVersion, contentVersion, tickRate, tick, seed, runStatus, floor, runConfig, run{kills,combo,comboT,bestCombo,damageDealt,itemsTaken,itemCounts,roomsSeen,time,runTimer,floorT,rage,curse,doorT,doorPhase,doorDir,doorDenyT,bossBarT,hitstop}, player{...全部玩家字段}, world{rooms{<gx,gy>: 房间完整网格/门/访问/锁定/解锁计时/词缀/宝箱/基座/商店/掉落/心/拾取/炸弹/敌人}, start, target}, currentRoom, pendingTransition{dir,fromDir,target}, tears, bullets, itemPool[{id,used}按池顺序], nextId, rng{generation,combat,loot:{seed,state}}`。
 - 每个房间内的列表（enemies/chests/pedestals/shopItems/droppedItems/draws/pickups/bombs）去掉指向房间的循环引用 `room`，敌人去掉表现字段，列表按逻辑 ID 升序；房间字典键按字典序。
@@ -119,16 +119,17 @@
 
 | 验收项 | 判定 | 实测 |
 |---|---|---|
-| 同种子 + 同脚本连续 3 次摘要一致 | 3/3 一致 | ✅ ScriptedBot seed 20261222 600 tick：initial/final 3/3 一致，final `23bb1b43b8e7a781…`；GreedyBot seed 42：death @1104 tick，final `30bae1a6483704a6…` |
-| 表现流不影响玩法摘要 | 一致 | ✅ 每 tick 额外 100 次 `presentation` 随机（600 tick）后 final 仍为 `23bb1b43b8e7a781…` |
+| 同种子 + 同脚本连续 3 次摘要一致 | 3/3 一致 | ✅ ScriptedBot seed 20261222 600 tick：initial/final 3/3 一致，final `6437133abd88f976…`；GreedyBot seed 42：death @1186 tick，final `20e77f5672777ca6…` |
+| 表现流不影响玩法摘要 | 一致 | ✅ 每 tick 额外 100 次 `presentation` 随机（600 tick）后 final 仍为 `6437133abd88f976…` |
 | 玩法目录 `math_random` / 直接 `Input` | 0 / 0（白名单见 §2–§3） | ✅ 守卫实测 0 / 0（`math_random|seed_run` 0；仅 `autoload/controls.gd` 读 `Input.is_action_*`） |
-| 回放录制 → 3 次回放 | 检查点与最终摘要一致 | ✅ seed 777/蓝豆/ScriptedBot 480 tick 录制→回放 3/3 退出 0、ok=true、initial/final 与录制一致（`1959b66d09b217ff…`）；GreedyBot seed 42 回放通过；SCRIPT 与 REPLAY 动作快照文件 66,130 字节逐字节一致 |
+| 回放录制 → 3 次回放 | 检查点与最终摘要一致 | ✅ seed 777/蓝豆/ScriptedBot 480 tick 录制→回放 3/3 退出 0、ok=true、initial/final 与录制一致（`0c2a3cc0d2be2677…`）；GreedyBot seed 42 回放通过；SCRIPT 与 REPLAY 动作快照文件 66,130 字节逐字节一致 |
 | 变异回放可检测 + 首个差异 tick 可定位 | 通过 | ✅ 种子+1：exit 1，`initial_digest` tick 0；输入改 1 事件：exit 1，`checkpoint_digest` tick 180（区间 [120,180]）；版本变更：exit 3 且不建包；trace 工具：`firstDiffTick=146`、5 条字段 diff（例 `player.x`） |
 | 无头连续 200 局无泄漏/无崩溃/无未预期错误 | 通过 | ✅ 单进程 seeds 1000–1199、none/greedy 各 100、角色 67/67/66、max-ticks=600：200 行、0 error、0 失败包、0 未预期引擎错误；`initialDigest` 与 200 个独立新进程 `--max-ticks=0` 逐局一致（200/200，0 mismatch） |
 | 失败包可复现 | 通过 | ✅ 变异回放自动写 `meta/replay/snapshot/digest/log/report` 六件非空；`report.md` 命令按原文复跑 exit 1 且 kind 一致；正常通过用例不建包（0 目录） |
 | 生产 Web 构建无 QA Bridge | 通过 | ✅ 生产构建加载后与开始游戏后 `typeof window.__TUANZI_QA__ === "undefined"`；QA 构建仅本地启用只读冻结 3 方法，13/13 项通过，0 控制台错误 |
 | SCRIPT vs REPLAY 逐 tick 动作快照 | 一致 | ✅ `actions-sim.txt` 与回放导出逐字节一致（480 tick / 66,130 字节） |
-| 跨构建 trace 差异字段定位（临时注入差异后回退） | 通过 | ✅ 临时移速 ×1.01：`DIFFERENT firstDiffTick=146`，`player.x A=138.5 B=138.525`、`tears[0].x A=155.5343 B=155.5593`；注入版回放 `checkpoint_digest` tick 180 失败；回退后回放 PASS、trace A/C `IDENTICAL ticksA=361 ticksB=361` |
+| Boss 贴墙击退/脱困 | 通过 | ✅ `P1-REG-01`：420 tick 内 `solid_max_run=0`、hits=15、damage=28.13；人为置入墙内 `escaped_tick=10`；`boss-wall: PASS` |
+| 跨构建 trace 差异字段定位（临时注入差异后回退） | 通过 | ✅ 临时移速 ×1.01：`DIFFERENT firstDiffTick=146`，`player.x A=138.5 B=138.525`、`tears[0].x A=155.5343 B=155.5593`；注入版回放 `checkpoint_digest` tick 180 失败；回退后回放 PASS、trace A/C `IDENTICAL ticksA=361 ticksB=361`（该次实测使用修复前示例，当时 final `d75460f2…`；P1 收尾因规则版本升级已重录为 `1e745482…`） |
 
 ## 10. P1 明确未实现 / 待测
 

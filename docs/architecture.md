@@ -22,7 +22,7 @@ Main (Node2D, scenes/main.gd)
 
 | 名称 | 文件 | 职责 |
 |---|---|---|
-| `Config` | `game/autoload/config.gd` | 全局常量、平衡/视觉参数、版本基线（`GAME_VERSION=0.2.0`、`RULESET_VERSION=ruleset-p1-1`、`CONTENT_VERSION=content-p1-1`、`TICK_RATE=60`） |
+| `Config` | `game/autoload/config.gd` | 全局常量、平衡/视觉参数、版本基线（`GAME_VERSION=0.2.0`、`RULESET_VERSION=ruleset-p1-2`、`CONTENT_VERSION=content-p1-1`、`TICK_RATE=60`） |
 | `Rng` | `game/autoload/rng.gd` | 命名流随机：`generation/combat/loot/bot/presentation`，SHA-256 域分隔派生，`reset_run(seed)`、`state_snapshot()`、`churn_presentation()` |
 | `Controls` | `game/autoload/controls.gd` | 输入抽象：`LIVE/SCRIPT/REPLAY` 三来源、每 tick 一份状态与按下/松开边沿、逐 tick 动作快照行 |
 | `EventBus` | `game/autoload/event_bus.gd` | 全局信号总线：状态/房间/拾取/Boss/宝箱/商店/玩家/结局信号 |

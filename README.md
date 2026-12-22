@@ -30,7 +30,7 @@
 | 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
 | 静态配置守卫 `npm run test:guards` | **110/110 通过**（静态源码/配置/资产/去 IP 检查，**不是单元测试**） |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
-| P1 验收 `verify_p1.mjs --web` | **17/17 通过**（本机 2026-12-22，`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现与 Web QA Bridge） |
+| P1 验收 `verify_p1.mjs --web` | **18/18 通过**（本机 2026-12-22，`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现、Boss 贴墙回归与 Web QA Bridge） |
 | P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
 | 运行时单元测试、属性测试、E2E 用例化、CI、性能门禁 | **尚未实现 / 待测**（P2 计划） |
 
