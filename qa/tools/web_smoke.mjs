@@ -27,7 +27,7 @@ page.on('requestfailed', (req) => errors.push('request failed: ' + req.url()));
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-await page.goto(URL, { waitUntil: 'networkidle2', timeout: 90000 });
+await page.goto(URL, { waitUntil: 'load', timeout: 90000 });
 await page.waitForSelector('canvas', { timeout: 90000 });
 await wait(5000);
 await page.screenshot({ path: path.join(SHOTS, 'web_title.png') });
