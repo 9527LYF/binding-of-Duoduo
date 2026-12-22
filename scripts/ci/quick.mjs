@@ -9,6 +9,7 @@ const push = (r) => { results.push(r); if (!r.ok) { finish('quick', results); } 
 push(runStep('guards', 'qa/tools/config-guards.mjs'));
 push(runStep('qa-hero-art', 'qa/tools/hero_art_qa.mjs'));
 push(runStep('qa-sprites', 'qa/tools/art_qa.mjs'));
+push(runStep('godot-import', 'scripts/cli/godot_import.mjs'));
 for (const suite of ['unit', 'scene', 'boss', 'perf']) {
 	push(runStep(`runtime-${suite}`, 'scripts/cli/p2_runtime_tests.mjs', [`--suite=${suite}`]));
 }

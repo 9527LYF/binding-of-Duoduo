@@ -34,9 +34,13 @@ const gameState = read('autoload/game_state.gd');
 const cfg = read('autoload/config.gd');
 const preset = read('export_presets.cfg');
 const project = read('project.godot');
+const quickCi = readRepo('scripts/ci/quick.mjs');
 
 const charIds = [...chars.matchAll(/"id":\s*"([a-z]+)",\s*"name"/g)].map((m) => m[1]);
 add('角色集合 = 朵朵/蓝豆/卷卷', JSON.stringify(charIds) === JSON.stringify(['duoduo', 'landou', 'juanjuan']), charIds.join(','));
+const godotImportStep = quickCi.indexOf("push(runStep('godot-import', 'scripts/cli/godot_import.mjs'));");
+const runtimeSuites = quickCi.indexOf("for (const suite of ['unit', 'scene', 'boss', 'perf'])");
+add('quick CI imports Godot before runtime suites', godotImportStep >= 0 && runtimeSuites > godotImportStep);
 add('角色显示名与旧 IP 名称清零',
 	/\"name\":\s*\"朵朵\"/.test(chars) && /\"name\":\s*\"蓝豆\"/.test(chars) && /\"name\":\s*\"卷卷\"/.test(chars));
 
