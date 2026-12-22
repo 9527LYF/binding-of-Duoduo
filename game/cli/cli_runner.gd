@@ -35,6 +35,7 @@ static func _usage() -> String:
 		"  replay: --replay=PATH [--out=result.json] [--trace-digest[=PATH]] [--snapshots-dir=DIR] [--dump-actions=PATH]",
 		"          [--failure-dir=DIR] [--expect-snapshots=DIR] [--build-id=ID]",
 		"  smoke:  --smoke",
+		"  regress: --cli=boss-wall（Boss 贴墙/脱困回归）",
 		"  audit:  --audit=generation --seeds=a-b,c [--out=audit.jsonl]",
 		"注意: --contracts/--challenge（非空）与 --bot=random|explorer 属 P3 范围，P1 尚未实现并会明确报错。",
 	])
@@ -234,12 +235,93 @@ static func run(main: Node, args: PackedStringArray) -> int:
 	if opts.has("audit"):
 		return _run_generation_audit(main, opts)
 	var cli_mode := _opt_str(opts, "cli", "")
+	if cli_mode == "boss-wall":
+		return _run_boss_wall_probe(main, opts)
 	if opts.has("replay") or cli_mode == "replay":
 		return _run_replay(main, opts)
 	if opts.has("sim") or cli_mode == "sim" or opts.has("seeds") or opts.has("seed"):
 		return _run_sim(main, opts)
 	printerr(_usage())
 	return 2
+
+# ---------------------------------------------------------------- Boss 贴墙回归（--cli=boss-wall）
+# 断言：
+# 1) 泪弹把 Boss 压到左墙时，中心不得进入实心格，且仍能持续造成伤害；
+# 2) 若中心被异常置于墙内，脱困逻辑必须在有限 tick 内把它送回可行走区域。
+static func _run_boss_wall_probe(main: Node, _opts: Dictionary) -> int:
+	var cfg := _default_cfg("fixture:none")
+	var session := RunSession.new()
+	session.begin_script(main, 12345, "duoduo", cfg, {"record": false})
+	var boss_room: Dictionary = {}
+	for r in GameState.world["rooms"].values():
+		if str(r["type"]) == "boss":
+			boss_room = r
+			break
+	if boss_room.is_empty():
+		printerr("[boss-wall] 未找到 boss 房")
+		return 1
+	main._enter_room(boss_room, "")
+	GameState.set_state(GameState.ST_PLAY)
+	GameState.doorT = 0.0
+	GameState.doorPhase = ""
+	GameState.nextRoomEnter = {}
+	var boss: Dictionary = {}
+	for e in GameState.enemies:
+		if Enemies.is_boss(str(e["name"])):
+			boss = e
+			break
+	if boss.is_empty():
+		printerr("[boss-wall] 未找到 boss")
+		return 1
+	var rh := DungeonGenerator.room_h(boss_room)
+	boss["x"] = Config.TILE + 2.0
+	boss["y"] = rh * 0.5
+	boss["hp"] = 9999.0
+	boss["maxHp"] = 9999.0
+	boss["coreHp"] = 9999.0
+	boss["coreMaxHp"] = 9999.0
+	var p: Dictionary = GameState.player
+	p["x"] = Config.TILE + 60.0
+	p["y"] = rh * 0.5
+	p["invincible"] = 9999.0
+	p["hearts"] = 99.0
+	p["maxHearts"] = 99.0
+	var hp0 := float(boss["hp"]) + float(boss["coreHp"])
+	var min_x := 9999.0
+	var solid_run := 0
+	var solid_max_run := 0
+	var hit_ticks := 0
+	for i in range(420):
+		var before_hp := float(boss["hp"]) + float(boss["coreHp"])
+		session.tick({"aim_left": true})
+		var bx := float(boss["x"])
+		min_x = minf(min_x, bx)
+		if DungeonGenerator.point_hits_solid(boss_room, bx, float(boss["y"])):
+			solid_run += 1
+			solid_max_run = maxi(solid_max_run, solid_run)
+		else:
+			solid_run = 0
+		if float(boss["hp"]) + float(boss["coreHp"]) < before_hp:
+			hit_ticks += 1
+	var dmg := hp0 - (float(boss["hp"]) + float(boss["coreHp"]))
+	# 阶段 2：人为把中心放进墙内，停止射击，验证脱困安全网。
+	boss["x"] = -6.0
+	boss["y"] = rh * 0.5
+	boss["kbx"] = 0.0
+	boss["kby"] = 0.0
+	var escaped_tick := -1
+	for i in range(180):
+		session.tick({})
+		if not DungeonGenerator.point_hits_solid(boss_room, float(boss["x"]), float(boss["y"])):
+			escaped_tick = i + 1
+			break
+	var ok := solid_max_run == 0 and hit_ticks >= 5 and dmg > 0.0 and escaped_tick > 0
+	print("[boss-wall] boss_x=%.2f min_x=%.2f solid_max_run=%d hits=%d damage=%.2f escaped_tick=%d" % [
+		float(boss["x"]), min_x, solid_max_run, hit_ticks, dmg, escaped_tick])
+	print("[boss-wall] room_w=%d room_h=%d player_x=%.2f" % [
+		DungeonGenerator.room_w(boss_room), rh, float(p["x"])])
+	print("boss-wall: %s" % ["PASS" if ok else "FAIL"])
+	return 0 if ok else 1
 
 # ---------------------------------------------------------------- 结果字段
 

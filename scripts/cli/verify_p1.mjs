@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
-import { ROOT, GAME_DIR, DEFAULT_FAILURE_DIR, buildId, ensureGodotMajor, findGodot } from './common.mjs';
+import { ROOT, GAME_DIR, DEFAULT_FAILURE_DIR, buildId, ensureGodotMajor, findGodot, runGodot, findEngineErrors } from './common.mjs';
 
 const argv = process.argv.slice(2);
 const skipHeavy = argv.includes('--skip-heavy');
@@ -236,7 +236,17 @@ async function main() {
 		fs.writeFileSync(path.join(here, 'fresh-compare.json'), JSON.stringify({ compared: rows.length, freshFailures, mismatches }, null, 2) + '\n');
 	}
 
-	// F. Web QA Bridge（可选；需预构建 Web/WebQA 与 CHROME_PATH）
+	// F. Boss 贴墙回归（击退不得把敌人推进墙内；异常进墙可脱困）
+	{
+		const r = runGodot(['--cli=boss-wall'], { godot, timeout: 180000 });
+		const engineErrors = findEngineErrors(r.stderr);
+		const line = (r.stdout.match(/^\[boss-wall\] boss_x=.*$/m) || [''])[0];
+		const pass = /boss-wall: PASS/.test(r.stdout) && engineErrors.length === 0;
+		addCheck('P1-REG-01 Boss 贴墙：击退不进入实心格且异常进墙可脱困', r.status === 0 && pass, `exit=${r.status} ${line}`);
+		fs.writeFileSync(path.join(here, 'boss-wall.log'), `exit=${r.status}\n--- stdout ---\n${r.stdout}\n--- stderr ---\n${r.stderr}\n`);
+	}
+
+	// G. Web QA Bridge（可选；需预构建 Web/WebQA 与 CHROME_PATH）
 	if (!skipWeb) {
 		if (!(process.env.CHROME_PATH || '').trim()) {
 			addCheck('P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge + 暂停冻结 tick）', false, '跳过：未设置 CHROME_PATH');

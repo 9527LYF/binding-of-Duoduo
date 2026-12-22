@@ -146,7 +146,7 @@ try {
 		}));
 		check('Bridge 仅暴露 3 个只读方法且对象冻结', JSON.stringify(api.keys) === JSON.stringify(['getBuildInfo', 'getState', 'isReady']) && api.frozen === true, JSON.stringify(api));
 		const buildInfo = await qa.evaluate(() => window.__TUANZI_QA__.getBuildInfo());
-		check('getBuildInfo 返回 QA 构建与版本标识', buildInfo.qaBuild === true && buildInfo.gameVersion === '0.2.0' && buildInfo.rulesetVersion === 'ruleset-p1-1' && buildInfo.contentVersion === 'content-p1-1', JSON.stringify(buildInfo));
+		check('getBuildInfo 返回 QA 构建与版本标识', buildInfo.qaBuild === true && buildInfo.gameVersion === '0.2.0' && buildInfo.rulesetVersion === 'ruleset-p1-2' && buildInfo.contentVersion === 'content-p1-1', JSON.stringify(buildInfo));
 		const titleState = await qa.evaluate(() => window.__TUANZI_QA__.getState());
 		check('getState 在标题页可读取', titleState.state === 'TITLE' && titleState.runStatus === 'title' && titleState.paused === false, `${titleState.state}/${titleState.runStatus}`);
 		await qa.click('canvas');

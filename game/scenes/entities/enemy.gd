@@ -118,8 +118,12 @@ static func _tick(e: Dictionary, dt: float) -> void:
 	var decay := pow(0.001, dt)
 	e["kbx"] = float(e["kbx"]) * decay
 	e["kby"] = float(e["kby"]) * decay
-	e["x"] = float(e["x"]) + float(e["kbx"]) * dt
-	e["y"] = float(e["y"]) + float(e["kby"]) * dt
+	if DungeonGenerator.point_hits_solid(GameState.room, e["x"], e["y"], bool(e["fly"])):
+		# 安全网：中心已在实心格（历史/异常状态）时，向最近可行走格脱困。
+		_unstick(e, dt)
+	else:
+		# 击退同样走碰撞检查，避免把敌人推入墙体后无法再移动。
+		_move(e, float(e["kbx"]), float(e["kby"]), dt)
 
 static func _speed_mul(e: Dictionary) -> float:
 	var s := 0.5 if float(e["slow"]) > 0.0 else 1.0
@@ -141,6 +145,52 @@ static func _move(e: Dictionary, vx: float, vy: float, dt: float) -> void:
 	else:
 		e["y"] = clampf(float(e["y"]), Config.TILE,
 			DungeonGenerator.room_h(GameState.room) - Config.TILE)
+
+## 中心落入实心格时的脱困：BFS 找最近可行走格中心，按固定速度直线靠过去。
+## 只在异常状态触发；正常移动与击退都不会进入实心格。
+static func _unstick(e: Dictionary, dt: float) -> void:
+	var room: Dictionary = GameState.room
+	var target := _nearest_open_tile(room, float(e["x"]), float(e["y"]), bool(e["fly"]))
+	var tx := (float(target.x) + 0.5) * Config.TILE
+	var ty := (float(target.y) + 0.5) * Config.TILE
+	var dx := tx - float(e["x"])
+	var dy := ty - float(e["y"])
+	var dist := sqrt(dx * dx + dy * dy)
+	if dist < 0.001:
+		return
+	var step := minf(dist, 140.0 * dt)
+	e["x"] = float(e["x"]) + dx / dist * step
+	e["y"] = float(e["y"]) + dy / dist * step
+
+static func _nearest_open_tile(room: Dictionary, wx: float, wy: float, fly: bool) -> Vector2i:
+	var cols := DungeonGenerator.room_cols(room)
+	var rows := DungeonGenerator.room_rows(room)
+	var start := Vector2i(int(floor(wx / Config.TILE)), int(floor(wy / Config.TILE)))
+	var lo_x := -8
+	var hi_x := cols + 8
+	var lo_y := -8
+	var hi_y := rows + 8
+	var frontier: Array = [start]
+	var seen := {start: true}
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var guard := 0
+	while not frontier.is_empty() and guard < 4096:
+		guard += 1
+		var cur: Vector2i = frontier.pop_front()
+		if cur.x >= 0 and cur.y >= 0 and cur.x < cols and cur.y < rows:
+			if not DungeonGenerator.point_hits_solid(room,
+					(float(cur.x) + 0.5) * Config.TILE,
+					(float(cur.y) + 0.5) * Config.TILE, fly):
+				return cur
+		for d in dirs:
+			var nxt: Vector2i = cur + d
+			if nxt.x < lo_x or nxt.x > hi_x or nxt.y < lo_y or nxt.y > hi_y:
+				continue
+			if seen.has(nxt):
+				continue
+			seen[nxt] = true
+			frontier.append(nxt)
+	return Vector2i(cols / 2, rows / 2)
 
 static func _shoot(e: Dictionary, ang: float, spd: float, kind: int = 0) -> void:
 	ProjectileSystem.fire_enemy_bullet(e["x"], e["y"], ang, spd, kind)
