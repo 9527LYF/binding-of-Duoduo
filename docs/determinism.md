@@ -1,6 +1,6 @@
-# 确定性规格与实测（P1）
+# 确定性规格与实测（P1 + P3-S 更新）
 
-> 更新：2026-12-22。状态：P1 确定性核心、回放、无头仿真、失败现场包与只读 QA Bridge 已实现并在本机实测；未测/未实现项在 §10–§11 明确列出，不作超出实测的承诺。
+> 更新：2026-12-22（P3-S）。状态：P1 确定性核心/回放/无头仿真/失败现场包/只读 QA Bridge 与 P2 测试金字塔/CI 已实现；P3-S 已把规则版本升到 `ruleset-p3-1`，快照/摘要/回放升到 `snapshot-v2`/`digest-v2`/`replay-v2`（半心/魂心、权重池、BuildResolver、商店/挑战/交易房、Boss 新招式）。**§9 为 `ruleset-p1-2` 历史实测，当前版本数据见 §12；** P3-A～D 未实现项在 §10 明确列出。
 
 ## 1. 保证范围与不保证范围
 
@@ -11,9 +11,10 @@
 则固定 60Hz 逻辑 tick 下的检查点摘要与最终摘要一致。覆盖的玩法状态包括：章节/楼层/房间图（当前为 3 层、无章节系统；含隐藏房揭示/访问/宝箱/商店/掉落/词缀/诅咒）、玩家全部属性与资源（心/金币/炸弹/钥匙/道具/协同/测试模式标记）、敌人与三个 Boss（血量/阶段/核心/招式计时/状态）、泪弹与敌弹、炸弹、宝箱、基座、商店、修正器占位字段、计时器、连击、结局判定（当前仅死亡/通关）与 RNG 流状态。
 
 **不保证（排除在玩法摘要之外）**：
-- 渲染帧率、绘制顺序、相机/震动、粒子、飘字、音效/BGM、HUD/菜单动画与 toast；这些使用独立的 `presentation` 流或纯表现字段，不进入 `snapshot-v1`。
+- 渲染帧率、绘制顺序、相机/震动、粒子、飘字、音效/BGM、HUD/菜单动画与 toast；这些使用独立的 `presentation` 流或纯表现字段，不进入 `snapshot-v2`。
 - 仿真 Bot 自身决策随机使用 `bot` 流；Bot 输入在录制时固化到回放 `inputs`，因此 `bot` 流也不进入玩法摘要。
-- 尚未实现的系统不在此文档中声称：章节点/3 结局、契约、挑战、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴、半心与魂心、商店 3 格与恶魔/天使交易、隐藏门爆破等均属 P3；P1 只在 `runConfig` 中固化空数组/空对象/`fixture:none` 占位。
+- P3-S 已纳入确定性范围：半心整数 `redContainers/redHp/soulHp` 与魂心、5 池权重不放回/池空降级、`BuildResolver` 派生/协同/套装/hook 预算、商店 3 格与价格、安全宝藏/2 波挑战/恶魔交易房（容器支付、`devilDealsTaken`）、每 Boss 1 个新招式、`poolExhausted/chainBudgetHits`。
+- 尚未实现的系统不在此文档中声称：6 层 3 章地图与 6 场 Boss 形态、天使房与概率状态机、隐藏门爆破、诅咒/牺牲房支付、36 件/24 协同/3 套装、章节点/3 结局、契约、挑战、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴均属 P3-A～D；`runConfig` 仍只固化空数组/空对象/`fixture:none` 占位。
 - **未宣称跨平台/跨机器浮点一致性**。当前仅在本机 Windows（Windows / Node 24.13.0 / Godot 4.7.2.stable.official.ed1daf0bf / Chrome 156.0.8078.80）实测；不同平台/编译器/Godot 版本的摘要一致性未验证，回放会拒绝不同 Godot 版本的头部。
 - 逻辑 tick 只使用 `Config.TICK_RATE = 60` 的固定步长与累积计时；不读取系统墙钟/真实 `delta` 参与玩法。
 
@@ -23,18 +24,18 @@
   `SHA-256("duoduo/rng/v1/" + stream + ":" + seed)` 的前 8 字节派生（`HashingContext` + `decode_u32`）。
 - 流列表（`Rng.STREAMS`）与职责：
 
-| 流 | 调用域（示例） | 进入 `snapshot-v1` / 摘要 |
+| 流 | 调用域（示例） | 进入 `snapshot-v2` / 摘要 |
 |---|---|---|
 | `generation` | 楼层/房间尺寸/房间连接/功能房分配/装饰格/隐藏房/精英与 Boss 房间生成、诅咒与楼层词缀、进房布置（精英数量/词缀/掉落池以外）、敌人初始化相位与出生点、精英词缀掷选 | 是 |
 | `combat` | 泪弹速度抖动、敌人 AI 冷却/蜘蛛随机方向/Boss 招式选择、冰冻概率 | 是 |
-| `loot` | 击杀掉落、Boss 金币数量/位置、开箱 60/40 与金币数量位置、炸弹开箱金币（道具发牌仍走 `GameState.roll_item()` 的逆序原型逻辑，不消耗随机流，属 P3-B 改造） | 是 |
+| `loot` | 击杀掉落、Boss 金币数量/位置、开箱 60/40 与金币数量位置、炸弹开箱金币、**道具权重池抽取 `GameState.roll_item()` 的加权轮盘 `Rng.randf("loot")`**、商店消耗品选择 `Rng.pick("loot", ...)` | 是 |
 | `bot` | 仿真 Bot 距离并列/探索方向等自身随机（`Rng.randf("bot")`） | 否（输入录制后固化，不计入玩法状态） |
 | `presentation` | 粒子方向/速度/溅射、音效噪声波形、相机震动偏移、受击表现触发 | 否（只影响表现） |
 
 - 调用接口全部显式传流名：`Rng.randf(stream)`、`Rng.chance(stream, p)`、`Rng.frnd/rnd(stream, a, b)`、`Rng.irnd(stream, a, b)`、`Rng.randi_range(stream, a, b)`、`Rng.pick(stream, arr)`、`Rng.rand(stream)`；纯数学工具 `Rng.dist/ang_to/clamp_*/lerp_num` 不消耗随机。未知流名会 `push_error` 而不静默回退。
 - 开局/重开唯一入口：`GameState.new_run(char_id, run_seed = -1, cfg = {})` 先确定种子（`run_seed < 0` 时只在此时调用一次 `Rng.generate_seed()`：`Crypto.generate_random_bytes(4)` 取 24 位，随后作为普通整数保存/显示/写入回放），再调用 `Rng.reset_run(seed)` 同时重置所有流；`Rng.reset_run` 也在 `_ready()` 以种子 0 初始化，避免未初始化状态。
 - 表现白名单（静态守卫强制 `"presentation"` 字面量只出现在这些 `.gd`）：`autoload/rng.gd`、`autoload/audio_director.gd`、`autoload/game_state.gd`（相机震动偏移）、`scenes/fx/effects.gd`。验收用的额外消耗统一走 `Rng.churn_presentation(n)`。
-- 当前玩法代码中 `Rng.math_random`、`Rng.seed_run` 调用数为 **0**；除 `autoload/rng.gd` 外无 `RandomNumberGenerator.new()` 或直接 `randf()/randi()/randomize()`。延期项：`GameState.roll_item()` 仍保留 P0 的“按 `items` 逆序取未用项、池空回退 dmg”原型行为（确定但不合设计，属 P3-B 改造），见 `docs/qa/bug-report.md` BUG-0004。
+- 当前玩法代码中 `Rng.math_random`、`Rng.seed_run` 调用数为 **0**；除 `autoload/rng.gd` 外无 `RandomNumberGenerator.new()` 或直接 `randf()/randi()/randomize()`。P3-S 的 `roll_item()` 已改为 `ItemPools.weighted_index(pool, candidates, Rng.randf("loot"))`，抽中标记 `_used=true`（全池不放回），池空 `poolExhausted += 1` 并返回 `Items.FALLBACK` 余烬补偿（BUG-0004 已关闭）。
 - 种子显示：HUD 统计列显示 `种子 <seed>`；暂停/死亡/胜利结算页居中显示种子，并在暂停/结算页按 `C` 将纯数字种子复制到系统剪贴板（`DisplayServer.clipboard_set`；Web 端复制成功与否取决于浏览器剪贴板权限，仅验证无报错）。
 
 ## 3. 输入抽象 `Controls`（`game/autoload/controls.gd`）
@@ -63,9 +64,9 @@
 - 无头/回放路径不运行 `_process`：`main._ready` 检测 CLI 参数后 `set_process(false)`，由 `RunSession` 逐 tick 调用 `Controls.begin_tick(GameState.tick)` + `main.step(TICK_DT)`，与 LIVE 共用同一 `step()`。
 - 逻辑 ID：`GameState.next_id()` 每局从 1 递增（`next_id_counter` 在 `new_run` 清零），用于敌人、泪弹、敌弹、拾取物、宝箱、炸弹、地面心（draws）、基座与商店条目；`EnemySystem/ProjectileSystem` 不再持有跨局静态计数器。表现字段 `deadAt/flash/telegraph*` 不写入快照；实体的逻辑顺序在快照中按 ID 排序，在模拟中保持生成顺序。
 
-## 5. 快照 `snapshot-v1` 与摘要 `digest-v1`（`game/systems/digest.gd`）
+## 5. 快照 `snapshot-v2` 与摘要 `digest-v2`（`game/systems/digest.gd`）
 
-- 版本常量：`Config.GAME_VERSION="0.2.0"`、`RULESET_VERSION="ruleset-p1-2"`、`CONTENT_VERSION="content-p1-1"`、`TICK_RATE=60`；快照/摘要版本为 `snapshot-v1` / `digest-v1`。改变规则/内容/格式时必须同步升级版本，旧回放会被拒绝。
+- 版本常量：`Config.GAME_VERSION="0.3.0"`、`RULESET_VERSION="ruleset-p3-1"`、`CONTENT_VERSION="content-p3-1"`、`TICK_RATE=60`；快照/摘要版本为 `snapshot-v2` / `digest-v2`。P3-S 新增字段：`run.devilDealsTaken/poolExhausted/chainBudgetHits`；`player.redContainers/redHp/soulHp/sets/orbitCount/orbitAngle/orbitCd/novaHasteT/speedBoostT/setSticky`（旧 `hearts/maxHearts` 移除）；房间 `sealed/challenge/dealType/dealOffers/cursePaid/sacrifice`（`dealOffers` 按 id 排序并去 `room` 引用）。改变规则/内容/格式时必须同步升级版本，旧回放被 `replay.gd` 以退出码 3 拒绝。
 - 快照顶层字段（`Digest.state_snapshot()`）：
   `schemaVersion, digestVersion, gameVersion, rulesetVersion, contentVersion, tickRate, tick, seed, runStatus, floor, runConfig, run{kills,combo,comboT,bestCombo,damageDealt,itemsTaken,itemCounts,roomsSeen,time,runTimer,floorT,rage,curse,doorT,doorPhase,doorDir,doorDenyT,bossBarT,hitstop}, player{...全部玩家字段}, world{rooms{<gx,gy>: 房间完整网格/门/访问/锁定/解锁计时/词缀/宝箱/基座/商店/掉落/心/拾取/炸弹/敌人}, start, target}, currentRoom, pendingTransition{dir,fromDir,target}, tears, bullets, itemPool[{id,used}按池顺序], nextId, rng{generation,combat,loot:{seed,state}}`。
 - 每个房间内的列表（enemies/chests/pedestals/shopItems/droppedItems/draws/pickups/bombs）去掉指向房间的循环引用 `room`，敌人去掉表现字段，列表按逻辑 ID 升序；房间字典键按字典序。
@@ -73,13 +74,13 @@
 - 规范化与摘要：`canonicalize()` 将浮点四舍五入到 4 位小数（`roundf(v*10000)/10000`，非有限值编码为 `"__nonfinite__"`，`-0.0` 归一为 `0.0`）；`JSON.stringify(..., sort_keys=true, full_precision=true)` 得到唯一文本；`SHA-256` 十六进制小写字符串即摘要。`Digest.diff_snapshots(a,b)` 递归输出字段路径/期望/实际，最多 80 条。
 - 检查点：`RunSession` 生成 `initialDigest`（tick 0）+ 每 60 tick + 终局 tick 的 `{tick,digest}`；`--trace-digest` 每 tick 写 `{tick,digest}` JSONL（含 tick 0），`--snapshots-dir` 每 tick 另存规范化快照 `000000.json` 供字段级 diff。关键事件由 `EventBus` 信号采集（`floor_enter/room_entered/room_cleared/boss_killed/boss_phase_changed/chest_opened/shop_purchased/item_picked/run_win/run_death`），记录 `{tick,type,...}`，不参与摘要。
 
-## 6. 回放 `replay-v1`、CLI 与失败现场包
+## 6. 回放 `replay-v2`、CLI 与失败现场包
 
 - 回放格式：
   - 头部：`schemaVersion, gameVersion, rulesetVersion, contentVersion, godotVersion, digestVersion, snapshotVersion, tickRate, seed, character, contracts, challenge, modifiers, unlockSetHash, settings`；
   - 输入：`inputs[{tick, action, pressed}]` 只记录变化事件，tick 升序、同 tick 同动作唯一；不写绝对路径/机器名/时间戳；
   - 校验：`initialDigest, checkpoints[{tick,digest}], final{tick,digest,result,floor,ending}`；`annotations`（只读说明，含 `bot/maxTicks/inputTraceSha256/eventCount`，不参与摘要）。
-  - JSON Schema：`qa/replay/replay-v1.schema.json`；示例：`qa/replay/example-replay-v1.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick，可由回放运行器直接通过）。
+  - JSON Schema：`qa/replay/replay-v2.schema.json`；示例：`qa/replay/example-replay-v2.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p3-1`，initial/final 摘要随新规则重录；可由回放运行器直接通过）。
 - 回放运行器（`node scripts/cli/replay.mjs <replay.json> [--out=...] [--trace-digest[=FILE]] [--snapshots-dir=DIR] [--dump-actions=FILE] [--failure-dir=DIR] [--expect-snapshots=DIR]`，底层 `game/cli/cli_runner.gd` 的 replay 模式）：
   - 强制 `Controls.REPLAY`；回放只读取文件内固化配置，不读实时档案/解锁/系统日期。
   - 结构性错误返回退出码 2；`schemaVersion/rulesetVersion/contentVersion/digestVersion/snapshotVersion/tickRate/godotVersion` 任一不匹配返回退出码 **3** 并明确打印期望/实际，不跑出“假不一致”；音频/菜单/真实键盘输入在回放中不生效。
@@ -87,14 +88,14 @@
   - 通过：退出码 0，写 `replay-result-v1` JSON（`--out` 缺省为 `qa/reports/replay/replay-result-v1.json`），**不创建失败包目录**。不一致：退出码 1，自动写失败现场包。
 - 无头仿真（`node scripts/cli/sim.mjs --seeds=... --character=... --bot=none|scripted|greedy | --bots=none,greedy ...`）：
   - 同进程连续跑多局，复用主场景；每局 `start_run_explicit` → `GameState.new_run` 重置全部状态与 `Rng`；结果逐行 JSONL 写 `--out`（未给则 stdout），包含 seed/character/contracts/challenge/unlockSetHash/bot/result/ending/ticks/floor/kills/roomsSeen/items/completedSynergies/finalStats/initialDigest/finalDigest/peakEntities/error/replayPath/failureBundlePath 等字段；`chapter/sets/deal` 当前为 `null`（P3 系统未实现，不编造）。
-  - `--events=events.jsonl` 写关键事件；`--record-dir` 写每局 `replay-v1`；`--trace-digest[=FILE|DIR]`、`--snapshots-dir`、`--dump-actions` 可选；`--repeat=N` 连续重复；`--fail-fast`；`--expect-digest=HEX` 用于失败注入自检（不一致时写失败包并退出码 1）；`--presentation-churn=N` 仅验收用。
+  - `--events=events.jsonl` 写关键事件；`--record-dir` 写每局 `replay-v2`；`--trace-digest[=FILE|DIR]`、`--snapshots-dir`、`--dump-actions` 可选；`--repeat=N` 连续重复；`--fail-fast`；`--expect-digest=HEX` 用于失败注入自检（不一致时写失败包并退出码 1）；`--presentation-churn=N` 仅验收用。
   - Bot：`ScriptedBot`（按 tick 的固定动作脚本）、`GreedyBot`（清房时靠近并 8 向瞄准射击、残血/主动道具、清房后拾取/开箱/购买、按房间图走门/出口；无法处理的复杂机制未实现，仅用于确定性与健壮性冒烟，不代表人类难度或通关率）；`none` 不发动作。`--bot=random|explorer` 与 `ExplorerBot` 属后续阶段，P1 明确报错（退出码 2）不假装支持；`--contracts/--challenge` 非空同样明确报错；`--unlock-profile` 仅接受 `none|fixture` 并写入 `runConfig.unlockSetHash`（`fixture:none` / `fixture:p1-default`，无实际局外解锁）。
   - 包装器 `scripts/cli/*.mjs` 负责解析路径、调用 `godot --headless --path game -- ...`、扫描 stderr 中未预期引擎错误（`SCRIPT ERROR:/ERROR:/Parse Error:/USER ERROR:/Failed to load script`）并在 Godot 未自建现场包时兜底生成，整体退出码非 0。
   - `--smoke` 兼容入口改为通过同一 CLI 驱动执行 900 tick 脚本场景并做真实断言（失败退出码 1），不再只是打印。
 - 失败现场包（`game/systems/failure_bundle.gd`）：目录 `qa/reports/failures/<case>-<seed>-<build>-<YYYYMMDD-HHMMSS-mmm>/`（时间只用于目录名与 `meta.generatedAt`，不进回放/摘要）。固定文件：
   - `meta.json`：case/seed/buildId/版本/Godot 版本/OS/命令参数/失败类型/首错 tick/区间；
   - `replay.json`：该局回放（回放不一致时为变异/实际输入文件原件；仿真失败时为按失败 tick 结束的该局回放）；
-  - `snapshot.json`：首错 tick（或结束 tick）的 `snapshot-v1` 实际快照；
+  - `snapshot.json`：首错 tick（或结束 tick）的 `snapshot-v2` 实际快照；
   - `digest.json`：期望/实际摘要、首错、全部不一致列表、`fieldDiff`（若提供 `--expect-snapshots` 或 trace 对比）；
   - `log.txt`：stdout/stderr（Godot 自身日志 + 包装器追加，超过 64,000 字符固定保留首尾各半并标记截断）；
   - `report.md`：一页摘要 + **一行可复制复现命令**（`node scripts/cli/replay.mjs qa/reports/failures/<dir>/replay.json` 或 sim 复现命令，`{BUNDLE_REL}` 占位替换为仓库相对路径）。
@@ -108,12 +109,12 @@
 - 不重置但非玩法状态的字段：`state`（由 `start_run_explicit` 设为 `FLOOR`）、`selChar`（标题选角索引，不进入摘要）、`world_serial`（渲染缓存失效用，单调递增且不进摘要）、`AudioDirector/SpriteFactory` 单例内部缓存（不参与快照）。
 - 验收采用两条独立证据：同一进程内 200 局混合 Bot/角色/种子后每局 `initialDigest` 与**独立新进程**同种子/同角色 `--max-ticks=0` 的 `initialDigest` 逐一比对；以及 200 局过程由包装器扫描无 `ERROR/SCRIPT ERROR`。实测结果见 §9。
 
-## 8. 原型遗留问题运行时验证（只记录实测）
+## 8. 原型遗留问题运行时验证（P1 记录；BUG-0005 已在 P3-S 修复）
 
-- **追加分支房未进 `all_rooms`**（BUG-0005）：`DungeonGenerator.gen_floor` 在补齐分支房前固化 `all_rooms = rooms.values()`。用 `node scripts/cli/sim.mjs --audit=generation --seeds=1-40 --out=<jsonl>` 实测：40 个种子 × 3 层 = 120 层，其中 49 层触发 40% 分支追加；追加房间（按字典插入顺序的最后 2 个键）存在 `type=="combat"` 且 `decorationTiles==0` 的现象（共 83 个追加房间受旧快照影响，少数被后续精英分配循环改成 `elite`）；这些房间仍可进入、连通与正常刷怪，只是不参与特殊房型分配且不生成岩石/泥沼/草丛装饰。该行为已由运行时种子确认，P1 只记录不修（P3-A 统一修）。
+- **追加分支房未进 `all_rooms`**（BUG-0005，**P3-S 已修复并关闭**）：P1 时 `DungeonGenerator.gen_floor` 在补齐分支房前固化 `all_rooms`；P3-S 改为分支补完后统一 `all_rooms = rooms.values()`，类型分配/装饰/词缀覆盖全部房间（P3 属性套件 500 种子 × 3 层审计 0 违反，分支房有装饰）。以下为 P1 实测记录。用 `node scripts/cli/sim.mjs --audit=generation --seeds=1-40 --out=<jsonl>` 实测：40 个种子 × 3 层 = 120 层，其中 49 层触发 40% 分支追加；追加房间（按字典插入顺序的最后 2 个键）存在 `type=="combat"` 且 `decorationTiles==0` 的现象（共 83 个追加房间受旧快照影响，少数被后续精英分配循环改成 `elite`）；这些房间仍可进入、连通与正常刷怪，只是不参与特殊房型分配且不生成岩石/泥沼/草丛装饰。该行为已由运行时种子确认，P1 只记录不修（P3-A 统一修）。
 - **15×9 小房型越界**：同次审计覆盖 120 层全部房间（`minSize=15x9`，共 16 间 15×9 房间），检查门格、对侧回门、边界格、装饰格只在内圈、宝箱/基座/商店/商店主位置均在可通行内圈；`violations=0`。P1 审计中**未复现** 15×9 出生点/装饰/宝箱越界，不记为已确认缺陷（待后续更大种子扫描/P3-A 验证；规划中 BUG-0005 一栏同时保留“待验证”说明）。
 
-## 9. P1 验收实测（本机 2026-12-22）
+## 9. P1 验收实测（历史记录：`ruleset-p1-2`，本机 2026-12-22；当前版本重跑见 §12 与质量报告 §9）
 
 统一入口：`node scripts/cli/verify_p1.mjs --web`（结果目录 `qa/reports/p1/` 已在 `.gitignore`；下列数字来自该次实测输出，未执行项不填“通过”）。
 
@@ -131,9 +132,9 @@
 | Boss 贴墙击退/脱困 | 通过 | ✅ `P1-REG-01`：420 tick 内 `solid_max_run=0`、hits=15、damage=28.13；人为置入墙内 `escaped_tick=10`；`boss-wall: PASS` |
 | 跨构建 trace 差异字段定位（临时注入差异后回退） | 通过 | ✅ 临时移速 ×1.01：`DIFFERENT firstDiffTick=146`，`player.x A=138.5 B=138.525`、`tears[0].x A=155.5343 B=155.5593`；注入版回放 `checkpoint_digest` tick 180 失败；回退后回放 PASS、trace A/C `IDENTICAL ticksA=361 ticksB=361`（该次实测使用修复前示例，当时 final `d75460f2…`；P1 收尾因规则版本升级已重录为 `1e745482…`） |
 
-## 10. P1 明确未实现 / 待测
+## 10. 明确未实现 / 待测（P3-S 之后更新）
 
-- 回放/契约/解锁相关：契约与挑战系统、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴、3 结局与章节均为 P3（CLI 非空参数明确报错，不假装支持）。
+- 回放/契约/解锁相关：契约与挑战系统、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴、3 结局与 3 章 6 层均为 P3-A～D（CLI 非空参数仍明确报错，不假装支持）。
 - Bot：`ExplorerBot`/`--bot=random|explorer` 未实现；GreedyBot 仅作确定性与健壮性冒烟，未做通关率或难度评估。
 - 游戏内手存最近一局回放的热键/入口未实现；录制仅在 CLI `--record-dir` 下提供，发布构建不自动写回放。
 - Web 平台验收失败包（`web_bridge_check.mjs`）包含 `screenshot.png`、`console.log`、`log.txt`、`meta.json`、`digest.json`、`report.md`；P2 新增 Playwright E2E 失败/探针包包含 `screenshot.png + console.log + meta.json + trace.zip`（写入 `qa/reports/p2/e2e-failures/`）。
@@ -142,11 +143,28 @@
 
 ## 11. 白名单与静态守卫
 
-`qa/tools/config-guards.mjs` 中 P1 新增规则（当前全量 112 项；带 `--perf` 为 113 项）：
+`qa/tools/config-guards.mjs` 中 P1/P2/P3-S 规则（当前全量 124 项；带 `--perf` 为 125 项）：
 - P2 追加：6 帧角色/敌人序列帧覆盖（22 个基础组 × 6 帧，基线 + HD 文件非空且 6 帧互异）与 `world_view.gd` 播放映射接线（`_enemy_frame`/`_player_frame`、帧 4/5 与 `% 4` 行走循环）；`--perf` 阈值检查。
+- P3-S 追加：5 池/24 件/5 主动/池成员/6 个新图标、1 套 3 件、BuildResolver 固定序+9 类 hook+预算/深度、半心字段贯穿（无残留 hearts/maxHearts 字面量）、经济函数/商店 3 格、安全宝藏/挑战/交易房 sealed 与 Boss 清场开启、3 Boss 各 1 个新招式+权重/冷却、版本 `ruleset-p3-1`/`snapshot-v2`/`replay-v2` 与 schema/示例、3 篇 P3 文档存在。
 - `math_random|seed_run` 命中 = 0；业务 `.gd` 无直接引擎随机调用（仅 `autoload/rng.gd` 可 `RandomNumberGenerator.new()`）；所有 `Rng.<随机函数>` 首参为显式流字面量；`"presentation"` 仅出现在 §2 白名单文件。
 - `Input.is_action_* / is_key_pressed` 仅允许在 `autoload/controls.gd`；`project.godot` 的 Input Map 必须覆盖 `Controls` 的 21 个动作。
-- `main.gd` 必须保留固定 tick 累积器、每帧一次输入采样、`GameState.tick += 1`；`Config` 必须含版本/时间常量；`Digest` 必须含 `snapshot-v1/digest-v1`、规范化/摘要/diff 函数与 `rng` 状态字段。
-- `replay-v1` schema 与示例结构校验、CLI/失败包/Bot 关键文件与关键字、`WebQA` 预设 `custom_features="qa"` 且生产 `Web` 预设无 qa、`qa_bridge.gd` 双保险/冻结/只读无写接口（无改血、传送、改种子等关键字）。
+- `main.gd` 必须保留固定 tick 累积器、每帧一次输入采样、`GameState.tick += 1`；`Config` 必须含版本/时间常量；`Digest` 必须含 `snapshot-v2/digest-v2`、规范化/摘要/diff 函数与 `rng` 状态字段。
+- `replay-v2` schema 与示例结构校验、`roll_item` 权重池（无逆序发牌）、半心字段/经济/房间/Boss 招式 P3-S 静态检查、CLI/失败包/Bot 关键文件与关键字、`WebQA` 预设 `custom_features="qa"` 且生产 `Web` 预设无 qa、`qa_bridge.gd` 双保险/冻结/只读无写接口（无改血、传送、改种子等关键字）。
 
 > 静态守卫只是源码/配置契约检查，不是运行时测试；运行时结果以 §9 与 `docs/qa/quality-report.md` 为准。
+
+## 12. P3-S 规则版本与实测（ruleset-p3-1，2026-12-22）
+
+- 版本：`GAME_VERSION=0.3.0`、`RULESET_VERSION=ruleset-p3-1`、`CONTENT_VERSION=content-p3-1`；`SNAPSHOT_VERSION=snapshot-v2`、`DIGEST_VERSION=digest-v2`、回放 `replay-v2`（`qa/replay/replay-v2.schema.json`、`example-replay-v2.json`）。旧规则/旧格式回放由 `replay.gd` 以退出码 3 拒绝；§9 的 `6437133abd88f976` / `20e77f5672777ca6` 等是 `ruleset-p1-2` 历史值，不再对应当前版本。
+- 规则变更（详见 ADR 0001/0002）：
+  1. 道具池/构筑：24 件池道具（5 主动/19 被动）、5 主池（treasure/shop/boss/deal+devil/angel/risk）、`roll_item()` 消费 `loot` 流加权不放回，池空显式降级为余烬并累加 `poolExhausted`；`BuildResolver.resolve()` 按固定键序重算派生、16 协同与 1 套装，与拾取顺序无关、重复拾取幂等；hook 调度每 tick 预算 24、深度 2，超限累加 `chainBudgetHits`。
+  2. 半心模型：`redContainers/redHp/soulHp` 半格整数，伤害先魂心后红心、红心 0 判死；红心/魂心掉落满值不消耗；`heartup/glass` 增加容器并回红心；吸血/拾魂罐/魂之契约/荆棘之心等经 resolver hook 生效；主动 `blink/purify/nova` 及其协同均在逻辑 tick 与快照内。
+  3. 经济与房间：商店 3 格（2 道具+1 消耗品）+ 折扣公式封顶 35%；安全宝藏房无怪；挑战房 2 波（波间 `betweenT`，最终清空发 `risk` 池奖励基座）；Boss 清场解除相邻 `deal` 房 `sealed`，恶魔报价 2 件、容器支付至少保留 1 颗红心容器；分支房统一进 `all_rooms`（BUG-0005 修复）。
+  4. Boss：`BossPatterns` 为 3 个 Boss 各新增 1 个数据表招式（mire/shards/pulse），权重轮盘只消费 `combat` 流，阶段 2 冷却 ×0.82；核心/破核/虚弱/重建规则不变。
+- 确定性专项实测（本机 2026-12-22，`ruleset-p3-1`）：
+  - `verify_p1.mjs` 18/18 通过（同种子 3 连、presentation 隔离、录制→回放 3 次、变异/版本拒绝、trace 首错定位、200 局单进程 + 200 局独立初始快照对照、失败包六件套、Boss 贴墙回归）；具体 final 摘要见 `qa/reports/p1/verify-summary.json` 与质量报告 §9。
+  - 运行时（`p2_runtime_tests --suite=all`）：unit 58/58、scene 11/11、boss 6/6、perf 3/3、prop 5/5（500 种子 × 3 层 = 1500 层，审计含连通性/分支 finalize/交易房与房间位置，violations=0）；其中 unit 新增 P3-POOL/SYN/SET/BUILD/HOOK/HP/SHOP/TREASURE/CHALLENGE/DEAL/BOSS/DIGEST 23 项断言。
+  - 回放示例：`node scripts/cli/replay.mjs qa/replay/example-replay-v2.json` 通过（seed 42，360 tick，final `352aa608b21b9101…`）；快照含半心/套装/交易/池耗尽字段。
+  - 属性测试：`scripts/cli/property_tests.mjs` 对 500 行数据集（1500 层）全量扫描 + fast-check 500 次抽样（数据集由 P3-S 运行时生成，含新房间/池字段）。
+  - P3-S 小样本仿真报告：`scripts/cli/p3_balance_sample.mjs --seeds=1-12 --max-ticks=2400` → 12 局 GreedyBot，错误 0；结果见 `docs/qa/balance-report.md`（仅健壮性/规则代理数据，不代表人类难度）。
+- 明确未测/未实现（P3-S 后）：跨平台/跨机器浮点一致性；P3-A～D 全部内容；真人试玩/人耳听感/盲测；GitHub Actions 远端实际运行。

@@ -1,6 +1,7 @@
 # 缺陷记录
 
-> 更新：2026-12-22（P1）。状态：Open / 待验证 / Closed。级别：S1 阻塞 / S2 严重 / S3 一般 / S4 轻微。
+> 更新：2026-12-22（P3-S 完成后）。状态：Open / 待验证 / Closed。级别：S1 阻塞 / S2 严重 / S3 一般 / S4 轻微。
+> P3-S 已关闭 BUG-0004（权重池/不放回/池空降级）与 BUG-0005（分支房漏 finalize）；BUG-0008/0009 为 P2 已修复项在本表的补记。
 > 本表只列有源码或实测证据的条目；未复现的推断标注「待验证」，不写成已确认缺陷。
 
 ## 1. 缺陷模板
@@ -53,21 +54,24 @@
 
 ### BUG-0004 `roll_item()` 逆序固定发牌且池空恒返回 `dmg`
 
-- 状态：Open（按计划留待 P3-B 改造；P1 明确保持玩法基线不变）
+- 状态：**Closed**（P3-S 修复，2026-12-22）
 - 级别：S3
-- 证据：`game/autoload/game_state.gd` 的 `roll_item()` 忽略 `_where`，取 `avail[avail.size() - 1]`，池空 `return Items.by_id("dmg")`；`game/data/items.gd` 注释已标明权重在原型中失效。
-- 实际结果：18 件道具按列表逆序固定发放，权重/品质/池定义不起作用，抽完 18 件后永远返回「叉子」。
-- 期望结果：显式池 + 权重轮盘 + 不放回 + 池空显式降级并记录事件（规划 P3-B）。
-- 备注：P1 只把这一确定性原型的调用放入已纳入快照的 `itemPool` 状态（`id/used` 顺序），静态守卫记录其尚未改造。
+- 证据（修复前）：`game/autoload/game_state.gd` 的 `roll_item()` 忽略 `_where`，取 `avail[avail.size() - 1]`，池空 `return Items.by_id("dmg")`；`game/data/items.gd` 注释已标明权重在原型中失效。实际结果：18 件道具按列表逆序固定发放，权重/品质/池定义不起作用，抽完 18 件后永远返回「叉子」。
+- 修复（P3-S）：
+  - 新增 `data/item_pools.gd`（5 主池 treasure/shop/boss/deal(devil|angel)/risk + 池别名/成员/品质×基础权重纯函数 `weighted_index`）；
+  - `GameState.roll_item(where)` 改为按池过滤未用道具、`Rng.randf("loot")` 加权抽取、抽中标记 `_used=true`（全局不放回）；池空 `poolExhausted += 1` 并返回 `Items.FALLBACK`（余烬：+3 金币 +1 炸弹），不再冒充道具；
+  - 24 件池道具（原 18 + 3 主动 + 3 被动）都声明所属池；池为空/权重和退化为 0 的边界在单元断言内验证。
+- 回归验证：`P3-POOL-01/02/03`、`BUILD-02`（treasure 池连续 24 次抽满且不重复、第 25 次显式 fallback + `poolExhausted=1`）、`BUILD-03`；静态守卫 `P3 改牌` 检查不再含 `avail[avail.size() - 1]`。
+- 关联用例：TC-P3-POOL / TC-P3-BUILD。
 
-### BUG-0005 追加分支房不参与类型分配与装饰（已运行时复现，P3-A 修复）
+### BUG-0005 追加分支房不参与类型分配与装饰（P3-S 已修复）
 
-- 状态：**已复现 / 已知原型行为**（P1 运行时确认，2026-12-22；计划 P3-A 连同管线一起修）
+- 状态：**Closed**（P3-S 修复，2026-12-22；P1 运行时复现，2026-12-22）
 - 级别：S3
-- 证据（源码）：`game/systems/dungeon_generator.gd:115-131` 注释「旧版在补分支之前取快照，后加的分支房不参与类型分配与装饰」；`all_rooms` 在追加分支房前取值，后续类型分配/装饰循环遍历 `all_rooms`，新追加的 2 间房只存在于 `rooms` 与 `coords` 中。
-- 运行时证据（`node scripts/cli/sim.mjs --audit=generation --seeds=1-40`）：40 种子 × 3 层 = 120 层，其中 49 层触发 40% 分支追加；追加房间（按插入顺序最后 2 个键）全部未生成岩石/泥沼/草丛装饰（`decorationTiles=0`）；83 个追加房间保持 `type=="combat"`（少数被后续精英分配循环改为 `elite`），所有追加房间仍正常参与词缀掷选并保持连通/可进入/可刷怪。例：seed 1 floor 1 rooms=8、target=6，追加 `1,-1` 与 `1,1` 均为 `combat` 且 `decorationTiles=0`。
-- 影响：追加房间不会成为道具/商店/宝藏/隐藏/ Boss 房，也没有房间内装饰障碍；不影响楼层连通与通关可达性。P1 只审计记录，不修改生成规则（P3-A 统一 finalize）。
-- 关联计划：P3-A 规则化楼层图与 `INV-GEN` 不变量。
+- 证据（修复前，源码）：`game/systems/dungeon_generator.gd` 在补齐分支房之前固化 `all_rooms = rooms.values()`，后续类型分配/装饰/词缀循环只遍历旧 `all_rooms`；P1 审计 40 种子 × 3 层 = 120 层中 49 层触发分支追加，追加房间全部 `decorationTiles=0` 且 83 间保持 `combat`（详见 P2 质量报告 §3 记录）。
+- 修复（P3-S）：`gen_floor` 在普通房与 40% 分支房都补完后才执行 `var all_rooms: Array = rooms.values()`，之后进行 Boss 选取、类型分配（item/treasure/shop/secret/challenge/elite）、装饰与词缀；追加的 Boss 旁 `deal` 房在装饰后单独挂接，`decorate_room` 不再在生成期调用 `roll_item`（基座/宝箱改为首次进房生成）。
+- 回归验证：P3-S 属性套件 500 种子 × 3 层 = 1500 层生成审计 0 违反（含起始房 BFS 连通性、门/回门/边界/装饰格越界、交易房/商店/基座位置、分支房装饰）；`qa_test_runner` prop 5/5 PASS（44.5s）；`verify_p1` 生成审计用例与 `sim --audit=generation` 复跑通过。
+- 关联计划：P3-A 的更大种子图扫描与 `INV-GEN` 不变量（本项已在 P3-S 提前修复）。
 
 ### BUG-0006 主循环随渲染帧推进，无固定 tick / 摘要 / 回放
 
@@ -88,17 +92,17 @@
 
 ### BUG-0008 `web_perf.mjs` 只采样不门禁，无基线/环境指纹
 
-- 状态：Open（计划 P2）
+- 状态：**Closed**（P2 修复，2026-12-22；本表补记）
 - 级别：S4
-- 证据：`qa/tools/web_perf.mjs` 仅打印帧率文本；`config-guards.mjs --perf` 的 `fps ≥ 50` 检查为可选且需要外部 JSON；P1 未采集新性能基线。
-- 影响：无性能回归门禁；本报告不写性能结论。
+- 证据（修复前）：`qa/tools/web_perf.mjs` 仅打印帧率文本；`config-guards.mjs --perf` 的 `fps ≥ 50` 检查需要外部 JSON；P1 未采集新性能基线。
+- 修复（P2）：`web_perf.mjs` 写 `qa/reports/web_perf/perf.json`（环境指纹 + idle/play/testmode 帧间隔/FPS/slowFrames），`config-guards.mjs --perf` 校验三模式 ≥50fps；`ci:quick/full` 已接入门禁；P2 干净构建轮 idle 60.0 / play 58.3 / testmode 56.7。
 
 ### BUG-0009 `coin` HUD 图标非整数倍缩放
 
-- 状态：Open（P2 视觉打磨，待排期）
+- 状态：**Closed**（P2 修复，2026-12-22；本表补记）
 - 级别：S4
-- 证据：`npm run qa:sprites` 输出：`HUD _icon 可解析 13 处，非整数缩放损失比 1 - coin: 10x10 -> 24.00x24.00 (rx=2.4 ry=2.4)`。
-- 影响：金币图标按 2.4 倍渲染，像素边缘可能出现非均匀采样；不影响功能与自动化结果。
+- 证据（修复前）：`npm run qa:sprites` 输出：`HUD _icon 可解析 13 处，非整数缩放损失比 1 - coin: 10x10 -> 24.00x24.00 (rx=2.4 ry=2.4)`。
+- 修复（P2）：HUD 资源/道具图标改为整数倍缩放并恢复 bomb/key 图标 24px；P3-S 前复跑 `qa:sprites`：`HUD _icon 可解析 42 处，非整数倍/失比 0 处`。
 
 ### BUG-0010 基线心形精灵含少量低透明度像素（待确认是否设计意图）
 
@@ -173,11 +177,11 @@
 - 发现日期：2026-12-22（P2 真实 GPU QA）
 - 证据：Chrome headless + D3D11（ANGLE，NVIDIA GeForce RTX 4060 Laptop GPU）下 `qa/tools/web_gpu_mobile_qa.mjs` 的标题页 1.5s rAF 采样 `idleFps` 多次实测为 20.6–34.7fps（最终干净构建轮 22.5fps / 34 帧 / 1514ms；p90 长帧约 100ms+）；同一页面点击后进入游戏（`playFps=60.4`，121 帧/2006ms）恢复 60fps；SwiftShader 下无此现象。`gpu_mobile.json` 将标题页采样记为仅供参考，不作为门禁。
 - 影响：可能仅影响 headless 真实 GPU 的标题首屏采样或 GPU 预热阶段；真人有头浏览器观感未确认，未定为已确认缺陷。
-- 后续：P3 前在可见 Chrome 窗口重复采样并做帧时间分布定位。
+- 后续：P3-A 前在可见 Chrome 窗口重复采样并做帧时间分布定位；P3-S 复验最终干净构建轮 idleFps=22.5（见质量报告 §9），仍未定位。
 
-## 3. P1 排查结论（不构成已确认缺陷）
+## 3. P1 排查结论（不构成已确认缺陷；P3-S 复核）
 
-- **15×9 小房型出生点/装饰/宝箱越界疑点**：P1 生成审计 `node scripts/cli/sim.mjs --audit=generation --seeds=1-40` 覆盖 120 层全部房间（其中 15×9 房间 16 间），检查门格/回门/边界格/内圈装饰/宝箱/基座/商店与商店主坐标均未越界（`violations=0`）。**本轮未复现**，不登记为缺陷；后续 P3-A 用更大种子图扫描复核。
+- **15×9 小房型出生点/装饰/宝箱越界疑点**：P1 生成审计 `node scripts/cli/sim.mjs --audit=generation --seeds=1-40` 覆盖 120 层全部房间（其中 15×9 房间 16 间），检查门格/回门/边界格/内圈装饰/宝箱/基座/商店与商店主坐标均未越界（`violations=0`）。**本轮未复现**，不登记为缺陷；P3-S 属性套件 500 种子 × 3 层（1500 层）审计 `violations=0`，仍未复现。
 
 ## 4. P0 已关闭项（本轮验证）
 

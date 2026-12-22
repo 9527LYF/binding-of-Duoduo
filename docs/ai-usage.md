@@ -1,6 +1,6 @@
 # AI 使用声明
 
-> 最近更新：2026-12-22（P2 测试金字塔/CI/性能门禁与界面角色收尾完成后）。本文如实记录 AI 参与范围、人工介入内容与本轮 P0–P2 的改写事实；不夸大个人编码量，也不把 AI 产出表述为手写原创。
+> 最近更新：2026-12-22（P3-S 最小玩法切片完成后）。本文如实记录 AI 参与范围、人工介入内容与本轮 P0–P3-S 的改写事实；不夸大个人编码量，也不把 AI 产出表述为手写原创。
 
 ## 1. 使用的工具与模型
 
@@ -8,6 +8,7 @@
 - P0 工程底座阶段：使用 **AI 编程助手（OpenCode 会话）** 完成去 IP 改名、角色与图标程序化重绘、开源字体替换、QA 工具环境变量化、静态守卫合并、Web 构建脚本与文档整理，并在本机执行自动化验证。
 - P1 确定性核心阶段：使用 **AI 编程助手（OpenCode 会话）** 完成命名流 RNG、Controls 输入抽象、固定 60Hz tick、快照/摘要、replay-v1、无头仿真 CLI/基础 Bot、失败现场包、Web QA Bridge、P1 验收脚本与文档更新，并在本机执行实测；规划中未实现部分（P2/P3）如实保留为未实现。
 - P2 测试与表现收尾阶段：使用 **AI 编程助手（OpenCode 会话）** 完成 6 帧角色/敌人序列帧与资产 QA、界面/角色表现层收尾、运行时 unit/scene/boss/perf 测试运行器、500 种子属性数据集与 fast-check 测试、Playwright E2E、真实 GPU/移动视口与 WebAudio RMS 自动化、性能基线/门禁、CI 工作流与全部文档更新，并在本机执行实测；人工听感、真人盲测、实体手机与 GitHub 远端 CI 未执行，如实保留为未验证。
+- P3-S 玩法切片阶段：使用 **AI 编程助手（OpenCode 会话）** 完成 24 件道具/5 池权重不放回/池空降级、`BuildResolver` 与 9 类 hook 调度/预算封顶、16 组协同与「黏黏家族」套装、半心整数红心/魂心模型、商店 3 格与幸运折扣、安全宝藏房/2 波挑战房/Boss 后恶魔交易房、3 Boss 各 1 个数据表招式、6 个新道具图标、快照/摘要/回放 v2、P3 单测/生成审计/小样本仿真报告与 ADR/文档更新，并在本机执行实测；P3-A～D 尚未实现，真人新玩法试玩/平衡评审未执行。
 - 辅助工具：Godot 4.7.2、Node.js 24、puppeteer-core 25.6.0、playwright-core 1.66.1、fast-check 5.0.1、ffmpeg（可选，仅录屏脚本使用）。
 - **未调用文生图、图生图、文生视频等外部生成式模型**；游戏内像素图由项目脚本逐像素绘制/精修，演示视频由浏览器真实运行录屏得到。中文像素字体为第三方开源字体（TakWolf Fusion Pixel Font，SIL OFL 1.1），不是 AI 生成。
 
@@ -18,13 +19,13 @@
 ## 3. AI 生成与改写的内容
 
 - **文本与代码为主**：
-  - Godot 侧 GDScript：35 个 `.gd` 文件（约 9,845 行，含注释与空行；含 P1 的 `game/cli/*`、`game/systems/digest.gd`/`replay.gd`/`failure_bundle.gd`、`game/autoload/controls.gd`/`qa_bridge.gd`，P2 的 `game/qa_tests/qa_test_runner.gd` 与 `cli_runner` 连通性审计），包括 `game/scenes/world_view.gd`、`game/scenes/main.gd`、`game/autoload/*`、`game/systems/*` 等。
-  - QA 与资产工具：`qa/tools/` 下 20 个 `.mjs`（约 3,539 行），含 `icon_art.mjs` 的像素绘制函数（P2 扩展到 6 帧）、`extend_actor_frames.mjs`、`config-guards.mjs`、`web_*.mjs`、`audio_qa.mjs`、`hero_art_qa.mjs`/`art_qa.mjs` 等；`scripts/` 下 14 个 `.mjs`（约 1,629 行），含 `build_web.mjs`、`cli/`（sim/replay/trace_diff/verify_p1/p2_runtime_tests/property_tests/e2e_playwright/smoke_run/godot_import）与 `ci/`（quick/full/lib）。以上为 P2 完成时统计，不含 `node_modules`、构建产物与报告。
+  - Godot 侧 GDScript：43 个 `.gd` 文件（约 11,638 行，含注释与空行；含 P1 的 `game/cli/*`、`game/systems/digest.gd`/`replay.gd`/`failure_bundle.gd`、`game/autoload/controls.gd`/`qa_bridge.gd`，P2 的 `game/qa_tests/qa_test_runner.gd` 与 `cli_runner` 连通性审计，P3-S 的 `build_resolver.gd`/`economy.gd`/`shop_system.gd`、`data/item_pools.gd`/`sets.gd`/`consumables.gd`/`bosses.gd`/`room_rules.gd`），包括 `game/scenes/world_view.gd`、`game/scenes/main.gd`、`game/autoload/*`、`game/systems/*` 等。
+  - QA 与资产工具：`qa/tools/` 下 21 个 `.mjs`（约 3,703 行，含 P3-S 的 `extend_item_icons.mjs`），含 `icon_art.mjs` 的像素绘制函数（P2 扩展到 6 帧）、`extend_actor_frames.mjs`、`config-guards.mjs`、`web_*.mjs`、`audio_qa.mjs`、`hero_art_qa.mjs`/`art_qa.mjs` 等；`scripts/` 下 15 个 `.mjs`（约 1,731 行，含 `cli/p3_balance_sample.mjs`），含 `build_web.mjs`、`cli/`（sim/replay/trace_diff/verify_p1/p2_runtime_tests/property_tests/e2e_playwright/smoke_run/godot_import）与 `ci/`（quick/full/lib）。以上为 P2 完成时统计，不含 `node_modules`、构建产物与报告。
   - 文档：`README.md`、`docs/` 下全部文档、旧版规划与开发日志。
-- **像素资产**：`game/assets/sprites/` 与 `game/assets/sprites_hd/` 各 197 张 PNG 均由脚本逐像素生成，不是 AI 直接输出的图片文件（P0 基线 109 张 + P2 新增角色帧 24 张、敌人/Boss 帧 64 张）。
+- **像素资产**：`game/assets/sprites/` 与 `game/assets/sprites_hd/` 各 203 张 PNG 均由脚本逐像素生成，不是 AI 直接输出的图片文件（P0 基线 109 张 + P2 新增角色帧 24 张、敌人/Boss 帧 64 张 + P3-S 新增 6 个池道具图标）。
   - P0 中三角色 HD 角色精灵按新的原创角色方案重写绘制函数并重新生成：朵朵（粉脸、居中圆鼻、头顶四瓣金色小花、青绿背带裤）、蓝豆（蓝色椭圆豆子、双叶嫩芽、橙色围巾）、卷卷（淡紫云朵小羊、金色弯角、绿色背带裤）。
   - P2 新增 6 帧序列：角色 0..3 四帧行走（抬脚/摆臂/前倾）、4 攻击（前伸/张口）、5 受击（闭眼/张口）；敌人/Boss 帧 2..5 由基线 0/1 帧确定性位移/上半身倾斜/镜像生成（不引入新颜色）；全部仍为像素脚本产物。
-  - `qa/tools/redraw_icons.mjs` 重画 65 个关键键（图标、36 张角色帧、门），`qa/tools/refine_sprites.mjs` 对 197 个键生成精修覆盖包（本轮 182 个发生像素变化）。
+  - `qa/tools/redraw_icons.mjs` 重画 71 个关键键（图标/24 个池道具图标、36 张角色帧、门），`qa/tools/refine_sprites.mjs` 对 203 个键生成精修覆盖包（P3-S 轮 188 个发生像素变化；P3-S 新增 6 个图标基线即 PD-16 画法，与重画覆盖字节一致）。
 - **声音**：`game/autoload/audio_director.gd` 在运行时合成音效与 BGM，无外部音频素材；P2 修复 Web 无声（单 Master 总线 / 增益重调）并加入 WebAudio RMS 自动化验证。
 
 ## 4. 人工修改、取舍与验证
@@ -34,6 +35,7 @@
 - P0 阶段：AI 按「去 IP + 原创配色/剪影差异化」要求重画三角色，保证配色、头饰与剪影与原 IP 有可辨识差异（`hero_art_qa.mjs` 实测两两剪影差异 0.192 / 0.268 / 0.296，阈值 > 0.10），替换掉旧角色名、旧 Boss 名、旧标题、旧字体与旧 IP 图标；本机运行了静态守卫、无头 smoke、Web 导出、浏览器冒烟/五态视觉/角色选择回归，并目视检查了渲染截图（截图保存在被忽略的 `qa/reports/`，不随仓库发布）。
 - P1 阶段：AI 按规划完成确定性核心/回放/无头仿真/失败包/只读 QA Bridge 与对应验收脚本；实测结果（含未通过/未实现项）以 `docs/qa/quality-report.md` 与 `docs/determinism.md` 为准。用户参与需求确认、进度指令（含「继续」）与验收，未逐行手写代码。
 - P2 阶段：AI 完成 6 帧序列帧与 QA、界面/角色表现收尾、无头运行时测试运行器、500 种子属性数据集 + fast-check、Playwright E2E、真实 GPU/移动视口与 WebAudio 自动化、性能门禁与 CI 工作流；用户给出「开始 P2，把未实现的加上，一次性完成」指令并验收。真实 GPU 帧率由本机 RTX 4060 实测；人耳听感、真人盲测、实体手机与 GitHub Actions 远端运行并未由 AI 执行，也未在文档中写成已验证。
+- P3-S 阶段：AI 完成 24 件池道具/5 池/16 协同/1 套装与 `BuildResolver`、半心红心/魂心、商店 3 格、安全宝藏/挑战/恶魔交易房、Boss 新招式与 v2 快照/回放及对应测试/文档；用户给出「开始P3」指令。P3-A～D 仍未实现；GreedyBot 小样本报告不代表人类难度，未做新系统真人试玩或平衡评审。
 - 本声明与 `docs/qa/quality-report.md` 中的数字均来自仓库脚本实测或文件统计；未测项标为「待测 / 尚未实现 / 待人工」，不编造代码量、测试数、缺陷数或性能数据。
 
 ## 5. 权利与授权检查

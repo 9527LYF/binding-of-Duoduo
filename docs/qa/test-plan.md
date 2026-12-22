@@ -1,33 +1,36 @@
-# 测试计划（P2 更新）
+# 测试计划（P3-S 更新）
 
-> 版本：v0.3（2026-12-22）｜ 状态：**P0 工程底座 + P1 确定性核心 + P2 测试金字塔/CI/性能门禁** 已实现并在本机执行；P3 玩法扩容仍未开始。
-> P1 实测数字见 `docs/determinism.md` §9 与 `docs/qa/quality-report.md`；P2 实测数字见 `docs/qa/quality-report.md` §8 与 `qa/reports/p2/`（被忽略的产物目录，运行脚本可重建）。
+> 版本：v0.4（2026-12-22）｜ 状态：**P0 工程底座 + P1 确定性核心 + P2 测试金字塔/CI/性能门禁 + P3-S 玩法切片** 已实现并在本机执行；P3-A～D（6 层章节/36 道具 24 协同 3 套装/天使与牺牲诅咒/结局挑战契约每日档案/ExplorerBot）尚未开始。
+> P1 历史实测见 `docs/determinism.md` §9（`ruleset-p1-2`）；P2 与 P3-S 实测数字见 `docs/qa/quality-report.md` §8/§9、`docs/adr/0001-*`、`docs/adr/0002-*` 与 `qa/reports/p2|p3/`（被忽略的产物目录，运行脚本可重建）。
 
 ## 1. 目标与范围
 
 - **被测对象**：《朵朵的结合》Godot 4.7.2 工程（`game/`）、Web 导出产物、确定性 CLI/回放/失败包、QA 工具链（`qa/tools/`、`scripts/cli/`、`scripts/build_web.mjs`）。
 - **质量目标**：
-  1. 配置/数据/接线/资产/命名/确定性契约不回归（静态配置守卫，112 项；带 `--perf` 时 113 项）。
+  1. 配置/数据/接线/资产/命名/确定性契约与 P3-S 池/构筑/半心/房间契约不回归（静态配置守卫，124 项；带 `--perf` 时 125 项）。
   2. 可复现构建：全新克隆按 README 能构建生产 Web 与 WebQA；`build-info.json` 可追溯；生产构建不含 QA Bridge。
   3. 浏览器可运行：标题、开局、移动、射击、角色选择、五态画面、暂停冻结在真实 Chrome 中无控制台错误。
   4. （P1 已实现）确定性：同一构建 + 同种子 + 同初始配置 + 同输入脚本 → 同逻辑快照摘要；可录制回放、可检测变异、可定位首个差异 tick 与字段级 diff、失败自动留下现场包。
   5. （P2 已实现）运行时单元/场景/Boss 流程/属性/E2E/真实 GPU 与移动视口/音频自动化/性能门禁与 CI 工作流。
+  6. （P3-S 已实现）5 池权重不放回/池空降级、24 件池道具/16 协同/1 套装/`BuildResolver`（顺序无关/幂等/hook 预算）、半心整数红心/魂心、商店 3 格与折扣、安全宝藏/2 波挑战/恶魔交易房、每 Boss 1 个数据表招式；快照/摘要/回放 v2；小样本仿真报告（GreedyBot 规则代理，不作人类难度结论）。
 - **不在范围**：多人联机、在线服务、云存档、商业化支付、旧版原型源码、实体手机真机与真人听感/盲测招募（后者需人工执行，见 §5.3）。
 
 ## 2. 测试分层与现状
 
 | 层级 | 内容 | 工具/入口 | 现状 |
 |---|---|---|---|
+| L0 P3-S 规则数据/契约 | 24 件池道具/5 池/16 协同/1 套 3 件/半心字段贯穿/经济与房间规则/Boss 招式表/版本 v2 静态检查 | `npm run test:guards`（`qa/tools/config-guards.mjs` P3 段） | ✅ 124/124（带 `--perf` 125/125；**静态检查，不是单元测试**） |
 | L0 静态配置守卫 | 数据集合/常量/接线点/资产索引/重画与精修报告/去 IP/README 致敬唯一性/字体许可/必需文档 + P1 随机/输入/tick/摘要/回放/失败包/WebQA Bridge 规则 + **P2 6 帧序列帧覆盖与播放接线/--perf 阈值** | `npm run test:guards`（`qa/tools/config-guards.mjs`） | ✅ 112 项全通过（带 `--perf` 为 113 项；**静态检查，不是单元测试**） |
 | L0 像素资产 QA | 36 张角色 HD 帧尺寸/颜色/半透明/剪影/6 帧互异；197 张精灵（含 22 组 × 6 帧）与 HUD 缩放/调色板 | `npm run qa:hero-art`、`npm run qa:sprites` | ✅ PASS（2026-12-22 P2 扩展） |
 | L1 无头冒烟 | `--smoke` 固定种子 900 tick 脚本场景 + 真实断言 | `npm run test:smoke`（`scripts/cli/smoke_run.mjs`） | ✅ 已断言（失败退出码 1） |
 | L1 确定性/回放（CLI） | 同种子重复、presentation 流隔离、录制→回放 3 次、变异检测、版本拒绝、trace 首错定位、失败包 | `npm run verify:p1 -- --web`（包装 `sim.mjs`/`replay.mjs`/`trace_diff.mjs`） | ✅ P1 验收脚本；结果在 `qa/reports/p1/` |
 | L1 无头批量仿真 | 200 局单进程混合 Bot/角色/种子 + 独立新进程初始快照逐局对照 | `sim.mjs --seeds=1000-1199 --character=rotate --bots=none,greedy --max-ticks=600`（由 `verify_p1.mjs` 驱动） | ✅ 已实测（结果见质量报告） |
 | L2 生成审计 | 房间图连通/尺寸/边界/门/位置静态检查 + 追加分支房观测 | `node scripts/cli/sim.mjs --audit=generation --seeds=a-b` | ✅ 连通性检查已加入 `_audit_floor` |
-| L2 运行时单元/场景/Boss | 37 单元断言 + 11 场景断言 + 6 Boss 全流程断言（无头 GDScript，真实自动加载与 `main.tscn`/`RunSession`） | `npm run test:unit` / `test:scene` / `test:boss` / `test:runtime`（`scripts/cli/p2_runtime_tests.mjs`） | ✅ 37/37 + 11/11 + 6/6 |
-| L2 属性/批量统计 | 500 种子 × 3 层 = 1500 层不变量（连通/边界/无 NaN/资源非负/池合法）+ fast-check 500 次抽样 | `npm run test:prop`（`qa_tests` prop 套件 + `scripts/cli/property_tests.mjs`） | ✅ 500/500 种子，0 违反；fast-check 500 runs PASS（Python+Hypothesis 未采用，见质量报告） |
+| L2 运行时单元/场景/Boss | 58 单元断言（含 P3-S 23 项：池/协同/套装/BuildResolver/半心/商店/挑战/交易/Boss 数据/快照 v2）+ 11 场景 + 6 Boss 全流程 + 5 属性 + 3 性能断言 | `npm run test:runtime` / `test:unit` / `test:scene` / `test:prop` / `test:boss` / `test:perf-logic` | ✅ 58/58 + 11/11 + 5/5 + 6/6 + 3/3；0 引擎错误 |
+| L2 属性/批量统计 | 500 种子 × 3 层 = 1500 层不变量（连通/分支装饰/交易/挑战/基座位置/半心范围/无 NaN/池合法）+ fast-check 500 次抽样 | `npm run test:prop`（`qa_tests` prop 套件 + `scripts/cli/property_tests.mjs`） | ✅ 500/500 种子，0 违反；fast-check 500 runs PASS（Python+Hypothesis 未采用，见质量报告） |
 | L3 Web E2E | Playwright 关键路径（换角色/开局、暂停 tick 冻结、过门、X 模式）+ 失败四件套；关键路径连续 3 次稳定 | `npm run test:e2e`（`scripts/cli/e2e_playwright.mjs`） | ✅ 见质量报告 §8 |
 | L3 浏览器回归 | P0 冒烟/五态视觉/选角/X 模式、P1 QA Bridge 13 项、真实 GPU + 375×667 触屏视口、WebAudio 输出端 RMS 自动化 | `web_*.mjs`、`qa/tools/web_bridge_check.mjs`、`qa/tools/web_gpu_mobile_qa.mjs`、`qa/tools/audio_qa.mjs` | ✅ 全通过（详见质量报告 §8） |
+| L4 P3-S 小样本报告 | 12 局 GreedyBot（seeds 1–12，2400 tick 上限）健壮性/结果分布/道具协同频次 | `npm run test:p3-balance`（`scripts/cli/p3_balance_sample.mjs`） | ✅ 12 局 0 错误；写入 `docs/qa/balance-report.md`（非人类难度结论） |
 | L4 性能 | 逻辑无头性能基线 + Web idle/play/testmode 基线 JSON、环境指纹、阈值 50fps 门禁 | `npm run test:perf-logic`、`npm run qa:perf`、`node qa/tools/config-guards.mjs --perf qa/reports/web_perf/perf.json` | ✅ 已采集并设门禁（本机数据见质量报告 §8） |
 | CI | PR 快套件（18 步）+ Nightly 全量（含 E2E 3 连、P1 验收、属性全量） | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ✅ 本地同源脚本实测通过；GitHub Actions 远端未实际执行（本环境无远端 runner） |
 
@@ -60,9 +63,9 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 
 ## 5. 入口与退出标准
 
-### 5.1 P1 + P2 已完成/可用入口
+### 5.1 P1 + P2 + P3-S 已完成/可用入口
 
-- `npm run test:guards`：112 项全部 OK 退出 0，任一 FAIL 退出 1（仅静态契约）；`node qa/tools/config-guards.mjs --perf qa/reports/web_perf/perf.json` 追加帧率阈值检查共 113 项。
+- `npm run test:guards`：124 项全部 OK 退出 0，任一 FAIL 退出 1（仅静态契约）；`node qa/tools/config-guards.mjs --perf qa/reports/web_perf/perf.json` 追加帧率阈值检查共 125 项。
 - `npm run build:web` / `npm run build:web:qa`：预设/版本/模板/产物校验；生产预设 `custom_features=""`，QA 预设 `custom_features="qa"`；写入 `build-info.json`（`qaBuild`/`preset`）。
 - `npm run qa:bridge`（先构建两个 Web 版本，需 `CHROME_PATH`）：自起两个本地静态服务（随机空闲端口），校验生产构建 `typeof window.__TUANZI_QA__ === "undefined"`（加载后与开始游戏后）、QA 构建本地地址启用只读冻结 Bridge、`getBuildInfo` 版本、`getState` 摘要、真实键盘开始游戏与暂停期间 `tick` 不增长且恢复后继续增长；通过时退出 0、不写失败包，失败时退出 1 并在 `qa/reports/failures/` 写 `screenshot.png/console.log/log.txt/meta.json/digest.json/report.md`。
 - `node scripts/cli/sim.mjs ...`：无头单进程仿真；退出码 0 成功，1 运行失败/摘要不一致，2 参数或未实现选项错误。
@@ -76,21 +79,23 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 - `npm run test:property`：读 500 种子数据集 `qa/reports/p2/property-seeds.jsonl`，fast-check 500 次抽样 + 全量扫描，写 `qa/reports/p2/property.json`。
 - `npm run test:e2e`：Playwright 关键路径（`scripts/cli/e2e_playwright.mjs`），写 `qa/reports/p2/e2e.json` 与失败/探针包 `qa/reports/p2/e2e-failures/`；可用 `--repeat=N` 控制每个关键用例的重复次数。
 - `npm run qa:perf` + `--perf` 门禁：`qa/reports/web_perf/perf.json`（环境指纹 + 三模式帧率 + 阈值 50fps）；`npm run qa:gpu-mobile`：D3D11 硬件 GPU 检查 + 桌面/手机视口截图；`npm run qa:audio`：两条用户手势路径的 WebAudio 输出端 RMS 验证。
-- `npm run assets:rebuild`：6 帧扩展 → 角色/图标重画 → HD 精修 → Godot `--import`；`npm run assets:import` 单独触发导入。
+- `npm run assets:rebuild`：6 帧扩展 → 池道具图标（`extend_item_icons.mjs`，P3-S 新增 6 个）→ 71 键重画 → 203 键 HD 精修 → Godot `--import`；`npm run assets:import` 单独触发导入。
+- `npm run test:p3-balance`：`scripts/cli/p3_balance_sample.mjs` 跑 GreedyBot 小样本并写 `docs/qa/balance-report.md` 与 `qa/reports/p3/balance-sample-summary.json`（原始 JSONL 被忽略）。
 - `npm run ci:quick` / `npm run ci:full`：本地与 GitHub Actions 共用的 PR 快套件 / Nightly 全量编排。
 
-### 5.2 P3 仍为计划项（尚未实现）
+### 5.2 P3-A～D 仍为计划项（尚未实现；P3-S 已完成）
 
-- 契约/挑战/每日/种子码输入/局外解锁/3 结局/交易/商店 3 格/`ExplorerBot` 等 P3 内容扩容与玩法改写。
-- 跨平台确定性、实体手机真机、真实人耳听感评审与真人盲测招募（需人工执行；自动化替代见质量报告 §8）。
+- P3-S 已完成：24 件池道具/5 池/16 协同/1 套装/`BuildResolver`；半心红心/魂心；3 格商店与幸运折扣；安全宝藏/2 波挑战/恶魔交易（固定 devil）房；3 Boss 各 1 个数据表招式；`snapshot-v2`/`digest-v2`/`replay-v2`。
+- P3-A～D 未实现：6 层 3 章与规则化楼层图；36 道具/24 协同/3 套装；Boss 2 形态 6 场遭遇与 Boss 池；天使房与概率状态机；爆破隐藏门；诅咒/牺牲房完整支付；3 结局；6 挑战；4–6 契约与统一 `Modifiers`；每日种子/种子码/历史/档案/解锁；`ExplorerBot` 与批量矩阵报告。CLI 非空 `--contracts/--challenge` 与 `--bot=random|explorer` 仍报错退出 2。
+- 跨平台确定性、实体手机真机、真实人耳听感评审与真人盲测/新系统真人试玩（需人工执行；自动化替代见质量报告 §8/§9）。
 - 录屏/演示视频（`record_demo.mjs`）本轮未执行。
 
 ## 6. 测试数据与缺陷管理
 
-- 固定样本：`qa/replay/example-replay-v1.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick）；`scripts/cli/verify_p1.mjs` 固定种子集（20261222、42、777、1000–1199）；`--audit=generation` P1 实测 seeds 1–40；P2 属性套件实测 seeds 1–500 × 3 层 = 1500 层，数据集写 `qa/reports/p2/property-seeds.jsonl`。
+- 固定样本：`qa/replay/example-replay-v2.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p3-1`）；P3-S 小样本 seeds 1–12（`docs/qa/balance-report.md`）；`scripts/cli/verify_p1.mjs` 固定种子集（20261222、42、777、1000–1199）；`--audit=generation` P1 实测 seeds 1–40；P2 属性套件实测 seeds 1–500 × 3 层 = 1500 层，数据集写 `qa/reports/p2/property-seeds.jsonl`。
 - 临时产物：`qa/reports/p2/`、`qa/reports/audio_qa/`、`qa/reports/web_gpu_mobile/`、`qa/reports/web_perf/`、`qa/reports/p1/`、`qa/reports/replays`、`qa/reports/traces/`、`qa/reports/failures/` 均在 `.gitignore` 覆盖的 `qa/reports/` 下，不入库。
 - 缺陷单：模板与用例见 `docs/qa/bug-report.md`；已修复项（BUG-0001/0002/0003/0006/0007）保留修复前证据与回归结果；未复现疑点不写成确认缺陷。
-- 实测报告：`docs/qa/quality-report.md`（P1 + P2 报告）、`docs/determinism.md`（规格与验收表）。
+- 实测报告：`docs/qa/quality-report.md`（P1 + P2 + P3-S 报告）、`docs/determinism.md`（规格与验收表，§12 为 P3-S）、`docs/qa/balance-report.md`、`docs/adr/0001-p3-s-item-pools-and-build.md`、`docs/adr/0002-p3-s-half-heart-shop-and-deal.md`。
 
 ## 7. 风险与依赖
 
@@ -103,5 +108,7 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 | 实体手机与真人听感/盲测未执行 | 移动端真机与主观体验结论缺失 | 仅做 375×667 触屏视口模拟与 WebAudio 输出端 RMS 自动化；真人听感/盲测/实体手机需人工执行，未在文档中宣称通过 |
 | 跨平台浮点差异 | 回放摘要跨平台不一致 | 回放头部绑定 `godotVersion`；当前只声明同构建/本机；跨平台须另行验证后写入文档 |
 | 浏览器极短按键落在两帧之间 | 自动化键盘输入偶发丢失 | `Controls._input` 事件缓冲 + 锁存，确保至少一个固定 tick 消费按下边沿；`web_bridge_check` 实测 |
-| 生成器原型行为（分支房未 finalize） | 追加房间缺少装饰/特殊房型 | 已运行时复现并登记 BUG-0005；P1 不改玩法，P3-A 修管线并加不变量测试 |
+| 生成器原型行为（分支房未 finalize） | 追加房间缺少装饰/特殊房型 | **P3-S 已修复并关闭 BUG-0005**：分支补完后统一 `all_rooms`；500 种子 × 3 层审计 0 违反（属性/运行时套件覆盖） |
+| P3-S 新系统改变规则/摘要 | 旧回放/归档摘要失效 | 规则/内容版本升 `ruleset-p3-1`/`content-p3-1`，快照/摘要/回放升 v2；旧 v1 文件替换为 `example-replay-v2.json`/`replay-v2.schema.json`；旧回放退出码 3 |
+| P3-S 模拟平衡不代表真人体验 | 误把 GreedyBot 数据当难度结论 | `docs/qa/balance-report.md` 明确标注 12 局小样本与 Bot 局限；P3-D 才做批量矩阵；未宣称人类通关率 |
 | AI 生成代码与资产 | 公开合规追问 | `docs/ai-usage.md` 如实声明；用户确认授权与查重 |
