@@ -16,7 +16,7 @@
 | 浏览器 | Chrome `156.0.8078.80`（puppeteer-core `25.6.0`，`headless: true`，`--use-gl=angle --use-angle=swiftshader --enable-webgl`） |
 | 视口 | 桌面 960×540；`web_visual_qa` 另有 375×667 手机视口 |
 
-> 说明：`verify_p1 --web` 本轮 **18/18** 通过（`buildId=ce3f852-dirty`，复核于 2026-12-22），覆盖新增 `P1-REG-01` Boss 贴墙回归。P1 验收期间发现并修复 BUG-0012（Boss 击退进墙后卡死、无法命中），规则版本升至 `ruleset-p1-2`，示例回放已重录；本表两套 Web 构建均为修复后产物。随后完成“手感包 P0”（音频分层重做 + 射击/命中/死亡/墙面反馈 + Boss 血条残影与 HUD 脉冲，均为纯表现、不改规则），`RULESET_VERSION` 仍为 `ruleset-p1-2`，核心摘要 `6437133abd88f976` / `20e77f5672777ca6` 与改动前一致，详见 §5.4。本机 Godot 编辑器版无头进程启动/退出单次约 4–9 秒（空工程 0.15 秒，原因未定位），因此 P1 验收的 200 局同进程仿真与 200 次独立新进程基线耗时较长；这是测试环境启动开销，不是游戏逻辑耗时，未据此给出性能结论。
+> 说明：`verify_p1 --web` 本轮 **18/18** 通过（`buildId=cf4dc83-dirty`，复核于 2026-12-22），覆盖新增 `P1-REG-01` Boss 贴墙回归。P1 验收期间发现并修复 BUG-0012（Boss 击退进墙后卡死、无法命中），规则版本升至 `ruleset-p1-2`，示例回放已重录；本表两套 Web 构建均为修复后产物。随后完成两轮纯表现打磨：手感包 P0（音频分层重做 + 射击/命中/死亡/墙面反馈 + Boss 血条残影与 HUD 脉冲）与房间节奏/Boss 演出/标题重做（进房生成环、清房横幅、Boss 入场/阶段/击破、拾取飞入 HUD、标题场景背景与壁灯）。全部不改规则，`RULESET_VERSION` 仍为 `ruleset-p1-2`，核心摘要 `6437133abd88f976` / `20e77f5672777ca6` 与改动前一致，详见 §5.4。本机 Godot 编辑器版无头进程启动/退出单次约 4–9 秒（空工程 0.15 秒，原因未定位），因此 P1 验收的 200 局同进程仿真与 200 次独立新进程基线耗时较长；这是测试环境启动开销，不是游戏逻辑耗时，未据此给出性能结论。
 
 ## 2. 结果汇总
 
@@ -26,8 +26,8 @@
 | 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0（P1 未改资产，复跑通过） |
 | 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0（P1 未改资产，复跑通过） |
 | 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`（输出见 §3.1） |
-| 生产 Web 构建 | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，43,499,062 字节；`bundleSha256=c12d733eea0291b15f6a79b72b3825fde871f38a11ed9d48edaf99208fa87037`；`qaBuild=false`（`builtAt=2026-12-22T04:23:39.902Z`，含手感包 P0 代码） |
-| QA Web 构建 | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，43,499,066 字节；`bundleSha256=3c3eab314f93bdbebd3045ef10b72dbdb3a9ef7a3f228ade510b28af0cbfeeab`；`qaBuild=true`（`builtAt=2026-12-22T04:24:30.479Z`，含手感包 P0 代码） |
+| 生产 Web 构建 | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，43,569,494 字节；`bundleSha256=a9152a4a962671818fae44ce93db92fa75d36059c997c3fcc09aef8e36881542`；`qaBuild=false`（`builtAt=2026-12-22T05:09:01.029Z`，含手感包与标题/演出改动） |
+| QA Web 构建 | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，43,569,498 字节；`bundleSha256=03c8eff9fcdca30d226cf383714bd6c76a6c8ded3797aead035a9a06848d5e2e`；`qaBuild=true`（`builtAt=2026-12-22T05:09:48.577Z`，含手感包与标题/演出改动） |
 | P1 验收汇总 | `node scripts/cli/verify_p1.mjs --web` | **18/18 通过**，退出码 0；结果见 `qa/reports/p1/verify-summary.json`、§3.2 与 §3.5；新增 `P1-REG-01` Boss 贴墙回归（§3.7） |
 | QA Bridge 浏览器验收 | `npm run qa:bridge`（或 verify 内执行） | **PASS（13/13）**：生产构建无 `__TUANZI_QA__`（加载后与开始游戏后）、QA 构建本地启用只读冻结 Bridge、`getBuildInfo`/`getState` 字段正确、真实键盘 Enter 进入 PLAY、P 暂停后 tick 冻结（123→123）且恢复后继续增长（123→131）、0 控制台错误；`verify_p1 --web` 与最终构建上的 `npm run qa:bridge` 均通过 |
 | P0 浏览器回归（Web 冒烟/五态视觉/角色选择/X 模式） | `web_smoke.mjs` / `web_visual_qa.mjs` / `web_char_select.mjs` / `web_test_x.mjs` | 全部通过（4 个脚本退出码 0，0 控制台/页面/请求错误；详见 §5.2） |
@@ -51,7 +51,7 @@ smoke: PASS
 ```
 
 - `--smoke` 用 `cli/cli_main.tscn`（无绘制层）复用 `RunSession` 与 `ScriptedBot` 驱动真实 `main.step()`；断言项：楼层=1、击杀≥1、场景中出现敌弹（`maxBullets≥1`）、生成粒子特效、玩家字典非空且坐标有限、结束状态为 PLAY/DEATH/WIN 之一。失败会打印 `smoke: FAIL (原因)` 并退出 1。手感包 P0 加入枪口/命中/墙面/尘土表现后，同场景粒子峰值 `parts` 由 238 变为 320，仍低于 `PARTICLE_CAP=460`。
-- 本轮 smoke 捕获的 stderr 无 `ERROR/WARNING`；其他无头 CLI 运行偶见 `WARNING: N ObjectDB instances were leaked at exit`（见 §6 观察项 BUG-0011），但均无 `ERROR/SCRIPT ERROR`。
+- P0 阶段 smoke 的 stderr 无 `ERROR/WARNING`；本轮（标题/演出改动后）smoke 仍为 `smoke: PASS`、退出码 0，但 stderr 出现 `WARNING: 21 ObjectDB instances were leaked at exit`（见 §6 观察项 BUG-0011）；无 `ERROR/SCRIPT ERROR`，不影响验收与退出码。
 
 ### 3.2 确定性 / 回放 / 变异 / trace / Boss 回归（`verify_p1.mjs` 实际输出）
 
@@ -74,7 +74,7 @@ PASS P1-SIM-01 无头单进程连跑 200 局（none+greedy 混合/角色轮换�
 PASS P1-DET-04 200 局每局初始快照 == 独立全新进程同种子/同角色初始快照   compared=200/200 freshFailures=0 mismatches=0
 PASS P1-REG-01 Boss 贴墙：击退不进入实心格且异常进墙可脱困   exit=0 [boss-wall] boss_x=17.07 min_x=16.00 solid_max_run=0 hits=15 damage=28.13 escaped_tick=10
 PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge + 暂停冻结 tick）   exit=0 web bridge check: PASS (13/13)
-[verify_p1] 18/18 通过（buildId=ce3f852-dirty，手感包 P0 后复核）
+[verify_p1] 18/18 通过（buildId=cf4dc83-dirty，房间/Boss/标题表现层改动后复核）
 ```
 
 ### 3.3 失败现场包
@@ -125,20 +125,28 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 
 ### 5.2 浏览器回归（真实 Chrome headless + SwiftShader）
 
-- `web_smoke.mjs`（生产构建 `Web`，本机随机端口）：退出码 0；`canvas: {"w":960,"h":540,"visible":true}`；`errors: 0`；截图 `web_title.png` 24,868 B、`web_play.png` 71,463 B、`web_action.png` 72,942 B（开局/动作截图与标题不同）。
-- `web_visual_qa.mjs`：退出码 0；`visual QA: PASS`；6 张截图 68,206 / 68,960 / 68,524 / 71,664 / 95,943 / 42,016 B 均 >1000 B；`console errors: 0`。
-- `web_char_select.mjs`：退出码 0；`title variants (of 4): 3`；`returned to title: true | reselectable: true`；`console lines: 10 errors: 0`。
+- `web_smoke.mjs`（生产构建 `Web`，本机随机端口）：退出码 0；`canvas: {"w":960,"h":540,"visible":true}`；`errors: 0`；截图 `web_title.png` 91,687 B、`web_play.png` 71,717 B、`web_action.png` 71,432 B（开局/动作截图与标题不同）。
+- `web_visual_qa.mjs`：退出码 0；`visual QA: PASS`；6 张截图 67,680 / 69,529 / 69,126 / 73,457 / 97,817 / 42,101 B 均 >1000 B；`console errors: 0`。
+- `web_char_select.mjs`：退出码 0；`title variants (of 4): 4`；`returned to title: true | reselectable: true (title pink px inGame=0, afterReturn=923)`；`console lines: 10 errors: 0`。说明：标题改为场景背景并带火光/浮尘动画后，原脚本“截图 < 40 KB 即视为回到标题”的字节数判据失效（标题截图约 91 KB，且每帧动画不同）；已将判据改为用页面内 2D canvas 读取标题区粉色像素数（游戏内 0、回到标题后 923），不再依赖旧版纯色背景的体积特征。
 - `web_test_x.mjs`：退出码 0；`title -> after X@TITLE : DIFFERENT`；`after X@TITLE -> X@PLAY: DIFFERENT`；`test-mode prints: 2`；`errors: 0`。
-- `web_perf.mjs`（本机 headless Chrome + SwiftShader，非真实 GPU）：`errors: 0`；`idle` 181 帧 avg 16.7ms / fps 60.0 / slow(>25ms)=0；`play` 177 帧 avg 17.0ms / fps 58.7 / slow=2；`testmode` 163 帧 avg 18.6ms / fps 53.7 / slow=14。只作本机烟测，不作为性能门禁或跨机结论；`testmode` 慢帧为本轮新观察，原因未定位。
+- `web_perf.mjs`（本机 headless Chrome + SwiftShader，非真实 GPU）：`errors: 0`；`idle` 180 帧 avg 16.7ms / fps 60.0 / slow(>25ms)=0；`play` 181 帧 avg 16.7ms / fps 60.0 / slow=0；`testmode` 180 帧 avg 16.7ms / fps 60.0 / slow=0。只作本机烟测，不作为性能门禁或跨机结论；标题重做后本轮 `testmode` 慢帧回到 0，上轮 14 个慢帧的波动原因仍未定位。
 - 人工目视 `qa/reports/web_smoke/web_play.png`（被忽略）：HUD 统计列正常显示第五行 `种子 <数字>`，与时间/楼层/击杀/道具同列不重叠，中文像素字体无缺字；标题/三角色新造型与 P0 一致。
-- 说明：以上为 P1 收尾修复 BUG-0012 后、重建最终两套 Web 产物上的生产构建回归；`web_bridge_check.mjs` 在 18/18 验收中 13/13 通过，Boss 贴墙定向回归 `P1-REG-01` 亦通过。手感包 P0 改动后两套 Web 已重建，并再次复跑上述全部脚本与 `web_bridge_check.mjs`（13/13）通过。
+- 说明：以上为 P1 收尾修复 BUG-0012 后、重建最终两套 Web 产物上的生产构建回归；`web_bridge_check.mjs` 在 18/18 验收中 13/13 通过，Boss 贴墙定向回归 `P1-REG-01` 亦通过。手感包两轮改动后两套 Web 均已重建，并复跑上述全部脚本与 `web_bridge_check.mjs`（13/13）通过。
 
-### 5.4 手感包 P0（纯表现层）
+### 5.4 手感包 P0（纯表现层，第一轮）
 
 - 改动范围：`audio_director.gd`（SFX 多层合成 + 音高/音量变体 + SFX/Music 分总线与混响/限幅 + 64 步 BGM + 分帧预热缓存）、`effects.gd`（枪口闪光、方向性命中火花、死亡碎片、墙面泪渍、脚步尘土、后坐计时器）、`world_view.gd`（泪弹尾迹、泪渍/枪口/尘土绘制、Boss 血条延迟残影与阶段刻度）、`hud.gd`（低血屏边脉冲、受击心形脉冲、金币/连击脉冲）、`projectiles.gd`/`combat.gd`/`player.gd`（仅追加表现调用）。
 - 确定性：新增表现随机全部走 `presentation` 流；后坐/脉冲缓存放在 `GameState.fx` 或视图节点自身变量，不进入 `Digest.state_snapshot()`；`RULESET_VERSION` 保持 `ruleset-p1-2`，未改移动/碰撞/伤害/命中停顿规则。`verify_p1` 关键摘要复跑保持 `P1-DET-01=6437133abd88f976`、`P1-DET-03=20e77f5672777ca6`，与改动前相同。
 - 复跑：`config-guards` 110/110；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；`web_bridge_check` 13/13 与 P0 浏览器四项全过，0 控制台错误。
-- 未做/未验证：真实 GPU 听感与帧率、人工盲测偏好、录屏对比、Boss 房专项视听走查、BGM 听感评估均未执行；本机 `web_perf` 仅为 SwiftShader 烟测。
+- 未做/未验证：真实 GPU 听感与帧率、人工盲测偏好、录屏对比、BGM 听感评估均未执行；本机 `web_perf` 仅为 SwiftShader 烟测。
+
+### 5.5 房间节奏 / Boss 演出 / 拾取与标题表现层（纯表现层，第二轮）
+
+- 改动范围：`effects.gd`（进房尘土、清房扩散环+金色微粒、Boss 入场/阶段/击破爆发、宽环粒子绘制）；`world_view.gd`（监听 `room_entered/room_cleared/boss_phase_changed/boss_killed` 事件，敌人进房生成环与浮现、Boss 预警强化、拾取物光晕、清房/Boss 屏幕边缘脉冲，计时与绘制均在视图节点内，不写存档/摘要）；`hud.gd`（拾取图标飞入 HUD、受击/清房/Boss 边缘脉冲、清房与 Boss 入场/阶段/击破横幅、物品提示条重做、标题界面地砖墙面背景+壁灯+浮尘+角色底光与带框面板）；`audio_director.gd`（新增 `boss_intro` 合成音）；`qa/tools/web_char_select.mjs`（回标题判据改为标题区粉色像素计数，见 §5.2）。
+- 确定性：`EventBus` 监听只更新视图变量与 `presentation` 流粒子；未改 `GameState` 玩法字段、`digest.gd` 或规则常量；`RULESET_VERSION` 仍为 `ruleset-p1-2`。`verify_p1` 18/18，`P1-DET-01=6437133abd88f976`、`P1-DET-03=20e77f5672777ca6` 与两轮前一致。
+- 复跑：`config-guards` 110/110；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；两套 Web 重建；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` 全过，0 控制台错误；`web_bridge_check` 13/13；`web_perf` 三项 60.0fps、slow=0。
+- 人工走查：用临时窗口化探针场景（已删除，未提交）在 960×540 下截取并目视了标题、拾取飞入、受击、进房生成环、清房横幅、Boss 入场/阶段/击破 8 张截图，确认画面无报错、文字与横幅不重叠（曾发现阶段/击破横幅与旧横幅重叠并已修正）。
+- 未做/未验证：真实 GPU 下的观感/听感、真人盲测与录屏对比、完整 Boss 战实机流程、BGM 听感评估、浏览器端 Boss 房 E2E（P2）均未执行。
 
 ## 6. 未测 / 未实现 / 已知限制（不得写成已验证）
 
@@ -148,7 +156,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | 属性测试（500 种子）、场景测试 | 尚未实现（P2）；P1 仅有 40 种子生成审计与 P1 验收脚本 |
 | Playwright E2E、关键路径用例化、失败 trace.zip | 未实现（P2）；当前为 P0 浏览器脚本 + `web_bridge_check.mjs` |
 | GitHub Actions CI / Nightly | 未配置（P2） |
-| 性能基线（逻辑/Web）与门禁 | 未采集/未实现（P2）；本报告不写 fps 或耗时结论 |
+| 性能基线（逻辑/Web）与门禁 | 未采集/未实现（P2）；§5.2 的 `web_perf.mjs` 仅为本机 SwiftShader 烟测，不是性能基线或门禁 |
 | 契约/挑战/每日/种子码输入/局外解锁/3 结局/交易/商店 3 格/`ExplorerBot` | P3 范围，未实现；CLI 非空参数明确退出 2 |
 | 游戏内手存最近一局回放入口/热键 | 未实现；仅 CLI `--record-dir` 录制（发布构建不自动写回放） |
 | 跨机器/跨平台（Linux/macOS）确定性 | 未验证；回放版本头部绑定 `godotVersion` 并以退出码 3 拒绝不同版本 |
@@ -156,8 +164,8 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | Web E2E 失败包 `trace.zip`、`perf.json` | 未实现（P1 仅 CLI 完整六件 + Web Bridge 截图/日志包） |
 | `record_demo.mjs` 录屏、`fetch_web_template.mjs` 下载模板 | 本轮未执行 |
 | `web_perf.mjs` | 本机 headless Chrome + SwiftShader 烟测已执行（§5.2），非真实 GPU 性能基线；未纳入门禁 |
-| 手感包人工听感/盲测/录屏对比 | 未执行；仅完成代码与浏览器自动回归 |
-| ObjectDB 退出警告 BUG-0011 | 观察项，偶发 WARNING（本轮无头 CLI 实测出现 12 与 27 个 `AudioStreamWAV`/`AudioStreamPlaybackWAV` 实例，`--smoke` 无该警告）；退出码仍 0，未影响验收；原因未定位 |
+| 手感包人工听感/盲测/录屏对比 | 未执行；仅完成代码、浏览器自动回归与临时探针截图人工目视 |
+| ObjectDB 退出警告 BUG-0011 | 观察项，偶发 WARNING（本轮无头 CLI 实测出现 12/21/25/27 个 `AudioStreamWAV`/`AudioStreamPlaybackWAV` 实例；`--smoke` 本轮也出现 21 个）；退出码仍 0，未影响验收；原因未定位 |
 | Godot 编辑器版无头进程启动偏慢 | 观察项：本机单次 4–9 秒；已改用轻量 `cli/cli_main.tscn` 跳过 WorldView/HUD，但基础启动仍慢；原因未定位，不影响逻辑计时 |
 | Boss 贴墙回归覆盖范围 | 仅覆盖 Boss 房左墙 + 人为异常进墙的定向场景；未覆盖全部 Boss、全部地形与完整 Boss 战 E2E（P2 场景测试） |
 
