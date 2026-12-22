@@ -56,7 +56,7 @@ const elapsedS = ((Date.now() - started) / 1000).toFixed(1);
 const pct = (n) => count ? `${((n / count) * 100).toFixed(1)}%` : '0%';
 const summary = {
 	schema: 'p3-balance-sample-v1', generatedAt: new Date().toISOString(), seeds, maxTicks,
-	bot: 'greedy', character: 'rotate', rulesetVersion: 'ruleset-p3-1', runs: count,
+	bot: 'greedy', character: 'rotate', rulesetVersion: 'ruleset-p3-2', runs: count,
 	elapsedSeconds: Number(elapsedS), errors, byResult, byFloor, byCharacter, wins, timeouts,
 	setsFormed, devilDealsTaken: deals, itemFreq: sortObj(itemFreq), synFreq: sortObj(synFreq),
 	note: 'GreedyBot 是规则代理，只说明确定性与健壮性/大致经济分布；不代表人类通关率、难度或手感。',
@@ -65,7 +65,7 @@ fs.writeFileSync(path.join(reportDir, 'balance-sample-summary.json'), JSON.strin
 const lines = [
 	'# 平衡 / 健壮性样本报告（P3-S 小样本）',
 	'',
-	`> 生成时间：${summary.generatedAt} ｜ 脚本：\`scripts/cli/p3_balance_sample.mjs\` ｜ 规则版本：\`ruleset-p3-1\` ｜ 原始日志：\`qa/reports/p3/balance-sample.jsonl\`（被忽略）`,
+	`> 生成时间：${summary.generatedAt} ｜ 脚本：\`scripts/cli/p3_balance_sample.mjs\` ｜ 规则版本：\`ruleset-p3-2\` ｜ 原始日志：\`qa/reports/p3/balance-sample.jsonl\`（被忽略）`,
 	'> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认新系统（24 件池、半心、商店、挑战、交易）在连续对局中不崩溃、不产生非法值。P3-D 再扩展矩阵与字段。',
 	'',
 	'## 矩阵与环境',

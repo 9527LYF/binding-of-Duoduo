@@ -123,10 +123,9 @@ static func _grant_milestone(e: Dictionary) -> void:
 	var y := float(e["y"])
 	var gained := ""
 	if c == 5 or c == 20:
-		GameState.draws.append({"id": GameState.next_id(), "kind": "red", "x": x, "y": y, "t": 0.0})
+		Combat.spawn_draw("red", x, y)
 		gained = "心"
 	if c == 10 or c == 20:
-		GameState.pickups.append({"id": GameState.next_id(), "kind": "key", "x": x + 10.0, "y": y,
-			"t": 0.0, "room": GameState.room})
+		Combat.spawn_pickup("key", x + 10.0, y)
 		gained = "心 + 钥匙" if c == 20 else "钥匙"
 	Effects.world_text(x, y - 32.0, "连击奖励 · " + gained, false, Color(0.62, 1.0, 0.62))

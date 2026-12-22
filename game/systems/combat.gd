@@ -145,12 +145,13 @@ static func drop_loot(e: Dictionary) -> void:
 		for i in range(2):
 			spawn_pickup("coin", float(e["x"]) + (i * 12.0 - 6.0), float(e["y"]))
 		if Rng.chance("loot", 0.5):
+			var cspot := DungeonGenerator.safe_point(GameState.room, float(e["x"]), float(e["y"]) + 14.0)
 			GameState.chests.append({
-				"id": GameState.next_id(), "x": e["x"], "y": e["y"] + 14.0, "open": false,
+				"id": GameState.next_id(), "x": cspot.x, "y": cspot.y, "open": false,
 				"item": GameState.roll_item("chest"), "room": GameState.room,
 			})
 	if Rng.chance("loot", 0.12):
-		GameState.draws.append({"id": GameState.next_id(), "kind": "red", "x": e["x"], "y": e["y"], "t": 0.0})
+		spawn_draw("red", float(e["x"]), float(e["y"]))
 	if Rng.chance("loot", (Config.COIN_DROP_BASE + luck * 0.05) * mul):
 		spawn_pickup("coin", e["x"], e["y"])
 		if Rng.chance("loot", 0.18 * mul):
@@ -169,17 +170,26 @@ static func drop_boss_loot(b: Dictionary) -> void:
 	spawn_pickup("bomb", float(b["x"]) - 26.0, float(b["y"]) + 6.0)
 	spawn_pickup("bomb", float(b["x"]) + 26.0, float(b["y"]) + 6.0)
 	spawn_pickup("key", b["x"], float(b["y"]) - 26.0)
-	GameState.draws.append({"id": GameState.next_id(), "kind": "soul", "x": float(b["x"]) + 18.0,
-		"y": float(b["y"]) + 10.0, "t": 0.0})
+	spawn_draw("soul", float(b["x"]) + 18.0, float(b["y"]) + 10.0)
+	var bspot := DungeonGenerator.safe_point(GameState.room, float(b["x"]), float(b["y"]) + 14.0)
 	GameState.chests.append({
-		"id": GameState.next_id(), "x": b["x"], "y": float(b["y"]) + 14.0, "open": false,
+		"id": GameState.next_id(), "x": bspot.x, "y": bspot.y, "open": false,
 		"item": GameState.roll_item("boss"), "room": GameState.room,
 	})
 	Effects.ring_wave(b["x"], b["y"])
 
+## 掉落物统一入口：落点收进可到达内圈并避开实心格（避免金币/钥匙掉进墙里或岩石里捡不到）。
 static func spawn_pickup(kind: String, x: float, y: float) -> void:
+	var spot := DungeonGenerator.safe_point(GameState.room, x, y)
 	GameState.pickups.append({
-		"id": GameState.next_id(), "kind": kind, "x": x, "y": y, "t": 0.0, "room": GameState.room,
+		"id": GameState.next_id(), "kind": kind, "x": spot.x, "y": spot.y, "t": 0.0, "room": GameState.room,
+	})
+
+## 红心/魂心掉落统一入口（同样做落点收拢）。
+static func spawn_draw(kind: String, x: float, y: float) -> void:
+	var spot := DungeonGenerator.safe_point(GameState.room, x, y)
+	GameState.draws.append({
+		"id": GameState.next_id(), "kind": kind, "x": spot.x, "y": spot.y, "t": 0.0,
 	})
 
 static func hurt_player(dmg_half: int = 1, _ang: float = 0.0) -> void:

@@ -20,7 +20,7 @@ const ROOM_H := 176
 const DT := 1.0 / 60.0
 ## 版本与时间基线（P3-S：半心模型/权重池/商店 3 格/挑战房/恶魔交易）
 const GAME_VERSION := "0.3.0"
-const RULESET_VERSION := "ruleset-p3-1"
+const RULESET_VERSION := "ruleset-p3-2"
 const CONTENT_VERSION := "content-p3-1"
 const TICK_RATE := 60
 const MAX_HEARTS := 12          # 整心上限（显示/兼容口径）；半心模型上限见 MAX_RED_HALF

@@ -196,29 +196,51 @@ func roll_run_items() -> Array:
 		out.append(copy)
 	return out
 
-## P3-S 权重池抽取：
+## P3-S 权重池抽取（ruleset-p3-2）：
 ## - where 映射到池（treasure/shop/boss/deal_devil/deal_angel/risk，5 大池）；
-## - 只在未使用的池成员中按“池品质权重 × 道具权重”加权抽取（Rng 的 loot 流）；
-## - 抽中即标记 _used（不放回）；池空时显式降级为余烬并记录 poolExhausted，不再返回冒充道具。
-func roll_item(where: String = "") -> Dictionary:
+## - 只在未获得（_used=false）的池成员中按“池品质权重 × 道具权重”加权抽取（Rng 的 loot 流）；
+## - 抽到不立即消耗：真正拾取进玩家（ItemEffects.apply_item -> mark_item_used）才标记 _used（不放回）；
+## - 小池（deal/risk）成员全被拿完时先回退到“全部未用道具”通用池，只有 24 件全部获得后才降级为余烬并记录 poolExhausted；
+## - exclude 用于同一批报价（商店 2 格/交易 2 件）内部去重，不写状态。
+func roll_item(where: String = "", exclude: Array = []) -> Dictionary:
 	var pool_id := ItemPools.pool_for(where)
+	var excluded: Dictionary = {}
+	for ex in exclude:
+		excluded[String(ex)] = true
 	var allowed: Dictionary = {}
 	for mid in ItemPools.member_ids(pool_id):
 		allowed[String(mid)] = true
 	var candidates: Array = []
 	for it in items:
-		if bool(it.get("_used", false)):
+		var iid := String(it.get("id", ""))
+		if bool(it.get("_used", false)) or excluded.has(iid):
 			continue
-		if allowed.has(String(it.get("id", ""))):
+		if allowed.has(iid):
 			candidates.append(it)
+	var fallback_pool := false
 	if candidates.is_empty():
-		poolExhausted += 1
-		print("[pool] %s 池已抽空 -> 余烬补偿" % pool_id)
-		return Items.FALLBACK.duplicate(true)
-	var idx := ItemPools.weighted_index(pool_id, candidates, Rng.randf("loot"))
-	var chosen: Dictionary = candidates[maxi(idx, 0)]
-	chosen["_used"] = true
-	return chosen
+		# 该池未用成员为空：先借用全局未用池（避免恶魔/风险等小池被其它来源挤空提前变余烬）
+		for it in items:
+			var iid2 := String(it.get("id", ""))
+			if bool(it.get("_used", false)) or excluded.has(iid2):
+				continue
+			candidates.append(it)
+		if candidates.is_empty():
+			poolExhausted += 1
+			print("[pool] %s 池已抽空且全部道具均已获得 -> 余烬补偿" % pool_id)
+			return Items.FALLBACK.duplicate(true)
+		fallback_pool = true
+	var idx := ItemPools.weighted_index("treasure" if fallback_pool else pool_id, candidates, Rng.randf("loot"))
+	return candidates[maxi(idx, 0)]
+
+## 真正获得道具时调用：把对应池条目标记为已用（全局不放回）；余烬/角色药水不占池。
+func mark_item_used(id: String) -> void:
+	if id == "fallback" or id == "potion":
+		return
+	for it in items:
+		if String(it.get("id", "")) == id:
+			it["_used"] = true
+			return
 
 func make_player(char_id: String) -> Dictionary:
 	var c: Dictionary = Characters.by_id(char_id)
@@ -274,9 +296,9 @@ func drop_active(p: Dictionary) -> void:
 	var x: float = float(p["x"]) - 34.0
 	if x < 16.0:
 		x = float(p["x"]) + 34.0
-	x = clampf(x, 16.0, DungeonGenerator.room_w(room) - 16.0)
-	room.get("droppedItems", []).append({"id": next_id(), "def": old, "x": x, "y": p["y"], "noPickupT": 0.7})
-	Effects.world_text(x, p["y"] - 18.0, "脱落 · 去地上拾取可切换")
+	var spot := DungeonGenerator.safe_point(room, x, float(p["y"]))
+	room.get("droppedItems", []).append({"id": next_id(), "def": old, "x": spot.x, "y": spot.y, "noPickupT": 0.7})
+	Effects.world_text(spot.x, spot.y - 18.0, "脱落 · 去地上拾取可切换")
 	p["active"] = {}
 	p["activeReady"] = false
 	p["activeCharge"] = 1.0

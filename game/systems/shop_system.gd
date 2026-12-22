@@ -10,8 +10,11 @@ static func populate_shop(room: Dictionary, p: Dictionary) -> void:
 	room["shopkeep"] = {"x": cx, "y": cy - 34.0}
 	var luck := float(p.get("luck", 0.0))
 	var coupon := BuildResolver.price_coupon(p)
+	var reserved: Array = []
 	for i in range(Config.SHOP_ITEM_SLOTS):
-		var item: Dictionary = GameState.roll_item("shop")
+		var item: Dictionary = GameState.roll_item("shop", reserved)
+		if String(item.get("id", "")) != "fallback":
+			reserved.append(String(item.get("id", "")))
 		var base_price := Economy.item_base_price(item)
 		var price := Economy.shop_price(base_price, luck, coupon)
 		room["shopItems"].append({
@@ -36,8 +39,11 @@ static func populate_deal(room: Dictionary, _p: Dictionary) -> void:
 	# 契约商人 NPC（纯表现位置；不参与玩法随机与快照字段）
 	room["dealKeeper"] = {"x": cx, "y": cy - 40.0}
 	room["dealOffers"] = []
+	var reserved: Array = []
 	for i in range(Config.DEAL_OFFER_COUNT):
-		var item: Dictionary = GameState.roll_item("deal_devil")
+		var item: Dictionary = GameState.roll_item("deal_devil", reserved)
+		if String(item.get("id", "")) != "fallback":
+			reserved.append(String(item.get("id", "")))
 		room["dealOffers"].append({
 			"id": GameState.next_id(), "x": cx + (-28.0 + float(i) * 56.0), "y": cy,
 			"item": item, "containers": Economy.deal_cost(item), "bought": false,

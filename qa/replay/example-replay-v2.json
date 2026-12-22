@@ -1,7 +1,7 @@
 {
   "schemaVersion": "replay-v2",
   "gameVersion": "0.3.0",
-  "rulesetVersion": "ruleset-p3-1",
+  "rulesetVersion": "ruleset-p3-2",
   "contentVersion": "content-p3-1",
   "godotVersion": "4.7.2.stable.official.ed1daf0bf",
   "digestVersion": "digest-v2",
@@ -176,36 +176,36 @@
       "pressed": true
     }
   ],
-  "initialDigest": "944895cfb619f77f1e4c24cb5994be98f5eaab2fc8bc2f0c9a7334c26602d2d6",
+  "initialDigest": "5543b7b1475a5ead855a03ff9f83a7d91f76c9a40515274c42acabeed3b5f53e",
   "checkpoints": [
     {
       "tick": 60,
-      "digest": "3cd192b90a9a0f182f2f2f1673ecf2619499ee3b02ea2615bb136520caeffdec"
+      "digest": "2fa58a67fd6856fbed50a10ce2640649c1958ca64ec8bbef9ac09a4ce23dd93b"
     },
     {
       "tick": 120,
-      "digest": "c8ddab24c5faa9cfac11c100cc5c3bc7d61898271ca7206a76c6aa9053fb7f0d"
+      "digest": "5f45eed0c04563a8ea8974e0c1cfad3b711b994898a1e8d51bf86eb1f7965864"
     },
     {
       "tick": 180,
-      "digest": "62130919fd7870d3825010466971c66e523d811a754438fa3a73a9bc483a7be8"
+      "digest": "6fa360d1f50fec48616b71330724a13cb82034c7c40990aee498adc7e731acfd"
     },
     {
       "tick": 240,
-      "digest": "dae8366cc9656f03b306a325599f02216d77472b923e91017c53b9949625ae97"
+      "digest": "0d4d3295d64a517c1dfa1fe73e45f1775e500be05cfe1c294ea68d16300ec64d"
     },
     {
       "tick": 300,
-      "digest": "49c4794867b304243f7a17012a7fcf702830d7cc45e3405c7b2f3a570ecb523f"
+      "digest": "c3144941939c0103aa19198864bbdfcd464001fc75c934b8bf3df204b80532ce"
     },
     {
       "tick": 360,
-      "digest": "352aa608b21b91017b164a7bc4de5ea46ba781cf3273dd5c92b0797d468b4f6f"
+      "digest": "b628ddf28fde8560635f171113c96dd6909a26a429b521a3d9010d82977bdd99"
     }
   ],
   "final": {
     "tick": 360,
-    "digest": "352aa608b21b91017b164a7bc4de5ea46ba781cf3273dd5c92b0797d468b4f6f",
+    "digest": "b628ddf28fde8560635f171113c96dd6909a26a429b521a3d9010d82977bdd99",
     "result": "timeout",
     "floor": 1,
     "ending": "timeout"

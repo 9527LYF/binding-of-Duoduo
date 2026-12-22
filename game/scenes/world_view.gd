@@ -1518,6 +1518,7 @@ func _draw_offer_tooltips() -> void:
 		return
 	var room: Dictionary = GameState.room
 	var best: Dictionary = {}
+	var best_item: Dictionary = {}
 	var best_mode := ""
 	var best_d := 1e9
 	for it in room.get("shopItems", []):
@@ -1527,6 +1528,7 @@ func _draw_offer_tooltips() -> void:
 		if d < best_d:
 			best_d = d
 			best = it
+			best_item = it["item"]
 			best_mode = "shop"
 	for offer in room.get("dealOffers", []):
 		if bool(offer.get("bought", false)):
@@ -1535,10 +1537,33 @@ func _draw_offer_tooltips() -> void:
 		if d2 < best_d:
 			best_d = d2
 			best = offer
+			best_item = offer["item"]
 			best_mode = "deal"
-	if best.is_empty() or best_d >= Config.SHOP_INTERACT_DIST + 10.0:
+	for pe in room.get("pedestals", []):
+		if not pe.has("item"):
+			continue
+		var d3 := Rng.dist(float(p["x"]), float(p["y"]), float(pe["x"]), float(pe["y"]))
+		if d3 < best_d:
+			best_d = d3
+			best = pe
+			best_item = pe["item"]
+			best_mode = "pedestal"
+	for di in room.get("droppedItems", []):
+		var ddi: Dictionary = di.get("def", {})
+		if ddi.is_empty():
+			continue
+		var d4 := Rng.dist(float(p["x"]), float(p["y"]), float(di["x"]), float(di["y"]))
+		if d4 < best_d:
+			best_d = d4
+			best = di
+			best_item = ddi
+			best_mode = "dropped"
+	var max_d := Config.SHOP_INTERACT_DIST + 10.0
+	if best_mode == "pedestal" or best_mode == "dropped":
+		max_d = 56.0
+	if best.is_empty() or best_d >= max_d:
 		return
-	var item: Dictionary = best["item"]
+	var item: Dictionary = best_item
 	var kind := String(item.get("kind", ""))
 	var kind_cn := "道具"
 	if kind == "active":
@@ -1552,13 +1577,22 @@ func _draw_offer_tooltips() -> void:
 	var price_txt := ""
 	var action_txt := ""
 	var accent := Color(1.0, 0.84, 0.42)
-	if best_mode == "deal":
-		price_txt = "%d 颗红心容器" % int(best.get("containers", 1))
-		action_txt = "E 交易 · 至少留 1 颗红心"
-		accent = Color(1.0, 0.50, 0.64)
-	else:
-		price_txt = "%d 金币" % int(best.get("price", 0))
-		action_txt = "E 购买"
+	match best_mode:
+		"deal":
+			price_txt = "%d 颗红心容器" % int(best.get("containers", 1))
+			action_txt = "E 交易 · 至少留 1 颗红心"
+			accent = Color(1.0, 0.50, 0.64)
+		"shop":
+			price_txt = "%d 金币" % int(best.get("price", 0))
+			action_txt = "E 购买"
+		"pedestal":
+			price_txt = "基座道具"
+			action_txt = "走近自动拾取"
+			accent = Color(0.66, 0.84, 1.0)
+		_:
+			price_txt = "脱落的主动道具"
+			action_txt = "走近拾取切换"
+			accent = Color(0.78, 0.72, 1.0)
 	var w_title := BitmapFont.text_width(title_txt, 1.35)
 	var w_desc := BitmapFont.text_width(desc, 1.0)
 	var w_foot := BitmapFont.text_width(price_txt, 1.05) + 18.0 + BitmapFont.text_width(action_txt, 1.05)

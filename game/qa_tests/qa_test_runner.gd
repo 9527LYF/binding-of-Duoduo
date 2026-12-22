@@ -274,7 +274,7 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION == "0.3.0" and Config.RULESET_VERSION == "ruleset-p3-1"
+	_ok("CFG-01", Config.GAME_VERSION == "0.3.0" and Config.RULESET_VERSION == "ruleset-p3-2"
 		and Config.CONTENT_VERSION == "content-p3-1" and Config.TICK_RATE == 60,
 		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
 	_ok("CHAR-01", Characters.count() == 3 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
@@ -294,8 +294,9 @@ func _suite_unit() -> void:
 		if pool_seen.has(iid):
 			pool_ok = false
 		pool_seen[iid] = true
+		GameState.mark_item_used(iid)   # ruleset-p3-2：真正获得时才从不放回池移除
 	_ok("BUILD-02", pool_ok and pool_seen.size() == Items.DEFS.size() and int(GameState.poolExhausted) == 0,
-		"treasure pool draws 24 unique items without replacement: %d" % pool_seen.size())
+		"treasure pool draws 24 unique items; acquire marks used (no replacement): %d" % pool_seen.size())
 	var fallback: Dictionary = GameState.roll_item("item")
 	_ok("BUILD-03", String(fallback["id"]) == "fallback" and int(GameState.poolExhausted) == 1,
 		"exhausted pool explicit fallback=%s poolExhausted=%d" % [String(fallback["id"]), int(GameState.poolExhausted)])
@@ -353,8 +354,15 @@ func _suite_unit() -> void:
 
 	var idx_lo := ItemPools.weighted_index("boss", boss_members, 0.0)
 	var idx_hi := ItemPools.weighted_index("boss", boss_members, 0.999999)
-	_ok("P3-POOL-03", idx_lo == 0 and idx_hi == boss_members.size() - 1,
-		"权重轮盘边界: r=0 -> 0, r->1 -> %d (members=%d)" % [idx_hi, boss_members.size()])
+	GameState.new_run("duoduo", 7013, {})
+	var devil_ids: Array = ItemPools.member_ids("deal_devil")
+	for did in devil_ids:
+		GameState.mark_item_used(String(did))
+	var borrow: Dictionary = GameState.roll_item("deal_devil")
+	var borrow_ok: bool = String(borrow.get("id", "")) != "fallback" \
+		and not devil_ids.has(String(borrow.get("id", ""))) and int(GameState.poolExhausted) == 0
+	_ok("P3-POOL-03", idx_lo == 0 and idx_hi == boss_members.size() - 1 and borrow_ok,
+		"轮盘边界: r=0 -> 0, r->1 -> %d；devil 子池成员均已被拿后借用全局未用池（%s，非余烬）" % [idx_hi, String(borrow.get("id", ""))])
 
 	# ---- 16 协同
 	var s3 := _new_session(7001)
@@ -746,6 +754,34 @@ func _suite_unit() -> void:
 	var start_room_snap: Dictionary = (snap_v2["world"]["rooms"] as Dictionary).get("0,0", {})
 	v2_ok = v2_ok and start_room_snap.has("sealed") and start_room_snap.has("challenge") and start_room_snap.has("dealOffers")
 	_ok("P3-DIGEST-01", v2_ok, "snapshot-v2 含半心字段、sets、devilDealsTaken/poolExhausted 与房间新字段")
+
+	# ---- 掉落物落点收拢（不再掉到墙里/岩石里捡不到）
+	var s14 := _new_session(7014)
+	var room14: Dictionary = GameState.room
+	var p14: Dictionary = GameState.player
+	GameState.pickups.clear()
+	GameState.draws.clear()
+	Combat.spawn_pickup("coin", -999.0, 9999.0)
+	Combat.spawn_draw("soul", -999.0, -999.0)
+	var rw14 := DungeonGenerator.room_w(room14)
+	var rh14 := DungeonGenerator.room_h(room14)
+	var pk14: Dictionary = GameState.pickups[GameState.pickups.size() - 1]
+	var dr14: Dictionary = GameState.draws[GameState.draws.size() - 1]
+	var clamped: bool = float(pk14["x"]) >= 24.0 and float(pk14["x"]) <= rw14 - 24.0 \
+		and float(pk14["y"]) >= 24.0 and float(pk14["y"]) <= rh14 - 24.0 \
+		and float(dr14["x"]) >= 24.0 and float(dr14["x"]) <= rw14 - 24.0 \
+		and float(dr14["y"]) >= 24.0 and float(dr14["y"]) <= rh14 - 24.0
+	var not_solid: bool = not DungeonGenerator.point_hits_solid(room14, float(pk14["x"]), float(pk14["y"])) \
+		and not DungeonGenerator.point_hits_solid(room14, float(dr14["x"]), float(dr14["y"]))
+	Combat.spawn_pickup("coin", rw14 - 1.0, rh14 * 0.5)
+	var epk: Dictionary = GameState.pickups[GameState.pickups.size() - 1]
+	var coins_before := int(p14["coins"])
+	p14["x"] = minf(float(epk["x"]), rw14 - 23.0)
+	p14["y"] = float(epk["y"])
+	PickupSystem.collect_nearby(p14, 1.0 / 60.0)
+	var edge_ok: bool = int(p14["coins"]) == coins_before + 1 and not GameState.pickups.has(epk)
+	_ok("P3-DROP-01", clamped and not_solid and edge_ok,
+		"越界/贴墙掉落收拢到内圈 [24,rw-24] 非实心格（x=%.1f）；右墙边金币靠近后可拾取" % float(epk["x"]))
 
 # ---------------------------------------------------------------- scene
 func _suite_scene() -> void:

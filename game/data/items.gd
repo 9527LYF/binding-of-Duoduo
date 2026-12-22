@@ -35,10 +35,10 @@ const POTION := {
 	"id": "potion", "kind": "active", "name": "Milk", "cn": "药瓶",
 	"desc": "主动·喝一口立刻回复 1 颗红心", "cooldown": 6.0, "weight": 0, "tier": "common",
 }
-## 池空显式降级：不再伪装成某件道具；拾取时折算金币与炸弹。
+## 池空显式降级：全部 24 件池道具都已获得后，后续池抽取改为补偿金币与炸弹。
 const FALLBACK := {
 	"id": "fallback", "kind": "consumable", "name": "Embers", "cn": "余烬",
-	"desc": "奖池已抽空：改为获得 3 金币与 1 炸弹", "weight": 0, "tier": "common",
+	"desc": "全部池道具已获得：补偿 3 金币与 1 炸弹", "weight": 0, "tier": "common",
 }
 
 static func all_ids() -> Array:

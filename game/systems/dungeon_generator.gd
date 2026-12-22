@@ -356,3 +356,29 @@ static func point_hits_solid(room: Dictionary, wx: float, wy: float, fly: bool =
 
 static func is_mud(room: Dictionary, wx: float, wy: float, fly: bool = false) -> bool:
 	return not fly and tile_at(room, wx, wy) == Config.G_MUD
+
+## 把掉落物/心/脱落主动等落点收进可到达的房间内圈（避开墙体/岩石等实心格）。
+## 纯函数（不消费随机数、不依赖表现层）：边缘取 margin 内缩；若落点实心则按固定 8px 环搜索最近可站立点。
+static func safe_point(room: Dictionary, x: float, y: float, margin: float = 24.0) -> Vector2:
+	if room.is_empty():
+		return Vector2(x, y)
+	var rw := room_w(room)
+	var rh := room_h(room)
+	var lo_x := minf(margin, rw * 0.5)
+	var lo_y := minf(margin, rh * 0.5)
+	var hi_x := maxf(lo_x, rw - margin)
+	var hi_y := maxf(lo_y, rh - margin)
+	var cx := clampf(x, lo_x, hi_x)
+	var cy := clampf(y, lo_y, hi_y)
+	if not point_hits_solid(room, cx, cy):
+		return Vector2(cx, cy)
+	for ring in range(1, 9):
+		for dx in range(-ring, ring + 1):
+			for dy in range(-ring, ring + 1):
+				if maxi(absi(dx), absi(dy)) != ring:
+					continue
+				var nx := clampf(cx + float(dx) * 8.0, lo_x, hi_x)
+				var ny := clampf(cy + float(dy) * 8.0, lo_y, hi_y)
+				if not point_hits_solid(room, nx, ny):
+					return Vector2(nx, ny)
+	return Vector2(rw * 0.5, rh * 0.5)

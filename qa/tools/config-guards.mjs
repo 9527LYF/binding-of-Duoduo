@@ -152,7 +152,7 @@ add('主循环保持单步 _process', main.includes('func _process(delta: float)
 
 const depth = read('systems/depth.gd');
 add('连击里程碑 5/10/20', depth.includes('func _grant_milestone') && depth.includes('c != 5 and c != 10 and c != 20')
-	&& depth.includes('GameState.draws.append') && depth.includes('"kind": "key"'));
+	&& depth.includes('Combat.spawn_draw("red"') && depth.includes('Combat.spawn_pickup("key"'));
 add('连击断裂反馈', depth.includes('func _break_feedback') && depth.includes('连击超时') && depth.includes('连击中断'));
 
 const combat = read('systems/combat.gd');
@@ -440,10 +440,12 @@ add('P1 开局：显式种子入口 + 每局重置逻辑 ID/计数器',
 	&& stateGd.includes('Rng.reset_run(seed)') && stateGd.includes('func next_id() -> int')
 	&& stateGd.includes('next_id_counter = 0') && stateGd.includes('Depth.reset_run()')
 	&& stateGd.includes('Rng.generate_seed()'));
-add('P3 改牌：roll_item 走权重池（不放回/池空显式降级，不再逆序发牌）',
-	stateGd.includes('func roll_item(where: String = "") -> Dictionary')
-	&& stateGd.includes('ItemPools.weighted_index(pool_id, candidates, Rng.randf("loot"))')
+add('P3 改牌：roll_item 走权重池（获取才消耗/子池空借用/全部获得后余烬，不再逆序发牌）',
+	stateGd.includes('func roll_item(where: String = "", exclude: Array = []) -> Dictionary')
+	&& stateGd.includes('ItemPools.weighted_index("treasure" if fallback_pool else pool_id, candidates, Rng.randf("loot"))')
+	&& stateGd.includes('var fallback_pool := false') && stateGd.includes('func mark_item_used(id: String) -> void')
 	&& stateGd.includes('Items.FALLBACK.duplicate(true)') && stateGd.includes('poolExhausted += 1')
+	&& (gdText.get('systems/item_effects.gd') || '').includes('GameState.mark_item_used(id)')
 	&& !stateGd.includes('avail[avail.size() - 1]'));
 
 const inputHits = linesMatching(/Input\.(?:is_action_pressed|is_action_just_pressed|is_action_just_released|is_physical_key_pressed|is_key_pressed)\b/).filter((h) => h.rel !== 'autoload/controls.gd');
@@ -501,7 +503,7 @@ try {
 	const cpOK = ex.checkpoints.length >= 1 && ex.checkpoints.every((c, i) => Number.isInteger(c.tick) && hex64.test(c.digest) && (i === 0 || c.tick > ex.checkpoints[i - 1].tick));
 	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v2' && ex.digestVersion === 'digest-v2'
 		&& ex.snapshotVersion === 'snapshot-v2' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
-		&& ex.rulesetVersion === 'ruleset-p3-1' && ex.contentVersion === 'content-p3-1'
+		&& ex.rulesetVersion === 'ruleset-p3-2' && ex.contentVersion === 'content-p3-1'
 		&& hex64.test(ex.initialDigest) && hex64.test(ex.final.digest) && inputsOK && cpOK;
 	replayDetail = `${ex.inputs.length} inputs / ${ex.checkpoints.length} checkpoints`;
 } catch (e) { replayDetail = `解析失败: ${e.message}`; }
@@ -620,8 +622,12 @@ add('P3 房间：安全宝藏/挑战 2 波/交易房 sealed 与 Boss 清场开�
 	&& mainGd.includes('安全宝藏房')
 	&& shopGd.includes('room["dealKeeper"] = {"x": cx, "y": cy - 40.0}') && world.includes('func _draw_deal_keeper')
 	&& world.includes('func _draw_offer_tooltips') && world.includes('_draw_deal_keeper()') && world.includes('_draw_offer_tooltips()')
-	&& world.includes('String(item.get("desc", ""))') && world.includes('"契约商人"'),
-	`treasure-populate=${mainGd.includes('安全宝藏房')} / dealKeeper+tooltip=${world.includes('_draw_deal_keeper') && world.includes('_draw_offer_tooltips')}`);
+	&& world.includes('String(item.get("desc", ""))') && world.includes('"契约商人"')
+	&& world.includes('for pe in room.get("pedestals", [])') && world.includes('for di in room.get("droppedItems", [])')
+	&& combatGd.includes('static func spawn_draw') && combatGd.includes('DungeonGenerator.safe_point(GameState.room, x, y)')
+	&& genGd.includes('static func safe_point(room: Dictionary, x: float, y: float, margin: float = 24.0) -> Vector2')
+	&& stateGd.includes('var spot := DungeonGenerator.safe_point(room, x, float(p["y"]))'),
+	`treasure-populate=${mainGd.includes('安全宝藏房')} / dealKeeper+tooltip=${world.includes('_draw_deal_keeper') && world.includes('_draw_offer_tooltips')} / safeSpot=${combatGd.includes('safe_point')}`);
 
 add('P3 Boss：3 Boss 各新增 1 个数据表招式且走权重/冷却/预警',
 	(bossGd.match(/"cdMin":/g) || []).length >= 9 && bossGd.includes('const NEW_MOVES := {"boss": "mire", "boss2": "shards", "boss3": "pulse"}')
@@ -629,8 +635,8 @@ add('P3 Boss：3 Boss 各新增 1 个数据表招式且走权重/冷却/预警',
 	&& enemyGd.includes('state == "mire"') && enemyGd.includes('state == "shards"') && enemyGd.includes('state == "pulse"')
 	&& projGd.includes('"novaHasteT"') && playerGd.includes('func _update_orbit'), `cdMin=${(bossGd.match(/"cdMin":/g) || []).length}`);
 
-add('P3 版本与快照：ruleset-p3-1 / content-p3-1 / snapshot-v2 / digest-v2',
-	/const GAME_VERSION := "0\.3\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p3-1"/.test(cfg) && /const CONTENT_VERSION := "content-p3-1"/.test(cfg)
+add('P3 版本与快照：ruleset-p3-2 / content-p3-1 / snapshot-v2 / digest-v2',
+	/const GAME_VERSION := "0\.3\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p3-2"/.test(cfg) && /const CONTENT_VERSION := "content-p3-1"/.test(cfg)
 	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v2"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v2"')
 	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken'), 'v0.3.0');
 

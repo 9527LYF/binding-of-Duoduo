@@ -14,6 +14,8 @@ static func apply_item(p: Dictionary, def: Dictionary, silent: bool = false) -> 
 	if String(def.get("kind", "")) == "consumable":
 		Economy.apply_consumable(p, def)
 		return
+	# 真正获得（拾取/购买/开箱/交易）时才从池中移除；仅生成报价不消耗池
+	GameState.mark_item_used(id)
 	if not p.has("owned"):
 		p["owned"] = {}
 	var owned: Dictionary = p["owned"]
@@ -221,6 +223,8 @@ static func max_out_player(p: Dictionary) -> void:
 			apply_item(p, d, true)
 			GameState.itemCounts[String(d["id"])] = 1
 	GameState.itemsTaken = Items.DEFS.size()
+	for d in Items.DEFS:
+		GameState.mark_item_used(String(d["id"]))
 	if not last_active.is_empty():
 		GameState.equip_active(p, last_active)
 	BuildResolver.resolve(p)
