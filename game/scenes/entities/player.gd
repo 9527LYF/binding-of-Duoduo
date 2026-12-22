@@ -93,6 +93,8 @@ static func _aim(p: Dictionary, _dt: float) -> void:
 		ay -= 1.0
 	if Controls.is_action_pressed("aim_down"):
 		ay += 1.0
+	# 纯表现：是否正按住瞄准键，用于绘制准星；不写玩家字典，不进摘要。
+	GameState.fx["aiming"] = Vector2(ax, ay).length() > 0.0
 	if Vector2(ax, ay).length() > 0.0:
 		p["aimAngle"] = atan2(ay, ax)
 		p["aimSet"] = true

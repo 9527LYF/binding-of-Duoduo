@@ -87,7 +87,8 @@ func _append_fx(part: Dictionary) -> bool:
 	return true
 
 ## 射击瞬间：枪口星芒 + 少量烟雾 + 角色后坐。后坐只存在 GameState.fx，由 WorldView 读取。
-func shot_kick(x: float, y: float, ang: float) -> void:
+## tint 为角色主色，用于区分三名角色的枪口光；纯表现。
+func shot_kick(x: float, y: float, ang: float, tint: Color = Color(1.0, 0.94, 0.72)) -> void:
 	if not Config.QUALITY_ENABLED:
 		return
 	GameState.fx["recoil"] = 1.0
@@ -96,7 +97,7 @@ func shot_kick(x: float, y: float, ang: float) -> void:
 	var my := y - 3.0 + sin(ang) * 13.0
 	_append_fx({
 		"x": mx, "y": my, "vx": 0.0, "vy": 0.0,
-		"life": 0.065, "max": 0.065, "color": Color(1.0, 0.94, 0.72),
+		"life": 0.065, "max": 0.065, "color": tint,
 		"size": 6.0, "grav": 0.0, "glow": true, "kind": "muzzle", "ang": ang,
 	})
 	for i in range(2):

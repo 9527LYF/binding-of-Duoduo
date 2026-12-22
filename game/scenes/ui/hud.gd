@@ -19,6 +19,7 @@ var _boss_intro_at := -99.0
 var _boss_name := ""
 var _boss_phase_at := -99.0
 var _boss_dead_at := -99.0
+var _rage_full_at := -99.0
 ## 标题界面背景与灯光贴图（纯表现，首次进入标题时生成）。
 var _title_bg: ImageTexture
 var _title_glow: ImageTexture
@@ -111,6 +112,11 @@ func _ready() -> void:
 		EventBus.boss_killed.connect(_on_boss_killed)
 	if not EventBus.state_changed.is_connected(_on_state_changed):
 		EventBus.state_changed.connect(_on_state_changed)
+	if not EventBus.rage_full.is_connected(_on_rage_full):
+		EventBus.rage_full.connect(_on_rage_full)
+
+func _on_rage_full() -> void:
+	_rage_full_at = GameState.time
 
 func _on_item_picked(id: String) -> void:
 	_toast_icon = id
@@ -144,13 +150,14 @@ func _on_state_changed(_from: String, to: String) -> void:
 	if to == GameState.ST_PLAY:
 		return
 	_flyers.clear()
+	_rage_full_at = -99.0
 	_last_hp = -1.0
 	_last_combo = 0
 	_last_coins = -1
 	_last_bombs = -1
 	_last_keys = -1
 	_last_items = -1
-	if to == GameState.ST_TITLE:
+	if to == GameState.ST_TITLE or to == GameState.ST_FLOOR:
 		_toast_icon = ""
 		_clear_banner_at = -99.0
 		_boss_intro_at = -99.0
@@ -223,7 +230,7 @@ func _draw_hud() -> void:
 			_spawn_flyers("key", mini(keys_now - _last_keys, 3), from_pt, Vector2(150, 50))
 		if _last_items >= 0 and items_now > _last_items:
 			_spawn_flyers("itemIcons_" + _toast_icon, mini(items_now - _last_items, 2),
-				from_pt, Vector2(540, 24))
+				from_pt, Vector2(532, 16))
 		if _last_hp >= 0.0 and hp_now > _last_hp + 0.001:
 			var hint := clampi(int(ceilf(hp_now)) - 1, 0, int(p["maxHearts"]) - 1)
 			_spawn_flyers("heartFull", 1, from_pt, Vector2(25.0 + hint * 30.0, 22.0))
@@ -307,9 +314,12 @@ func _draw_hud() -> void:
 
 func _draw_screen_fx() -> void:
 	var p: Dictionary = GameState.player
-	if p.is_empty() or bool(p.get("dead", false)):
+	if p.is_empty():
 		return
 	var now := GameState.time
+	if bool(p.get("dead", false)):
+		_hud_edge(Color(0.55, 0.05, 0.08), 0.20 + 0.04 * sin(now * 8.0))
+		return
 	var red := 0.0
 	var gold := 0.0
 	if _hurt_at > 0.0 and now >= _hurt_at:
@@ -431,6 +441,21 @@ func _draw_banners() -> void:
 			draw_rect(Rect2(320, y + 34, 320, 2), Color(1.0, 0.86, 0.48, 0.55 * fade))
 			_outline("Boss 击 破", 480, y + 3, 2.3,
 				Color(1.0, 0.92, 0.64, fade), true)
+	# 怒气已满提示条（一次充满只触发一次，显示 2 秒）
+	if _rage_full_at > 0.0 and now >= _rage_full_at:
+		var t := now - _rage_full_at
+		if t < 2.2:
+			var fade := clampf(t / 0.15, 0.0, 1.0) * clampf((2.2 - t) / 0.4, 0.0, 1.0)
+			var slide := clampf(t / 0.2, 0.0, 1.0)
+			var y := 408.0 + (1.0 - slide) * 12.0
+			var p := GameState.player
+			var accent: Color = Config.HERO_ACCENTS.get(String(p.get("id", "duoduo")),
+				Color(1.0, 0.84, 0.42))
+			draw_rect(Rect2(326, y, 308, 32), Color(0.05, 0.045, 0.07, 0.84 * fade))
+			draw_rect(Rect2(326, y, 308, 2), Color(accent.r, accent.g, accent.b, 0.92 * fade))
+			draw_rect(Rect2(326, y + 30, 308, 2), Color(accent.r, accent.g, accent.b, 0.45 * fade))
+			_txt("怒气已满 · 按 R 释放「%s」" % String(p.get("rageName", "大招")),
+				480, y + 7, 1.35, Color(1.0, 0.92, 0.66, fade), true)
 
 func _draw_rage_bar() -> void:
 	var frac := clampf(GameState.rage / Config.RAGE_MAX, 0.0, 1.0)
@@ -454,16 +479,18 @@ func _draw_rage_bar() -> void:
 		_txt("R %d%%" % int(GameState.rage), 330, 48, 1.2, Color(1, 1, 1), true)
 
 func _draw_item_list() -> void:
+	# 18 件道具按 6 列 × 3 行紧凑排布（18px 图标 + 22px 列距），全部收在 64px HUD 内。
 	var x0 := 522.0
-	var y0 := 8.0
+	var y0 := 6.0
 	var i := 0
 	for id in GameState.itemCounts.keys():
 		var count := int(GameState.itemCounts[id])
-		var x := x0 + (i % 6) * 22.0
-		var y := y0 + int(i / 6) * 22.0
-		_icon("itemIcons_" + String(id), x, y, 33, 33)
+		var x := x0 + float(i % 6) * 22.0
+		var y := y0 + float(int(i / 6)) * 18.0
+		draw_rect(Rect2(x, y, 20, 18), Color(0.03, 0.03, 0.055, 0.55))
+		_icon("itemIcons_" + String(id), x + 1, y, 18, 18)
 		if count > 1:
-			_txt("x%d" % count, x + 16, y + 14, 1.0, Color(1, 0.91, 0.55))
+			_txt("x%d" % count, x + 9, y + 8, 0.8, Color(1, 0.91, 0.55))
 		i += 1
 		if i >= 18:
 			break
@@ -475,14 +502,16 @@ func _draw_active_slot() -> void:
 		_txt("无道具", 880, 30, 1.2, Color(0.5, 0.5, 0.6))
 		return
 	var def: Dictionary = active["def"]
+	var charge := clampf(float(p.get("activeCharge", 0.0)), 0.0, 1.0)
+	var ready := charge >= 1.0
+	var frame_pulse := 0.5 + 0.5 * sin(GameState.time * 6.0) if ready else 0.0
 	draw_rect(Rect2(888, 2, 42, 45), Color(0.035, 0.035, 0.06, 0.80))
-	draw_rect(Rect2(888, 2, 42, 45), Color(0.62, 0.47, 0.30, 0.35), false, 1.0)
+	draw_rect(Rect2(888, 2, 42, 45), Color(0.62, 0.47, 0.30, 0.35 + 0.40 * frame_pulse), false, 1.0)
 	_icon("itemIcons_" + String(def["id"]), 894, 6, 33.6, 33.6)
 	_txt(String(active["name"]), 880, 30, 1.2, Color(1, 1, 1), true)
-	var charge := clampf(float(p.get("activeCharge", 0.0)), 0.0, 1.0)
 	draw_rect(Rect2(894, 42, 34, 3), Color(0.10, 0.10, 0.15))
 	draw_rect(Rect2(894, 42, 34.0 * charge, 3),
-		Color(0.37, 0.69, 1.0) if charge >= 1.0 else Color(0.55, 0.55, 0.7))
+		Color(0.37, 0.69, 1.0) if ready else Color(0.55, 0.55, 0.7))
 	_txt("空格使用", 884, 52, 1.1, Color(0.6, 0.6, 0.7))
 	if float(p.get("shield", 0.0)) > 0.0:
 		_txt("护盾 %.1f" % float(p["shield"]), 876, 74, 1.2, Color(0.37, 0.69, 1.0))
@@ -509,6 +538,14 @@ func _draw_minimap() -> void:
 	var h := rows * cell
 	var ox := 886.0 - w
 	var oy := 56.0 - h
+	# 小地图底板（深色半透明 + 铜边）
+	var bx := maxf(0.0, ox - 2.0)
+	var by := maxf(0.0, oy - 2.0)
+	var bw := minf(888.0 - bx, w + 4.0)
+	var bh := minf(60.0 - by, h + 4.0)
+	if bw > 0.0 and bh > 0.0:
+		draw_rect(Rect2(bx, by, bw, bh), Color(0.02, 0.02, 0.035, 0.55))
+		draw_rect(Rect2(bx, by, bw, bh), Color(0.62, 0.47, 0.30, 0.26), false, 1.0)
 	for r in rooms.values():
 		if bool(r.get("hiddenFromMap", false)) and not bool(r.get("visited", false)):
 			continue
@@ -552,52 +589,88 @@ func _draw_room_toast() -> void:
 	_outline(String(GameState.roomToast.get("text", "")), 480, 509, 1.4,
 		Color(0.82, 0.92, 1.0, a), true)
 
+## 统一结算/菜单面板框：深底 + 外框 + 内描边 + 四角铜饰。
+func _panel_frame(rect: Rect2, border: Color, fill: Color) -> void:
+	draw_rect(rect, fill)
+	draw_rect(rect, border, false, 2.0)
+	draw_rect(Rect2(rect.position.x + 5, rect.position.y + 5,
+		rect.size.x - 10, rect.size.y - 10),
+		Color(border.r, border.g, border.b, border.a * 0.30), false, 1.0)
+	var cap := Color(1.0, 0.84, 0.56, minf(1.0, border.a + 0.15))
+	for cx in [rect.position.x, rect.end.x - 8.0]:
+		for cy in [rect.position.y, rect.end.y - 8.0]:
+			draw_rect(Rect2(cx, cy, 8, 2), cap)
+			draw_rect(Rect2(cx, cy, 2, 8), cap)
+
 func _draw_floor_banner() -> void:
 	var t := GameState.floorT + 1.8
 	if t < -0.3:
 		return
 	var a := clampf((t + 0.3) / 0.5, 0.0, 1.0)
 	var slide := clampf(t / 0.8, 0.0, 1.0)
-	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0, 0, 0, 0.55 * a))
-	var ty := 270.0 + (1.0 - slide) * 40.0
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.01, 0.01, 0.025, 0.62 * a))
+	draw_rect(Rect2(0, 196, Config.CANVAS_W, 168), Color(0.02, 0.018, 0.04, 0.55 * a))
+	var tint: Color = Config.FLOOR_TINTS.get(GameState.floor, Color(1.0, 0.84, 0.42))
+	var ty := 252.0 + (1.0 - slide) * 36.0
+	var half := 150.0 * slide
+	draw_rect(Rect2(480.0 - half, ty - 14.0, half * 2.0, 2.0), Color(tint.r, tint.g, tint.b, 0.55 * a))
+	draw_rect(Rect2(480.0 - half, ty + 86.0, half * 2.0, 2.0), Color(tint.r, tint.g, tint.b, 0.42 * a))
+	draw_rect(Rect2(476.0, ty - 20.0, 8, 8), Color(tint.r, tint.g, tint.b, 0.85 * a))
+	draw_rect(Rect2(477.0, ty + 82.0, 6, 6), Color(tint.r, tint.g, tint.b, 0.75 * a))
 	var theme := String(Config.FLOOR_NAMES.get(GameState.floor, "地牢"))
-	_outline(theme, 480, ty - 44, 3.0, Color(1, 0.84, 0.42, a), true)
-	_outline("第 %d 层" % GameState.floor, 480, ty, 5.0, Color(1, 1, 1, a), true)
+	_outline(theme, 480, ty, 3.0, Color(tint.r, tint.g, tint.b, a), true)
+	_outline("第 %d 层" % GameState.floor, 480, ty + 34, 5.0, Color(1, 1, 1, a), true)
 
 func _draw_pause() -> void:
-	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.031, 0.031, 0.055, 0.7))
-	_outline("已暂停", 480, 210, 5.0, Color(1, 1, 1), true)
-	_txt("种子 %d" % GameState.seed, 480, 266, 1.8, Color(0.72, 0.84, 1.0), true)
-	_txt("P/ESC 继续", 480, 300, 2.0, Color(0.8, 0.8, 0.9), true)
-	_txt("Q 返回角色选择", 480, 334, 1.8, Color(1, 0.84, 0.42), true)
-	_txt("C 复制种子文本", 480, 364, 1.6, Color(0.75, 0.85, 1.0), true)
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.02, 0.02, 0.04, 0.72))
+	_panel_frame(Rect2(260, 132, 440, 280), Color(0.62, 0.47, 0.30, 0.78),
+		Color(0.045, 0.042, 0.075, 0.94))
+	_outline("已暂停", 480, 152, 4.4, Color(1, 1, 1), true)
+	draw_rect(Rect2(420, 216, 120, 2), Color(0.62, 0.47, 0.30, 0.6))
+	_txt("种子 %d" % GameState.seed, 480, 228, 1.7, Color(0.72, 0.84, 1.0), true)
+	_txt("P / ESC 继续", 480, 270, 1.8, Color(0.9, 0.9, 0.96), true)
+	_txt("Q 返回角色选择", 480, 304, 1.6, Color(1, 0.84, 0.42), true)
+	_txt("C 复制种子文本", 480, 334, 1.45, Color(0.75, 0.85, 1.0), true)
+	_txt("M 静音 · T 音乐", 480, 360, 1.3, Color(0.62, 0.62, 0.72), true)
 
 func _draw_death() -> void:
-	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.078, 0.024, 0.039, 0.86))
-	_outline("啊哦！", 480, 150, 6.0, Color(1, 0.55, 0.62), true)
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.055, 0.018, 0.03, 0.84))
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, 120), Color(0.12, 0.02, 0.04, 0.35))
+	draw_rect(Rect2(0, 420, Config.CANVAS_W, 120), Color(0.02, 0.0, 0.01, 0.45))
+	_panel_frame(Rect2(236, 92, 488, 384), Color(0.74, 0.30, 0.36, 0.82),
+		Color(0.07, 0.032, 0.048, 0.94))
+	_outline("啊哦！", 480, 112, 5.2, Color(1.0, 0.55, 0.62), true)
 	var p: Dictionary = GameState.player
-	_txt("%s没能逃出诅咒地牢" % String(p.get("name", "")), 480, 220, 2.0, Color(1, 1, 1), true)
-	_outline("楼层 %d" % GameState.floor, 480, 372, 2.0, Color(1, 1, 1), true)
-	_txt("击杀 %d" % GameState.kills, 480, 396, 2.0, Color(1, 1, 1), true)
-	_txt("道具 %d" % GameState.itemsTaken, 480, 420, 2.0, Color(1, 1, 1), true)
-	_txt("种子 %d" % GameState.seed, 480, 444, 1.8, Color(0.72, 0.84, 1.0), true)
+	_txt("%s没能逃出诅咒地牢" % String(p.get("name", "")), 480, 178, 1.8, Color(1, 1, 1), true)
+	draw_rect(Rect2(410, 210, 140, 2), Color(0.74, 0.30, 0.36, 0.55))
+	draw_rect(Rect2(306, 232, 348, 104), Color(0.03, 0.02, 0.03, 0.55))
+	draw_rect(Rect2(306, 232, 348, 104), Color(0.74, 0.30, 0.36, 0.22), false, 1.0)
+	_txt("楼层 %d      击杀 %d" % [GameState.floor, GameState.kills], 480, 248, 1.8, Color(1, 1, 1), true)
+	_txt("道具 %d" % GameState.itemsTaken, 480, 282, 1.7, Color(0.9, 0.9, 0.94), true)
+	_txt("种子 %d" % GameState.seed, 480, 310, 1.6, Color(0.72, 0.84, 1.0), true)
 	if int(floor(GameState.time * 2.0)) % 2 == 0:
-		_txt("按回车再来一局", 480, 480, 1.8, Color(1, 0.84, 0.42), true)
-	_txt("C 复制种子 · Q 返回角色选择", 480, 508, 1.4, Color(0.8, 0.8, 0.9), true)
+		_txt("按回车再来一局", 480, 372, 1.8, Color(1, 0.84, 0.42), true)
+	_txt("C 复制种子 · Q 返回角色选择", 480, 424, 1.35, Color(0.8, 0.8, 0.9), true)
 
 func _draw_win() -> void:
-	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.031, 0.055, 0.039, 0.82))
-	_outline("通 关 ！", 480, 130, 7.0, Color(0.62, 0.94, 0.42), true)
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.022, 0.045, 0.032, 0.84))
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, 120), Color(0.10, 0.22, 0.08, 0.22))
+	_panel_frame(Rect2(236, 88, 488, 392), Color(0.62, 0.84, 0.44, 0.78),
+		Color(0.035, 0.065, 0.045, 0.94))
+	_outline("通 关 ！", 480, 108, 5.6, Color(0.62, 0.94, 0.42), true)
 	var p: Dictionary = GameState.player
-	_txt("%s逃出了诅咒地牢" % String(p.get("name", "")), 480, 200, 2.0, Color(1, 1, 1), true)
-	_txt("抵达楼层 %d" % GameState.floor, 480, 280, 2.0, Color(1, 1, 1), true)
-	_txt("击杀数 %d" % GameState.kills, 480, 312, 2.0, Color(1, 1, 1), true)
-	_txt("获得道具 %d" % GameState.itemsTaken, 480, 344, 2.0, Color(1, 1, 1), true)
-	_txt("用时 %d 秒" % int(GameState.runTimer), 480, 376, 2.0, Color(1, 1, 1), true)
-	_txt("种子 %d" % GameState.seed, 480, 404, 1.8, Color(0.72, 0.84, 1.0), true)
+	_txt("%s逃出了诅咒地牢" % String(p.get("name", "")), 480, 176, 1.8, Color(1, 1, 1), true)
+	draw_rect(Rect2(410, 208, 140, 2), Color(0.62, 0.84, 0.44, 0.55))
+	draw_rect(Rect2(306, 230, 348, 140), Color(0.02, 0.035, 0.03, 0.55))
+	draw_rect(Rect2(306, 230, 348, 140), Color(0.62, 0.84, 0.44, 0.22), false, 1.0)
+	_txt("抵达楼层 %d      用时 %d 秒" % [GameState.floor, int(GameState.runTimer)],
+		480, 246, 1.7, Color(1, 1, 1), true)
+	_txt("击杀数 %d" % GameState.kills, 480, 278, 1.7, Color(0.9, 0.95, 0.9), true)
+	_txt("获得道具 %d" % GameState.itemsTaken, 480, 306, 1.7, Color(0.9, 0.95, 0.9), true)
+	_txt("种子 %d" % GameState.seed, 480, 336, 1.55, Color(0.72, 0.84, 1.0), true)
 	if int(floor(GameState.time * 2.0)) % 2 == 0:
-		_txt("按 回车 / R / 空格 再来一局", 480, 460, 1.8, Color(1, 0.84, 0.42), true)
-	_txt("C 复制种子 · Q 返回角色选择", 480, 498, 1.5, Color(0.8, 0.8, 0.9), true)
+		_txt("按 回车 / R / 空格 再来一局", 480, 398, 1.7, Color(1, 0.84, 0.42), true)
+	_txt("C 复制种子 · Q 返回角色选择", 480, 444, 1.35, Color(0.8, 0.8, 0.9), true)
 
 func _draw_title() -> void:
 	if _title_bg == null:

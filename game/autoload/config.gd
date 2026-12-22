@@ -106,6 +106,12 @@ const FLOOR_TINTS := {
 	2: Color(0.561, 0.780, 0.910),
 	3: Color(1.0, 0.416, 0.235),
 }
+## 角色表现主色（准星、弹道光晕、怒气光效；纯表现，不参与规则）。
+const HERO_ACCENTS := {
+	"duoduo": Color(1.0, 0.62, 0.70),
+	"landou": Color(1.0, 0.84, 0.42),
+	"juanjuan": Color(0.58, 0.82, 1.0),
+}
 const MINIMAP_COLORS := {
 	"start": Color(0.318, 0.647, 0.247),
 	"boss": Color(0.753, 0.290, 0.353),

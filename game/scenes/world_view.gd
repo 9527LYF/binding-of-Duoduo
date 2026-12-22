@@ -230,6 +230,7 @@ func _draw() -> void:
 	_draw_enemies()
 	_draw_boss_core()
 	_draw_player()
+	_draw_aim_reticle()
 	_draw_chests()
 	_draw_shopkeeper()
 	_draw_pickups()
@@ -1096,19 +1097,24 @@ func _draw_decals() -> void:
 		draw_circle(s + Vector2((0.3 - seed) * size * 1.3, (0.7 - seed) * size),
 			size * 0.38, c)
 
+func _hero_accent() -> Color:
+	var p: Dictionary = GameState.player
+	return Config.HERO_ACCENTS.get(String(p.get("id", "duoduo")), Color(1.0, 0.66, 0.74))
+
 func _draw_tears() -> void:
+	var tint := _hero_accent()
 	for t in GameState.tears:
 		var s := _screen(t["x"], t["y"])
 		var size := float(t["r"]) * 2.0 * Config.TEAR_SCALE
 		var vel := Vector2(float(t["vx"]), float(t["vy"]))
 		if vel.length() > 1.0:
 			var dir := vel.normalized()
-			var tail := s - dir * size * 1.5
-			draw_line(tail, s, Color(0.60, 0.84, 1.0, 0.22), 3.0)
-			draw_line(tail + dir * size * 0.6, s, Color(0.78, 0.93, 1.0, 0.30), 1.5)
+			var tail := s - dir * size * 1.6
+			draw_line(tail, s, Color(tint.r, tint.g, tint.b, 0.26), 3.0)
+			draw_line(tail + dir * size * 0.6, s, Color(1.0, 0.96, 1.0, 0.36), 1.5)
 		if _glow != null:
 			draw_texture_rect(_glow, Rect2(s.x - size * 0.8, s.y - size * 0.8,
-				size * 1.6, size * 1.6), false, Color(0.55, 0.8, 1.0, 0.28))
+				size * 1.6, size * 1.6), false, Color(tint.r, tint.g, tint.b, 0.28))
 		_blit(SpriteFactory.tex("tear"), t["x"], t["y"], size, size, Color.WHITE, false, true)
 
 func _draw_bullets() -> void:
@@ -1366,43 +1372,100 @@ func _draw_player() -> void:
 		key += "F"
 	var fly := bool(p.get("fly", false))
 	var moving := bool(p.get("moving", false))
+	var dead := bool(p.get("dead", false))
+	var die_f := 0.0
+	if dead:
+		die_f = clampf(1.0 - float(p.get("dieT", 0.0)) / 1.6, 0.0, 1.0)
 	var hurt := clampf(float(p.get("flashHit", 0.0)) / 0.25, 0.0, 1.0)
 	var seed := 0.83
-	var stretch := _actor_stretch(seed, moving and not fly)
-	var bob := _actor_bob(seed, moving) - (2.0 if fly else 0.0)
+	var stretch := _actor_stretch(seed, moving and not fly and not dead)
+	var bob := _actor_bob(seed, moving and not dead) - (2.0 if fly else 0.0)
 	var ox := sin(GameState.time * 7.4 + seed) * (0.7 if moving else 0.3)
 	ox += float(p.get("moveX", 0.0)) * 1.1 + sin(GameState.time * 52.0) * hurt * 1.2
 	if hurt > 0.0:
 		stretch.x += hurt * 0.07
 		stretch.y -= hurt * 0.06
 		bob -= hurt * 1.5
+	# 走路时朝移动方向轻微前倾（横向拉伸 + 纵向压扁）。
+	if absf(float(p.get("moveX", 0.0))) > 0.1 and not dead:
+		stretch.x += absf(float(p.get("moveX", 0.0))) * 0.035
+		stretch.y -= absf(float(p.get("moveX", 0.0))) * 0.018
 	# 射击后坐：只读取表现计时器，不修改玩家状态。
 	var recoil := float(GameState.fx.get("recoil", 0.0))
-	if recoil > 0.0:
+	if recoil > 0.0 and not dead:
 		var ra := float(GameState.fx.get("recoilAng", 0.0))
 		ox -= cos(ra) * recoil * 2.8
 		bob -= sin(ra) * recoil * 2.0
+	# 倒地：横向摊开、下沉、渐隐（dieT 1.6 秒，仅视觉）。
+	if die_f > 0.0:
+		var de := 1.0 - pow(1.0 - die_f, 2.0)
+		stretch.x = 1.0 + de * 0.34
+		stretch.y = 1.0 - de * 0.62
+		bob += de * 5.0
 	var wy := float(p["y"]) + bob
+	# 怒气满：角色主色光晕 + 上升火星（纯表现）。
+	if not dead and GameState.rage >= Config.RAGE_MAX - 0.001:
+		var tint := _hero_accent()
+		var ps := _screen(float(p["x"]), wy - 4.0)
+		var aura := 62.0 + 6.0 * sin(GameState.time * 4.0)
+		if _glow != null:
+			draw_texture_rect(_glow, Rect2(ps.x - aura, ps.y - aura, aura * 2.0, aura * 2.0),
+				false, Color(tint.r, tint.g, tint.b, 0.22))
+		for k in range(4):
+			var life := fposmod(GameState.time * 0.9 + float(k) * 0.25, 1.0)
+			var ex := ps.x + sin(GameState.time * 2.4 + float(k) * 1.7) * 16.0
+			var ey := ps.y + 22.0 - life * 46.0
+			draw_rect(Rect2(roundf(ex), roundf(ey), 2.0, 2.0),
+				Color(tint.r, tint.g, tint.b, (1.0 - life) * 0.7))
 	if fly:
 		var wing := SpriteFactory.tex("wingUp" if int(floor(p["anim"])) % 2 == 0 else "wingDn")
 		_blit(wing, float(p["x"]) + ox - 12.0, wy - 10.0,
 			10 * Config.SCALE, 10 * Config.SCALE)
 	var frame := int(floor(float(p["anim"]))) % 2 if float(p["anim"]) > 0.0 else 0
 	var col := Color.WHITE
-	if float(p["invincible"]) > 0.0 and int(floor(GameState.time * 12.0)) % 2 == 0:
+	if float(p["invincible"]) > 0.0 and int(floor(GameState.time * 12.0)) % 2 == 0 and not dead:
 		col = Color(1, 1, 1, 0.45)
 	if hurt > 0.0:
 		col = Color(1.0, 0.58 + 0.22 * (1.0 - hurt), 0.58 + 0.22 * (1.0 - hurt), col.a)
+	if die_f > 0.0:
+		col = Color(1.0, 0.70, 0.72, col.a * (1.0 - die_f * 0.72))
 	_draw_ground_shadow(float(p["x"]) + ox, wy, Config.CHAR_SCALE * 9.0,
-		0.20 if fly else 0.34)
+		(0.20 if fly else 0.34) * (1.0 - die_f * 0.6))
 	_sprite(key, frame, float(p["x"]) + ox, wy, Config.CHAR_SCALE,
 		col, stretch.x, stretch.y)
-	if hurt <= 0.0 and _actor_blink(0.17):
-		_draw_blink(key, frame, float(p["x"]) + ox, wy, Config.CHAR_SCALE, stretch.y)
-	if float(p["shield"]) > 0.0 or float(p["shieldFlash"]) > 0.0:
-		var s := _screen(float(p["x"]), wy - 10.0)
-		draw_arc(s, 18.0 * Config.SCALE * 0.4, 0.0, TAU, 32,
-			Color(0.37, 0.69, 1.0, 0.75), 3.0)
+	if not dead:
+		if hurt <= 0.0 and _actor_blink(0.17):
+			_draw_blink(key, frame, float(p["x"]) + ox, wy, Config.CHAR_SCALE, stretch.y)
+		if float(p["shield"]) > 0.0 or float(p["shieldFlash"]) > 0.0:
+			var s := _screen(float(p["x"]), wy - 10.0)
+			draw_arc(s, 18.0 * Config.SCALE * 0.4, 0.0, TAU, 32,
+				Color(0.37, 0.69, 1.0, 0.75), 3.0)
+
+## 按住方向键瞄准时，在角色前方显示角色主色准星与瞄准虚线（纯表现）。
+func _draw_aim_reticle() -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	var p: Dictionary = GameState.player
+	if p.is_empty() or bool(p.get("dead", false)):
+		return
+	if not bool(GameState.fx.get("aiming", false)):
+		return
+	var ang := float(p.get("aimAngle", 0.0))
+	var dir := Vector2(cos(ang), sin(ang))
+	var perp := Vector2(-dir.y, dir.x)
+	var origin := _screen(float(p["x"]), float(p["y"]) - 4.0)
+	var tint := _hero_accent()
+	for k in range(4):
+		var a := origin + dir * (32.0 + float(k) * 13.0)
+		draw_line(a, a + dir * 7.0, Color(tint.r, tint.g, tint.b, 0.26), 2.0)
+	var center := origin + dir * 88.0
+	var pulse := 0.5 + 0.5 * sin(GameState.time * 8.0)
+	var rad := 8.0 + pulse * 1.5
+	draw_arc(center, rad, 0.0, TAU, 20, Color(tint.r, tint.g, tint.b, 0.85), 2.0)
+	for d in [dir, -dir, perp, -perp]:
+		draw_line(center + d * (rad + 2.0), center + d * (rad + 7.0),
+			Color(1, 1, 1, 0.85), 2.0)
+	draw_circle(center, 2.0, Color(1, 1, 1, 0.95))
 
 func _draw_player_plain() -> void:
 	var p: Dictionary = GameState.player
@@ -1419,13 +1482,18 @@ func _draw_player_plain() -> void:
 		var wing := SpriteFactory.tex("wingUp" if int(floor(p["anim"])) % 2 == 0 else "wingDn")
 		_blit(wing, p["x"] - 12.0, p["y"] - 10.0, 10 * Config.SCALE, 10 * Config.SCALE)
 	var frame := int(floor(float(p["anim"]))) % 2 if float(p["anim"]) > 0.0 else 0
+	var dead := bool(p.get("dead", false))
+	var die_f := clampf(1.0 - float(p.get("dieT", 0.0)) / 1.6, 0.0, 1.0) if dead else 0.0
 	var col := Color.WHITE
-	if float(p["invincible"]) > 0.0 and int(floor(GameState.time * 12.0)) % 2 == 0:
+	if float(p["invincible"]) > 0.0 and int(floor(GameState.time * 12.0)) % 2 == 0 and not dead:
 		col = Color(1, 1, 1, 0.45)
+	if die_f > 0.0:
+		col = Color(1.0, 0.70, 0.72, col.a * (1.0 - die_f * 0.72))
 	_draw_ground_shadow(float(p["x"]), float(p["y"]), Config.CHAR_SCALE * 9.0,
-		0.20 if bool(p.get("fly", false)) else 0.34)
-	_sprite(key, frame, p["x"], p["y"], Config.CHAR_SCALE, col)
-	if float(p["shield"]) > 0.0 or float(p["shieldFlash"]) > 0.0:
+		(0.20 if bool(p.get("fly", false)) else 0.34) * (1.0 - die_f * 0.6))
+	_sprite(key, frame, p["x"], p["y"], Config.CHAR_SCALE, col,
+		1.0 + die_f * 0.34, 1.0 - die_f * 0.62)
+	if not dead and (float(p["shield"]) > 0.0 or float(p["shieldFlash"]) > 0.0):
 		var s := _screen(p["x"], p["y"] - 10.0)
 		draw_arc(s, 18.0 * Config.SCALE * 0.4, 0.0, TAU, 32,
 			Color(0.37, 0.69, 1.0, 0.75), 3.0)

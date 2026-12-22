@@ -28,7 +28,8 @@ static func fire_tear(p: Dictionary) -> void:
 			"trailT": 0.0,
 		})
 	p["fireT"] = float(p["fireCd"]) * (0.4 if dino else 1.0)
-	Effects.shot_kick(float(p["x"]), float(p["y"]), base_ang)
+	var tint: Color = Config.HERO_ACCENTS.get(String(p["id"]), Color(1.0, 0.94, 0.72))
+	Effects.shot_kick(float(p["x"]), float(p["y"]), base_ang, tint)
 	GameState.add_shake(0.8)
 	AudioDirector.shoot()
 
