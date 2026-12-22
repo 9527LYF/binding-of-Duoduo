@@ -476,7 +476,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - 生产 `Web`：9 个产物，**44,458,734 B**，`bundleSha256=faf91b99cdc913246d5f1343939a527256724811c409d61957db19f3319c7b21`，`builtAt=2026-12-22T17:08:33.149Z`。
   - QA `WebQA`：9 个产物，**44,458,770 B**，`bundleSha256=7749aed83fa08517255fcd23d5f525bb3dca417ee227e404b56ba473267f785a`，`builtAt=2026-12-22T17:08:46.484Z`。
   - 干净构建上 `npm run qa:bridge`：**13/13 PASS**；`getBuildInfo` 为 `0.5.0/ruleset-p3-5/content-p3-4/digest-v4`、`snapshot-v4`、`godotVersion=4.7.2.stable.official.ed1daf0bf`；生产构建无 `__TUANZI_QA__`、QA 只读 3 方法冻结、真实键盘开局/暂停 tick 冻结/恢复、控制台错误 0。
-- **远端 CI**：§12 记录 `4c22637` 的 run **51116913872** quick **19/19 PASS**（3 分 09 秒，含 `e2e-critical` 4/4 与只读 Bridge）。该提交之后 `c497319` 只增加 sim 结果元数据/加深 sweep、`f02acdb` 为 sweep 报告、`609e643` 为文档；这些后续提交未再次触发远端 CI；本地在本节树（含上述后续代码/文档）复跑了 guards/runtime/prop/smoke/replay/sprites/构建/Bridge。
+- **远端 CI**：§12 记录 `4c22637` 的 run **51116913872** quick **19/19 PASS**（3 分 09 秒，含 `e2e-critical` 4/4 与只读 Bridge）。该提交之后 `c497319` 只增加 sim 结果元数据/加深 sweep、`f02acdb` 为 sweep 报告、`609e643` 为文档；推送后最终提交 **`9e5641f`** 触发 run **51119658884**，quick job **success**（completed 2026-12-22T17:16:15Z；nightly skipped）。本地在本节树（含上述后续代码/文档）复跑了 guards/runtime/prop/smoke/replay/sprites/构建/Bridge。
 - **已确认限制（不得写成通过）**：
   - 浏览器 **E2E-09～13**（标题契约/挑战/每日/种子码输入、刷新后历史/档案持久化、清空历史二次确认）**未实现/未执行**；现有远端 `e2e-critical` 是 P1/P2 关键路径，不等于 P3-D 专项 E2E。标题/档案/种子码 UI 只有静态守卫与单元级路径检查，未做真实浏览器点击回归。
   - 部分新协同/被动（stormchain、thornburst、turretlink、frostsoul 等）只有组合断言或静态接线，未逐件独立场景；诅咒房进入支付未做独立场景断言（奖励 unit 覆盖）。
