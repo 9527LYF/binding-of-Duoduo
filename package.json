@@ -15,14 +15,33 @@
     "qa:hero-art": "node qa/tools/hero_art_qa.mjs",
     "qa:sprites": "node qa/tools/art_qa.mjs",
     "qa:bridge": "node qa/tools/web_bridge_check.mjs",
+    "qa:perf": "node qa/tools/web_perf.mjs",
+    "qa:gpu-mobile": "node qa/tools/web_gpu_mobile_qa.mjs",
+    "qa:audio": "node qa/tools/audio_qa.mjs",
+    "assets:extend": "node qa/tools/extend_actor_frames.mjs",
     "assets:redraw": "node qa/tools/redraw_icons.mjs",
     "assets:refine": "node qa/tools/refine_sprites.mjs",
+    "assets:import": "node scripts/cli/godot_import.mjs",
+    "assets:rebuild": "npm run assets:extend && npm run assets:redraw && npm run assets:refine && npm run assets:import",
     "sim": "node scripts/cli/sim.mjs",
     "replay": "node scripts/cli/replay.mjs",
     "trace:diff": "node scripts/cli/trace_diff.mjs",
-    "verify:p1": "node scripts/cli/verify_p1.mjs"
+    "verify:p1": "node scripts/cli/verify_p1.mjs",
+    "test:unit": "node scripts/cli/p2_runtime_tests.mjs --suite=unit",
+    "test:scene": "node scripts/cli/p2_runtime_tests.mjs --suite=scene",
+    "test:prop": "node scripts/cli/p2_runtime_tests.mjs --suite=prop && node scripts/cli/property_tests.mjs",
+    "test:boss": "node scripts/cli/p2_runtime_tests.mjs --suite=boss",
+    "test:perf-logic": "node scripts/cli/p2_runtime_tests.mjs --suite=perf",
+    "test:runtime": "node scripts/cli/p2_runtime_tests.mjs --suite=all",
+    "test:property": "node scripts/cli/property_tests.mjs",
+    "test:e2e": "node scripts/cli/e2e_playwright.mjs",
+    "test:smoke": "node scripts/cli/smoke_run.mjs",
+    "ci:quick": "node scripts/ci/quick.mjs",
+    "ci:full": "node scripts/ci/full.mjs"
   },
   "devDependencies": {
+    "fast-check": "^5.0.1",
+    "playwright-core": "^1.66.1",
     "puppeteer-core": "25.6.0"
   }
 }

@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+jobs:
+  quick:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: true
+      - name: Resolve tool paths
+        run: |
+          echo "GODOT_BIN=$(command -v godot)" >> "$GITHUB_ENV"
+          CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || command -v chromium)
+          echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: node scripts/ci/quick.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-quick
+          path: |
+            qa/reports/p2
+            qa/reports/web_perf/perf.json
+          if-no-files-found: ignore
+
+  nightly:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: true
+      - name: Resolve tool paths
+        run: |
+          echo "GODOT_BIN=$(command -v godot)" >> "$GITHUB_ENV"
+          CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || command -v chromium)
+          echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: node scripts/ci/full.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-nightly
+          path: |
+            qa/reports/p2
+            qa/reports/p1/verify-summary.json
+            qa/reports/web_perf/perf.json
+            qa/reports/web_gpu_mobile
+            qa/reports/audio_qa
+          if-no-files-found: ignore

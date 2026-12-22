@@ -1,6 +1,8 @@
 // 帧时测量：静止 / 正常游玩 / 测试模式满配弹幕 三组对比。
 // 用法: node qa/tools/web_perf.mjs [URL]（需 CHROME_PATH，game/web/serve.mjs 已启动）
+import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { browserEnv } from './env.mjs';
 
 const { chromePath: CHROME, outDir: SHOTS, url: URL } = browserEnv('web_perf');
@@ -48,25 +50,33 @@ async function sample(label, ms) {
 	return { label, frames };
 }
 
-function report(s) {
+const THRESHOLDS = { idle: 50, play: 50, testmode: 50 };
+const perfModes = {};
+function report(key, label, s) {
 	const a = s.frames.filter((x) => x > 0 && x < 1000).sort((x, y) => x - y);
 	if (a.length === 0) {
-		console.log(`${s.label}: no frames`);
+		console.log(`${label}: no frames`);
+		perfModes[key] = { frames: 0, fps: 0, avgMs: null };
 		return;
 	}
 	const p = (q) => a[Math.min(a.length - 1, Math.floor(a.length * q))].toFixed(1);
 	const avg = a.reduce((x, y) => x + y, 0) / a.length;
 	const slow = a.filter((x) => x > 25).length;
-	console.log(`${s.label}: frames=${a.length} avg=${avg.toFixed(1)}ms fps=${(1000 / avg).toFixed(1)} p50=${p(0.5)} p90=${p(0.9)} p99=${p(0.99)} slow(>25ms)=${slow}`);
+	const fps = 1000 / avg;
+	perfModes[key] = {
+		frames: a.length, avgMs: +avg.toFixed(2), fps: +fps.toFixed(1),
+		p50Ms: +p(0.5), p90Ms: +p(0.9), p99Ms: +p(0.99), slowFrames: slow,
+	};
+	console.log(`${label}: frames=${a.length} avg=${avg.toFixed(1)}ms fps=${fps.toFixed(1)} p50=${p(0.5)} p90=${p(0.9)} p99=${p(0.99)} slow(>25ms)=${slow}`);
 }
 
 await page.keyboard.press('Enter');
 await wait(2500);
-report(await sample('idle     ', 3000));
+report('idle', 'idle     ', await sample('idle     ', 3000));
 
 await page.keyboard.down('KeyD');
 await page.keyboard.down('ArrowRight');
-report(await sample('play     ', 3000));
+report('play', 'play     ', await sample('play     ', 3000));
 await page.keyboard.up('ArrowRight');
 await page.keyboard.up('KeyD');
 
@@ -74,7 +84,7 @@ await page.keyboard.press('KeyX');
 await wait(800);
 await page.keyboard.down('KeyD');
 await page.keyboard.down('ArrowRight');
-report(await sample('testmode ', 3000));
+report('testmode', 'testmode ', await sample('testmode ', 3000));
 await page.keyboard.up('ArrowRight');
 await page.keyboard.up('KeyD');
 await page.screenshot({ path: path.join(SHOTS, 'perf_testmode.png') });
@@ -82,5 +92,23 @@ await page.screenshot({ path: path.join(SHOTS, 'perf_testmode.png') });
 const errors = logs.filter((l) => l.startsWith('[error]') || l.startsWith('[pageerror]'));
 console.log('errors:', errors.length);
 for (const l of errors.slice(0, 10)) console.log('  ' + l);
+const chromeVersion = await browser.version();
+const gateFails = Object.entries(THRESHOLDS).filter(([k, th]) => !perfModes[k] || !(perfModes[k].fps >= th));
+const pass = errors.length === 0 && gateFails.length === 0;
+const perf = {
+	schema: 'web-perf-v1',
+	generatedAt: new Date().toISOString(),
+	url: URL,
+	environment: {
+		mode: 'headless Chrome + SwiftShader (not real GPU)',
+		platform: process.platform, arch: process.arch, node: process.version,
+		chrome: chromeVersion, renderer: 'SwiftShader',
+	},
+	thresholds: THRESHOLDS,
+	pass, errors: errors.length, gateFails: gateFails.map(([k, th]) => `${k}<${th}`),
+	idle: perfModes.idle, play: perfModes.play, testmode: perfModes.testmode,
+};
+fs.writeFileSync(path.join(SHOTS, 'perf.json'), JSON.stringify(perf, null, 2));
+console.log(`perf gate: ${pass ? 'PASS' : 'FAIL'} thresholds=${JSON.stringify(THRESHOLDS)}`);
 await browser.close();
-process.exitCode = errors.length ? 1 : 0;
+process.exitCode = pass ? 0 : 1;

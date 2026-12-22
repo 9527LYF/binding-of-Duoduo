@@ -1171,6 +1171,27 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 			# 可能为未 finalize 的追加分支房或未掷中词缀；由 branch 分析进一步确认
 			pass
 	var branch_count := maxi(0, rooms.size() - target)
+	# 连通性：从起始房沿门 BFS，应能到达全部房间（含 Boss 房）。
+	var start_room_no: Dictionary = GameState.world.get("start", {})
+	var start_key := DungeonGenerator.key(int(start_room_no.get("gx", 0)), int(start_room_no.get("gy", 0)))
+	if not rooms.has(start_key):
+		violations.append("缺少起始房: %s" % start_key)
+	else:
+		var seen := {start_key: true}
+		var queue: Array = [start_key]
+		while not queue.is_empty():
+			var ck: String = queue.pop_front()
+			var cr: Dictionary = rooms[ck]
+			for dname in DungeonGenerator.DIRS.keys():
+				if not bool((cr.get("doors", {}) as Dictionary).get(dname, false)):
+					continue
+				var np3: Vector2i = Vector2i(int(cr["gx"]), int(cr["gy"])) + DungeonGenerator.DIRS[dname]
+				var nk3 := DungeonGenerator.key(np3.x, np3.y)
+				if rooms.has(nk3) and not seen.has(nk3):
+					seen[nk3] = true
+					queue.append(nk3)
+		if seen.size() != rooms.size():
+			violations.append("房间图不连通: start=%s reachable=%d/%d" % [start_key, seen.size(), rooms.size()])
 	var branch_anomalies: Array = []
 	var branch_keys: Array = []
 	if branch_count > 0:
