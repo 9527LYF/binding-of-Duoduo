@@ -3,10 +3,12 @@ class_name ProjectileSystem
 
 static func fire_tear(p: Dictionary) -> void:
 	var dino := bool(p.get("dino", false))
-	var count: int = int(p["multishot"]) + (2 if dino else 0)
+	var haste := Synergies.has_syn(p, "supernova") and float(p.get("novaHasteT", 0.0)) > 0.0
+	var count: int = int(p["multishot"]) + (2 if dino else 0) + (1 if haste else 0)
 	var spread := 0.16
 	var spd := float(p["shotSpeed"]) * (1.0 + Rng.frnd("combat", -0.03, 0.03))
 	var base_ang := float(p["aimAngle"])
+	var extra_bounces := (1 if bool(p.get("setSticky", false)) else 0)
 	for i in range(count):
 		var off := (float(i) - float(count - 1) * 0.5) * spread
 		var ang := base_ang + off
@@ -22,16 +24,17 @@ static func fire_tear(p: Dictionary) -> void:
 			"homing": bool(p["homing"]), "pierce": bool(p["pierce"]),
 			"hit": {}, "dead": false, "spark": false,
 			"bounce": bool(p["bounce"]),
-			"bounces": (3 if bool(p["bounce"]) else 0) + int(p.get("synBounces", 0)),
+			"bounces": (3 if bool(p["bounce"]) else 0) + int(p.get("synBounces", 0)) + extra_bounces,
 			"explosive": bool(p["explosive"]),
 			"splitOnBounce": Synergies.has_syn(p, "mirror"), "splitDone": false,
 			"trailT": 0.0,
 		})
-	p["fireT"] = float(p["fireCd"]) * (0.4 if dino else 1.0)
+	p["fireT"] = float(p["fireCd"]) * (0.4 if dino else (0.5 if haste else 1.0))
 	var tint: Color = Config.HERO_ACCENTS.get(String(p["id"]), Color(1.0, 0.94, 0.72))
 	Effects.shot_kick(float(p["x"]), float(p["y"]), base_ang, tint)
 	GameState.add_shake(0.8)
 	AudioDirector.shoot()
+	BuildResolver.dispatch(p, "on_shoot", {"count": count})
 
 static func fire_enemy_bullet(x: float, y: float, ang: float, spd: float, kind: int = 0) -> void:
 	GameState.bullets.append({
@@ -169,5 +172,5 @@ static func _update_bullets(dt: float) -> void:
 		if float(p.get("invincible", 0.0)) > 0.0:
 			continue
 		if Rng.dist(b["x"], b["y"], p["x"], p["y"]) < float(b["r"]) + float(p["r"]):
-			Combat.hurt_player(0.5, atan2(float(b["vy"]), float(b["vx"])))
+			Combat.hurt_player(1, atan2(float(b["vy"]), float(b["vx"])))
 			b["dead"] = true

@@ -1,6 +1,6 @@
 {
   "strategy": "PD-16 soft pixel: 1px outline + bounded palette + 135-degree highlight",
-  "total": 65,
+  "total": 71,
   "rows": [
     {
       "key": "itemIcons_dmg",
@@ -91,6 +91,36 @@
       "key": "itemIcons_farsight",
       "size": "14x14 -> 14x14",
       "colors": 3
+    },
+    {
+      "key": "itemIcons_blink",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_purify",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_nova",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_sprout",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_orbit",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_souljar",
+      "size": "14x14 -> 14x14",
+      "colors": 6
     },
     {
       "key": "itemIcons_potion",

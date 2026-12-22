@@ -222,6 +222,7 @@ func _draw() -> void:
 	_draw_pedestals()
 	_draw_dropped_items()
 	_draw_shop_items()
+	_draw_deal_offers()
 	_draw_hearts()
 	_draw_exit()
 	_draw_tears()
@@ -230,6 +231,7 @@ func _draw() -> void:
 	_draw_enemies()
 	_draw_boss_core()
 	_draw_player()
+	_draw_player_orbit()
 	_draw_aim_reticle()
 	_draw_chests()
 	_draw_shopkeeper()
@@ -1029,14 +1031,36 @@ func _draw_door_hints() -> void:
 	BitmapFont.draw_outline(self, "锁", s.x, s.y - 34.0, 1.15,
 		Color(1.0, 0.58, 0.62), true)
 
+func _item_tex(item: Dictionary) -> Texture2D:
+	var id := String(item.get("id", ""))
+	var tex := SpriteFactory.item_icon(id)
+	if tex != null:
+		return tex
+	match id:
+		"cons_heart":
+			return SpriteFactory.tex("heartItem")
+		"cons_soul":
+			return SpriteFactory.tex("heartFull")
+		"cons_key":
+			return SpriteFactory.tex("key")
+		"cons_bomb":
+			return SpriteFactory.tex("bombPickup")
+	return SpriteFactory.tex("coin")
+
+func _item_tint(item: Dictionary) -> Color:
+	if String(item.get("id", "")) == "cons_soul":
+		return Color(0.62, 0.82, 1.0)
+	return Color.WHITE
+
 func _draw_pedestals() -> void:
 	for pe in GameState.room.get("pedestals", []):
 		_blit(SpriteFactory.tex("pedestal"), pe["x"] - Config.TILE * 0.5, pe["y"],
 			Config.TILE * Config.SCALE, 12 * Config.SCALE, Color.WHITE, false)
 		var item: Dictionary = pe["item"]
-		var icon := SpriteFactory.item_icon(String(item["id"]))
+		var icon := _item_tex(item)
 		var bob := sin(GameState.time * 4.0) * 3.0
-		_blit(icon, pe["x"], pe["y"] - 8.0 + bob, 14 * Config.SCALE, 14 * Config.SCALE)
+		_blit(icon, pe["x"], pe["y"] - 8.0 + bob, 14 * Config.SCALE, 14 * Config.SCALE,
+			_item_tint(item))
 		BitmapFont.draw_outline(self, String(item["cn"]),
 			_screen(pe["x"], pe["y"] + Config.TILE * 0.55).x,
 			_screen(pe["x"], pe["y"] + Config.TILE * 0.55).y,
@@ -1046,8 +1070,9 @@ func _draw_dropped_items() -> void:
 	for di in GameState.room.get("droppedItems", []):
 		_blit(SpriteFactory.tex("pedestal"), di["x"] - Config.TILE * 0.5, di["y"],
 			Config.TILE * Config.SCALE, 12 * Config.SCALE, Color.WHITE, false)
-		var icon := SpriteFactory.item_icon(String(di["def"]["id"]))
-		_blit(icon, di["x"], di["y"] - 8.0, 14 * Config.SCALE, 14 * Config.SCALE)
+		var icon := _item_tex(di["def"])
+		_blit(icon, di["x"], di["y"] - 8.0, 14 * Config.SCALE, 14 * Config.SCALE,
+			_item_tint(di["def"]))
 
 func _draw_shop_items() -> void:
 	for it in GameState.room.get("shopItems", []):
@@ -1055,8 +1080,9 @@ func _draw_shop_items() -> void:
 			continue
 		_blit(SpriteFactory.tex("pedestal"), it["x"] - Config.TILE * 0.5, it["y"],
 			Config.TILE * Config.SCALE, 12 * Config.SCALE, Color.WHITE, false)
-		var icon := SpriteFactory.item_icon(String(it["item"]["id"]))
-		_blit(icon, it["x"], it["y"] - 8.0, 14 * Config.SCALE, 14 * Config.SCALE)
+		var icon := _item_tex(it["item"])
+		_blit(icon, it["x"], it["y"] - 8.0, 14 * Config.SCALE, 14 * Config.SCALE,
+			_item_tint(it["item"]))
 		var s := _screen(it["x"], it["y"] + 22.0)
 		BitmapFont.draw_outline(self, "%d 金币" % int(it["price"]), s.x, s.y, 1.2,
 			Color(1, 0.84, 0.42), true)
@@ -1066,11 +1092,31 @@ func _draw_shop_items() -> void:
 			BitmapFont.draw_outline(self, "E 购买", es.x, es.y, 1.1,
 				Color(0.62, 1.0, 0.62), true)
 
+func _draw_deal_offers() -> void:
+	for offer in GameState.room.get("dealOffers", []):
+		if bool(offer.get("bought", false)):
+			continue
+		_blit(SpriteFactory.tex("pedestal"), offer["x"] - Config.TILE * 0.5, offer["y"],
+			Config.TILE * Config.SCALE, 12 * Config.SCALE, Color.WHITE, false)
+		var icon := _item_tex(offer["item"])
+		var bob := sin(GameState.time * 4.0 + float(offer["x"])) * 2.0
+		_blit(icon, offer["x"], offer["y"] - 8.0 + bob, 14 * Config.SCALE, 14 * Config.SCALE,
+			_item_tint(offer["item"]))
+		var s := _screen(offer["x"], offer["y"] + 22.0)
+		BitmapFont.draw_outline(self, "%d 颗红心容器" % int(offer.get("containers", 1)),
+			s.x, s.y, 1.15, Color(1.0, 0.56, 0.66), true)
+		var p: Dictionary = GameState.player
+		if not p.is_empty() and Rng.dist(p["x"], p["y"], offer["x"], offer["y"]) < Config.SHOP_INTERACT_DIST:
+			var es := _screen(offer["x"], offer["y"] + 34.0)
+			BitmapFont.draw_outline(self, "E 交易（至少留 1 颗红心）", es.x, es.y, 1.05,
+				Color(1.0, 0.72, 0.82), true)
+
 func _draw_hearts() -> void:
 	for d in GameState.draws:
 		var bob := sin(GameState.time * 4.0 + float(d.get("t", 0.0)) * 10.0) * 3.0
+		var tint := Color(0.62, 0.82, 1.0) if String(d.get("kind", "red")) == "soul" else Color.WHITE
 		_blit(SpriteFactory.tex("heartItem"), d["x"], d["y"] - 6.0 + bob,
-			12 * Config.SCALE, 11 * Config.SCALE)
+			12 * Config.SCALE, 11 * Config.SCALE, tint)
 
 func _draw_exit() -> void:
 	var room: Dictionary = GameState.room
@@ -1459,6 +1505,29 @@ func _draw_player() -> void:
 			var s := _screen(float(p["x"]), wy - 10.0)
 			draw_arc(s, 18.0 * Config.SCALE * 0.4, 0.0, TAU, 32,
 				Color(0.37, 0.69, 1.0, 0.75), 3.0)
+
+## 星轨环表现：位置完全由玩家的 orbitAngle 逻辑字段推导，不在绘制层自转。
+func _draw_player_orbit() -> void:
+	var p: Dictionary = GameState.player
+	if p.is_empty() or bool(p.get("dead", false)):
+		return
+	var n := int(p.get("orbitCount", 0))
+	if n <= 0:
+		return
+	var ang0 := float(p.get("orbitAngle", 0.0))
+	var px := float(p["x"])
+	var py := float(p["y"])
+	var tint := _hero_accent()
+	var tex := SpriteFactory.tex("tear")
+	for i in range(n):
+		var a := ang0 + TAU * float(i) / float(n)
+		var ox := px + cos(a) * 30.0
+		var oy := py + sin(a) * 30.0
+		var s := _screen(ox, oy)
+		draw_circle(s, 12.0, Color(tint.r, tint.g, tint.b, 0.16))
+		draw_arc(s, 10.0, 0.0, TAU, 16, Color(tint.r, tint.g, tint.b, 0.55), 1.5)
+		if tex != null:
+			_blit(tex, ox, oy, 9.0 * Config.SCALE, 9.0 * Config.SCALE, Color(1.0, 0.95, 0.82), false, true)
 
 ## 按住方向键瞄准时，在角色前方显示角色主色准星与瞄准虚线（纯表现）。
 func _draw_aim_reticle() -> void:

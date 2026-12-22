@@ -1,33 +1,44 @@
 class_name Items
-## 18 件道具定义（id/类型/名称/描述/品质/权重等）。
-## 当前发牌行为仍是原型逻辑：GameState.roll_item() 按列表逆序取用未用道具，
-## 池化与权重发牌将在后续阶段改造，P0 不改动玩法逻辑。
+## 24 件池道具定义（id/类型/名称/描述/品质/权重/所属池/套装/恶魔交易归属/主动冷却）。
+## P3-S：旧 18 件迁移 + 3 主动（blink/purify/nova）+ 3 被动（sprout/orbit/souljar）。
+## 发牌由 GameState.roll_item() 调用 ItemPools 按池权重抽取、不放回、池空显式降级。
 
 const DEFS := [
-	{"id": "dmg", "kind": "passive", "name": "Fork", "cn": "叉子", "desc": "伤害 +1.2", "weight": 6, "tier": "common"},
-	{"id": "speed", "kind": "passive", "name": "Boot", "cn": "靴子", "desc": "移动速度 +22", "weight": 6, "tier": "common"},
-	{"id": "rate", "kind": "passive", "name": "Bubbles", "cn": "泡泡", "desc": "射速提升", "weight": 6, "tier": "common"},
-	{"id": "range", "kind": "passive", "name": "Telescope", "cn": "望远镜", "desc": "射程 +0.25", "weight": 5, "tier": "common"},
-	{"id": "heartup", "kind": "passive", "name": "Jam Heart", "cn": "果酱心", "desc": "生命上限 +1", "weight": 5, "tier": "common"},
-	{"id": "homing", "kind": "passive", "name": "Sunflower", "cn": "向日葵", "desc": "泪弹自动追踪", "weight": 4, "tier": "rare"},
-	{"id": "triple", "kind": "passive", "name": "Clover", "cn": "三叶草", "desc": "三向齐射", "weight": 3, "tier": "rare"},
-	{"id": "pierce", "kind": "passive", "name": "Needle", "cn": "针", "desc": "泪弹穿透", "weight": 3, "tier": "rare"},
-	{"id": "mudspray", "kind": "active", "name": "Mud Spray", "cn": "泥巴喷射", "desc": "主动·减速全场敌人", "weight": 5, "tier": "rare"},
-	{"id": "explosive", "kind": "passive", "name": "Pop Bomb", "cn": "爆爆弹", "desc": "泪弹命中爆炸", "weight": 3, "tier": "rare"},
-	{"id": "lifesteal", "kind": "passive", "name": "Blood Jam", "cn": "吸血酱", "desc": "击杀回复半心", "weight": 3, "tier": "rare"},
-	{"id": "freeze", "kind": "passive", "name": "Ice Lolly", "cn": "冰棒", "desc": "概率冰冻敌人", "weight": 4, "tier": "rare"},
-	{"id": "lucky", "kind": "passive", "name": "Gold Clover", "cn": "黄金四叶草", "desc": "幸运 +1（更多掉落/折扣）", "weight": 4, "tier": "rare"},
-	{"id": "thunder", "kind": "active", "name": "Thunder", "cn": "雷击", "desc": "主动·召唤闪电劈最近的敌人", "weight": 4, "tier": "rare"},
-	{"id": "wings", "kind": "passive", "name": "Wings", "cn": "羽翼", "desc": "飞越泥沼，移速+22", "weight": 6, "tier": "rare"},
-	{"id": "glass", "kind": "passive", "name": "Glass Heart", "cn": "玻璃心", "desc": "生命上限+2，但受伤更重", "weight": 4, "tier": "rare"},
-	{"id": "bounce", "kind": "passive", "name": "Bouncy Tear", "cn": "弹弹泪", "desc": "泪弹可在墙面弹射3次", "weight": 6, "tier": "rare"},
-	{"id": "farsight", "kind": "passive", "name": "Spyglass", "cn": "远视镜", "desc": "射程+0.2，伤害+0.3", "weight": 5, "tier": "rare"},
+	{"id": "dmg", "kind": "passive", "name": "Fork", "cn": "叉子", "desc": "伤害 +1.2", "weight": 6, "tier": "common", "pools": ["treasure", "shop", "deal_devil", "risk"]},
+	{"id": "speed", "kind": "passive", "name": "Boot", "cn": "靴子", "desc": "移动速度 +22", "weight": 6, "tier": "common", "pools": ["treasure", "shop"]},
+	{"id": "rate", "kind": "passive", "name": "Bubbles", "cn": "泡泡", "desc": "射速提升（射击间隔 ×0.75）", "weight": 6, "tier": "common", "pools": ["treasure", "shop", "deal_devil"]},
+	{"id": "range", "kind": "passive", "name": "Telescope", "cn": "望远镜", "desc": "射程 +0.25", "weight": 5, "tier": "common", "pools": ["treasure", "shop"]},
+	{"id": "heartup", "kind": "passive", "name": "Jam Heart", "cn": "果酱心", "desc": "红心容器 +1 颗（回复 1 颗红心）", "weight": 5, "tier": "common", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel"},
+	{"id": "homing", "kind": "passive", "name": "Sunflower", "cn": "向日葵", "desc": "泪弹自动追踪", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "deal": "angel"},
+	{"id": "triple", "kind": "passive", "name": "Clover", "cn": "三叶草", "desc": "三向齐射", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "pierce", "kind": "passive", "name": "Needle", "cn": "针", "desc": "泪弹穿透", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "mudspray", "kind": "active", "name": "Mud Spray", "cn": "泥巴喷射", "desc": "主动·减速全场敌人", "weight": 5, "tier": "rare", "pools": ["treasure", "shop", "boss"], "cooldown": 4.0, "set": "sticky_family"},
+	{"id": "explosive", "kind": "passive", "name": "Pop Bomb", "cn": "爆爆弹", "desc": "泪弹命中爆炸", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "deal": "devil"},
+	{"id": "lifesteal", "kind": "passive", "name": "Blood Jam", "cn": "吸血酱", "desc": "击杀回复半格红心", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "deal": "devil"},
+	{"id": "freeze", "kind": "passive", "name": "Ice Lolly", "cn": "冰棒", "desc": "概率冰冻敌人", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "lucky", "kind": "passive", "name": "Gold Clover", "cn": "黄金四叶草", "desc": "幸运 +1（更多掉落/商店折扣）", "weight": 4, "tier": "rare", "pools": ["treasure", "shop"]},
+	{"id": "thunder", "kind": "active", "name": "Thunder", "cn": "雷击", "desc": "主动·召唤闪电劈最近的敌人", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"], "cooldown": 3.0},
+	{"id": "wings", "kind": "passive", "name": "Wings", "cn": "羽翼", "desc": "飞越泥沼，移速 +22", "weight": 6, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel"},
+	{"id": "glass", "kind": "passive", "name": "Glass Heart", "cn": "玻璃心", "desc": "红心容器 +2 颗，但每次受伤额外 +半格", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "deal_devil", "risk"], "deal": "devil"},
+	{"id": "bounce", "kind": "passive", "name": "Bouncy Tear", "cn": "弹弹泪", "desc": "泪弹可在墙面弹射 3 次", "weight": 6, "tier": "rare", "pools": ["treasure", "shop", "boss"], "set": "sticky_family"},
+	{"id": "farsight", "kind": "passive", "name": "Spyglass", "cn": "远视镜", "desc": "射程 +0.2，伤害 +0.3", "weight": 5, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil"], "deal": "devil"},
+	{"id": "sprout", "kind": "passive", "name": "Sprout", "cn": "双叶芽", "desc": "额外发射 1 发泪弹（多重射击 +1）", "weight": 5, "tier": "common", "pools": ["treasure", "shop"], "set": "sticky_family"},
+	{"id": "blink", "kind": "active", "name": "Firefly Step", "cn": "流萤闪步", "desc": "主动·朝瞄准方向闪现并短暂无敌", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"], "cooldown": 4.0},
+	{"id": "purify", "kind": "active", "name": "Tear Bell", "cn": "净泪铃", "desc": "主动·清除全场敌弹并获得 0.8 秒护盾", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "cooldown": 6.0, "deal": "angel"},
+	{"id": "nova", "kind": "active", "name": "Stardust Nova", "cn": "星屑爆裂", "desc": "主动·引爆周围星屑，伤害并击退附近敌人", "weight": 2, "tier": "epic", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "cooldown": 5.0, "deal": "devil"},
+	{"id": "orbit", "kind": "passive", "name": "Orbit Ring", "cn": "星轨环", "desc": "2 颗星屑环绕自身，接触敌人造成伤害", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel", "risk"], "deal": "angel"},
+	{"id": "souljar", "kind": "passive", "name": "Soul Jar", "cn": "拾魂罐", "desc": "每清空一个房间获得半格魂心（不超上限）", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "deal": "angel"},
 ]
 
-const ACTIVE_COOLDOWN := {"mudspray": 4.0, "thunder": 3.0, "potion": 6.0}
+const ACTIVE_COOLDOWN := {"mudspray": 4.0, "thunder": 3.0, "blink": 4.0, "purify": 6.0, "nova": 5.0, "potion": 6.0}
 const POTION := {
 	"id": "potion", "kind": "active", "name": "Milk", "cn": "药瓶",
-	"desc": "主动·喝一口立刻回复 1 颗心", "cooldown": 6.0, "weight": 0, "tier": "common",
+	"desc": "主动·喝一口立刻回复 1 颗红心", "cooldown": 6.0, "weight": 0, "tier": "common",
+}
+## 池空显式降级：不再伪装成某件道具；拾取时折算金币与炸弹。
+const FALLBACK := {
+	"id": "fallback", "kind": "consumable", "name": "Embers", "cn": "余烬",
+	"desc": "奖池已抽空：改为获得 3 金币与 1 炸弹", "weight": 0, "tier": "common",
 }
 
 static func all_ids() -> Array:
@@ -36,10 +47,27 @@ static func all_ids() -> Array:
 		out.append(d["id"])
 	return out
 
+static func active_ids() -> Array:
+	var out: Array = []
+	for d in DEFS:
+		if String(d["kind"]) == "active":
+			out.append(d["id"])
+	return out
+
 static func by_id(id: String) -> Dictionary:
 	if id == "potion":
 		return POTION
+	if id == "fallback":
+		return FALLBACK
 	for d in DEFS:
 		if d["id"] == id:
 			return d
 	return DEFS[0]
+
+static func has_id(id: String) -> bool:
+	if id == "potion" or id == "fallback":
+		return true
+	for d in DEFS:
+		if d["id"] == id:
+			return true
+	return false

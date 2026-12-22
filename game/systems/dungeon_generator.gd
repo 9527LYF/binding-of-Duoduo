@@ -86,10 +86,24 @@ static func make_room(gx: int, gy: int, type: String) -> Dictionary:
 		"exitX": 0.0, "exitY": 0.0, "exitMag": 0.0,
 		"bossId": -1, "shopkeep": {}, "unlockT": 0.0,
 		"decorVariant": Rng.irnd("generation", 0, 99), "affix": "",
+		"sealed": false, "challenge": {}, "dealOffers": [], "dealType": "",
+		"cursePaid": false, "sacrifice": {},
 	}
 
+## 空闲相邻格方向（优先随机一个可用方向）；用于 Boss 房旁挂恶魔交易房。
+static func _free_dir(rooms: Dictionary, pos: Vector2i) -> String:
+	var free: Array = []
+	for dname in ["n", "e", "s", "w"]:
+		var np: Vector2i = pos + DIRS[dname]
+		if not rooms.has(key(np.x, np.y)):
+			free.append(dname)
+	if free.is_empty():
+		return ""
+	return String(Rng.pick("generation", free))
+
 static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
-	var target: int = mini(11, 5 + floor_n)
+	# P3-S：3 层保留；房间目标略有上调，保证宝藏/商店/隐藏/挑战等功能房可同时存在
+	var target: int = mini(13, 6 + floor_n)
 	if String(curse.get("id", "")) == "labyrinth":
 		target += 2
 	var rooms: Dictionary = {}
@@ -112,8 +126,6 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 		_connect(rooms, room, np)
 		_ensure_connected(rooms, np)
 
-	# 旧版在补分支之前取快照，后加的分支房不参与类型分配与装饰
-	var all_rooms: Array = rooms.values()
 	if Rng.chance("generation", 0.4):
 		var extra_guard := 0
 		while rooms.size() < target + 2 and extra_guard < 500:
@@ -130,26 +142,42 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 			_connect(rooms, r2, np2)
 			_ensure_connected(rooms, np2)
 
+	# 修复 BUG-0005：所有分支房加入后再统一取 all_rooms，参与类型分配/装饰/词缀。
+	var all_rooms: Array = rooms.values()
 	var dist_map := _bfs(rooms, start)
+	# Boss：最远房间中优先选择仍有空闲相邻格的一间（用于挂恶魔交易房）
+	var ranked: Array = all_rooms.duplicate()
+	ranked.sort_custom(func(a, b):
+		var ka := key(int(a["gx"]), int(a["gy"]))
+		var kb := key(int(b["gx"]), int(b["gy"]))
+		var da := int(dist_map.get(ka, 0))
+		var db := int(dist_map.get(kb, 0))
+		if da != db:
+			return da > db
+		return ka < kb)
 	var farthest: Dictionary = start
-	var far_d := -1
-	for r in all_rooms:
-		var d: int = int(dist_map.get(key(r["gx"], r["gy"]), 0))
-		if d > far_d:
-			far_d = d
+	var deal_dir := ""
+	for r in ranked:
+		if String(r["type"]) != "combat":
+			continue
+		var dd := _free_dir(rooms, Vector2i(int(r["gx"]), int(r["gy"])))
+		if not dd.is_empty():
 			farthest = r
+			deal_dir = dd
+			break
+	if String(farthest["type"]) != "combat":
+		# 极端兜底：所有房间四邻被占满时仍取最远普通房（没有交易房）
+		for r in ranked:
+			if String(r["type"]) == "combat":
+				farthest = r
+				break
 	farthest["type"] = "boss"
 	resize_room(farthest, Config.ROOM_COLS, Config.ROOM_ROWS)
 
 	var candidates: Array = []
 	for r in all_rooms:
-		if String(r["type"]) == "combat" and int(dist_map.get(key(r["gx"], r["gy"]), 0)) >= 2:
+		if String(r["type"]) == "combat":
 			candidates.append(r)
-	if candidates.is_empty():
-		candidates = []
-		for r in all_rooms:
-			if String(r["type"]) == "combat":
-				candidates.append(r)
 	# 洗牌（旧版 sort(() => pick([-1,1]))）
 	for i in range(candidates.size() - 1, 0, -1):
 		var j := Rng.irnd("generation", 0, i)
@@ -160,7 +188,7 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 	if idx < candidates.size():
 		candidates[idx]["type"] = "item"
 		idx += 1
-	if idx < candidates.size() and Rng.chance("generation", minf(0.9, 0.5 + floor_n * 0.12)):
+	if idx < candidates.size():
 		candidates[idx]["type"] = "treasure"
 		idx += 1
 	if idx < candidates.size():
@@ -170,8 +198,12 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 		candidates[idx]["type"] = "secret"
 		candidates[idx]["hiddenFromMap"] = true
 		idx += 1
+	# 挑战房：二层（1-2 口径）起每层 1 间，候选不足时跳过
+	if floor_n >= 2 and idx < candidates.size():
+		candidates[idx]["type"] = "challenge"
+		idx += 1
 
-	# 精英房：从全部 combat 房（含补分支）中分配，二层起确保每局都能遇到
+	# 精英房：从剩余 combat 房（含补分支）中分配，二层起确保每局都能遇到
 	var extra: Array = []
 	for r in rooms.values():
 		if String(r["type"]) == "combat":
@@ -186,9 +218,27 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 
 	for r in all_rooms:
 		decorate_room(r)
+
+	# Boss 房旁挂恶魔交易房：初始 sealed，Boss 清场后开启（Combat.activate_boss_exit）
+	if not deal_dir.is_empty():
+		var bp := Vector2i(int(farthest["gx"]), int(farthest["gy"]))
+		var dp: Vector2i = bp + DIRS[deal_dir]
+		var dkey := key(dp.x, dp.y)
+		if not rooms.has(dkey):
+			var deal_room: Dictionary = make_room(dp.x, dp.y, "deal")
+			deal_room["sealed"] = true
+			rooms[dkey] = deal_room
+			var bcell: Vector2i = door_cell(farthest, deal_dir)
+			farthest["grid"][bcell.x][bcell.y] = Config.G_DOOR_OPEN
+			farthest["doors"][deal_dir] = true
+			var back_dir := String(OPPOSITE[deal_dir])
+			var dcell: Vector2i = door_cell(deal_room, back_dir)
+			deal_room["grid"][dcell.x][dcell.y] = Config.G_DOOR_OPEN
+			deal_room["doors"][back_dir] = true
+
 	for r in rooms.values():
 		var rtype := String(r["type"])
-		if rtype != "start" and rtype != "boss":
+		if rtype != "start" and rtype != "boss" and rtype != "deal":
 			r["affix"] = RoomAffixes.roll(floor_n)
 	return {"rooms": rooms, "start": start, "target": target}
 
@@ -254,15 +304,19 @@ static func decorate_room(room: Dictionary) -> void:
 		for dx in range(-2, 3):
 			blocked[key(mid_col(room) + dx, mid_row(room) + dy)] = true
 	var type: String = room["type"]
-	if type == "start" or type == "item":
+	if type == "start" or type == "item" or type == "deal" or type == "shop" or type == "challenge":
+		if type == "shop" or type == "challenge":
+			# 商店/挑战房只放少量装饰，保证中央交互区与出怪区干净
+			var n2 := Rng.irnd("generation", 2, 4)
+			for i in range(n2):
+				var c2 := Rng.irnd("generation", 1, cols - 2)
+				var r2 := Rng.irnd("generation", 1, rows - 2)
+				if blocked.has(key(c2, r2)):
+					continue
+				grid[c2][r2] = Config.G_ROCK
 		return
 	if type == "treasure":
-		room["chests"].append({
-			"id": GameState.next_id(),
-			"x": 3.0 * Config.TILE + 8.0, "y": 1.0 * Config.TILE + 8.0,
-			"open": false, "locked": true,
-			"item": GameState.roll_item("treasure"), "room": room,
-		})
+		# 安全宝藏房：装饰只放少量岩石，基座/上锁箱由 main._populate_room 生成
 		return
 	if type == "boss":
 		grid[2][1] = Config.G_ROCK

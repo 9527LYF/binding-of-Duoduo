@@ -983,5 +983,35 @@
     "file": "boss3_5.png",
     "w": 32,
     "h": 32
+  },
+  "itemIcons_sprout": {
+    "file": "itemIcons_sprout.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_blink": {
+    "file": "itemIcons_blink.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_purify": {
+    "file": "itemIcons_purify.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_nova": {
+    "file": "itemIcons_nova.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_orbit": {
+    "file": "itemIcons_orbit.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_souljar": {
+    "file": "itemIcons_souljar.png",
+    "w": 14,
+    "h": 14
   }
 }

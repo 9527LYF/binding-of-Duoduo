@@ -75,10 +75,10 @@ class GreedyBot extends RefCounted:
 		return period > 0 and tick % period == 0
 
 	func _max_hearts(p: Dictionary) -> float:
-		return float(p.get("maxHearts", 1.0))
+		return float(p.get("redContainers", 2))
 
 	func _hp_ratio(p: Dictionary) -> float:
-		return float(p.get("hearts", 0.0)) / maxf(1.0, _max_hearts(p))
+		return (float(p.get("redHp", 0)) + float(p.get("soulHp", 0))) / maxf(1.0, _max_hearts(p))
 
 	func _active_id(p: Dictionary) -> String:
 		var a: Dictionary = p.get("active", {})
@@ -269,7 +269,7 @@ class GreedyBot extends RefCounted:
 				if not rooms.has(nk) or parent.has(nk):
 					continue
 				var nb: Dictionary = rooms[nk]
-				if bool(nb.get("locked", false)):
+				if bool(nb.get("locked", false)) or bool(nb.get("sealed", false)):
 					continue
 				parent[nk] = cur_key
 				first_dir[nk] = dd if cur_key == start_key else str(first_dir[cur_key])

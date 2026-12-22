@@ -1,0 +1,42 @@
+class_name ShopSystem
+## 商店 3 格（2 件 shop 池道具 + 1 件消耗品）与恶魔交易房（2 个报价）的库存生成。
+## 库存/最终价格/是否已售都在房间首次进入时一次确定并写入快照；UI 与扣费共用同一个 price 字段。
+
+const SHOP_X_OFFSETS := [-48.0, 0.0, 48.0]
+
+static func populate_shop(room: Dictionary, p: Dictionary) -> void:
+	var cx := DungeonGenerator.room_w(room) * 0.5
+	var cy := DungeonGenerator.room_h(room) * 0.5
+	room["shopkeep"] = {"x": cx, "y": cy - 34.0}
+	var luck := float(p.get("luck", 0.0))
+	var coupon := BuildResolver.price_coupon(p)
+	for i in range(Config.SHOP_ITEM_SLOTS):
+		var item: Dictionary = GameState.roll_item("shop")
+		var base_price := Economy.item_base_price(item)
+		var price := Economy.shop_price(base_price, luck, coupon)
+		room["shopItems"].append({
+			"id": GameState.next_id(), "x": cx + float(SHOP_X_OFFSETS[i]), "y": cy,
+			"item": item, "basePrice": base_price, "price": price, "bought": false, "kind": "item",
+		})
+	var cons_id: String = Rng.pick("loot", Consumables.SHOP_IDS)
+	var cons: Dictionary = Consumables.by_id(cons_id).duplicate(true)
+	if not cons.is_empty():
+		var base2 := int(cons.get("basePrice", 6))
+		var price2 := Economy.shop_price(base2, luck, coupon)
+		room["shopItems"].append({
+			"id": GameState.next_id(), "x": cx + float(SHOP_X_OFFSETS[2]), "y": cy,
+			"item": cons, "basePrice": base2, "price": price2, "bought": false, "kind": "consumable",
+		})
+
+## P3-S：Boss 清场后固定开启恶魔交易房，2 个 devil 子池报价，价格按品质 1–2 颗红心容器。
+static func populate_deal(room: Dictionary, _p: Dictionary) -> void:
+	var cx := DungeonGenerator.room_w(room) * 0.5
+	var cy := DungeonGenerator.room_h(room) * 0.5
+	room["dealType"] = "devil"
+	room["dealOffers"] = []
+	for i in range(Config.DEAL_OFFER_COUNT):
+		var item: Dictionary = GameState.roll_item("deal_devil")
+		room["dealOffers"].append({
+			"id": GameState.next_id(), "x": cx + (-28.0 + float(i) * 56.0), "y": cy,
+			"item": item, "containers": Economy.deal_cost(item), "bought": false,
+		})

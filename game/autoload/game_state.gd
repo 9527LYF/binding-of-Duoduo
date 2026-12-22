@@ -29,6 +29,10 @@ var floorT: float = -1.2
 var rage: float = 0.0
 var selChar: int = 0
 var selCharAnim: float = 0.0
+var devilDealsTaken: int = 0
+var poolExhausted: int = 0
+var chainBudgetHits: int = 0
+var saveSchema: int = 1
 var curse: Dictionary = {}
 var doorT: float = 0.0
 var doorPhase: String = ""          # out=掩入 / in=揭示 / 空=可行动
@@ -98,6 +102,7 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	seed = run_seed if run_seed >= 0 else Rng.generate_seed()
 	Rng.reset_run(seed)
 	Depth.reset_run()
+	BuildResolver.reset_run()
 	tick = 0
 	next_id_counter = 0
 	run_config = _build_run_config(char_id, cfg)
@@ -112,6 +117,9 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	itemCounts = {}
 	itemToast = {}
 	lastErr = {}
+	devilDealsTaken = 0
+	poolExhausted = 0
+	chainBudgetHits = 0
 	roomsSeen = 0
 	runTimer = 0.0
 	rage = 0.0
@@ -183,30 +191,47 @@ func goto_next_floor() -> void:
 func roll_run_items() -> Array:
 	var out: Array = []
 	for d in Items.DEFS:
-		var copy: Dictionary = d.duplicate()
+		var copy: Dictionary = d.duplicate(true)
 		copy["_used"] = false
 		out.append(copy)
 	return out
 
-## 复刻旧版 item.js:46 `let r = RAND * total` 漏写 () 导致的 NaN：
-## 权重轮盘永不命中，实际按 ITEM_DEFS 逆序发牌，池空后恒返回 dmg。
-func roll_item(_where: String = "") -> Dictionary:
-	var avail: Array = []
+## P3-S 权重池抽取：
+## - where 映射到池（treasure/shop/boss/deal_devil/deal_angel/risk，5 大池）；
+## - 只在未使用的池成员中按“池品质权重 × 道具权重”加权抽取（Rng 的 loot 流）；
+## - 抽中即标记 _used（不放回）；池空时显式降级为余烬并记录 poolExhausted，不再返回冒充道具。
+func roll_item(where: String = "") -> Dictionary:
+	var pool_id := ItemPools.pool_for(where)
+	var allowed: Dictionary = {}
+	for mid in ItemPools.member_ids(pool_id):
+		allowed[String(mid)] = true
+	var candidates: Array = []
 	for it in items:
-		if not it.get("_used", false):
-			avail.append(it)
-	if avail.is_empty():
-		return Items.by_id("dmg")
-	var chosen: Dictionary = avail[avail.size() - 1]
+		if bool(it.get("_used", false)):
+			continue
+		if allowed.has(String(it.get("id", ""))):
+			candidates.append(it)
+	if candidates.is_empty():
+		poolExhausted += 1
+		print("[pool] %s 池已抽空 -> 余烬补偿" % pool_id)
+		return Items.FALLBACK.duplicate(true)
+	var idx := ItemPools.weighted_index(pool_id, candidates, Rng.randf("loot"))
+	var chosen: Dictionary = candidates[maxi(idx, 0)]
 	chosen["_used"] = true
 	return chosen
 
 func make_player(char_id: String) -> Dictionary:
 	var c: Dictionary = Characters.by_id(char_id)
+	var whole := int(c["maxHearts"])
 	var p: Dictionary = {
 		"id": c["id"], "name": c["name"], "color": c["color"],
 		"rageName": c["rageName"], "rageDesc": c["rageDesc"],
-		"maxHearts": float(c["maxHearts"]), "hearts": float(c["maxHearts"]),
+		"redContainers": whole * 2, "redHp": whole * 2, "soulHp": 0,
+		"base": {
+			"damage": float(c["damage"]), "shotSpeed": float(c["shotSpeed"]),
+			"fireCd": float(c["fireCd"]), "moveSpeed": float(c["moveSpeed"]),
+			"range": 0.55,
+		},
 		"damage": float(c["damage"]), "shotSpeed": float(c["shotSpeed"]),
 		"fireCd": float(c["fireCd"]), "moveSpeed": float(c["moveSpeed"]),
 		"x": 144.0, "y": 88.0, "r": 7.0, "range": 0.55,
@@ -221,12 +246,15 @@ func make_player(char_id: String) -> Dictionary:
 		"dead": false, "dieT": 0.0,
 		"active": {}, "activeReady": false, "activeCharge": 1.0,
 		"rageMult": 1.0,
-		"owned": {}, "synergies": {}, "synDmgMult": 1.0,
+		"owned": {}, "synergies": {}, "sets": {}, "synDmgMult": 1.0,
 		"synHeal": 0.0, "synBounces": 0, "testMode": false,
+		"orbitCount": 0, "orbitAngle": 0.0, "orbitCd": {},
+		"novaHasteT": 0.0, "speedBoostT": 0.0, "setSticky": false,
 	}
 	var start_active: Variant = c.get("startActive", null)
 	if start_active != null:
 		equip_active(p, start_active)
+	BuildResolver.resolve(p)
 	return p
 
 func equip_active(p: Dictionary, def: Dictionary) -> void:

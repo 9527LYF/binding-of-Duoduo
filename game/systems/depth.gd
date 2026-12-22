@@ -58,12 +58,23 @@ static func _break_feedback(text: String) -> void:
 		Effects.world_text(p["x"], float(p["y"]) - 28.0, text, false, Color(1.0, 0.55, 0.60))
 	AudioDirector.denied()
 
-static func on_item_picked(p: Dictionary) -> void:
-	var unlocked: Array = Synergies.check(p)
-	for d in unlocked:
+static func on_item_picked(p: Dictionary, info: Dictionary = {}) -> void:
+	# 协同/套装由 BuildResolver.resolve 统一重算；这里只负责新激活项的提示与音效。
+	var new_syn: Array = info.get("newSynergies", [])
+	for key in new_syn:
+		var d: Dictionary = Synergies.by_key(str(key))
+		if d.is_empty():
+			continue
 		Effects.world_text(p["x"], float(p["y"]) - 30.0,
 			"协同 · " + String(d["cn"]), true, Color(1.0, 0.84, 0.42))
 		Effects.ring_wave(p["x"], p["y"], Color(1.0, 0.72, 0.30))
+		AudioDirector.charge_up()
+	var new_sets: Array = info.get("newSets", [])
+	for key in new_sets:
+		Effects.world_text(p["x"], float(p["y"]) - 38.0,
+			"套装 · " + Sets.cn(str(key)), true, Color(0.62, 1.0, 0.72))
+		Effects.ring_wave(p["x"], p["y"], Color(0.62, 1.0, 0.72))
+		GameState.add_toast("套装 · " + Sets.cn(str(key)), Sets.desc(str(key)))
 		AudioDirector.charge_up()
 
 static func on_room_enter(room: Dictionary) -> void:
@@ -112,7 +123,7 @@ static func _grant_milestone(e: Dictionary) -> void:
 	var y := float(e["y"])
 	var gained := ""
 	if c == 5 or c == 20:
-		GameState.draws.append({"id": GameState.next_id(), "x": x, "y": y, "t": 0.0})
+		GameState.draws.append({"id": GameState.next_id(), "kind": "red", "x": x, "y": y, "t": 0.0})
 		gained = "心"
 	if c == 10 or c == 20:
 		GameState.pickups.append({"id": GameState.next_id(), "kind": "key", "x": x + 10.0, "y": y,

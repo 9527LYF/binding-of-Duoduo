@@ -12,6 +12,7 @@ static func update(dt: float) -> void:
 			GameState.set_state(GameState.ST_DEATH)
 		return
 	_move(p, dt)
+	_update_orbit(p, dt)
 	_aim(p, dt)
 	ItemEffects.tick_active(p, dt)
 	if Controls.is_action_just_pressed("use_active"):
@@ -28,6 +29,8 @@ static func _tick(p: Dictionary, dt: float) -> void:
 	p["shield"] = maxf(0.0, float(p["shield"]) - dt)
 	p["shieldFlash"] = maxf(0.0, float(p["shieldFlash"]) - dt)
 	p["fireT"] = maxf(0.0, float(p["fireT"]) - dt)
+	p["novaHasteT"] = maxf(0.0, float(p.get("novaHasteT", 0.0)) - dt)
+	p["speedBoostT"] = maxf(0.0, float(p.get("speedBoostT", 0.0)) - dt)
 	if bool(p.get("dino", false)):
 		p["dinoT"] = float(p["dinoT"]) - dt
 		if float(p["dinoT"]) <= 0.0:
@@ -54,7 +57,8 @@ static func _move(p: Dictionary, dt: float) -> void:
 	p["moveY"] = v.y
 	var fly := bool(p.get("fly", false))
 	var mud := DungeonGenerator.is_mud(GameState.room, p["x"], p["y"], fly)
-	var speed := float(p["moveSpeed"]) * (0.72 if mud else 1.0) * Depth.move_mult()
+	var boost := 1.4 if float(p.get("speedBoostT", 0.0)) > 0.0 else 1.0
+	var speed := float(p["moveSpeed"]) * (0.72 if mud else 1.0) * Depth.move_mult() * boost
 	var dx := v.x * speed * dt
 	var dy := v.y * speed * dt
 	var r := float(p["r"])
@@ -73,6 +77,41 @@ static func _move(p: Dictionary, dt: float) -> void:
 			p["facedir"] = 1 if v.x > 0.0 else -1
 	else:
 		p["anim"] = 0.0
+
+## 星轨环（orbit 道具 / 双星环协同）：绕玩家旋转的星屑，接触敌人造成伤害并轻击退。
+## 角度与命中冷却都在玩家逻辑字段中，参与快照/回放；纯表现只读这里的结果。
+static func _update_orbit(p: Dictionary, dt: float) -> void:
+	var n := int(p.get("orbitCount", 0))
+	if n <= 0:
+		return
+	var ang0 := fposmod(float(p.get("orbitAngle", 0.0)) + dt * 2.7, TAU)
+	p["orbitAngle"] = ang0
+	var cds: Dictionary = p.get("orbitCd", {})
+	for k in cds.keys():
+		var left := float(cds[k]) - dt
+		if left <= 0.0:
+			cds.erase(k)
+		else:
+			cds[k] = left
+	var px := float(p["x"])
+	var py := float(p["y"])
+	for i in range(n):
+		var a := ang0 + TAU * float(i) / float(n)
+		var ox := px + cos(a) * 30.0
+		var oy := py + sin(a) * 30.0
+		for e in GameState.enemies:
+			if bool(e.get("dead", false)):
+				continue
+			var eid := str(int(e["id"]))
+			if cds.has(eid):
+				continue
+			if Rng.dist(ox, oy, float(e["x"]), float(e["y"])) < float(e["r"]) + 5.0:
+				cds[eid] = 0.4
+				Combat.hit_enemy(e, 3.0 + float(p.get("plusDmg", 0.0)) * 0.2, a, false)
+				if not bool(e.get("dead", false)):
+					e["kbx"] = float(e.get("kbx", 0.0)) + cos(a) * 40.0
+					e["kby"] = float(e.get("kby", 0.0)) + sin(a) * 40.0
+	p["orbitCd"] = cds
 
 static func _can_be_at(x: float, y: float, r: float, fly: bool) -> bool:
 	var room: Dictionary = GameState.room

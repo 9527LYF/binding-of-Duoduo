@@ -156,6 +156,7 @@ func start_run_explicit(character_id: String, run_seed: int, cfg: Dictionary = {
 	if test_mode:
 		ItemEffects.max_out_player(GameState.player)
 		GameState.floorT = 0.75       # 跳过楼层横幅
+	BuildResolver.dispatch(GameState.player, "on_run_start", {})
 	_sync_world()
 	AudioDirector.start_music()
 
@@ -188,6 +189,7 @@ func _update_world(dt: float) -> void:
 		ProjectileSystem.update(dt)
 		PickupSystem.update_bombs(dt)
 		EnemySystem.update(dt)
+		RoomRules.tick_between(GameState.room, dt)
 		Depth.tick(dt)
 	Effects.update(dt)
 	GameState.doorT = maxf(0.0, GameState.doorT - dt)
@@ -198,7 +200,7 @@ func _update_world(dt: float) -> void:
 		r["unlockT"] = maxf(0.0, float(r["unlockT"]) - dt)
 	# 保险：非 Boss 房已无存活敌人却仍锁门时强制解锁并播放开门动效
 	if not r.is_empty() and String(r.get("type", "")) != "boss" and bool(r.get("locked", false)):
-		if Combat.room_cleared():
+		if Combat.room_cleared() and not RoomRules.pending_between_wave(r):
 			_unlock_room(r)
 	GameState.update_camera(dt)
 	_check_room_transition()
@@ -220,6 +222,13 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 	GameState.pickups = room["pickups"]
 	GameState.draws = room["draws"]
 	GameState.bombs = room["bombs"]
+	# 兼容 P1 测试直接调用 _enter_room 的旧房间字典
+	if not room.has("dealOffers"):
+		room["dealOffers"] = []
+	if not room.has("sealed"):
+		room["sealed"] = false
+	if not room.has("challenge"):
+		room["challenge"] = {}
 	GameState.tears.clear()
 	GameState.bullets.clear()
 	GameState.parts.clear()
@@ -266,6 +275,7 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 	GameState.cam_ready = false
 	Depth.on_room_enter(room)
 	EventBus.room_entered.emit(room)
+	BuildResolver.dispatch(p, "on_room_enter", {"room": room, "hasEnemies": not GameState.enemies.is_empty()})
 	if not from_dir.is_empty():
 		Effects.ring_wave(float(p["x"]), float(p["y"]), Color(0.58, 0.82, 1.0))
 		GameState.add_shake(1.6)
@@ -280,6 +290,8 @@ func _room_label(room: Dictionary) -> String:
 		"shop": return "商店"
 		"secret": return "隐藏房"
 		"elite": return "精英房"
+		"challenge": return "挑战房"
+		"deal": return "恶魔交易房"
 	return "战斗房"
 
 func _populate_room(room: Dictionary) -> void:
@@ -290,17 +302,19 @@ func _populate_room(room: Dictionary) -> void:
 		"item":
 			room["pedestals"].append({"id": GameState.next_id(), "x": cx, "y": cy - 8.0, "item": GameState.roll_item("item")})
 		"treasure":
+			# P3-S 安全宝藏房：只有基座道具 + 上锁箱，不再刷 2 只怪
 			room["pedestals"].append({"id": GameState.next_id(), "x": cx, "y": cy - 8.0, "item": GameState.roll_item("treasure")})
 			room["chests"].append({
 				"id": GameState.next_id(),
 				"x": cx - 40.0, "y": cy, "open": false, "locked": true,
 				"item": GameState.roll_item("chest"), "room": room,
 			})
-			EnemySystem.spawn_room_enemies(room, 2)
 		"shop":
-			room["shopkeep"] = {"x": cx, "y": cy - 34.0}
-			room["shopItems"].append({"id": GameState.next_id(), "x": cx - 34.0, "y": cy, "item": GameState.roll_item("shop"), "price": 12, "bought": false})
-			room["shopItems"].append({"id": GameState.next_id(), "x": cx + 34.0, "y": cy, "item": GameState.roll_item("shop"), "price": 18, "bought": false})
+			ShopSystem.populate_shop(room, GameState.player)
+		"deal":
+			ShopSystem.populate_deal(room, GameState.player)
+		"challenge":
+			RoomRules.init_challenge(room)
 		"secret":
 			room["chests"].append({
 				"id": GameState.next_id(),
@@ -401,7 +415,7 @@ func _check_room_transition() -> void:
 		_push_back(p, dir)
 		return
 	var nb: Dictionary = rooms[k]
-	if bool(room.get("locked", false)) or bool(nb.get("locked", false)):
+	if bool(room.get("locked", false)) or bool(nb.get("locked", false)) or bool(nb.get("sealed", false)):
 		_push_back(p, dir)
 		if GameState.doorDenyT <= 0.0:
 			GameState.doorDenyT = 0.45

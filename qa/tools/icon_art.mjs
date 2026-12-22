@@ -192,6 +192,45 @@ const ITEM = {
     }
     disc(c, 7, 7, 3, P.B); disc(c, 7, 7, 1, P.K); put(c, 6, 6, P.W);
   },
+  blink(c) {
+    // 流萤闪步：斜向箭矢 + 残影拖尾
+    for (let i = 0; i < 4; i++) line(c, 1 + i * 2, 12 - i * 0, 2 + i * 2, 12, P.C);
+    line(c, 3, 10, 11, 3, P.W, 2); line(c, 8, 2, 11, 3, P.Y, 2); line(c, 11, 3, 10, 6, P.Y, 2);
+    put(c, 3, 11, P.B); put(c, 5, 9, P.B); put(c, 1, 12, P.C);
+  },
+  purify(c) {
+    // 净泪铃：铃铛 + 净化光环
+    box(c, 6, 1, 2, 2, P.Y); disc(c, 7, 8, 4, P.B); box(c, 3, 9, 9, 2, P.C);
+    disc(c, 7, 11, 1, P.Y); box(c, 5, 6, 3, 1, P.W);
+    ring(c, 7, 7, 6, P.C);
+  },
+  nova(c) {
+    // 星屑爆裂：四射星芒
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 2 * i + Math.PI / 4;
+      line(c, 7, 7, 7 + Math.cos(a) * 6, 7 + Math.sin(a) * 6, P.O, 2);
+    }
+    line(c, 7, 1, 7, 13, P.Y, 2); line(c, 1, 7, 13, 7, P.Y, 2);
+    disc(c, 7, 7, 3, P.Y); disc(c, 7, 7, 1, P.W);
+  },
+  sprout(c) {
+    // 双叶芽：茎 + 两片叶子
+    box(c, 6, 7, 2, 6, P.N); line(c, 7, 8, 3, 4, P.N, 2); line(c, 7, 8, 10, 3, P.N, 2);
+    disc(c, 3, 4, 2, P.G); disc(c, 10, 3, 2, P.G);
+    put(c, 2, 3, P.W); put(c, 10, 2, P.W); put(c, 7, 12, P.M);
+  },
+  orbit(c) {
+    // 星轨环：中心 + 环绕星点
+    ring(c, 7, 7, 5, P.V); ring(c, 7, 7, 3, P.C);
+    disc(c, 7, 7, 2, P.Y); put(c, 12, 6, P.B); put(c, 2, 9, P.B);
+    put(c, 8, 2, P.W); put(c, 6, 12, P.W);
+  },
+  souljar(c) {
+    // 拾魂罐：罐子 + 蓝色魂火
+    box(c, 4, 3, 6, 2, P.G); box(c, 3, 5, 8, 7, P.V); box(c, 4, 6, 6, 5, P.L);
+    disc(c, 7, 8, 2, P.B); put(c, 7, 7, P.W); put(c, 5, 4, P.W);
+    box(c, 4, 12, 6, 1, P.G);
+  },
   potion(c) {
     box(c, 6, 2, 2, 3, P.G); box(c, 5, 1, 4, 1, P.O);
     disc(c, 7, 9, 4, P.G); box(c, 4, 9, 6, 3, P.R);

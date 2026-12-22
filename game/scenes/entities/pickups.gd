@@ -1,5 +1,5 @@
 class_name PickupSystem
-## 拾取物、宝箱、商店、炸弹与出口的交互和结算。
+## 拾取物、宝箱、商店（3 格）、恶魔交易、炸弹与出口的交互和结算（P3-S 半心模型）。
 
 static func place_bomb(p: Dictionary) -> void:
 	if int(p["bombs"]) <= 0:
@@ -24,6 +24,8 @@ static func update_bombs(dt: float) -> void:
 static func try_interact(p: Dictionary) -> void:
 	if try_open_chest(p):
 		return
+	if try_buy_deal(p):
+		return
 	try_buy_shop_item(p)
 
 static func try_open_chest(p: Dictionary) -> bool:
@@ -35,24 +37,62 @@ static func try_open_chest(p: Dictionary) -> bool:
 			return true
 	return false
 
+## 商店交互：金币不足/已售/消耗品已满时只提示、不扣费；扣费与发货在同一分支完成。
 static func try_buy_shop_item(p: Dictionary) -> void:
 	for it in GameState.room.get("shopItems", []):
 		if bool(it.get("bought", false)):
 			continue
 		if Rng.dist(p["x"], p["y"], it["x"], it["y"]) >= Config.SHOP_INTERACT_DIST:
 			continue
+		var item: Dictionary = it["item"]
 		var price := int(it["price"])
 		if int(p["coins"]) < price:
 			Effects.world_text(it["x"], it["y"] - 16.0, "金币不够")
 			AudioDirector.denied()
 			return
+		if String(item.get("kind", "")) == "consumable":
+			if not Economy.can_use_consumable(p, item):
+				Effects.world_text(it["x"], it["y"] - 16.0, "已满，不需要")
+				AudioDirector.denied()
+				return
+			p["coins"] = int(p["coins"]) - price
+			it["bought"] = true
+			Economy.apply_consumable(p, item)
+			EventBus.shop_purchased.emit(it)
+			AudioDirector.pickup()
+			Effects.sparkle_pickup(it["x"], it["y"])
+			return
 		p["coins"] = int(p["coins"]) - price
 		it["bought"] = true
-		ItemEffects.apply_item(p, it["item"])
+		ItemEffects.apply_item(p, item)
 		EventBus.shop_purchased.emit(it)
 		AudioDirector.pickup()
 		Effects.sparkle_pickup(it["x"], it["y"])
 		return
+
+## 恶魔交易：支付红心容器（1–2 颗），支付后必须至少保留 1 颗红心容器；可买多件直到不够。
+static func try_buy_deal(p: Dictionary) -> bool:
+	for offer in GameState.room.get("dealOffers", []):
+		if bool(offer.get("bought", false)):
+			continue
+		if Rng.dist(p["x"], p["y"], offer["x"], offer["y"]) >= Config.SHOP_INTERACT_DIST:
+			continue
+		var item: Dictionary = offer["item"]
+		var cost := int(offer.get("containers", Economy.deal_cost(item)))
+		if not Economy.pay_containers(p, cost):
+			Effects.world_text(offer["x"], offer["y"] - 16.0,
+				"红心容器不足（至少保留 1 颗）")
+			AudioDirector.denied()
+			return true
+		offer["bought"] = true
+		ItemEffects.apply_item(p, item)
+		GameState.devilDealsTaken += 1
+		AudioDirector.pickup()
+		Effects.sparkle_pickup(offer["x"], offer["y"])
+		Effects.world_text(float(offer["x"]), float(offer["y"]) - 24.0,
+			"恶魔交易 · 失去 %d 颗红心容器" % cost)
+		return true
+	return false
 
 static func open_chest(c: Dictionary) -> void:
 	var p: Dictionary = GameState.player
@@ -98,17 +138,26 @@ static func open_chest(c: Dictionary) -> void:
 
 static func collect_nearby(p: Dictionary, dt: float) -> void:
 	var room: Dictionary = GameState.room
-	# 心
+	# 红心 / 魂心掉落：只回对应池；满值时不消耗、留在地上
 	for i in range(GameState.draws.size() - 1, -1, -1):
 		var d: Dictionary = GameState.draws[i]
-		if Rng.dist(p["x"], p["y"], d["x"], d["y"]) < 14.0:
-			if float(p["hearts"]) >= float(p["maxHearts"]):
-				Effects.world_text(d["x"], d["y"] - 12.0, "已满")
-			else:
-				p["hearts"] = minf(float(p["maxHearts"]), float(p["hearts"]) + 1.0)
+		if Rng.dist(p["x"], p["y"], d["x"], d["y"]) >= 14.0:
+			continue
+		var kind := String(d.get("kind", "red"))
+		if kind == "soul":
+			if Economy.consume_soul_heart(p) > 0:
 				AudioDirector.pickup()
 				Effects.sparkle_pickup(d["x"], d["y"])
-			GameState.draws.remove_at(i)
+				GameState.draws.remove_at(i)
+			else:
+				Effects.world_text(d["x"], d["y"] - 12.0, "魂心已满")
+		else:
+			if Economy.consume_red_heart(p) > 0:
+				AudioDirector.pickup()
+				Effects.sparkle_pickup(d["x"], d["y"])
+				GameState.draws.remove_at(i)
+			else:
+				Effects.world_text(d["x"], d["y"] - 12.0, "红心已满")
 	# 金币 / 钥匙 / 炸弹
 	for i in range(GameState.pickups.size() - 1, -1, -1):
 		var pk: Dictionary = GameState.pickups[i]

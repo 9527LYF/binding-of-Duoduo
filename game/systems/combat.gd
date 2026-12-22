@@ -63,9 +63,6 @@ static func kill_enemy(e: Dictionary) -> void:
 		GameState.add_shake(5.0)
 		Effects.hit_impact(float(e["x"]), float(e["y"]), Color(1.0, 0.86, 0.45))
 	var p: Dictionary = GameState.player
-	if bool(p.get("lifesteal", false)):
-		p["hearts"] = minf(float(p["maxHearts"]),
-			float(p["hearts"]) + 0.5 + float(p.get("synHeal", 0.0)))
 	var is_boss := Enemies.is_boss(String(e["name"]))
 	if is_boss:
 		for o in GameState.enemies:
@@ -83,13 +80,21 @@ static func kill_enemy(e: Dictionary) -> void:
 	if GameState.room.get("bossId", -1) == int(e["id"]):
 		GameState.room["bossId"] = -1
 	Depth.on_kill(e)
+	BuildResolver.dispatch(p, "on_kill", {"enemy": e})
 	check_room_clear()
 
 static func check_room_clear() -> void:
+	var r: Dictionary = GameState.room
 	for e in GameState.enemies:
 		if not e.get("dead", false):
 			return
-	var r: Dictionary = GameState.room
+	if bool(r.get("cleared", false)):
+		return
+	if RoomRules.is_challenge(r):
+		if not RoomRules.advance_wave_or_finish(r):
+			# 波次之间：门仍锁，等待 RoomRules.tick_between 部署下一波
+			return
+		RoomRules.grant_challenge_reward(r)
 	r["cleared"] = true
 	r["locked"] = false
 	r["unlockT"] = Config.DOOR_UNLOCK_T
@@ -97,12 +102,19 @@ static func check_room_clear() -> void:
 	Effects.ring_wave(DungeonGenerator.room_w(r) * 0.5,
 		DungeonGenerator.room_h(r) * 0.5, Color(0.55, 1.0, 0.72))
 	EventBus.room_cleared.emit(r)
+	BuildResolver.dispatch(GameState.player, "on_room_clear", {"room": r})
 	if String(r.get("type", "")) == "boss":
 		activate_boss_exit()
 
 static func room_cleared() -> bool:
 	for e in GameState.enemies:
 		if not e.get("dead", false):
+			return false
+	if RoomRules.pending_between_wave(GameState.room):
+		return false
+	if RoomRules.is_challenge(GameState.room):
+		var ch: Dictionary = GameState.room.get("challenge", {})
+		if not ch.is_empty() and not bool(ch.get("done", false)):
 			return false
 	return true
 
@@ -113,6 +125,13 @@ static func activate_boss_exit() -> void:
 	r["exitY"] = DungeonGenerator.room_h(r) * 0.5 + Config.TILE * 2.0
 	r["victory"] = GameState.floor >= Config.MAX_FLOOR
 	r["exitMag"] = 0.0
+	# Boss 清场后固定开启恶魔交易房（解除相邻 sealed 门）
+	var rooms: Dictionary = GameState.world.get("rooms", {})
+	for rk in rooms.keys():
+		var dr: Dictionary = rooms[rk]
+		if String(dr.get("type", "")) == "deal" and bool(dr.get("sealed", false)):
+			dr["sealed"] = false
+			GameState.add_toast("恶魔交易房已开启", "支付红心容器换取强力道具")
 
 static func loot_multiplier() -> float:
 	return Curses.num(GameState.curse, "lootMul", 1.0) * Depth.loot_mult()
@@ -131,7 +150,7 @@ static func drop_loot(e: Dictionary) -> void:
 				"item": GameState.roll_item("chest"), "room": GameState.room,
 			})
 	if Rng.chance("loot", 0.12):
-		GameState.draws.append({"id": GameState.next_id(), "x": e["x"], "y": e["y"], "t": 0.0})
+		GameState.draws.append({"id": GameState.next_id(), "kind": "red", "x": e["x"], "y": e["y"], "t": 0.0})
 	if Rng.chance("loot", (Config.COIN_DROP_BASE + luck * 0.05) * mul):
 		spawn_pickup("coin", e["x"], e["y"])
 		if Rng.chance("loot", 0.18 * mul):
@@ -150,9 +169,11 @@ static func drop_boss_loot(b: Dictionary) -> void:
 	spawn_pickup("bomb", float(b["x"]) - 26.0, float(b["y"]) + 6.0)
 	spawn_pickup("bomb", float(b["x"]) + 26.0, float(b["y"]) + 6.0)
 	spawn_pickup("key", b["x"], float(b["y"]) - 26.0)
+	GameState.draws.append({"id": GameState.next_id(), "kind": "soul", "x": float(b["x"]) + 18.0,
+		"y": float(b["y"]) + 10.0, "t": 0.0})
 	GameState.chests.append({
 		"id": GameState.next_id(), "x": b["x"], "y": float(b["y"]) + 14.0, "open": false,
-		"item": GameState.roll_item("chest"), "room": GameState.room,
+		"item": GameState.roll_item("boss"), "room": GameState.room,
 	})
 	Effects.ring_wave(b["x"], b["y"])
 
@@ -161,7 +182,7 @@ static func spawn_pickup(kind: String, x: float, y: float) -> void:
 		"id": GameState.next_id(), "kind": kind, "x": x, "y": y, "t": 0.0, "room": GameState.room,
 	})
 
-static func hurt_player(dmg: float, _ang: float = 0.0) -> void:
+static func hurt_player(dmg_half: int = 1, _ang: float = 0.0) -> void:
 	var p: Dictionary = GameState.player
 	if p.is_empty() or float(p.get("invincible", 0.0)) > 0.0 or bool(p.get("dead", false)):
 		return
@@ -170,19 +191,22 @@ static func hurt_player(dmg: float, _ang: float = 0.0) -> void:
 		Effects.ring_wave(p["x"], p["y"], Color(0.37, 0.69, 1.0))
 		Effects.blood_splash(p["x"], p["y"])
 		return
+	var d := maxi(1, int(dmg_half))
 	if bool(p.get("glass", false)):
-		dmg += 0.5
-	p["hearts"] = float(p["hearts"]) - dmg
+		d += 1
+	Economy.hurt_player_half(p, d)
 	Depth.on_hurt()
 	p["invincible"] = Config.HURT_INVULN
 	p["flashHit"] = 0.25
 	GameState.add_shake(5.0)
 	AudioDirector.hurt()
 	Effects.blood_splash(p["x"], p["y"])
-	EventBus.player_hurt.emit(dmg)
-	if float(p["hearts"]) <= 0.0:
+	EventBus.player_hurt.emit(d)
+	if int(p["redHp"]) <= 0:
 		p["dead"] = true
 		p["dieT"] = 1.6
+	if not bool(p.get("dead", false)):
+		BuildResolver.dispatch(p, "on_hurt", {"dmg": d})
 
 static func explode_bomb(b: Dictionary) -> void:
 	b["blasted"] = true
@@ -205,7 +229,7 @@ static func explode_bomb(b: Dictionary) -> void:
 				spawn_pickup("coin", float(c["x"]) + Rng.rnd("loot", -12.0, 12.0), float(c["y"]))
 			AudioDirector.charge_up()
 	if float(p.get("invincible", 0.0)) <= 0.0 and Rng.dist(bx, by, p["x"], p["y"]) < Config.BOMB_RADIUS:
-		hurt_player(0.5)
+		hurt_player(1)
 	GameState.add_shake(7.0)
 	AudioDirector.boom()
 	Effects.burst(bx, by, Color(1.0, 0.72, 0.30), 22, 150.0)

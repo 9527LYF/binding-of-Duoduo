@@ -18,12 +18,14 @@ const PLAY_ROWS := 9
 const ROOM_W := 272
 const ROOM_H := 176
 const DT := 1.0 / 60.0
-## 版本与时间基线（P1 确定性核心）
-const GAME_VERSION := "0.2.0"
-const RULESET_VERSION := "ruleset-p1-2"
-const CONTENT_VERSION := "content-p1-1"
+## 版本与时间基线（P3-S：半心模型/权重池/商店 3 格/挑战房/恶魔交易）
+const GAME_VERSION := "0.3.0"
+const RULESET_VERSION := "ruleset-p3-1"
+const CONTENT_VERSION := "content-p3-1"
 const TICK_RATE := 60
-const MAX_HEARTS := 12
+const MAX_HEARTS := 12          # 整心上限（显示/兼容口径）；半心模型上限见 MAX_RED_HALF
+const MAX_RED_HALF := 24        # 红心容器上限（半心单位 = 12 整心）
+const SOUL_CAP_HALF := 12       # 魂心上限（半心单位 = 6 颗整心）
 
 const RAGE_MAX := 100.0
 const DINO_DURATION := 8.0
@@ -54,6 +56,13 @@ const AMBIENT_WARM := 0.08          # 中心暖光叠加强度
 # 资源决策
 const LOCKED_CHEST_KEY_COST := 1
 const SHOP_INTERACT_DIST := 26.0
+const SHOP_ITEM_SLOTS := 2
+const SHOP_CONSUMABLE_SLOTS := 1
+const SHOP_LUCK_STEP := 0.04
+const SHOP_DISCOUNT_CAP := 0.35
+const DEAL_OFFER_COUNT := 2
+const CHALLENGE_WAVES := 2
+const START_RED_CONTAINERS_FLOOR := 2   # 恶魔交易后至少保留 1 颗红心容器（2 半格）
 
 # 房间尺寸：ROOM_COLS/ROWS 是起点房与 Boss 房的固定基线，也是旧版逐项对照常量。
 # 普通房围绕基线温和浮动；保持奇数以便门格落在整数中线。
@@ -119,6 +128,8 @@ const MINIMAP_COLORS := {
 	"treasure": Color(1.0, 0.541, 0.302),
 	"shop": Color(0.608, 0.482, 0.847),
 	"secret": Color(0.416, 0.816, 0.753),
+	"challenge": Color(1.0, 0.70, 0.30),
+	"deal": Color(0.85, 0.25, 0.55),
 	"combat": Color(0.471, 0.471, 0.604),
 }
 const HUD_BG := Color(0.078, 0.078, 0.118)

@@ -9,7 +9,7 @@ static func make_enemy(name: String, x: float, y: float) -> Dictionary:
 	var e: Dictionary = {
 		"id": GameState.next_id(), "name": name, "x": x, "y": y,
 		"r": float(d["r"]), "hp": hp, "maxHp": hp,
-		"speed": float(d["speed"]), "dmg": float(d["dmg"]),
+		"speed": float(d["speed"]), "dmg": int(d.get("dmg", 1)),
 		"cost": int(d["cost"]),
 		"fly": bool(d.get("fly", false)),
 		"leaper": bool(d.get("leaper", false)),
@@ -57,7 +57,7 @@ static func spawn_room_enemies(room: Dictionary, extra: int) -> void:
 			e["maxHp"] = ceilf(float(e["maxHp"]) * 2.2)
 			e["hp"] = e["maxHp"]
 			e["crown"] = true
-			e["dmg"] = float(e["dmg"]) + 0.25
+			e["dmg"] = int(e["dmg"]) + 1
 			e["trait"] = EliteTraits.roll()
 			EliteTraits.init_traits(e)
 		RoomAffixes.apply_spawn(room, e)
@@ -107,7 +107,7 @@ static func update(dt: float) -> void:
 		# 接触伤害
 		if float(p.get("invincible", 0.0)) <= 0.0 and not bool(p.get("dead", false)):
 			if Rng.dist(e["x"], e["y"], p["x"], p["y"]) < float(e["r"]) + float(p["r"]):
-				Combat.hurt_player(float(e["dmg"]), Rng.ang_to(e["x"], e["y"], p["x"], p["y"]))
+				Combat.hurt_player(int(e["dmg"]), Rng.ang_to(e["x"], e["y"], p["x"], p["y"]))
 
 static func _tick(e: Dictionary, dt: float) -> void:
 	e["t"] = float(e["t"]) + dt
@@ -370,16 +370,20 @@ static func _update_boss_telegraph(e: Dictionary, ang: float) -> void:
 		if state == "lunge":
 			kind = "line"
 			aim = float(e.get("aim", ang))
-		elif state == "burst":
+		elif state == "burst" or state == "mire":
 			kind = "circle"
 	elif name == "boss2":
-		if float(e.get("cd", 0.0)) <= 0.45 and float(e.get("cd", 0.0)) > 0.0:
+		if state == "shards":
+			kind = "circle"
+		elif float(e.get("cd", 0.0)) <= 0.45 and float(e.get("cd", 0.0)) > 0.0:
 			kind = "circle"
 	elif name == "boss3":
 		if state == "windup":
 			kind = "slam"
 		elif state == "summon":
 			kind = "summon"
+		elif state == "pulse":
+			kind = "circle"
 	e["telegraph"] = not kind.is_empty()
 	e["telegraphKind"] = kind
 	e["telegraphAim"] = aim
@@ -399,42 +403,84 @@ static func _update_boss1(e: Dictionary, dt: float, d: float, ang: float, sp: fl
 			for i in range(10):
 				_shoot(e, TAU * float(i) / 10.0 + sin(float(e["t"])), 120.0, 2)
 			AudioDirector.hit()
-			e["cd"] = Rng.frnd("combat", 2.6, 3.6)
+			e["cd"] = BossPatterns.cooldown("boss", "burst", false)
+			e["state"] = "idle"
+		return
+	if state == "mire":
+		e["stateT"] = float(e["stateT"]) - dt
+		if float(e["stateT"]) <= 0.0 and float(e["cd"]) <= 0.0:
+			var mv := BossPatterns.def("boss", "mire")
+			var rings := int(mv.get("rings", 2))
+			var count := int(mv.get("count", 10))
+			for ring in range(rings):
+				for i in range(count):
+					_shoot(e, TAU * float(i) / float(count) + float(ring) * 0.16 + float(e["t"]) * 0.4,
+						float(mv.get("speed", 108.0)), int(mv.get("kind", 1)))
+			AudioDirector.hit()
+			e["cd"] = BossPatterns.cooldown("boss", "mire", false)
 			e["state"] = "idle"
 		return
 	var drift := 32.0
 	var a := ang if d > 130.0 else sin(float(e["t"]) * 1.3) * PI
 	_move(e, cos(a) * drift, sin(a) * drift, dt)
 	if float(e["cd"]) <= 0.0:
-		if Rng.chance("combat", 0.9):
-			e["state"] = "lunge"
-			e["stateT"] = 0.5
-			e["aim"] = ang
-			AudioDirector.charge()
-			e["cd"] = Rng.frnd("combat", 2.6, 3.6)
-		else:
-			e["state"] = "burst"
-			e["stateT"] = 0.45
-			e["cd"] = 0.8
+		var pick := BossPatterns.pick("boss", false)
+		match pick:
+			"lunge":
+				e["state"] = "lunge"
+				e["stateT"] = 0.5
+				e["aim"] = ang
+				AudioDirector.charge()
+				e["cd"] = BossPatterns.cooldown("boss", "lunge", false)
+			"mire":
+				e["state"] = "mire"
+				e["stateT"] = float(BossPatterns.def("boss", "mire").get("windup", 0.55))
+				AudioDirector.charge_up()
+				e["cd"] = 0.8
+			_:
+				e["state"] = "burst"
+				e["stateT"] = 0.45
+				e["cd"] = 0.8
 
 static func _update_boss2(e: Dictionary, _dt: float, d: float, ang: float, _sp: float) -> void:
 	var phase2 := bool(e["phase2"])
+	var state := String(e["state"])
+	if state == "shards":
+		e["stateT"] = float(e["stateT"]) - _dt
+		if float(e["stateT"]) <= 0.0:
+			var mv := BossPatterns.def("boss2", "shards")
+			var count := int(mv.get("count2", 7)) if phase2 else int(mv.get("count", 5))
+			var spd := float(mv.get("speed", 165.0))
+			for i in range(count):
+				var off := (float(i) - float(count - 1) * 0.5) * 0.16
+				_shoot(e, ang + off, spd, int(mv.get("kind", 2)))
+			if phase2:
+				for i in range(8):
+					_shoot(e, TAU * float(i) / 8.0 + float(e["t"]) * 0.9, 96.0, 2)
+			AudioDirector.hit()
+			e["state"] = "idle"
+			e["cd"] = BossPatterns.cooldown("boss2", "shards", phase2)
+		return
 	var drift := 46.0 if phase2 else 34.0
 	var a := ang if d > 140.0 else sin(float(e["t"]) * 1.1) * 0.7
 	_move(e, cos(a) * drift, sin(a) * drift, _dt)
 	if float(e["cd"]) > 0.0:
 		return
-	if not phase2:
-		for off in [-0.26, 0.0, 0.26]:
-			_shoot(e, ang + float(off), 150.0, 2)
-		e["cd"] = 2.0
-		if Rng.chance("combat", 0.4):
-			for i in range(8):
-				_shoot(e, TAU * float(i) / 8.0, 100.0, 2)
-	else:
-		for i in range(12):
-			_shoot(e, TAU * float(i) / 12.0 + float(e["t"]) * 1.6, 120.0, 2)
-		e["cd"] = 2.2
+	var pick := BossPatterns.pick("boss2", phase2)
+	match pick:
+		"fan":
+			for off in [-0.26, 0.0, 0.26]:
+				_shoot(e, ang + float(off), 150.0, 2)
+			e["cd"] = BossPatterns.cooldown("boss2", "fan", phase2)
+		"ring":
+			var n := 12 if phase2 else 8
+			for i in range(n):
+				_shoot(e, TAU * float(i) / float(n) + float(e["t"]) * 1.6, 120.0 if phase2 else 100.0, 2)
+			e["cd"] = BossPatterns.cooldown("boss2", "ring", phase2)
+		_:
+			e["state"] = "shards"
+			e["stateT"] = float(BossPatterns.def("boss2", "shards").get("windup", 0.45))
+			AudioDirector.charge_up()
 
 static func _update_boss3(e: Dictionary, dt: float, _d: float, ang: float, _sp: float) -> void:
 	var phase2 := bool(e["phase2"])
@@ -444,7 +490,19 @@ static func _update_boss3(e: Dictionary, dt: float, _d: float, ang: float, _sp: 
 		if float(e["stateT"]) <= 0.0:
 			_slam(e)
 			e["state"] = "idle"
-			e["cd"] = Rng.frnd("combat", 1.5, 2.2) if phase2 else Rng.frnd("combat", 2.2, 3.0)
+			e["cd"] = BossPatterns.cooldown("boss3", "slam", phase2)
+		return
+	if state == "pulse":
+		e["stateT"] = float(e["stateT"]) - dt
+		if float(e["stateT"]) <= 0.0:
+			var mv := BossPatterns.def("boss3", "pulse")
+			var count := int(mv.get("count2", 18)) if phase2 else int(mv.get("count", 14))
+			for i in range(count):
+				_shoot(e, TAU * float(i) / float(count) + float(e["t"]) * 0.8,
+					float(mv.get("speed", 120.0)), int(mv.get("kind", 2)))
+			AudioDirector.hit()
+			e["state"] = "idle"
+			e["cd"] = BossPatterns.cooldown("boss3", "pulse", phase2)
 		return
 	if state == "summon":
 		e["stateT"] = float(e["stateT"]) - dt
@@ -459,26 +517,26 @@ static func _update_boss3(e: Dictionary, dt: float, _d: float, ang: float, _sp: 
 				GameState.enemies.append(make_enemy("ducky", pos.x, pos.y))
 			AudioDirector.boss_hurt()
 			e["state"] = "idle"
-			e["cd"] = Rng.frnd("combat", 4.0, 5.5) if phase2 else Rng.frnd("combat", 6.0, 7.5)
+			e["cd"] = BossPatterns.cooldown("boss3", "summon", phase2)
 		return
 	var sp := 52.0 if phase2 else 38.0
 	_move(e, cos(ang) * sp, sin(ang) * sp, dt)
 	if float(e["cd"]) > 0.0:
 		return
-	var roll := Rng.randf("combat")
-	if roll < 0.45:
-		e["state"] = "windup"
-		e["stateT"] = 0.6
-		AudioDirector.charge_up()
-	elif roll < 0.7:
-		e["state"] = "summon"
-		e["stateT"] = 0.65
-		AudioDirector.charge_up()
-	else:
-		var count := 16 if phase2 else 10
-		for i in range(count):
-			_shoot(e, TAU * float(i) / float(count) + float(e["t"]) * 0.8, 110.0, 2)
-		e["cd"] = 2.0 if phase2 else 2.6
+	var pick := BossPatterns.pick("boss3", phase2)
+	match pick:
+		"slam":
+			e["state"] = "windup"
+			e["stateT"] = 0.6
+			AudioDirector.charge_up()
+		"summon":
+			e["state"] = "summon"
+			e["stateT"] = 0.65
+			AudioDirector.charge_up()
+		_:
+			e["state"] = "pulse"
+			e["stateT"] = float(BossPatterns.def("boss3", "pulse").get("windup", 0.5))
+			AudioDirector.charge_up()
 
 static func _slam(e: Dictionary) -> void:
 	var p: Dictionary = GameState.player
@@ -490,4 +548,4 @@ static func _slam(e: Dictionary) -> void:
 			if Rng.dist(e["x"], e["y"], o["x"], o["y"]) < 110.0:
 				Combat.hit_enemy(o, 4.0, 0.0, false)
 	if Rng.dist(e["x"], e["y"], p["x"], p["y"]) < 110.0:
-		Combat.hurt_player(0.5)
+		Combat.hurt_player(1)

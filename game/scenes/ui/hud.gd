@@ -208,7 +208,7 @@ func _draw_hud() -> void:
 	if p.is_empty():
 		return
 	var now := GameState.time
-	var hp_now := float(p["hearts"])
+	var hp_now := (float(p["redHp"]) + float(p["soulHp"])) * 0.5
 	var coins_now := int(p["coins"])
 	var bombs_now := int(p["bombs"])
 	var keys_now := int(p["keys"])
@@ -232,7 +232,8 @@ func _draw_hud() -> void:
 			_spawn_flyers("itemIcons_" + _toast_icon, mini(items_now - _last_items, 2),
 				from_pt, Vector2(532, 16))
 		if _last_hp >= 0.0 and hp_now > _last_hp + 0.001:
-			var hint := clampi(int(ceilf(hp_now)) - 1, 0, int(p["maxHearts"]) - 1)
+			var max_slots := maxi(1, int(ceil(float(int(p["redContainers"])) * 0.5)))
+			var hint := clampi(int(ceilf(float(int(p["redHp"])) * 0.5)) - 1, 0, max_slots - 1)
 			_spawn_flyers("heartFull", 1, from_pt, Vector2(25.0 + hint * 30.0, 22.0))
 	_last_hp = hp_now
 	_last_combo = GameState.combo
@@ -256,34 +257,55 @@ func _draw_hud() -> void:
 		draw_rect(Rect2(sx + 1, 6, 2, 2), Color(0.18, 0.13, 0.10, 0.9))
 	for sx in [386.0, 512.0, 864.0]:
 		draw_line(Vector2(sx, 6), Vector2(sx, 58), Color(1, 1, 1, 0.055), 1.0)
-	# 心
-	var max_h := int(p["maxHearts"])
-	var hp := float(p["hearts"])
-	var hw := roundf(13.0 * 2.3)
-	var hh := roundf(12.0 * 2.3)
-	var heart_panel := Rect2(4, 4, minf(8.0 + max_h * 30.0, 372.0), 33.0)
+	# 心（半心整数模型）：红心容器按整心槽位绘制，支持半心；魂心独立蓝心槽位，按总槽数自适应缩放。
+	var cap_half := int(p["redContainers"])
+	var red_half := int(p["redHp"])
+	var soul_half := int(p["soulHp"])
+	var max_slots := maxi(0, int(ceil(float(cap_half) * 0.5)))
+	var soul_slots := maxi(0, int(ceil(float(soul_half) * 0.5)))
+	var total_slots := maxi(1, max_slots + soul_slots)
+	var slot_w := minf(30.0, 360.0 / float(total_slots))
+	var hscale := slot_w / 30.0
+	var hw := roundf(13.0 * 2.3) * hscale
+	var hh := roundf(12.0 * 2.3) * hscale
+	var heart_panel := Rect2(4, 4, minf(8.0 + float(total_slots) * slot_w, 372.0), 33.0)
 	draw_rect(heart_panel, Color(0.035, 0.035, 0.06, 0.80))
 	draw_rect(heart_panel, Color(0.62, 0.47, 0.30, 0.38), false, 1.0)
 	draw_rect(Rect2(5, 5, heart_panel.size.x - 2.0, 1.0), Color(1, 1, 1, 0.06))
 	if hurt_pulse > 0.0:
 		draw_rect(heart_panel, Color(1.0, 0.22, 0.28, 0.22 * hurt_pulse))
 	var hs := 1.0 + hurt_pulse * 0.16
-	for i in range(max_h):
-		var x := 10.0 + i * 30.0
+	var tex_full := SpriteFactory.tex("heartFull")
+	var tex_empty := SpriteFactory.tex("heartEmpty")
+	for i in range(max_slots):
+		var x := 10.0 + float(i) * slot_w
 		var sw := hw * hs
 		var sh := hh * hs
 		var sx := x - (sw - hw) * 0.5
 		var sy := 8.0 - (sh - hh) * 0.5
-		_icon("heartEmpty", sx, sy, sw, sh)
-		if float(i) < hp:
-			var full: bool = float(i) < floorf(hp)
-			var tex := SpriteFactory.tex("heartFull")
-			if tex != null:
-				if full:
-					draw_texture_rect(tex, Rect2(sx, sy, sw, sh), false)
-				else:
-					var src := Rect2(0, 0, tex.get_width() * 0.5, tex.get_height())
-					draw_texture_rect_region(tex, Rect2(sx, sy, sw * 0.5, sh), src)
+		if tex_empty != null:
+			draw_texture_rect(tex_empty, Rect2(sx, sy, sw, sh), false)
+		if tex_full != null:
+			var left_on := i * 2 < red_half and i * 2 < cap_half
+			var right_on := i * 2 + 1 < red_half and i * 2 + 1 < cap_half
+			if left_on:
+				_draw_heart_half(tex_full, sx, sy, sw, sh, true, Color.WHITE)
+			if right_on:
+				_draw_heart_half(tex_full, sx, sy, sw, sh, false, Color.WHITE)
+	for k in range(soul_slots):
+		var i2 := max_slots + k
+		var x2 := 10.0 + float(i2) * slot_w
+		var sw2 := hw * hs
+		var sh2 := hh * hs
+		var sx2 := x2 - (sw2 - hw) * 0.5
+		var sy2 := 8.0 - (sh2 - hh) * 0.5
+		if tex_empty != null:
+			draw_texture_rect(tex_empty, Rect2(sx2, sy2, sw2, sh2), false, Color(0.55, 0.72, 1.0, 0.85))
+		if tex_full != null:
+			if k * 2 < soul_half:
+				_draw_heart_half(tex_full, sx2, sy2, sw2, sh2, true, Color(0.62, 0.82, 1.0))
+			if k * 2 + 1 < soul_half:
+				_draw_heart_half(tex_full, sx2, sy2, sw2, sh2, false, Color(0.62, 0.82, 1.0))
 	# 资源：金币 / 炸弹 / 钥匙各一块铜边小底板
 	for chip in [[8.0, 52.0], [70.0, 56.0], [128.0, 58.0]]:
 		var cr := Rect2(float(chip[0]), 37.0, float(chip[1]), 25.0)
@@ -324,7 +346,7 @@ func _draw_screen_fx() -> void:
 	var gold := 0.0
 	if _hurt_at > 0.0 and now >= _hurt_at:
 		red = maxf(red, clampf(1.0 - (now - _hurt_at) / 0.34, 0.0, 1.0) * 0.95)
-	if float(p["hearts"]) <= 1.0:
+	if int(p["redHp"]) + int(p["soulHp"]) <= 2:
 		red = maxf(red, (0.45 + 0.35 * sin(now * 5.0)) * 0.55)
 	if _boss_intro_at > 0.0 and now >= _boss_intro_at:
 		red = maxf(red, clampf(1.0 - (now - _boss_intro_at) / 1.1, 0.0, 1.0) * 0.50)
@@ -478,21 +500,28 @@ func _draw_rage_bar() -> void:
 	else:
 		_txt("R %d%%" % int(GameState.rage), 330, 48, 1.2, Color(1, 1, 1), true)
 
+func _draw_heart_half(tex: Texture2D, sx: float, sy: float, sw: float, sh: float,
+		left: bool, tint: Color) -> void:
+	var half_w := tex.get_width() * 0.5
+	var src := Rect2(0.0 if left else half_w, 0.0, half_w, tex.get_height())
+	var dst := Rect2(sx if left else sx + sw * 0.5, sy, sw * 0.5, sh)
+	draw_texture_rect_region(tex, dst, src, tint)
+
 func _draw_item_list() -> void:
-	# 18 件道具按 6 列 × 3 行紧凑排布（18px 图标 + 22px 列距），全部收在 64px HUD 内。
+	# 最多 24 件道具：8 列 × 3 行紧凑排布（18px 图标 + 22px 列距），全部收在 64px HUD 内。
 	var x0 := 522.0
 	var y0 := 6.0
 	var i := 0
 	for id in GameState.itemCounts.keys():
 		var count := int(GameState.itemCounts[id])
-		var x := x0 + float(i % 6) * 22.0
-		var y := y0 + float(int(i / 6)) * 18.0
-		draw_rect(Rect2(x, y, 20, 18), Color(0.03, 0.03, 0.055, 0.55))
+		var x := x0 + float(i % 8) * 21.0
+		var y := y0 + float(int(i / 8)) * 18.0
+		draw_rect(Rect2(x, y, 19, 18), Color(0.03, 0.03, 0.055, 0.55))
 		_icon("itemIcons_" + String(id), x + 1, y, 18, 18)
 		if count > 1:
 			_txt("x%d" % count, x + 9, y + 8, 0.8, Color(1, 0.91, 0.55))
 		i += 1
-		if i >= 18:
+		if i >= 24:
 			break
 
 func _draw_active_slot() -> void:

@@ -1,11 +1,11 @@
 {
-  "schemaVersion": "replay-v1",
-  "gameVersion": "0.2.0",
-  "rulesetVersion": "ruleset-p1-2",
-  "contentVersion": "content-p1-1",
+  "schemaVersion": "replay-v2",
+  "gameVersion": "0.3.0",
+  "rulesetVersion": "ruleset-p3-1",
+  "contentVersion": "content-p3-1",
   "godotVersion": "4.7.2.stable.official.ed1daf0bf",
-  "digestVersion": "digest-v1",
-  "snapshotVersion": "snapshot-v1",
+  "digestVersion": "digest-v2",
+  "snapshotVersion": "snapshot-v2",
   "tickRate": 60,
   "seed": 42,
   "character": "duoduo",
@@ -176,36 +176,36 @@
       "pressed": true
     }
   ],
-  "initialDigest": "1ba5d7397b2a066a046bd8549f8f48929d24014bd35b5f33666df66f029434aa",
+  "initialDigest": "944895cfb619f77f1e4c24cb5994be98f5eaab2fc8bc2f0c9a7334c26602d2d6",
   "checkpoints": [
     {
       "tick": 60,
-      "digest": "4814c4c32b18cb2d0994c5f9d5e7c009b658e29ae5d96c1d0f869ce4e848b085"
+      "digest": "3cd192b90a9a0f182f2f2f1673ecf2619499ee3b02ea2615bb136520caeffdec"
     },
     {
       "tick": 120,
-      "digest": "fb287dcea8ecd4bfe3c63474f760e47945d85a815b9430d23d43c18db02b61a4"
+      "digest": "c8ddab24c5faa9cfac11c100cc5c3bc7d61898271ca7206a76c6aa9053fb7f0d"
     },
     {
       "tick": 180,
-      "digest": "db220e43b43b64d36833e2fb3a46c08458b577f9df8f96090f9ae8fd7ae5f54c"
+      "digest": "62130919fd7870d3825010466971c66e523d811a754438fa3a73a9bc483a7be8"
     },
     {
       "tick": 240,
-      "digest": "f001f754c84993426bf639c01e9d89f0571181b45160950d2b4439fe11c3ea88"
+      "digest": "dae8366cc9656f03b306a325599f02216d77472b923e91017c53b9949625ae97"
     },
     {
       "tick": 300,
-      "digest": "bb99ba3f69114abe6797132ad59330d88b53b80c6130a6b225b91570b6ed7320"
+      "digest": "49c4794867b304243f7a17012a7fcf702830d7cc45e3405c7b2f3a570ecb523f"
     },
     {
       "tick": 360,
-      "digest": "1e745482e4479b144d59dcec7e1c633a2b2f41deba6ff2bdb7a0aff7e9c2ccc6"
+      "digest": "352aa608b21b91017b164a7bc4de5ea46ba781cf3273dd5c92b0797d468b4f6f"
     }
   ],
   "final": {
     "tick": 360,
-    "digest": "1e745482e4479b144d59dcec7e1c633a2b2f41deba6ff2bdb7a0aff7e9c2ccc6",
+    "digest": "352aa608b21b91017b164a7bc4de5ea46ba781cf3273dd5c92b0797d468b4f6f",
     "result": "timeout",
     "floor": 1,
     "ending": "timeout"

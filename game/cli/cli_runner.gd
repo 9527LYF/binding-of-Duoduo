@@ -2,7 +2,7 @@ extends RefCounted
 ## 无头仿真 / 回放 / 冒烟 CLI 驱动（在 Godot 主场景加载、autoload 就绪后由 main.gd 调用）。
 ## 用法（通常经 scripts/cli/*.mjs 包装器调用以捕获引擎 stderr 并扫描未预期错误）：
 ##   godot --headless --path game -- --sim --seeds=1-10 --character=rotate --bot=greedy --max-ticks=18000 --out=qa/reports/sim.jsonl
-##   godot --headless --path game -- --replay=qa/replay/example-replay-v1.json --out=qa/reports/replay-result.json
+##   godot --headless --path game -- --replay=qa/replay/example-replay-v2.json --out=qa/reports/replay-result.json
 ##   godot --headless --path game -- --smoke
 ## 退出码：0 成功；1 运行失败/摘要不一致；2 参数或回放结构错误；3 回放版本不匹配。
 
@@ -284,7 +284,9 @@ static func _run_boss_wall_probe(main: Node, _opts: Dictionary) -> int:
 	p["x"] = Config.TILE + 60.0
 	p["y"] = rh * 0.5
 	p["invincible"] = 9999.0
-	p["hearts"] = 99.0
+	p["redContainers"] = 198
+	p["redHp"] = 198
+	p["soulHp"] = 0
 	p["maxHearts"] = 99.0
 	var hp0 := float(boss["hp"]) + float(boss["coreHp"])
 	var min_x := 9999.0
@@ -365,11 +367,14 @@ static func _make_result_row(run_index: int, seed: int, character: String, cfg: 
 		"roomsSeen": GameState.roomsSeen,
 		"items": _sorted_keys(p.get("owned", {}) as Dictionary),
 		"completedSynergies": synergies,
-		"sets": null,
-		"deal": null,
+		"sets": _sorted_keys(p.get("sets", {}) as Dictionary),
+		"deal": {"type": "devil", "taken": int(GameState.devilDealsTaken)},
 		"finalStats": {
-			"maxHearts": float(p.get("maxHearts", 0.0)),
-			"hearts": float(p.get("hearts", 0.0)),
+			"maxHearts": float(p.get("redContainers", 0)) * 0.5,
+			"hearts": (float(p.get("redHp", 0)) + float(p.get("soulHp", 0))) * 0.5,
+			"redContainersHalf": int(p.get("redContainers", 0)),
+			"redHpHalf": int(p.get("redHp", 0)),
+			"soulHpHalf": int(p.get("soulHp", 0)),
 			"coins": int(p.get("coins", 0)),
 			"bombs": int(p.get("bombs", 0)),
 			"keys": int(p.get("keys", 0)),
@@ -541,7 +546,7 @@ static func _run_sim(main: Node, opts: Dictionary) -> int:
 					need_bundle = true
 			if need_bundle:
 				var digest_info := {
-					"schemaVersion": "digest-v1",
+					"schemaVersion": "digest-v2",
 					"kind": "digest_mismatch" if not expect_digest.is_empty() else "replay_write_failed",
 					"expectedDigest": expect_digest,
 					"actualDigest": session.last_digest,
@@ -917,7 +922,7 @@ static func _run_replay(main: Node, opts: Dictionary) -> int:
 					if parsed is Dictionary:
 						field_diff = Digest.diff_snapshots(parsed, failure_snapshot, 80)
 		var digest_info := {
-			"schemaVersion": "digest-v1",
+			"schemaVersion": "digest-v2",
 			"kind": str(first.get("kind", "")),
 			"firstMismatch": first,
 			"mismatches": mismatches,
@@ -1046,11 +1051,11 @@ static func _run_smoke(main: Node, opts: Dictionary) -> int:
 			if GameState.state == GameState.ST_DEATH or GameState.state == GameState.ST_WIN:
 				break
 		session.finalize()
-		print("[smoke] end: state=%s floor=%d kills=%d bestCombo=%d synergies=%d grade=%s enemies=%d maxBullets=%d hp=%.1f tears=%d bullets=%d parts=%d" % [
+		print("[smoke] end: state=%s floor=%d kills=%d bestCombo=%d synergies=%d sets=%d grade=%s enemies=%d maxBullets=%d hp=%.1f tears=%d bullets=%d parts=%d" % [
 			GameState.state, GameState.floor, GameState.kills, GameState.bestCombo,
-			Depth.synergy_count(), Depth.grade(), GameState.enemies.size(), max_bullets,
-			float(GameState.player.get("hearts", 0.0)), GameState.tears.size(),
-			GameState.bullets.size(), GameState.parts.size()])
+			Depth.synergy_count(), Sets.count(GameState.player), Depth.grade(), GameState.enemies.size(), max_bullets,
+			(float(GameState.player.get("redHp", 0)) + float(GameState.player.get("soulHp", 0))) * 0.5,
+			GameState.tears.size(), GameState.bullets.size(), GameState.parts.size()])
 		if GameState.floor != 1:
 			fail_reasons.append("floor != 1")
 		if GameState.kills < 1:
@@ -1093,8 +1098,12 @@ static func _audit_room_positions(room: Dictionary, violations: Array) -> void:
 			probes.append(["chest", cx - 40.0, cy])
 		"shop":
 			probes.append(["shopkeep", cx, cy - 34.0])
-			probes.append(["shopItem0", cx - 34.0, cy])
-			probes.append(["shopItem1", cx + 34.0, cy])
+			probes.append(["shopItem0", cx - 48.0, cy])
+			probes.append(["shopItem1", cx, cy])
+			probes.append(["shopConsumable", cx + 48.0, cy])
+		"deal":
+			probes.append(["dealOffer0", cx - 28.0, cy])
+			probes.append(["dealOffer1", cx + 28.0, cy])
 		"secret":
 			probes.append(["chest", cx, cy])
 		"boss":
@@ -1170,8 +1179,12 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 		if str(room.get("affix", "")).is_empty() and rtype != "start" and rtype != "boss" and deco == 0:
 			# 可能为未 finalize 的追加分支房或未掷中词缀；由 branch 分析进一步确认
 			pass
-	var branch_count := maxi(0, rooms.size() - target)
-	# 连通性：从起始房沿门 BFS，应能到达全部房间（含 Boss 房）。
+	var non_deal_keys: Array = []
+	for rk0 in keys_in_order:
+		if str((rooms[rk0] as Dictionary).get("type", "")) != "deal":
+			non_deal_keys.append(rk0)
+	var branch_count := maxi(0, non_deal_keys.size() - target)
+	# 连通性：从起始房沿门 BFS，应能到达全部非隐藏/含交易房房间（含 Boss 房）。
 	var start_room_no: Dictionary = GameState.world.get("start", {})
 	var start_key := DungeonGenerator.key(int(start_room_no.get("gx", 0)), int(start_room_no.get("gy", 0)))
 	if not rooms.has(start_key):
@@ -1195,7 +1208,7 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 	var branch_anomalies: Array = []
 	var branch_keys: Array = []
 	if branch_count > 0:
-		branch_keys = keys_in_order.slice(keys_in_order.size() - branch_count)
+		branch_keys = non_deal_keys.slice(non_deal_keys.size() - branch_count)
 		for bk in branch_keys:
 			var br: Dictionary = rooms[bk]
 			var deco_n := 0

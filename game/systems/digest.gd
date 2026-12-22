@@ -1,10 +1,10 @@
 extends RefCounted
-## 规范化逻辑快照（snapshot-v1）与 SHA-256 摘要（digest-v1）。
+## 规范化逻辑快照（snapshot-v2）与 SHA-256 摘要（digest-v2）。
 ## 只收集玩法状态：不含渲染/音频节点、粒子、飘字、相机、提示、构建时间。
 ## 浮点统一四舍五入到 4 位小数；字典键按字典序（JSON sort_keys），数组按逻辑 ID 排序。
 
-const SNAPSHOT_VERSION := "snapshot-v1"
-const DIGEST_VERSION := "digest-v1"
+const SNAPSHOT_VERSION := "snapshot-v2"
+const DIGEST_VERSION := "digest-v2"
 const FLOAT_DIGITS := 4
 
 const ROOM_KEYS := [
@@ -12,8 +12,9 @@ const ROOM_KEYS := [
 	"locked", "visited", "cleared", "hiddenFromMap",
 	"exit", "victory", "exitX", "exitY", "exitMag", "bossId",
 	"unlockT", "decorVariant", "affix", "affixShown", "shopkeep",
+	"sealed", "challenge", "dealType", "cursePaid", "sacrifice",
 ]
-const ROOM_LISTS := ["enemies", "chests", "pedestals", "shopItems",
+const ROOM_LISTS := ["enemies", "chests", "pedestals", "shopItems", "dealOffers",
 	"droppedItems", "draws", "pickups", "bombs"]
 
 static func _round(v: float) -> float:
@@ -143,6 +144,9 @@ static func state_snapshot() -> Dictionary:
 			"doorDenyT": GameState.doorDenyT,
 			"bossBarT": GameState.bossBarT,
 			"hitstop": GameState.hitstop,
+			"devilDealsTaken": GameState.devilDealsTaken,
+			"poolExhausted": GameState.poolExhausted,
+			"chainBudgetHits": GameState.chainBudgetHits,
 		},
 		"player": GameState.player.duplicate(true),
 		"world": {
