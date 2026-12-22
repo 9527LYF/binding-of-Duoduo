@@ -30,11 +30,36 @@ await page.click('canvas');
 await wait(400);
 
 const shots = [];
+const shotBufs = [];
 async function shot(name) {
 	const buf = await page.screenshot({ path: path.join(SHOTS, name) });
 	const h = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 12);
 	shots.push({ name, hash: h, bytes: buf.length });
+	shotBufs.push(buf);
 	return buf;
+}
+
+// 标题区粉色像素计数：标题画面有粉色标题字，游戏内 HUD/房间同一区域没有。
+// 不用整张 PNG 字节数作判据（标题改为场景背景后体积会变，且标题带火光/浮尘动画）。
+async function titlePinkScore(buf) {
+	const data = 'data:image/png;base64,' + buf.toString('base64');
+	return await page.evaluate(async (src) => {
+		const img = new Image();
+		img.src = src;
+		await img.decode();
+		const c = document.createElement('canvas');
+		c.width = img.width;
+		c.height = img.height;
+		const ctx = c.getContext('2d');
+		ctx.drawImage(img, 0, 0);
+		const d = ctx.getImageData(340, 68, 280, 34).data;
+		let pink = 0;
+		for (let i = 0; i < d.length; i += 4) {
+			const r = d[i], g = d[i + 1], b = d[i + 2];
+			if (r > 170 && r - g > 25 && g < 200) pink++;
+		}
+		return pink;
+	}, data);
 }
 
 await shot('char_0_initial.png');
@@ -64,9 +89,11 @@ await shot('char_6_reselect.png');
 for (const s of shots) console.log(`shot ${s.name}: ${s.hash} ${s.bytes} bytes`);
 const unique = new Set(shots.slice(0, 4).map((s) => s.hash)).size;
 console.log('title variants (of 4):', unique);
-const returned = shots[5].bytes < 40000;
+const pinkInGame = await titlePinkScore(shotBufs[4]);
+const pinkAfterReturn = await titlePinkScore(shotBufs[5]);
+const returned = pinkAfterReturn > 200 && pinkAfterReturn > pinkInGame * 5;
 const reselectable = shots[6].hash !== shots[5].hash;
-console.log('returned to title:', returned, '| reselectable:', reselectable);
+console.log('returned to title:', returned, `| reselectable: ${reselectable} (title pink px inGame=${pinkInGame}, afterReturn=${pinkAfterReturn})`);
 const errors = logs.filter((l) => l.startsWith('[error]') || l.startsWith('[pageerror]'));
 console.log('console lines:', logs.length, 'errors:', errors.length);
 for (const l of errors.slice(0, 10)) console.log('  ' + l);
