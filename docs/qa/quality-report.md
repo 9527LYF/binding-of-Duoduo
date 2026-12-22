@@ -1,13 +1,13 @@
-# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S 玩法切片 + P3-A 章节路线与房间生态 + Boss 阵容扩展）
+# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D 完整版）
 
-> 报告日期：2026-12-22 ｜ 阶段：P1/P2 + P3-S + P3-A + **Boss 阵容扩展（3 个新 Boss）实现并本机实测** ｜ 当前版本 `0.4.1` / `ruleset-p3-4` / `content-p3-3` / `snapshot-v3` / `digest-v3` / `replay-v3`。**当前权威实测见 §11；§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** Boss 扩展新增腐沼巨蟾（1-2）、霜羽雪鸮（2-2）、熔心炎兽（3-2），使 6 层 Boss 各不相同；运行时 90/90（boss 7/7）、守卫 132/132、精灵 222 张/25 组、回放重录、Web 构建与只读 Bridge 13/13。P3-B～D（36 道具/24 协同/3 套装、天使/隐藏门爆破/完整支付、结局/挑战/契约/每日/历史档案解锁/`ExplorerBot`）尚未实现；实体手机、人耳听感、真人盲测/新 Boss 手感试玩、GitHub 远端 Actions 未执行，明确列为未验证。
+> 报告日期：2026-12-23 ｜ 阶段：P1/P2 + P3-S + P3-A + Boss 阵容扩展 + **P3-B/C/D 完整版实现并本机实测** ｜ 当前版本 `0.5.0` / `ruleset-p3-5` / `content-p3-4` / `snapshot-v4` / `digest-v4` / `replay-v4`。**当前权威实测见 §13；§12 为 GitHub Actions 远端 CI 修复记录，§11 为 Boss 阵容扩展历史（`ruleset-p3-4`），§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3 完整版新增 36 道具/24 协同/3 套装、天使/隐藏门爆破/完整支付、结局/挑战/契约/每日/种子码/历史档案解锁/`ExplorerBot` 与批量仿真；本轮 guards 135/135、runtime 101/101、sprites 234 张/25 组、干净 Web 构建与只读 Bridge 13/13。实体手机、人耳听感、真人盲测、P3 新系统真人试玩、浏览器 E2E-09～13 未执行，明确列为未验证。
 
 ## 1. 被测对象与环境
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `binding-of-Duoduo`（P1/P2/P3-S/P3-A/Boss 扩展累计提交见 git 历史；`ruleset-p3-4` 当前；Boss 扩展构建记录见 §11） |
-| 工程 | Godot 4.7.2 工程 `game/`，游戏版本 `0.4.1`，规则版本 `ruleset-p3-4`，内容版本 `content-p3-3`（§3–§8 历史轮次为 `0.2.0`/`ruleset-p1-2`/`content-p1-1`，§9 为 `0.3.0`/`ruleset-p3-2`/`content-p3-1`，§10 为 `0.4.0`/`ruleset-p3-3`/`content-p3-2`） |
+| 仓库 | `binding-of-Duoduo`（P1/P2/P3-S/P3-A/Boss 扩展/P3-B/C/D 累计提交见 git 历史；`ruleset-p3-5` 当前；P3 完整版干净构建记录见 §13；远端 CI 修复记录见 §12） |
+| 工程 | Godot 4.7.2 工程 `game/`，游戏版本 `0.5.0`，规则版本 `ruleset-p3-5`，内容版本 `content-p3-4`（§3–§8 历史轮次为 `0.2.0`/`ruleset-p1-2`/`content-p1-1`，§9 为 `0.3.0`/`ruleset-p3-2`/`content-p3-1`，§10 为 `0.4.0`/`ruleset-p3-3`/`content-p3-2`，§11 为 `0.4.1`/`ruleset-p3-4`/`content-p3-3`） |
 | Web 预设 | `Web` → `game/build/web/index.html`（`custom_features=""`，无 QA Bridge）；`WebQA` → `game/build/web-qa/index.html`（`custom_features="qa"`） |
 | 操作系统 | Windows（win32，32 逻辑核） |
 | Node.js / npm | v24.13.0 / 11.6.2（`engines: >=24 <25`） |
@@ -20,7 +20,7 @@
 
 ## 2. 结果汇总
 
-> 本节至 §10 保留 P3-A 轮（`ruleset-p3-3`）及更早的历史实测记录；**Boss 阵容扩展（当前 `ruleset-p3-4`）的权威实测见 §11**，不要把历史数字当作当前复跑结果。
+> 本节至 §11 保留 P3-A/Boss 扩展及更早的历史实测记录；**P3 完整版（当前 `ruleset-p3-5`）的权威实测见 §13**，§12 是 GitHub Actions 远端 CI 修复记录；不要把历史数字当作当前复跑结果。
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
@@ -454,3 +454,31 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - 本机干净 worktree（f074a4e + 本次改动，`npm ci`、`godot-import`）跑 `node scripts/ci/quick.mjs`：`web-test-x` 改后 PASS（13.0s），前 15 项 PASS，第 16 项 `web-perf` 本机实测 `idle 60.0 / play 59.0 / testmode 40.4` FAIL（`gateAdvisory=false`），与 §10.3 的环境敏感一致；把 `web_perf` 临时改回旧 `networkidle2` 流程同样 `60.0 / 58.0 / 30.7` FAIL，说明不是新等待方式造成的回归。随后 `guards --perf` 仅该项失败。另单独复验 `web_bridge_check` **13/13 PASS**、`e2e_playwright --repeat=1` **4/4 + 失败探针 PASS**。
   - **GitHub Actions 远端实跑（成功）**：提交 `4c22637` 的 run **51116913872**（push，2026-12-22T17:00:22Z 触发）quick job **success**，`[ci] quick: PASS steps=19 failed=0`（quick 步 17:01:01Z→17:04:10Z，约 3 分 09 秒；整 job 3 分 46 秒）。步骤耗时：guards 104ms、hero-art 106ms、sprites 76ms、godot-import 8157ms、runtime-unit 1550ms、runtime-scene 1333ms、runtime-boss 1709ms、runtime-perf 1796ms、build-web 3287ms、build-web-qa 3003ms、smoke 1607ms、web-smoke 24481ms、web-visual-qa 22076ms、web-char-select 18541ms、web-test-x 12642ms、web-perf 21931ms、guards-perf 93ms、web-bridge 17159ms、e2e-critical 49077ms。web-perf 输出 `perf gate: PASS ... (advisory: fps recorded only)` 与 `perf advisory below threshold: idle<50, play<50, testmode<50`；`guards-perf` 的 hosted CI 项为 `hosted CI 帧率仅记录（不作绝对门禁）[idle=26.4 play=24.3 testmode=19.0]`，最终 `配置守卫通过：136/136`。
 - **限制**：GitHub-hosted CI 不再用 50fps 绝对性能门禁（只要求错误=0 且有帧），性能回归判定仍需在本地参考机或专用硬件 runner 运行 `npm run qa:perf`；`nightly` 本轮未验证（只在 schedule/workflow_dispatch 触发，且 `web_gpu_mobile_qa` 需要真实硬件 GPU，GitHub-hosted ubuntu 上预期不满足，尚未修）。跨平台确定性仍未验证。
+
+---
+
+## 13. P3-B/C/D 完整版实测（v0.5.0 / ruleset-p3-5，2026-12-23）
+
+> 本节是 P3-B/C/D 完成轮的质量记录；§12 是同一时期的 GitHub Actions 修复记录，§11 及以前为历史。数据均来自本机 2026-12-23 脚本实测；Bot 是规则代理，不代表人类通关率。
+
+- **范围**：36 件池道具（8 主动）/24 协同/3 套装/角色初始被动；天使/恶魔交易、炸弹破岩/隐藏门、诅咒/牺牲支付；`Modifiers`/5 契约/6 挑战/3 结局/种子码/每日/档案/历史/解锁/`ExplorerBot`/标题元信息与种子码输入/批量仿真。设计见 `docs/adr/0006-*`、`0007-*`、`0008-*`、`docs/item-catalog.md`，确定性规格见 `docs/determinism.md` §15。
+- **版本**：`0.5.0 / ruleset-p3-5 / content-p3-4`；`snapshot-v4 / digest-v4 / replay-v4`；旧 `ruleset-p3-4` 回放由 `replay.gd` 退出码 3 拒绝。
+- **本机实测（干净提交 `609e643e6d9d6fa68576682b3c37d6ab23304d5e` 的代码树；本轮后续仅追加本节文档）**：
+  - `npm run test:guards`：**135/135**（静态检查，非运行时）。
+  - `npm run test:runtime`：unit **75/75**、scene **11/11**、prop **5/5**、boss **7/7**、perf **3/3** = **101/101**，0 引擎错误。unit 新增 `P3B-ITEMS-01/P3B-ACTIVE-01/P3C-DEAL-01/P3C-BOMB-01/P3C-SACRIFICE-01/P3C-CURSE-01/P3D-MOD-01/P3D-ENDING-01/P3D-SEED-01/P3D-META-01/P3D-BOT-01`。
+  - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true；fast-check 500 runs PASS。
+  - `npm run test:smoke`：PASS（测试模式 36 道具/24 协同/3 套装；900 tick）。
+  - `npm run qa:sprites`：**234 张 / 25 组 × 6 帧 PASS**；`npm run qa:hero-art`：PASS（36/36）。
+  - `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json`：PASS（seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p3-5`；initial `504679e01ae57ae29becc5b1c15d0dd28c7c42f26b3175db76dd01e640e2bed4`，final `00938ae02a4379946e31bba43c409d67f4b80b881c3043fd105709ed59c72001`，6 checkpoints）。
+  - `npm run test:p3-balance`：12 局 GreedyBot，**0 error，0 通关 / 1 死亡 / 11 超时**（仅健壮性小样本；不代表人类难度）。
+  - `npm run test:p3-sweep`：26 局 ExplorerBot 小矩阵（3 角色 × 5 种子基线 15 + 6 挑战 + 3 契约 + 2 每日；maxTicks **7200**；代码 commit `c497319` 干净工作区）→ **0 通关 / 16 死亡 / 10 超时 / 0 错误**；4 局到达第 2 层，22 局仍在第 1 层；平均楼层 1.15、平均房间 8.38、平均击杀 14.73、平均道具 4.08、套装成形率 3.8%、协同出现率 23.1%、交易 0。原始 JSONL 在 `qa/reports/p3/sweep-raw.jsonl`（忽略，SHA-256 `efd1d1d55f558745d723c00802583f8154b559c391412d1bb81679f45b5d8852`）；报告 `docs/qa/p3-sweep-report.md`，汇总 `p3-sweep-summary.json` / `p3-sweep-runs.csv`。
+- **干净 Web 构建（commit `609e643e6d9d6fa68576682b3c37d6ab23304d5e`，`gitDirty=false`）**：
+  - 生产 `Web`：9 个产物，**44,458,734 B**，`bundleSha256=faf91b99cdc913246d5f1343939a527256724811c409d61957db19f3319c7b21`，`builtAt=2026-12-22T17:08:33.149Z`。
+  - QA `WebQA`：9 个产物，**44,458,770 B**，`bundleSha256=7749aed83fa08517255fcd23d5f525bb3dca417ee227e404b56ba473267f785a`，`builtAt=2026-12-22T17:08:46.484Z`。
+  - 干净构建上 `npm run qa:bridge`：**13/13 PASS**；`getBuildInfo` 为 `0.5.0/ruleset-p3-5/content-p3-4/digest-v4`、`snapshot-v4`、`godotVersion=4.7.2.stable.official.ed1daf0bf`；生产构建无 `__TUANZI_QA__`、QA 只读 3 方法冻结、真实键盘开局/暂停 tick 冻结/恢复、控制台错误 0。
+- **远端 CI**：§12 记录 `4c22637` 的 run **51116913872** quick **19/19 PASS**（3 分 09 秒，含 `e2e-critical` 4/4 与只读 Bridge）。该提交之后 `c497319` 只增加 sim 结果元数据/加深 sweep、`f02acdb` 为 sweep 报告、`609e643` 为文档；这些后续提交未再次触发远端 CI；本地在本节树（含上述后续代码/文档）复跑了 guards/runtime/prop/smoke/replay/sprites/构建/Bridge。
+- **已确认限制（不得写成通过）**：
+  - 浏览器 **E2E-09～13**（标题契约/挑战/每日/种子码输入、刷新后历史/档案持久化、清空历史二次确认）**未实现/未执行**；现有远端 `e2e-critical` 是 P1/P2 关键路径，不等于 P3-D 专项 E2E。标题/档案/种子码 UI 只有静态守卫与单元级路径检查，未做真实浏览器点击回归。
+  - 部分新协同/被动（stormchain、thornburst、turretlink、frostsoul 等）只有组合断言或静态接线，未逐件独立场景；诅咒房进入支付未做独立场景断言（奖励 unit 覆盖）。
+  - 小矩阵/平衡报告均为 Bot 规则代理，小样本且 0 通关；不能得出人类难度、通关率或平衡结论。`ExplorerBot` 未优化复杂 Boss 躲避/资源规划。
+  - `nightly` 远端未验证；跨平台确定性未验证；真人试玩/听感/盲测/实体手机未执行。

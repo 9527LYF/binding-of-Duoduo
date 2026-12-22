@@ -40,8 +40,8 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
   - `npm run test:smoke`：PASS（测试模式 36 道具/24 协同；900 tick）。
   - `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json`：PASS（seed 42/朵朵/ScriptedBot/360 tick，final `00938ae02a4379946e31bba43c409d67f4b80b881c3043fd105709ed59c72001`）。
   - `npm run qa:sprites`：**234 张 / 25 组 × 6 帧 PASS**；`npm run qa:hero-art`：PASS（36/36）。
-  - `npm run build:web` / `build:web:qa` / `qa:bridge`：本轮复验结果见质量报告 §13（构建产物不入库）。
-  - `npm run test:p3-balance` 与 `npm run test:p3-sweep`：真实仿真报告见 `docs/qa/balance-report.md`、`docs/qa/p3-sweep-report.md`（小矩阵 26 局；Bot 是规则代理）。
+  - `npm run build:web` / `build:web:qa` / `qa:bridge`：干净 commit `609e643`、`gitDirty=false`；生产 44,458,734 B、`bundleSha256=faf91b99…`；QA 44,458,770 B、`bundleSha256=7749aed8…`；Bridge **13/13**（`0.5.0/ruleset-p3-5/content-p3-4/digest-v4/snapshot-v4`）；见质量报告 §13（构建产物不入库）。
+  - `npm run test:p3-balance` 与 `npm run test:p3-sweep`：真实仿真报告见 `docs/qa/balance-report.md`、`docs/qa/p3-sweep-report.md`（小矩阵 26 局 0 通关 / 16 死亡 / 10 超时 / 0 错误，4 局到第 2 层；Bot 是规则代理）。
 
 ---
 
@@ -52,7 +52,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 - **P3-D**：`Modifiers` 管线、5 契约（CT-01..CT-05，CT-01+CT-05 互斥）、6 挑战（barehand/glasscannon/chainreaction/notrade/timed/eliterush）、3 结局（归一/清白者/逃出地牢）、`SeedCodec`、`Daily`、`MetaStore` 档案/历史/解锁（LIVE 写入，历史上限 50，原子写/损坏备份）、`ExplorerBot`；`P3D-MOD-01`、`P3D-ENDING-01`、`P3D-SEED-01`、`P3D-META-01`、`P3D-BOT-01`。
 - **UI / CLI**：标题页 `1` 契约、`2` 挑战、`3` 每日、`4` 档案/历史、`5` 种子码输入（`Controls` 唯一文本输入入口）；HUD 显示种子码/模式/结局；CLI 支持 `--contracts/--challenge/--daily/--seed-code/--bot=explorer`；`--bot=random` 仍拒绝。`npm run test:p3-sweep` 生成小矩阵报告（26 局）。
 - **版本/格式**：`0.5.0` / `ruleset-p3-5` / `content-p3-4`；`snapshot-v4` / `digest-v4` / `replay-v4`；`qa/replay/example-replay-v4.json` 重录并通过；旧规则回放退出码 3。
-- **本轮实测**：guards 135/135；runtime 101/101；prop 3000 层 0 违反；smoke PASS；sprites 234 张/25 组；hero-art PASS；回放 PASS；小矩阵 26 局报告已生成。浏览器 E2E-09～13 未执行，部分新协同只有组合断言，详见质量报告 §13。
+- **本轮实测**：guards 135/135；runtime 101/101；prop 3000 层 0 违反；smoke PASS；sprites 234 张/25 组；hero-art PASS；回放 PASS；小矩阵 26 局报告已生成（0 通关 / 16 死亡 / 10 超时 / 0 错误，4 局到第 2 层）。浏览器 E2E-09～13 未执行，部分新协同只有组合断言，详见质量报告 §13。
 
 ---
 

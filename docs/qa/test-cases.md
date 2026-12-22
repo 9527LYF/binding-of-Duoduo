@@ -1,22 +1,22 @@
 # 测试用例与自动化检查清单
 
-> 更新：2026-12-22（P3-A + Boss 阵容扩展完成）。状态：✅ 实测通过；⚠️ 仅作观察/辅助或仅静态检查；⏳ 计划中（P3-B～D 未实现）；❌ 本轮未执行或需人工。
-> Boss 扩展后当前版本为 `0.4.1` / `ruleset-p3-4` / `content-p3-3` / `snapshot-v3` / `digest-v3` / `replay-v3`（快照结构未变）；P1/P2/P3-S/P3-A 历史段落中的摘要是当轮实测记录。
-> 实测环境与数字详见 `docs/qa/quality-report.md`（§10 为 P3-A）与 `docs/determinism.md` §13。
+> 更新：2026-12-23（P3-B/C/D 完成，P3 完整版）。状态：✅ 实测通过；⚠️ 仅作观察/辅助或仅静态检查；❌ 本轮未执行或需人工（部分旧行保留历史口径）。
+> 当前版本为 `0.5.0` / `ruleset-p3-5` / `content-p3-4` / `snapshot-v4` / `digest-v4` / `replay-v4`；P1/P2/P3-S/P3-A/Boss 历史段落中的摘要是当轮实测记录。
+> 实测环境与数字详见 `docs/qa/quality-report.md`（§13 为 P3 完整版；§12 为远端 CI 修复）与 `docs/determinism.md` §15。
 
 ## A. 静态守卫与资产检查（P0 延续 + P1/P2 扩展）
 
 | ID | 检查项 | 入口 | 期望 | 本轮结果 |
 |---|---|---|---|---|
-| TC-GUARD-001 | 配置守卫全量（P0 数据/常量/资产/去 IP/字体/文档 + P1 RNG/Input/tick/摘要/回放/失败包/WebQA + P2 6 帧覆盖与播放接线/--perf + P3-S 池/构筑/半心/房间/Boss/版本/文档 + P3-A 楼层/生成器 v2/骨架/摘要/可读性/ADR） | `npm run test:guards` | 全部 OK，退出码 0 | ✅ 132/132 通过（静态检查，非单元测试）；`--perf` 追加第 133 项当前环境 web-perf 未通过（见质量报告 §10.3） |
+| TC-GUARD-001 | 配置守卫全量（P0 数据/常量/资产/去 IP/字体/文档 + P1 RNG/Input/tick/摘要/回放/失败包/WebQA + P2 6 帧覆盖与播放接线/--perf + P3-S/P3-A/P3-A+ + **P3-B/C/D 36 道具/24 协同/3 套装/交易/爆破/契约/挑战/结局/档案/ExplorerBot/UI**） | `npm run test:guards` | 全部 OK，退出码 0 | ✅ 135/135 通过（静态检查，非单元测试）；`--perf` 环境项见质量报告 §13 |
 | TC-GUARD-002 | `--perf` 指向不存在文件时失败 | `node qa/tools/config-guards.mjs --perf <missing>` | 报「文件不存在」并退出 1 | ✅ 退出 1，输出 `文件不存在` |
 | TC-GUARD-003 | 去 IP 负向校验 | 临时注入黑名单词后运行守卫 | 旧 IP 命中检查 FAIL | ✅ 临时探针文件使公开文本去 IP 检查 FAIL、退出 1；探针已删除，未提交 |
 | TC-GUARD-004 | `math_random`/`seed_run` 清零与业务直接随机调用清零 | `npm run test:guards` | 命中 0；仅 `rng.gd` 可用 `RandomNumberGenerator` | ✅ 0 / 0 |
 | TC-GUARD-005 | 玩法代码直接 `Input.is_action_*` 清零 | 守卫规则 | 仅 `autoload/controls.gd` 白名单 | ✅ 0 |
 | TC-GUARD-006 | `presentation` 流白名单 | 守卫规则 | 仅 `rng.gd/audio_director.gd/game_state.gd/effects.gd` 出现字面量 | ✅ |
 | TC-ART-001 | 角色 HD 精灵 QA（6 帧） | `npm run qa:hero-art` | PASS，36/36（3 角色 × 2 朝向 × 6 帧） | ✅ 36/36：24×26、色数 ≤14、semi=0、四角透明、剪影差异 0.192/0.268/0.296、每组 6 帧互异 |
-| TC-ART-002 | 精灵 **222 张**（含 24 个道具图标与 6 Boss）/ **25 组** 6 帧 / HUD 缩放 QA | `npm run qa:sprites` | 退出码 0，6 帧覆盖 PASS | ✅ 222 张、>32 色 0/222、HUD 非整数缩放失败 0、25 组 × 6 帧 PASS、退出 0 |
-| TC-ART-003 | 6 帧扩展/重画/精修/导入流水线可重跑 | `npm run assets:rebuild` | 退出 0，产物与索引一致 | ✅ extend +24 角色帧 / +64 敌人帧；icons +6；redraw 72 键；refine 204（188 变化）；`godot --import` PASS |
+| TC-ART-002 | 精灵 **234 张**（含 36 个池道具图标与 6 Boss）/ **25 组** 6 帧 / HUD 缩放 QA | `npm run qa:sprites` | 退出码 0，6 帧覆盖 PASS | ✅ 234 张、>32 色 0/234、HUD 非整数缩放失败 0、25 组 × 6 帧 PASS、退出 0 |
+| TC-ART-003 | 6 帧扩展/重画/精修/导入流水线可重跑 | `npm run assets:rebuild` | 退出 0，产物与索引一致 | ✅ extend +24 角色帧 / +64 敌人帧；icons P3-B 新增 12（池道具图标共 36）；redraw 84 键；refine 234（219 变化）；`godot --import` PASS |
 | TC-ART-004 | 种子预览脚本 | `hero_seed.mjs`、`seed_preview.mjs` | 退出码 0 | ✅（P0 实测，P1/P2 未改脚本） |
 | TC-ART-005 | 6 帧序列帧播放接线与状态映射 | `npm run test:unit`/`qa:sprites`/守卫 | 行走 0..3 / 攻击 4 / 受击 5 接线存在 | ✅ `world_view.gd _enemy_frame/_player_frame` + 守卫 + 真实截图目视（见质量报告 §8） |
 
@@ -141,11 +141,11 @@
 | TC-P3D-ENDING-001 | 三结局优先级：归一（任意套装）> 清白者（无套装无恶魔）> 逃出地牢 | `test:unit` P3D-ENDING-01 | ✅ 三种输入判定通过；WIN 时写入 `GameState.ending` 并由 HUD/回放读取（静态守卫） |
 | TC-P3D-SEED-001 | 种子码 `DD-XXXX-XXXX` 往返/非法拒绝；每日日期派生稳定且随日期变化 | `test:unit` P3D-SEED-01；CLI `--seed-code=DD-0000-01AB`、`--daily=2026-12-22` | ✅ seed 42 往返；非法校验位拒绝；每日 `juanjuan`（2026-12-22）/不同日期不同种子；CLI 已冒烟 |
 | TC-P3D-META-001 | 默认 33/36 解锁；历史 55→50 裁剪；记录胜利/发现/解锁；损坏 `.corrupt` 备份回空；清空历史 | `test:unit` P3D-META-01 | ✅ 临时 `user://qa_meta_test/` 下全部通过；LIVE 每局记录由代码路径+静态守卫检查；浏览器刷新持久化 E2E 未执行 |
-| TC-P3D-BOT-001 | `ExplorerBot` 可创建，按房型价值探索；小矩阵批量报告 | `test:unit` P3D-BOT-01；`npm run test:p3-sweep` | ✅ Bot 存在；26 局报告 `docs/qa/p3-sweep-report.md`；Bot 是规则代理，不代表人类 |
+| TC-P3D-BOT-001 | `ExplorerBot` 可创建，按房型价值探索；小矩阵批量报告 | `test:unit` P3D-BOT-01；`npm run test:p3-sweep` | ✅ Bot 存在；26 局（maxTicks 7200）**0 通关 / 16 死亡 / 10 超时 / 0 错误**，4 局到第 2 层；报告 `docs/qa/p3-sweep-report.md`（commit c497319 干净工作区）；Bot 是规则代理，不代表人类 |
 | TC-P3D-REPLAY-001 | replay-v4 示例重录并回放 | `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json` | ✅ seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p3-5`；initial `504679e01ae57ae2…`，final `00938ae02a437994…`，6 checkpoints |
 | TC-P3D-UI-001 | 标题 `1`–`5` 元信息/种子码输入/档案面板/结局显示 | `config-guards` 静态守卫（`_draw_seed_input`/`_draw_meta_archive`/`Endings.desc`/26 输入动作） | ⚠️ 静态接线通过；本轮未执行真实浏览器 E2E-09～13 |
-| TC-P3D-WEB-001 | P3 完整版重建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | 见质量报告 §13（本轮构建/复验结果回填；旧轮数字为历史） |
-| TC-P3D-BALANCE-001 | P3 完整版小样本 GreedyBot 报告 | `npm run test:p3-balance` | 见 `docs/qa/balance-report.md`（规则代理，非人类难度结论） |
+| TC-P3D-WEB-001 | P3 完整版重建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 干净构建 commit `609e643`、`gitDirty=false`：生产 9 文件 44,458,734 B、`bundleSha256=faf91b99…`；QA 9 文件 44,458,770 B、`bundleSha256=7749aed8…`；Bridge **13/13 PASS**；版本 `0.5.0/ruleset-p3-5/content-p3-4/digest-v4/snapshot-v4`（质量报告 §13） |
+| TC-P3D-BALANCE-001 | P3 完整版小样本 GreedyBot 报告 | `npm run test:p3-balance` | ✅ 12 局 0 error：0 通关 / 1 死亡 / 11 超时；仅健壮性小样本（`docs/qa/balance-report.md`），不代表人类难度 |
 
 ## F. 未执行 / 需人工确认（不得写成已验证）
 

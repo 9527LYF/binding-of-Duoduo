@@ -21,14 +21,14 @@
 
 | 层级 | 内容 | 工具/入口 | 现状 |
 |---|---|---|---|
-| L0 P3-S/P3-A/Boss 规则数据/契约 | 24 件池道具/5 池/16 协同/1 套 3 件/半心字段贯穿/经济与房间规则/**6 Boss × 3 招式** + 6 层表/生成器 v2/隐藏候选/房间骨架/版本 v3 静态检查 | `npm run test:guards`（`qa/tools/config-guards.mjs` P3 段） | ✅ 132/132（**静态检查，不是单元测试**；`--perf` 追加第133项当前环境 web-perf 未过，见质量报告 §10.3/§11） |
-| L0 静态配置守卫 | 数据集合/常量/接线点/资产索引/重画与精修报告/去 IP/README 致敬唯一性/字体许可/必需文档 + P1 随机/输入/tick/摘要/回放/失败包/WebQA Bridge 规则 + P2 6 帧覆盖/播放接线 + P3-S 池/构筑/半心/房间/Boss + **P3-A 楼层/生成器 v2/骨架/摘要/可读性/ADR** + **Boss 扩展：6 层 Boss 各不相同/6 Boss 各 3 招/222 张资产**/--perf 阈值 | `npm run test:guards`（`qa/tools/config-guards.mjs`） | ✅ 132 项全通过（**静态检查，不是单元测试**；`--perf` 追加第133项当前环境 web-perf 未通过） |
-| L0 像素资产 QA | 36 张角色 HD 帧尺寸/颜色/半透明/剪影/6 帧互异；**222 张精灵（含 25 组 × 6 帧、6 Boss 与 6 个新池道具图标）**与 HUD 缩放/调色板 | `npm run qa:hero-art`、`npm run qa:sprites` | ✅ PASS（Boss 扩展后 222 张 / 25 组 × 6 帧） |
+| L0 P3 完整版规则数据/契约 | 36 件池道具（8 主动）/24 协同/3 套 9 件/角色初始物/半心字段贯穿/经济与房间规则/6 Boss × 3 招式 + 6 层表/生成器 v2/交易/爆破/契约/挑战/结局/种子码/每日/档案/ExplorerBot/UI 静态检查 | `npm run test:guards`（`qa/tools/config-guards.mjs` P3 段） | ✅ 135/135（**静态检查，不是单元测试**；`--perf` 环境项见质量报告 §13） |
+| L0 静态配置守卫 | 数据集合/常量/接线点/资产索引/重画与精修报告/去 IP/README 致敬唯一性/字体许可/必需文档 + P1 随机/输入/tick/摘要/回放/失败包/WebQA Bridge 规则 + P2 6 帧覆盖/播放接线 + P3-S 池/构筑/半心/房间/Boss + P3-A/P3-A+ 楼层/生成器/摘要/6 Boss + **P3-B/C/D 36 道具/24 协同/3 套装/交易/爆破/契约/挑战/结局/档案/ExplorerBot/UI/234 资产**/--perf 阈值 | `npm run test:guards`（`qa/tools/config-guards.mjs`） | ✅ 135 项全通过（**静态检查，不是单元测试**；`--perf` 环境项见质量报告 §13） |
+| L0 像素资产 QA | 36 张角色 HD 帧尺寸/颜色/半透明/剪影/6 帧互异；**234 张精灵（含 25 组 × 6 帧、6 Boss 与 36 个池道具图标）**与 HUD 缩放/调色板 | `npm run qa:hero-art`、`npm run qa:sprites` | ✅ PASS（P3 完整版 234 张 / 25 组 × 6 帧） |
 | L1 无头冒烟 | `--smoke` 固定种子 900 tick 脚本场景 + 真实断言 | `npm run test:smoke`（`scripts/cli/smoke_run.mjs`） | ✅ 已断言（失败退出码 1） |
 | L1 确定性/回放（CLI） | 同种子重复、presentation 流隔离、录制→回放 3 次、变异检测、版本拒绝、trace 首错定位、失败包 | `npm run verify:p1 -- --web`（包装 `sim.mjs`/`replay.mjs`/`trace_diff.mjs`） | ✅ P1 验收脚本；结果在 `qa/reports/p1/` |
 | L1 无头批量仿真 | 200 局单进程混合 Bot/角色/种子 + 独立新进程初始快照逐局对照 | `sim.mjs --seeds=1000-1199 --character=rotate --bots=none,greedy --max-ticks=600`（由 `verify_p1.mjs` 驱动） | ✅ 已实测（结果见质量报告） |
 | L2 生成审计 | 房间图连通/尺寸/边界/门/位置 + P3-A 房型约束/最远 Boss/死路/隐藏候选/finalize/概率房门槛 | `node scripts/cli/sim.mjs --audit=generation --seeds=a-b` | ✅ 500 种子 × 6 层 = 3000 层 `violations=0`、`secretFallback=0`、`generationFallbacks=0` |
-| L2 运行时单元/场景/Boss | 64 单元断言（P3-S 24 项 + **P3-A 5 项：P3A-FLOORS/GEN/SECRET/ROOM/DIGEST**，其中 P3-BOSS-01/FLOORS-01 扩为 6 Boss）+ 11 场景 + **7 Boss 全流程** + 5 属性 + 3 性能断言 | `npm run test:runtime` / `test:unit` / `test:scene` / `test:prop` / `test:boss` / `test:perf-logic` | ✅ 64/64 + 11/11 + 5/5 + **7/7** + 3/3 = **90/90**；0 引擎错误 |
+| L2 运行时单元/场景/Boss | 75 单元断言（含 P3A/P3B/P3C/P3D 新增）+ 11 场景 + 7 Boss 全流程 + 5 属性 + 3 性能断言 | `npm run test:runtime` / `test:unit` / `test:scene` / `test:prop` / `test:boss` / `test:perf-logic` | ✅ 75/75 + 11/11 + 5/5 + 7/7 + 3/3 = **101/101**；0 引擎错误 |
 | L2 属性/批量统计 | 500 种子 × 6 层 = 3000 层不变量（连通/房型约束/最远 Boss/死路/隐藏候选/finalize/交易/挑战/基座位置/半心范围/无 NaN/池合法）+ fast-check 500 次抽样 | `npm run test:prop`（`qa_tests` prop 套件 + `scripts/cli/property_tests.mjs`） | ✅ 500/500 种子，3000 层 0 违反；fast-check 500 runs PASS |
 | L3 Web E2E | Playwright 关键路径（换角色/开局、暂停 tick 冻结、过门、X 模式）+ 失败四件套；关键路径连续 3 次稳定 | `npm run test:e2e`（`scripts/cli/e2e_playwright.mjs`） | ✅ 见质量报告 §8 |
 | L3 浏览器回归 | P0 冒烟/五态视觉/选角/X 模式、P1 QA Bridge 13 项、真实 GPU + 375×667 触屏视口、WebAudio 输出端 RMS 自动化 | `web_*.mjs`、`qa/tools/web_bridge_check.mjs`、`qa/tools/web_gpu_mobile_qa.mjs`、`qa/tools/audio_qa.mjs` | ✅ 全通过（详见质量报告 §8） |
@@ -99,7 +99,7 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 - 固定样本：`qa/replay/example-replay-v3.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p3-4`）；小样本 seeds 1–12（`docs/qa/balance-report.md`）；`scripts/cli/verify_p1.mjs` 固定种子集（20261222、42、777、1000–1199）；`--audit=generation` P3-A 实测 seeds 1–500 × 6 层 = 3000 层；属性数据集写 `qa/reports/p2/property-seeds.jsonl`。
 - 临时产物：`qa/reports/p2/`、`qa/reports/audio_qa/`、`qa/reports/web_gpu_mobile/`、`qa/reports/web_perf/`、`qa/reports/p1/`、`qa/reports/replays`、`qa/reports/traces/`、`qa/reports/failures/` 均在 `.gitignore` 覆盖的 `qa/reports/` 下，不入库。
 - 缺陷单：模板与用例见 `docs/qa/bug-report.md`；已修复项（BUG-0001/0002/0003/0006/0007）保留修复前证据与回归结果；未复现疑点不写成确认缺陷。
-- 实测报告：`docs/qa/quality-report.md`（P1 + P2 + P3-S + P3-A + Boss 扩展报告，§11 当前）、`docs/determinism.md`（规格与验收表，§14 为 Boss 扩展）、`docs/qa/balance-report.md`、`docs/adr/0001-p3-s-item-pools-and-build.md`、`docs/adr/0002-p3-s-half-heart-shop-and-deal.md`、`docs/adr/0004-map-generation-rules.md`、`docs/adr/0005-p3-a-extra-bosses.md`。
+- 实测报告：`docs/qa/quality-report.md`（P1 + P2 + P3-S + P3-A + Boss 扩展 + P3-B/C/D 报告，§13 当前；§12 为远端 CI 修复）、`docs/determinism.md`（规格与验收表，§15 当前）、`docs/qa/balance-report.md`、`docs/qa/p3-sweep-report.md`、`docs/adr/0001-p3-s-item-pools-and-build.md`、`docs/adr/0002-p3-s-half-heart-shop-and-deal.md`、`docs/adr/0004-map-generation-rules.md`、`docs/adr/0005-p3-a-extra-bosses.md`、`docs/adr/0006-health-economy-and-deals.md`、`docs/adr/0007-modifiers-meta-progression.md`、`docs/adr/0008-p3-b-items-synergies-sets.md`。
 
 ## 7. 风险与依赖
 
@@ -125,6 +125,6 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 - 实测入口与结果：
   - `npm run test:guards` **135/135**（静态，非运行时）；`npm run test:runtime` **101/101**（unit 75、scene 11、prop 5、boss 7、perf 3）；`npm run test:prop` 3000 层 0 违反；`npm run test:smoke` PASS；`npm run qa:sprites` 234 张/25 组；`qa:hero-art` PASS。
   - `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json` PASS（seed 42/360 tick；initial `504679e01ae57ae2…`，final `00938ae02a437994…`）。
-  - `npm run test:p3-sweep`：26 局小矩阵（3 角色 × 5 种子 ExplorerBot 基线 + 6 挑战 + 3 契约 + 2 每日，maxTicks 2400）→ `docs/qa/p3-sweep-report.md`、`p3-sweep-summary.json`、`p3-sweep-runs.csv`；原始 JSONL 在 `qa/reports/p3/`（忽略）。Bot 是规则代理，不代表人类通关率。
+  - `npm run test:p3-sweep`：26 局小矩阵（3 角色 × 5 种子 ExplorerBot 基线 + 6 挑战 + 3 契约 + 2 每日，maxTicks 7200）→ **0 通关 / 16 死亡 / 10 超时 / 0 错误**，4 局到第 2 层；报告 `docs/qa/p3-sweep-report.md`、`p3-sweep-summary.json`、`p3-sweep-runs.csv`；原始 JSONL 在 `qa/reports/p3/`（忽略）。Bot 是规则代理，不代表人类通关率。
   - `npm run test:p3-balance`：重跑 GreedyBot 12 局报告（见 `docs/qa/balance-report.md`）。
 - 未执行/限制：浏览器 E2E-09～13（标题元信息/种子码输入、档案刷新持久化、清空历史）、`ci:quick`/`ci:full`、GPU/音频、`verify_p1` 200 局重验收；部分新协同/被动仅有组合断言；诅咒房进入支付未做独立场景；`ExplorerBot` 未优化复杂 Boss 躲避。以上不得写成已验证。

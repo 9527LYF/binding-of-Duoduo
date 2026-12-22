@@ -36,7 +36,7 @@
 | P3-A+ Boss 阵容扩展（历史） | 当时已完成并本机实测：新增 **腐沼巨蟾**（1-2）、**霜羽雪鸮**（2-2）、**熔心炎兽**（3-2），6 层 Boss 各不相同；每只 3 个数据表招式/阶段 2/line-circle-summon 预警；3 套 32×32 原创 6 帧像素资产；敌人 19（6 Boss）、资产 222/25 组；`ruleset-p3-4`/`content-p3-3`；Boss 7/7、runtime 90/90、`qa:sprites` 222 张/25 组 PASS、示例回放重录；最终干净 Web 构建 `8598ec4`、`qa:bridge` 13/13 |
 | P3-B 完整构筑 | 已完成并本机实测：36 件池道具（8 主动）、24 组协同、3 套装（9 个唯一套件）、角色专属初始被动；新道具 14×14 基线图标 + HD；`P3B-ITEMS-01`、`P3B-ACTIVE-01`、`P3-POOL-*`、`P3-SYN-*`、`P3-SET-01`；目录见 `docs/item-catalog.md` |
 | P3-C 完整经济 | 已完成并本机实测：天使/恶魔概率与二选一、跳过计数、炸弹清岩/隐藏门幂等、诅咒房支付+风险奖励、牺牲房 4 档；`P3C-DEAL-01`、`P3C-BOMB-01`、`P3C-SACRIFICE-01`、`P3C-CURSE-01` |
-| P3-D 重玩与批量仿真 | 已完成并本机实测：5 契约/6 挑战、3 结局、种子码、每日、档案/历史/解锁（LIVE 写入）、ExplorerBot、`npm run test:p3-sweep` 小矩阵；标题页 `1`–`5` 元信息入口与种子码输入；`P3D-MOD-01`、`P3D-ENDING-01`、`P3D-SEED-01`、`P3D-META-01`、`P3D-BOT-01`；报告 `docs/qa/p3-sweep-report.md` |
+| P3-D 重玩与批量仿真 | 已完成并本机实测：5 契约/6 挑战、3 结局、种子码、每日、档案/历史/解锁（LIVE 写入）、ExplorerBot、`npm run test:p3-sweep` 小矩阵；标题页 `1`–`5` 元信息入口与种子码输入；`P3D-MOD-01`、`P3D-ENDING-01`、`P3D-SEED-01`、`P3D-META-01`、`P3D-BOT-01`；26 局小矩阵 0 通关 / 16 死亡 / 10 超时 / 0 错误（4 局到第 2 层，Bot 代理）；报告 `docs/qa/p3-sweep-report.md` |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
 | P1 验收 `verify_p1.mjs --web` | 历史轮次 **18/18 通过**（`ruleset-p3-2`）；P3-A 后本轮已复跑 runtime/守卫/smoke/Bridge，`verify_p1` 的 200 局重验收需在最终提交后按需重跑，详见质量报告 |
 | P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
@@ -274,7 +274,7 @@ binding-of-Duoduo/
 - [docs/qa/bug-report.md](docs/qa/bug-report.md) — 缺陷记录、P1/P2 修复闭环与排查结论
 - [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 + P2 + P3-S + P3-A + P3-B/C/D 实测质量报告（含限制）
 - [docs/qa/balance-report.md](docs/qa/balance-report.md) — P3 小样本健壮性/平衡冒烟报告（GreedyBot 规则代理）
-- [docs/qa/p3-sweep-report.md](docs/qa/p3-sweep-report.md) — P3-D 小矩阵批量仿真报告（ExplorerBot；26 局）
+- [docs/qa/p3-sweep-report.md](docs/qa/p3-sweep-report.md) — P3-D 小矩阵批量仿真报告（ExplorerBot；26 局，0 通关 / 16 死亡 / 10 超时 / 0 错误）
 - [docs/item-catalog.md](docs/item-catalog.md) — 36 件池道具、24 协同、3 套装与角色初始物目录
 - [docs/adr/0001-p3-s-item-pools-and-build.md](docs/adr/0001-p3-s-item-pools-and-build.md) / [0002-p3-s-half-heart-shop-and-deal.md](docs/adr/0002-p3-s-half-heart-shop-and-deal.md) — P3-S 设计与取舍
 - [docs/adr/0004-map-generation-rules.md](docs/adr/0004-map-generation-rules.md) — P3-A 楼层表、生成器 v2 与房间生态骨架
