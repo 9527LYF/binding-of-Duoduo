@@ -14,7 +14,7 @@ const map = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
 
 const HERO_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF'];
 const ENEMY_BASES = ['piglet', 'ducky', 'bird', 'wolf', 'snail', 'frog', 'spider', 'bat',
-  'wraith', 'golem', 'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3'];
+  'wraith', 'golem', 'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'];
 
 function downsampleNearest(img, w, h) {
   const out = { w, h, px: Buffer.alloc(w * h * 4) };

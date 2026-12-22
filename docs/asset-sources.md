@@ -1,17 +1,17 @@
 # 素材来源与授权清单
 
-> 核查日期：2026-12-22（P0 初始清单；P2 补充 6 帧角色/敌人序列帧；P3-S 补充 6 个新池道具图标与契约商人 NPC）。本清单逐项说明公开仓库内全部素材/字体的来源与授权依据；未列出的第三方素材即不存在于本仓库。
+> 核查日期：2026-12-22（P0 初始清单；P2 补充 6 帧角色/敌人序列帧；P3-S 补充 6 个新池道具图标与契约商人 NPC；Boss 扩展新增 boss4/5/6 三个原创 Boss 各 6 帧）。本清单逐项说明公开仓库内全部素材/字体的来源与授权依据；未列出的第三方素材即不存在于本仓库。
 
 ## 1. 像素精灵（角色、敌人、Boss、道具、房间与门）
 
 | 项 | 内容 |
 |---|---|
-| 位置 | `game/assets/sprites/*.png`（基线 204 张）+ `game/assets/sprites_hd/*.png`（高清/精修 204 张），索引分别见两目录 `sprites.json` |
+| 位置 | `game/assets/sprites/*.png`（基线 **222 张**）+ `game/assets/sprites_hd/*.png`（高清/精修 **222 张**），索引分别见两目录 `sprites.json` |
 | 来源 | **项目脚本程序化原创绘制**，逐像素生成，不是 AI 图片模型产出，未使用第三方图库或官方素材 |
-| 生成/重绘脚本 | `qa/tools/icon_art.mjs`（绘制函数 + `ART_TARGETS` / `REDRAW_KEYS`）、`qa/tools/extend_actor_frames.mjs`（新增角色帧 2..5 与敌人/Boss 帧 2..5，共 +88 键）、`qa/tools/extend_item_icons.mjs`（P3-S 新增 blink/purify/nova/sprout/orbit/souljar 6 个 14×14 道具图标键与 16×20 契约商人 `dealKeeper` 基线图标）、`qa/tools/redraw_icons.mjs`（重画 72 个关键键：关键图标/24 个池道具图标、36 张角色帧、2 张门等）、`qa/tools/refine_sprites.mjs`（对 197 个键生成 HD 精修与 `refine_report.json`）、`scripts/cli/godot_import.mjs`（触发 Godot 资源导入生成 `.import`） |
-| 角色/敌人 6 帧序列 | 22 个基础组（6 个角色朝向组 + 13 小怪 + 3 Boss）× 6 帧 = 132 帧：帧 0..3 为四帧行走循环、帧 4 攻击/蓄力、帧 5 受击/倒地；角色帧由 `icon_art.mjs` 绘制（24×26 HD；基线 16×21 由最近邻下采样），敌人/Boss 帧 2..5 由基线 0/1 帧确定性整体位移 / 上半身倾斜 / 水平镜像得到（不引入新颜色）。播放映射在 `game/scenes/world_view.gd` `_enemy_frame` / `_player_frame`。 |
+| 生成/重绘脚本 | `qa/tools/icon_art.mjs`（绘制函数 + `ART_TARGETS` / `REDRAW_KEYS`）、**`qa/tools/extend_bosses.mjs`（Boss 扩展新增：程序化绘制 boss4 腐沼巨蟾 / boss5 霜羽雪鸮 / boss6 熔心炎兽 32×32 基线帧 0/1）**、`qa/tools/extend_actor_frames.mjs`（新增角色帧 2..5 与敌人/Boss 帧 2..5，25 组）、`qa/tools/extend_item_icons.mjs`（P3-S 新增 blink/purify/nova/sprout/orbit/souljar 6 个 14×14 道具图标键与 16×20 契约商人 `dealKeeper` 基线图标）、`qa/tools/redraw_icons.mjs`（重画 72 个关键键：关键图标/24 个池道具图标、36 张角色帧、2 张门等）、`qa/tools/refine_sprites.mjs`（对 222 个键生成 HD 精修与 `refine_report.json`）、`scripts/cli/godot_import.mjs`（触发 Godot 资源导入生成 `.import`） |
+| 角色/敌人 6 帧序列 | **25 个基础组（6 个角色朝向组 + 13 小怪 + 6 Boss）** × 6 帧 = 150 帧：帧 0..3 为四帧行走循环、帧 4 攻击/蓄力、帧 5 受击/倒地；角色帧由 `icon_art.mjs` 绘制（24×26 HD；基线 16×21 由最近邻下采样），敌人/Boss 帧 2..5 由基线 0/1 帧确定性整体位移 / 上半身倾斜 / 水平镜像得到（不引入新颜色）。播放映射在 `game/scenes/world_view.gd` `_enemy_frame` / `_player_frame`。 |
 | P0 角色重绘 | 三角色 36 张 HD 角色图（`heroDuoduo*` / `heroLandou*` / `heroJuanjuan*`，每角色 2 朝向 × 6 帧）及对应基线图按新原创设计重绘：朵朵 = 粉脸圆鼻 + 头顶金色小花 + 青绿背带裤；蓝豆 = 蓝色椭豆 + 双叶嫩芽 + 橙围巾；卷卷 = 淡紫云朵羊 + 金色弯角 + 绿背带裤 |
-| 复核证据 | `qa/tools/hero_art_qa.mjs`：36 张 HD 均 24×26、色数 ≤14、semi=0、四角透明，两两剪影差异 0.192 / 0.268 / 0.296（阈值 > 0.10），6 个角色朝向组各自 6 帧互异；`qa/tools/art_qa.mjs`：204 张精灵尺寸/色数（>32 色 0 张）/半透明/HUD 缩放 QA + 22 组 × 6 帧覆盖与互异 PASS；`redraw_report.json` / `refine_report.json` |
+| 复核证据 | `qa/tools/hero_art_qa.mjs`：36 张 HD 均 24×26、色数 ≤14、semi=0、四角透明，两两剪影差异 0.192 / 0.268 / 0.296（阈值 > 0.10），6 个角色朝向组各自 6 帧互异；`qa/tools/art_qa.mjs`：**222 张**精灵尺寸/色数（>32 色 0 张）/半透明/HUD 缩放 QA + **25 组 × 6 帧**覆盖与互异 PASS；`redraw_report.json` / `refine_report.json` |
 | 许可状态 | 项目原创生成；整体授权方式待作者确认（仓库暂未附整体许可证）。旧 IP 外观素材已全部替换并从仓库清除 |
 
 ## 2. 中文像素字体
@@ -71,9 +71,9 @@
 
 ```powershell
 npm run qa:hero-art        # 角色 HD 36 帧（尺寸/色数/二值 alpha/剪影/6 帧互异）
-npm run qa:sprites         # 204 张精灵 + 22 组 × 6 帧 + 24 道具图标 + HUD 缩放 QA
-npm run test:guards        # 含去 IP / 字体许可 / 资产索引 / 6 帧覆盖/播放接线 / P3-S 池与半心静态检查（124 项）
-npm run assets:rebuild     # 6 帧扩展 → 重画 → HD 精修 → Godot --import（可重复生成）
+npm run qa:sprites         # 222 张精灵 + 25 组 × 6 帧 + 24 道具图标 + HUD 缩放 QA
+npm run test:guards        # 含去 IP / 字体许可 / 资产索引 / 6 帧覆盖/播放接线 / P3-S 池与半心 / Boss 扩展静态检查（132 项）
+npm run assets:rebuild     # 新 Boss 基线 → 6 帧扩展 → 重画 → HD 精修 → Godot --import（可重复生成）
 ```
 
 > 说明：`hero_art_qa.mjs` 与 `art_qa.mjs` 会在被忽略的 `qa/reports/` 下生成检查图与摘要，不随仓库提交。公开前如需再次确认权利状态，请结合 `docs/ai-usage.md` 与本清单人工复核。

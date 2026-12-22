@@ -1,6 +1,6 @@
-# 确定性规格与实测（P1 + P3-S + P3-A 更新）
+# 确定性规格与实测（P1 + P3-S + P3-A + Boss 阵容扩展）
 
-> 更新：2026-12-22（P3-A）。状态：P1 确定性核心/回放/无头仿真/失败现场包/只读 QA Bridge、P2 测试金字塔/CI、P3-S 玩法切片与 P3-A 章节路线/生成器 v2/房间生态骨架均已实现并本机实测。当前规则 `ruleset-p3-3`，快照/摘要/回放 `snapshot-v3`/`digest-v3`/`replay-v3`。**§9 为 `ruleset-p1-2` 历史，§12 为 `ruleset-p3-2` 历史；当前 P3-A 数据见 §13。** P3-B～D 未实现项在 §10 明确列出。
+> 更新：2026-12-22（Boss 阵容扩展）。状态：P1 确定性核心/回放/无头仿真/失败现场包/只读 QA Bridge、P2 测试金字塔/CI、P3-S 玩法切片、P3-A 章节路线/生成器 v2/房间生态骨架与 3 个新 Boss 均已实现并本机实测。当前规则 `ruleset-p3-4`，内容 `content-p3-3`，快照/摘要/回放 `snapshot-v3`/`digest-v3`/`replay-v3`。**§9 为 `ruleset-p1-2` 历史，§12 为 `ruleset-p3-2` 历史，§13 为 P3-A 历史；当前 Boss 扩展数据见 §14。** P3-B～D 未实现项在 §10 明确列出。
 
 ## 1. 保证范围与不保证范围
 
@@ -8,14 +8,15 @@
 
 > 同一构建 + 同一种子 + 同角色/配置 + 同一初始配置 + 同一逐 tick 输入脚本
 
-则固定 60Hz 逻辑 tick 下的检查点摘要与最终摘要一致。覆盖的玩法状态包括：章节/楼层/房间图（6 层=3 章×2；显式主干/岔路、死路功能房、隐藏房 2 锚点与可爆破门候选、finalize 状态、隐藏揭示/访问/宝箱/商店/掉落/词缀/诅咒）、玩家全部属性与资源（心/金币/炸弹/钥匙/道具/协同/测试模式标记）、敌人与三个 Boss（血量/阶段/核心/招式计时/状态）、泪弹与敌弹、炸弹、宝箱、基座、商店、修正器占位字段、计时器、连击、结局判定（当前仅死亡/通关）与 RNG 流状态。
+则固定 60Hz 逻辑 tick 下的检查点摘要与最终摘要一致。覆盖的玩法状态包括：章节/楼层/房间图（6 层=3 章×2；显式主干/岔路、死路功能房、隐藏房 2 锚点与可爆破门候选、finalize 状态、隐藏揭示/访问/宝箱/商店/掉落/词缀/诅咒）、玩家全部属性与资源（心/金币/炸弹/钥匙/道具/协同/测试模式标记）、敌人与六个 Boss（血量/阶段/核心/招式计时/状态）、泪弹与敌弹、炸弹、宝箱、基座、商店、修正器占位字段、计时器、连击、结局判定（当前仅死亡/通关）与 RNG 流状态。
 
 **不保证（排除在玩法摘要之外）**：
 - 渲染帧率、绘制顺序、相机/震动、粒子、飘字、音效/BGM、HUD/菜单动画与 toast；这些使用独立的 `presentation` 流或纯表现字段，不进入 `snapshot-v3`。
 - 仿真 Bot 自身决策随机使用 `bot` 流；Bot 输入在录制时固化到回放 `inputs`，因此 `bot` 流也不进入玩法摘要。
 - P3-S 已纳入确定性范围：半心整数 `redContainers/redHp/soulHp` 与魂心、5 池权重不放回/池空降级、`BuildResolver` 派生/协同/套装/hook 预算、商店 3 格与价格、安全宝藏/2 波挑战/恶魔交易房（容器支付、`devilDealsTaken`）、每 Boss 1 个新招式、`poolExhausted/chainBudgetHits`。
 - P3-A 已纳入确定性范围：`Floors` 6 层表、章节/主题/Boss 遭遇映射、生成器 v2 的主干/岔路/隐藏候选/房型分配/统一 finalize、`world.mainPath/secretCandidate/generation`、房间 `finalized` 与诅咒/牺牲房骨架状态；P3-A 全部只消费 `generation` 流。
-- 尚未实现的系统不在此文档中声称：Boss 完全体独立招式/阶段、天使房与概率状态机、隐藏门爆破、诅咒/牺牲房支付与领奖、36 件/24 协同/3 套装、章节点/3 结局、契约、挑战、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴均属 P3-B～D；`runConfig` 仍只固化空数组/空对象/`fixture:none` 占位。
+- Boss 阵容扩展已纳入确定性范围：6 层独立 Boss ID（`boss/boss4/boss2/boss5/boss3/boss6`）、6 Boss × 3 招式的权重轮盘/冷却/弹数/弹速/弹种/预警、半血 phase2、boss4/5/6 的召唤物生成与 `boss5 fly=true`；新 Boss 招式选择/冷却走 `combat` 流，召唤落点沿用既有确定性 `random_spawn_point()`。
+- 尚未实现的系统不在此文档中声称：天使房与概率状态机、隐藏门爆破、诅咒/牺牲房支付与领奖、36 件/24 协同/3 套装、章节点/3 结局、契约、挑战、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴均属 P3-B～D；`runConfig` 仍只固化空数组/空对象/`fixture:none` 占位。
 - **未宣称跨平台/跨机器浮点一致性**。当前仅在本机 Windows（Windows / Node 24.13.0 / Godot 4.7.2.stable.official.ed1daf0bf / Chrome 156.0.8078.80）实测；不同平台/编译器/Godot 版本的摘要一致性未验证，回放会拒绝不同 Godot 版本的头部。
 - 逻辑 tick 只使用 `Config.TICK_RATE = 60` 的固定步长与累积计时；不读取系统墙钟/真实 `delta` 参与玩法。
 
@@ -67,7 +68,7 @@
 
 ## 5. 快照 `snapshot-v3` 与摘要 `digest-v3`（`game/systems/digest.gd`）
 
-- 版本常量：`Config.GAME_VERSION="0.4.0"`、`RULESET_VERSION="ruleset-p3-3"`、`CONTENT_VERSION="content-p3-2"`、`TICK_RATE=60`；快照/摘要版本为 `snapshot-v3` / `digest-v3`。P3-S 字段（半心/魂心、套装、`devilDealsTaken/poolExhausted/chainBudgetHits`、房间 `sealed/challenge/dealType/dealOffers/cursePaid/sacrifice`）保留；P3-A 新增房间 `finalized` 与 `world.floorIndex/chapter/code/bossKey/bossEncounter/mainPath/secretCandidate/secretFallback/generation`。改变规则/内容/格式时必须同步升级版本，旧回放被 `replay.gd` 以退出码 3 拒绝。
+- 版本常量：`Config.GAME_VERSION="0.4.1"`、`RULESET_VERSION="ruleset-p3-4"`、`CONTENT_VERSION="content-p3-3"`、`TICK_RATE=60`；快照/摘要版本为 `snapshot-v3` / `digest-v3`。P3-S 字段（半心/魂心、套装、`devilDealsTaken/poolExhausted/chainBudgetHits`、房间 `sealed/challenge/dealType/dealOffers/cursePaid/sacrifice`）保留；P3-A 新增房间 `finalized` 与 `world.floorIndex/chapter/code/bossKey/bossEncounter/mainPath/secretCandidate/secretFallback/generation`。改变规则/内容/格式时必须同步升级版本，旧回放被 `replay.gd` 以退出码 3 拒绝。Boss 扩展只改规则/内容，未改快照字段结构。
 - 快照顶层字段（`Digest.state_snapshot()`）：
   `schemaVersion, digestVersion, gameVersion, rulesetVersion, contentVersion, tickRate, tick, seed, runStatus, floor, runConfig, run{...}, player{...全部玩家字段}, world{rooms{<gx,gy>: 房间完整网格/门/访问/锁定/解锁计时/词缀/宝箱/基座/商店/掉落/心/拾取/炸弹/敌人/finalized}, start, target, floorIndex, chapter, code, bossKey, bossEncounter, mainPath, secretCandidate, secretFallback, generation}, currentRoom, pendingTransition, tears, bullets, itemPool[{id,used}按池顺序], nextId, rng{generation,combat,loot:{seed,state}}`。
 - 每个房间内的列表（enemies/chests/pedestals/shopItems/droppedItems/draws/pickups/bombs）去掉指向房间的循环引用 `room`，敌人去掉表现字段，列表按逻辑 ID 升序；房间字典键按字典序。
@@ -81,7 +82,7 @@
   - 头部：`schemaVersion, gameVersion, rulesetVersion, contentVersion, godotVersion, digestVersion, snapshotVersion, tickRate, seed, character, contracts, challenge, modifiers, unlockSetHash, settings`；
   - 输入：`inputs[{tick, action, pressed}]` 只记录变化事件，tick 升序、同 tick 同动作唯一；不写绝对路径/机器名/时间戳；
   - 校验：`initialDigest, checkpoints[{tick,digest}], final{tick,digest,result,floor,ending}`；`annotations`（只读说明，含 `bot/maxTicks/inputTraceSha256/eventCount`，不参与摘要）。
-  - JSON Schema：`qa/replay/replay-v3.schema.json`；示例：`qa/replay/example-replay-v3.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p3-3`，initial/final 摘要随新规则重录；可由回放运行器直接通过）。
+  - JSON Schema：`qa/replay/replay-v3.schema.json`；示例：`qa/replay/example-replay-v3.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p3-4`，initial/final 摘要随新规则重录；可由回放运行器直接通过）。
 - 回放运行器（`node scripts/cli/replay.mjs <replay.json> [--out=...] [--trace-digest[=FILE]] [--snapshots-dir=DIR] [--dump-actions=FILE] [--failure-dir=DIR] [--expect-snapshots=DIR]`，底层 `game/cli/cli_runner.gd` 的 replay 模式）：
   - 强制 `Controls.REPLAY`；回放只读取文件内固化配置，不读实时档案/解锁/系统日期。
   - 结构性错误返回退出码 2；`schemaVersion/rulesetVersion/contentVersion/digestVersion/snapshotVersion/tickRate/godotVersion` 任一不匹配返回退出码 **3** 并明确打印期望/实际，不跑出“假不一致”；音频/菜单/真实键盘输入在回放中不生效。
@@ -133,9 +134,9 @@
 | Boss 贴墙击退/脱困 | 通过 | ✅ `P1-REG-01`：420 tick 内 `solid_max_run=0`、hits=15、damage=28.13；人为置入墙内 `escaped_tick=10`；`boss-wall: PASS` |
 | 跨构建 trace 差异字段定位（临时注入差异后回退） | 通过 | ✅ 临时移速 ×1.01：`DIFFERENT firstDiffTick=146`，`player.x A=138.5 B=138.525`、`tears[0].x A=155.5343 B=155.5593`；注入版回放 `checkpoint_digest` tick 180 失败；回退后回放 PASS、trace A/C `IDENTICAL ticksA=361 ticksB=361`（该次实测使用修复前示例，当时 final `d75460f2…`；P1 收尾因规则版本升级已重录为 `1e745482…`） |
 
-## 10. 明确未实现 / 待测（P3-A 之后更新）
+## 10. 明确未实现 / 待测（Boss 扩展之后更新）
 
-- P3-A 已实现：3 章 6 层、生成器 v2、隐藏门候选、诅咒/牺牲房骨架、章节横幅与小地图图例。P3-B～D 未实现：36 件/24 协同/3 套装、Boss 两形态独立招式、天使房与概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、契约/挑战/修正器、每日、种子码、局外解锁/档案/图鉴、3 结局（CLI 非空参数仍明确报错，不假装支持）。
+- P3-A 已实现：3 章 6 层、生成器 v2、隐藏门候选、诅咒/牺牲房骨架、章节横幅与小地图图例。Boss 阵容扩展已实现：3 个原创 Boss（boss4 腐沼巨蟾/boss5 霜羽雪鸮/boss6 熔心炎兽）与 6 层独立 Boss 映射、6 Boss × 3 招式/phase2/预警/召唤、32×32 6 帧像素资产；规则 `ruleset-p3-4`/内容 `content-p3-3`。P3-B～D 未实现：36 件/24 协同/3 套装、天使房与概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、契约/挑战/修正器、每日、种子码、局外解锁/档案/图鉴、3 结局（CLI 非空参数仍明确报错，不假装支持）。
 - Bot：`ExplorerBot`/`--bot=random|explorer` 未实现；GreedyBot 仅作确定性与健壮性冒烟，未做通关率或难度评估。
 - 游戏内手存最近一局回放的热键/入口未实现；录制仅在 CLI `--record-dir` 下提供，发布构建不自动写回放。
 - Web 平台验收失败包（`web_bridge_check.mjs`）包含 `screenshot.png`、`console.log`、`log.txt`、`meta.json`、`digest.json`、`report.md`；P2 新增 Playwright E2E 失败/探针包包含 `screenshot.png + console.log + meta.json + trace.zip`（写入 `qa/reports/p2/e2e-failures/`）。
@@ -186,3 +187,21 @@
   - Web：`npm run build:web` 与 `build:web:qa` 通过；`npm run qa:bridge` **13/13**（版本字段 `0.4.0/ruleset-p3-3/content-p3-2`，生产无 Bridge、QA 只读冻结 3 方法、暂停 tick 冻结）。
 - `ci:quick` 两次均前 16 步 PASS 后 `web-perf` FAIL（testmode 28.2 / 27.8<50）；单独 `qa:perf` 曾 PASS 60.0/59.7/60.0，但连续浏览器回归后波动，旧提交在负载下 testmode 25.3 也失败（见质量报告 §10.3，非可复现的 P3-A 回归）。`qa:bridge` 13/13 与 E2E 单次 4/4+探针已复验。本轮未复跑：`verify_p1` 200 局重验收、`ci:full`、E2E 3 连、GPU/音频、稳定 Web 性能门禁；历史轮次结果见质量报告 §8/§9，不能当作 P3-A 复跑结果。未做真人试玩/平衡评审，不声明人类难度/通关率。
 - 明确未实现（P3-A 后）：P3-B 36 件池道具/24 协同/3 套装与 Boss 完全体独立招式/阶段；P3-C 天使房/概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、商店 4 格；P3-D 3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot` 与批量矩阵。
+
+## 14. Boss 阵容扩展规则版本与实测（ruleset-p3-4，2026-12-22，当前）
+
+- 版本：`GAME_VERSION=0.4.1`、`RULESET_VERSION=ruleset-p3-4`、`CONTENT_VERSION=content-p3-3`；`SNAPSHOT_VERSION=snapshot-v3`、`DIGEST_VERSION=digest-v3`、回放 `replay-v3`。`ruleset-p3-3` 及更早回放由 `replay.gd` 以退出码 3 拒绝；`ruleset-p3-3` 的 P3-A 结果见 §13，不能当作当前规则结果。
+- 规则/内容变更（详见 ADR 0005）：
+  1. 6 层 Boss 各不相同：1-1 `boss` 泥沼巨像、1-2 `boss4` 腐沼巨蟾、2-1 `boss2` 霜铃守卫、2-2 `boss5` 霜羽雪鸮、3-1 `boss3` 熔核暴君、3-2 `boss6` 熔心炎兽；`bossEncounter` 为 `mud_guardian/mud_toad/frost_guardian/frost_owl/magma_guardian/magma_beast`；`bossForm` 为 `guardian/apex`（不是同一 Boss 的第二形态）。
+  2. `Enemies.DEFS/BOSS_IDS/BOSS_NAMES` 扩到 6 Boss（19 个敌人 = 13 小怪 + 6 Boss）；新 Boss 血量 `boss4=50+floor*10`（1-2=70）、`boss5=60+floor*14`（2-2=116）、`boss6=90+floor*18`（3-2=198）；`boss5 fly=true`；原 3 Boss 数值/招式不变。
+  3. `BossPatterns` 新增 `boss4`（tongue/bubbles/spawn）、`boss5`（feathers/gale/dive）、`boss6`（charge/nova/spawn）各 3 招；`NEW_MOVES` 为 `boss4: spawn`、`boss5: dive`、`boss6: charge`；`pick()` 仍只消费 `combat` 流，phase2 权重 ×1.15（`summon/spawn` 除外），`cooldown()` phase2 ×0.82；新 Boss 半血 phase2 与预警 kind（line/circle/summon）全部进入快照/回放；boss4 召唤 `frog`、boss6 召唤 `cinder`（场上上限 4）。
+  4. 3 个新 Boss 均为 32×32 原创像素资产，6 帧/组（0..3 行走、4 攻击、5 受击），由 `extend_bosses.mjs → extend_actor_frames.mjs → refine_sprites.mjs` 生成；资产 222 张（基线/HD 各 222）、25 组 6 帧；`qa:sprites` 实测 222 张、>32 色 0、元数据不符 0、25 组互异 PASS。
+- 确定性专项实测（本机 2026-12-22，`ruleset-p3-4`）：
+  - `npm run test:guards`：**132/132**（静态检查，非运行时；P3 Boss 守卫扩为 6 Boss × 3 招式、18 处 `cdMin`，楼层守卫检查 6 层 Boss 各不相同；`--perf` 第 133 项当前环境 web-perf 仍未稳定通过，见质量报告 §10.3/§11）。
+  - `npm run test:runtime`：unit **64/64**、scene **11/11**、prop **5/5**、boss **7/7**、perf **3/3**，共 **90/90**，0 引擎错误。`boss 7/7` 含：6 层 `boss6` 击败并出口 WIN（BOSS-01..06），以及 2/4 层 `boss4`/`boss5` 实际击败并观测 phase2/telegraph（新增 BOSS-07）。
+  - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true、fast-check 500 次抽样通过（生成规则未改，但复跑覆盖新内容版本）。
+  - 回放示例：`node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` 通过（seed 42，360 tick，`ruleset-p3-4`，initial `c07ad2ba8489f34e2b924ba88b4f8c8ea09df7276dbc428faee7dabf85fb97f8`，final `cc6fa2fc0ec612b6a08ce78beb5b86319ad03191f2156de61ee2be7708f052d9`，6 checkpoints）。
+  - `npm run test:p3-balance`：12 局 GreedyBot，0 error（timeout 9 / death 3，均停在 floor1；仅健壮性数据）；报告已按 `ruleset-p3-4` 重生成。
+  - Web：`npm run build:web` / `build:web:qa` 已按 0.4.1 重建；`npm run qa:bridge` 13/13（版本字段 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`；详见质量报告 §11）。
+- 本次未复跑：`ci:quick`/`ci:full`、E2E 3 连、`verify_p1` 200 局重验收、真实 D3D11 GPU、WebAudio RMS、稳定 Web 性能门禁；P3-A 轮 `ci:quick` 两次在 web-perf 失败的记录仍见 §13/质量报告 §10.3。未做真人试玩/新 Boss 手感与平衡评审，不声明人类难度/通关率。
+- 明确未实现（Boss 扩展后）：P3-B 36 件池道具/24 协同/3 套装、Boss 池奖励与角色初始物；P3-C 天使房/概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、商店 4 格；P3-D 3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot` 与批量矩阵。新 Boss 的第二阶段为通用半血增强，未做独立新形态美术/场景。

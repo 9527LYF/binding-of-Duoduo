@@ -1243,7 +1243,9 @@ func _enemy_frame(e: Dictionary, dead_f: float, flash: float) -> int:
 	var state := String(e.get("state", "idle"))
 	var boss := Enemies.is_boss(name)
 	if state == "charge" or state == "wind" or state == "leap" \
-			or state == "lunge" or state == "burst" or state == "windup" or state == "summon":
+			or state == "lunge" or state == "burst" or state == "windup" or state == "summon" \
+			or state == "bubbles" or state == "spawn" or state == "feathers" \
+			or state == "gale" or state == "dive" or state == "nova":
 		return 4
 	if boss and name == "boss2":
 		var cd := float(e.get("cd", 0.0))

@@ -15,7 +15,7 @@ P3-S 已有 3 层、随机游走生成、安全宝藏房、2 波挑战房、固�
 - 冻结 6 层 = 3 章 × 2 层：`1-1`、`1-2`、`2-1`、`2-2`、`3-1`、`3-2`。
 - 每层字段：`floorIndex / chapter / chapterName / chapterTitle / floorInChapter / code / theme / themeName / boss / bossEncounter / bossForm / bossName / roomCountTarget / branchExtraChance / branchExtraRooms`。
 - `MAX_FLOOR = 6` 与表同文件维护；`Config.MAX_FLOOR := Floors.MAX_FLOOR`，配置守卫与单测校验表长与常量一致。
-- 3 个 Boss 原型映射 6 个遭遇：`mud_guardian/mud_full`、`frost_guardian/frost_full`、`magma_guardian/magma_full`。P3-A 仅冻结映射与 `bossForm` 元数据；完全体独立招式/阶段在 P3-B 落地。
+- （P3-A 原始决策，已被 ADR 0005 部分取代）3 个 Boss 原型映射 6 个遭遇：`mud_guardian/mud_full`、`frost_guardian/frost_full`、`magma_guardian/magma_full`。P3-A 当时仅冻结映射与 `bossForm` 元数据；Boss 扩展后 1-2/2-2/3-2 已替换为 `boss4/boss5/boss6` 三个独立 Boss（`mud_toad/frost_owl/magma_beast`，`bossForm=apex`），详见 ADR 0005。
 - 渲染主题 1/2/3 按章节复用：1-1/1-2 → 泥沼，2-1/2-2 → 霜铃，3-1/3-2 → 熔核。`Enemies.pool` 按主题取小怪池；`world_view`/HUD 只通过 `Floors` 取主题，不直接拿 6 层序号当主题索引。
 
 ### 2. 生成器 v2（`game/systems/dungeon_generator.gd`）
@@ -58,7 +58,7 @@ P3-S 已有 3 层、随机游走生成、安全宝藏房、2 波挑战房、固�
 
 ## 未在 P3-A 实现（后续切片）
 
-- P3-B：36 件池道具/24 协同/3 套装、Boss 两形态 6 场独立招式与阶段。
+- P3-B：36 件池道具/24 协同/3 套装等（Boss 阵容已在 ADR 0005 扩展为 6 个独立 Boss；后续可做 Boss 池奖励/独立第二形态美术）。
 - P3-C：炸弹破岩与隐藏门爆破事务、诅咒/牺牲完整半心支付与奖励、天使房概率状态机、商店 4 格。
 - P3-D：3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot` 与批量矩阵。
 - 真人试玩与平衡评审未执行；P3-A 生成与场景测试仅代表自动化规则验证。

@@ -1018,5 +1018,95 @@
     "file": "dealKeeper.png",
     "w": 16,
     "h": 20
+  },
+  "boss4_0": {
+    "file": "boss4_0.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss4_1": {
+    "file": "boss4_1.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss5_0": {
+    "file": "boss5_0.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss5_1": {
+    "file": "boss5_1.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss6_0": {
+    "file": "boss6_0.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss6_1": {
+    "file": "boss6_1.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss4_2": {
+    "file": "boss4_2.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss4_3": {
+    "file": "boss4_3.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss4_4": {
+    "file": "boss4_4.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss4_5": {
+    "file": "boss4_5.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss5_2": {
+    "file": "boss5_2.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss5_3": {
+    "file": "boss5_3.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss5_4": {
+    "file": "boss5_4.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss5_5": {
+    "file": "boss5_5.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss6_2": {
+    "file": "boss6_2.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss6_3": {
+    "file": "boss6_3.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss6_4": {
+    "file": "boss6_4.png",
+    "w": 32,
+    "h": 32
+  },
+  "boss6_5": {
+    "file": "boss6_5.png",
+    "w": 32,
+    "h": 32
   }
 }

@@ -1,13 +1,13 @@
-# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S 玩法切片 + P3-A 章节路线与房间生态）
+# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S 玩法切片 + P3-A 章节路线与房间生态 + Boss 阵容扩展）
 
-> 报告日期：2026-12-22 ｜ 阶段：P1/P2 + P3-S + **P3-A 章节路线与房间生态实现并本机实测** ｜ 当前版本 `0.4.0` / `ruleset-p3-3` / `content-p3-2` / `snapshot-v3` / `digest-v3` / `replay-v3`。**当前权威实测见 §10；§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3-A 已实现 3 章 6 层、生成器 v2、隐藏房 2 锚点与爆破门候选、安全宝藏/挑战/诅咒/牺牲房骨架、章节横幅与小地图图例；500 种子 × 6 层 = 3000 层审计 0 违反，运行时 89/89、守卫 132/132、Web 构建与只读 Bridge 13/13。P3-B～D（36 道具/24 协同/3 套装、Boss 完全体、天使/隐藏门爆破/完整支付、结局/挑战/契约/每日/历史档案解锁/`ExplorerBot`）尚未实现；实体手机、人耳听感、真人盲测/新玩法试玩、GitHub 远端 Actions 未执行，明确列为未验证。
+> 报告日期：2026-12-22 ｜ 阶段：P1/P2 + P3-S + P3-A + **Boss 阵容扩展（3 个新 Boss）实现并本机实测** ｜ 当前版本 `0.4.1` / `ruleset-p3-4` / `content-p3-3` / `snapshot-v3` / `digest-v3` / `replay-v3`。**当前权威实测见 §11；§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** Boss 扩展新增腐沼巨蟾（1-2）、霜羽雪鸮（2-2）、熔心炎兽（3-2），使 6 层 Boss 各不相同；运行时 90/90（boss 7/7）、守卫 132/132、精灵 222 张/25 组、回放重录、Web 构建与只读 Bridge 13/13。P3-B～D（36 道具/24 协同/3 套装、天使/隐藏门爆破/完整支付、结局/挑战/契约/每日/历史档案解锁/`ExplorerBot`）尚未实现；实体手机、人耳听感、真人盲测/新 Boss 手感试玩、GitHub 远端 Actions 未执行，明确列为未验证。
 
 ## 1. 被测对象与环境
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `binding-of-Duoduo`（P1/P2/P3-S/P3-A 累计提交见 git 历史；`ruleset-p3-3` 当前；P3-A 构建记录见 §10） |
-| 工程 | Godot 4.7.2 工程 `game/`，游戏版本 `0.4.0`，规则版本 `ruleset-p3-3`，内容版本 `content-p3-2`（§3–§8 历史轮次为 `0.2.0`/`ruleset-p1-2`/`content-p1-1`，§9 为 `0.3.0`/`ruleset-p3-2`/`content-p3-1`） |
+| 仓库 | `binding-of-Duoduo`（P1/P2/P3-S/P3-A/Boss 扩展累计提交见 git 历史；`ruleset-p3-4` 当前；Boss 扩展构建记录见 §11） |
+| 工程 | Godot 4.7.2 工程 `game/`，游戏版本 `0.4.1`，规则版本 `ruleset-p3-4`，内容版本 `content-p3-3`（§3–§8 历史轮次为 `0.2.0`/`ruleset-p1-2`/`content-p1-1`，§9 为 `0.3.0`/`ruleset-p3-2`/`content-p3-1`，§10 为 `0.4.0`/`ruleset-p3-3`/`content-p3-2`） |
 | Web 预设 | `Web` → `game/build/web/index.html`（`custom_features=""`，无 QA Bridge）；`WebQA` → `game/build/web-qa/index.html`（`custom_features="qa"`） |
 | 操作系统 | Windows（win32，32 逻辑核） |
 | Node.js / npm | v24.13.0 / 11.6.2（`engines: >=24 <25`） |
@@ -19,6 +19,8 @@
 > 说明：`verify_p1 --web` 本轮 **18/18** 通过（`buildId=cf4dc83-dirty`，复核于 2026-12-22），覆盖新增 `P1-REG-01` Boss 贴墙回归。P1 验收期间发现并修复 BUG-0012（Boss 击退进墙后卡死、无法命中），规则版本升至 `ruleset-p1-2`，示例回放已重录；本表两套 Web 构建均为修复后产物。随后完成四轮纯表现打磨：手感包 P0（音频分层重做 + 射击/命中/死亡/墙面反馈 + Boss 血条残影与 HUD 脉冲）、房间节奏/Boss 演出/标题重做（进房生成环、清房横幅、Boss 入场/阶段/击破、拾取飞入 HUD、标题场景背景与壁灯）、美术样板（HUD 石质/铜边外框与资源底板、按楼层主题烘焙的地面裂纹/苔藓/水洼、墙脚软阴影、顶墙壁灯与火焰光池、Boss 房地面法阵）、以及界面与角色体验收尾（暂停/死亡/通关/楼层面板统一外框、紧凑道具栏、小地图底板、怒气满提示与光晕、角色主色准星/弹道/枪口光、受击/倒地动画、主动道具就绪脉冲）。用户试玩反馈 Web 端无声后定位并修复 BUG-0013：原增益过低，且 Godot 4.7.2 单线程 Web 导出在存在额外总线/总线效果时 AudioWorklet 输出恒为 0；现改为单 Master 总线、整体重新增益并让 BGM 音符交叠（见 §5.6）。全部不改规则，`RULESET_VERSION` 仍为 `ruleset-p1-2`，核心摘要 `6437133abd88f976` / `20e77f5672777ca6` 与改动前一致，详见 §5.4/§5.6/§5.7/§5.8。本机 Godot 编辑器版无头进程启动/退出单次约 4–9 秒（空工程 0.15 秒，原因未定位），因此 P1 验收的 200 局同进程仿真与 200 次独立新进程基线耗时较长；这是测试环境启动开销，不是游戏逻辑耗时，未据此给出性能结论。
 
 ## 2. 结果汇总
+
+> 本节至 §10 保留 P3-A 轮（`ruleset-p3-3`）及更早的历史实测记录；**Boss 阵容扩展（当前 `ruleset-p3-4`）的权威实测见 §11**，不要把历史数字当作当前复跑结果。
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
@@ -399,3 +401,34 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - P3-B～D 仍未实现：36 件/5 池/24 协同/3 套装、Boss 完全体独立招式/阶段、天使房与概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、商店 4 格、3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot` 与批量矩阵报告。
 - 未执行真人试玩、可读性/路线评审、平衡评审、人耳听感、真人盲测、实体手机、GitHub Actions 远端；标题页 headless D3D11 rAF 低帧率（BUG-0014）仍未定位（非门禁）。跨平台确定性未验证。
 - 已知无害观察项：无头退出偶发 `WARNING: N ObjectDB instances were leaked at exit`（BUG-0011，不判失败）。
+
+## 11. Boss 阵容扩展（`ruleset-p3-4`，当前权威）
+
+### 11.1 变更摘要
+
+- **目标**：新增 3 个原创 Boss，让 1-1～3-2 每层 Boss 各不相同。新增 `boss4 腐沼巨蟾`（1-2）、`boss5 霜羽雪鸮`（2-2）、`boss6 熔心炎兽`（3-2）；原 1-1 `boss 泥沼巨像`、2-1 `boss2 霜铃守卫`、3-1 `boss3 熔核暴君` 保留。
+- **数据**：`game/data/floors.gd` 的 `boss/bossEncounter/bossForm/bossName` 更新为 6 个独立 Boss（`bossForm` 为 `guardian/apex`）；`Enemies.DEFS/BOSS_IDS/BOSS_NAMES` 扩到 6 Boss；`boss4=50+floor*10`、`boss5=60+floor*14`、`boss6=90+floor*18`，`boss5 fly=true`。
+- **招式/AI**：`BossPatterns` 新增 boss4（tongue/bubbles/spawn）、boss5（feathers/gale/dive）、boss6（charge/nova/spawn）各 3 招；`NEW_MOVES` 新增 `boss4: spawn`、`boss5: dive`、`boss6: charge`；`enemy.gd` 新增 `_update_boss4/5/6`、`_spawn_boss_minions`，新 Boss 半血 phase2，`world_view._enemy_frame` 新增攻击状态帧映射。设计见 `docs/adr/0005-p3-a-extra-bosses.md`。
+- **资产**：新增 `qa/tools/extend_bosses.mjs` 生成 boss4/5/6 的 32×32 基线帧 0/1；`assets:extend` 扩为 25 组 6 帧；`assets:refine` 生成 HD 覆盖；`assets:rebuild` 已包含 `assets:bosses`；基线/HD 各 **222 张**，25 组 × 6 帧 = 150 帧。
+- **版本**：`GAME_VERSION=0.4.1`、`RULESET_VERSION=ruleset-p3-4`、`CONTENT_VERSION=content-p3-3`；快照/摘要/回放结构未变，仍 `snapshot-v3`/`digest-v3`/`replay-v3`；旧 `ruleset-p3-3` 回放退出码 3 拒绝。示例 `qa/replay/example-replay-v3.json` 重录。
+
+### 11.2 实测结果（当前规则版本）
+
+| 检查 | 命令 | 实测 |
+|---|---|---|
+| 静态配置/契约守卫 | `npm run test:guards` | **132/132 OK**（P3 Boss 守卫扩为 6 Boss × 3 招、18 处 `cdMin`；楼层守卫断言 6 层 Boss 各不相同且含 boss4/5/6；资产守卫 222 张/25 组；`--perf` 第 133 项仍受 web-perf 环境影响，未作为通过项） |
+| 运行时 unit | `npm run test:unit` | **64/64**（`P3-BOSS-01` 扩为 6 Boss × 3 招式权重检查；`P3A-FLOORS-01` 断言 6 层 Boss ID 唯一；无新增 unit 条数） |
+| 运行时 scene / boss / perf | `npm run test:runtime` | unit **64/64**、scene **11/11**、prop **5/5**、boss **7/7**、perf **3/3**；合计 **90/90**，0 引擎错误。boss 7/7：6 层 boss6 击败→出口→WIN（BOSS-01..06）；2/4 层实际击败 boss4/boss5 并观测 phase2/telegraph（新增 BOSS-07） |
+| 500 种子属性 + 生成审计 | `npm run test:prop` | 500 种子 × 6 层 = **3000 层**：`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true；fast-check 500 次抽样 PASS（prop 5/5；生成规则未改，复跑于新内容版本） |
+| 回放示例 | `node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` | PASS（seed 42，360 tick，`ruleset-p3-4`，initial `c07ad2ba8489f34e2b924ba88b4f8c8ea09df7276dbc428faee7dabf85fb97f8`，final `cc6fa2fc0ec612b6a08ce78beb5b86319ad03191f2156de61ee2be7708f052d9`，6 checkpoints） |
+| 精灵 QA | `npm run qa:sprites` / `qa:hero-art` | 222 张、25 组 × 6 帧 PASS；元数据不符 0、>32 色 0/222、可见色 max=14；`qa:hero-art` 36/36 PASS |
+| 小样本仿真 | `npm run test:p3-balance` | 12 局 GreedyBot，0 error（timeout 9 / death 3，均停在 floor1；仅健壮性，不代表人类难度）；报告已按 `ruleset-p3-4` 重生成 |
+| Web 构建（开发树） | `npm run build:web` / `build:web:qa` | 均退出码 0、各 9 个产物；本次开发树 `gitCommit=4553f73`、`gitDirty=true`；生产 **44,246,226 B**、`bundleSha256=1bce9cf3b6b7177b…`；QA **44,246,230 B**、`bundleSha256=7a80f72b07127466…`；**最终干净构建指纹见 §11.3** |
+| QA Bridge | `npm run qa:bridge` | **13/13 PASS**：`getBuildInfo` = `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`、QA 只读冻结 3 方法、生产无 `__TUANZI_QA__`、真实键盘 PLAY/P 暂停 tick 冻结、控制台错误 0 |
+
+### 11.3 最终干净构建与限制（提交后回填）
+
+- 最终干净构建指纹将在本次 Boss 扩展提交后重建并回填（`gitDirty=false` 的 `bundleSha256`、字节数、`builtAt`）。
+- 本次 Boss 扩展**未重跑** `ci:quick`/`ci:full`、E2E 3 连、`verify_p1` 200 局重验收、真实 D3D11 GPU、WebAudio RMS、稳定 Web 性能门禁；不能把 P3-A 轮结果（§10）或 P3-S 历史结果当作本次复跑。
+- 本次已复跑：guards、unit、runtime（含 boss 7/7）、prop、replay、sprites/hero-art、p3-balance、Web 两套构建、Bridge 13/13。未做真人试玩、新 Boss 手感/难度评审、人耳听感、实体手机、GitHub Actions 远端；新 Boss 第二阶段是通用半血增强（冷却/弹数/追加弹幕），无独立第二形态美术/场景。
+- 已知无害观察项沿用 §10.3：无头退出偶发 ObjectDB leak 警告（BUG-0011）；`ci:quick` 的 web-perf 环境敏感性见 §10.3，本次未改阈值/未绕过。

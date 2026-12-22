@@ -1,4 +1,4 @@
-// P3-A 小样本平衡/健壮性冒烟（P3-D 批量仿真报告的轻量前置版本，不编造结论）。
+// P3-A/Boss 扩展 小样本平衡/健壮性冒烟（P3-D 批量仿真报告的轻量前置版本，不编造结论）。
 // 用法: node scripts/cli/p3_balance_sample.mjs [--seeds=1-12] [--max-ticks=1800] [--out=docs/qa/balance-report.md]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,17 +56,17 @@ const elapsedS = ((Date.now() - started) / 1000).toFixed(1);
 const pct = (n) => count ? `${((n / count) * 100).toFixed(1)}%` : '0%';
 const summary = {
 	schema: 'p3-balance-sample-v1', generatedAt: new Date().toISOString(), seeds, maxTicks,
-	bot: 'greedy', character: 'rotate', rulesetVersion: 'ruleset-p3-3', runs: count,
+	bot: 'greedy', character: 'rotate', rulesetVersion: 'ruleset-p3-4', runs: count,
 	elapsedSeconds: Number(elapsedS), errors, byResult, byFloor, byCharacter, wins, timeouts,
 	setsFormed, devilDealsTaken: deals, itemFreq: sortObj(itemFreq), synFreq: sortObj(synFreq),
 	note: 'GreedyBot 是规则代理，只说明确定性与健壮性/大致经济分布；不代表人类通关率、难度或手感。',
 };
 fs.writeFileSync(path.join(reportDir, 'balance-sample-summary.json'), JSON.stringify(summary, null, 2) + '\n');
 const lines = [
-	'# 平衡 / 健壮性样本报告（P3-A 小样本）',
+	'# 平衡 / 健壮性样本报告（P3-A/Boss 扩展小样本）',
 	'',
-	`> 生成时间：${summary.generatedAt} ｜ 脚本：\`scripts/cli/p3_balance_sample.mjs\` ｜ 规则版本：\`ruleset-p3-3\` ｜ 原始日志：\`qa/reports/p3/balance-sample.jsonl\`（被忽略）`,
-	'> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P3-A 规则（6 层/生成器 v2 房间/24 件池/半心/商店/挑战/交易）在连续对局中不崩溃、不产生非法值。P3-D 再扩展矩阵与字段。',
+	`> 生成时间：${summary.generatedAt} ｜ 脚本：\`scripts/cli/p3_balance_sample.mjs\` ｜ 规则版本：\`ruleset-p3-4\` ｜ 原始日志：\`qa/reports/p3/balance-sample.jsonl\`（被忽略）`,
+	'> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P3-A/Boss 扩展规则（6 层/6 独立 Boss/生成器 v2 房间/24 件池/半心/商店/挑战/交易）在连续对局中不崩溃、不产生非法值。P3-D 再扩展矩阵与字段。',
 	'',
 	'## 矩阵与环境',
 	'',
@@ -93,7 +93,7 @@ const lines = [
 	'## 限制（不得写成已验证）',
 	'',
 	'- GreedyBot 不会主动做最优交易/挑战策略，`timeout` 不代表人类无法通关；本样本不对难度、胜率或 Build 平衡下结论。',
-	'- 样本量小（P3-A 冒烟）；无真人试玩、人耳听感或盲测数据。',
+	'- 样本量小（P3-A/Boss 扩展冒烟）；无真人试玩、人耳听感或盲测数据。',
 	'- 未做跨平台（Linux/macOS）仿真与实体手机验证。',
 ];
 fs.mkdirSync(path.dirname(outMd), { recursive: true });

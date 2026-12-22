@@ -1,7 +1,7 @@
 # 测试用例与自动化检查清单
 
-> 更新：2026-12-22（P3-A 完成）。状态：✅ 实测通过；⚠️ 仅作观察/辅助或仅静态检查；⏳ 计划中（P3-B～D 未实现）；❌ 本轮未执行或需人工。
-> P3-A 新规则已将版本升到 `ruleset-p3-3` / `snapshot-v3` / `digest-v3` / `replay-v3`；P1/P2/P3-S 历史段落中的摘要是当轮实测记录。
+> 更新：2026-12-22（P3-A + Boss 阵容扩展完成）。状态：✅ 实测通过；⚠️ 仅作观察/辅助或仅静态检查；⏳ 计划中（P3-B～D 未实现）；❌ 本轮未执行或需人工。
+> Boss 扩展后当前版本为 `0.4.1` / `ruleset-p3-4` / `content-p3-3` / `snapshot-v3` / `digest-v3` / `replay-v3`（快照结构未变）；P1/P2/P3-S/P3-A 历史段落中的摘要是当轮实测记录。
 > 实测环境与数字详见 `docs/qa/quality-report.md`（§10 为 P3-A）与 `docs/determinism.md` §13。
 
 ## A. 静态守卫与资产检查（P0 延续 + P1/P2 扩展）
@@ -15,7 +15,7 @@
 | TC-GUARD-005 | 玩法代码直接 `Input.is_action_*` 清零 | 守卫规则 | 仅 `autoload/controls.gd` 白名单 | ✅ 0 |
 | TC-GUARD-006 | `presentation` 流白名单 | 守卫规则 | 仅 `rng.gd/audio_director.gd/game_state.gd/effects.gd` 出现字面量 | ✅ |
 | TC-ART-001 | 角色 HD 精灵 QA（6 帧） | `npm run qa:hero-art` | PASS，36/36（3 角色 × 2 朝向 × 6 帧） | ✅ 36/36：24×26、色数 ≤14、semi=0、四角透明、剪影差异 0.192/0.268/0.296、每组 6 帧互异 |
-| TC-ART-002 | 精灵 204 张（含 24 个道具图标）/ 22 组 6 帧 / HUD 缩放 QA | `npm run qa:sprites` | 退出码 0，6 帧覆盖 PASS | ✅ 204 张、>32 色 0 张、HUD 非整数缩放失败 0、22 组 × 6 帧 PASS、退出 0 |
+| TC-ART-002 | 精灵 **222 张**（含 24 个道具图标与 6 Boss）/ **25 组** 6 帧 / HUD 缩放 QA | `npm run qa:sprites` | 退出码 0，6 帧覆盖 PASS | ✅ 222 张、>32 色 0/222、HUD 非整数缩放失败 0、25 组 × 6 帧 PASS、退出 0 |
 | TC-ART-003 | 6 帧扩展/重画/精修/导入流水线可重跑 | `npm run assets:rebuild` | 退出 0，产物与索引一致 | ✅ extend +24 角色帧 / +64 敌人帧；icons +6；redraw 72 键；refine 204（188 变化）；`godot --import` PASS |
 | TC-ART-004 | 种子预览脚本 | `hero_seed.mjs`、`seed_preview.mjs` | 退出码 0 | ✅（P0 实测，P1/P2 未改脚本） |
 | TC-ART-005 | 6 帧序列帧播放接线与状态映射 | `npm run test:unit`/`qa:sprites`/守卫 | 行走 0..3 / 攻击 4 / 受击 5 接线存在 | ✅ `world_view.gd _enemy_frame/_player_frame` + 守卫 + 真实截图目视（见质量报告 §8） |
@@ -73,7 +73,7 @@
 |---|---|---|---|
 | TC-UNIT-001 | 无头运行时单元测试（RNG/GEN/CMB/PICK/HP/ROOM/BUILD/CHAR/FLOW/CFG + P3-S 池/协同/套装/BuildResolver/半心/商店/挑战/交易/Boss 数据 + P3-A 楼层表/生成器 v2/隐藏揭示/骨架/快照 v3，共 64 项断言） | `npm run test:unit`（`game/qa_tests/qa_test_runner.tscn --qa-suite=unit`） | ✅ 64/64，0 引擎错误。**选型说明**：项目内轻量 GDScript 断言运行器，未引入 GdUnit4/GUT 外部插件 |
 | TC-SCENE-001 | 场景测试（进房/锁门/解锁/连击评级/Boss 核心周期/过门两段/死亡重开/通关） | `npm run test:scene` | ✅ 11/11：核心破坏→虚弱双倍伤害→重建；过门两段完成；死亡重开清空；第 6 层（`3-2`）Boss 房出口→WIN |
-| TC-BOSS-001 | 完整 Boss 战流程（第 6 层 boss3，真实自动加载与 `main.step`+脚本按键） | `npm run test:boss` | ✅ 6/6：第 6 层 boss3 在测试模式满配输入下被击败（非人类试玩），观测到 phase2、telegraph、击杀计数增加、出口激活、踏上出口→WIN；玩家未死亡 |
+| TC-BOSS-001 | 完整 Boss 战流程（第 6 层 boss6，真实自动加载与 `main.step`+脚本按键） | `npm run test:boss` | ✅ **7/7**：第 6 层 boss6 在测试模式满配输入下被击败（非人类试玩），观测到 phase2、telegraph、击杀计数增加、出口激活、踏上出口→WIN；新增 BOSS-07 在 2/4 层实际击败 boss4/boss5 并观测 phase2/telegraph |
 | TC-PROP-001 | 500 种子属性不变量（连通/房型约束/最远 Boss/死路/隐藏候选/finalize/交易与挑战房/边界/门/位置/无 NaN/半心范围/池合法） | `npm run test:prop`（`prop` 数据集 + `scripts/cli/property_tests.mjs`） | ✅ 500 种子 ×6 层 = **3000 层** violations=0、secretFallback=0、generationFallbacks=0、finalized 全 true、nonfinite=0、negative=0、poolBad=0；fast-check 5.0.1：500 次抽样 + 全量扫描 PASS。**选型说明**：Python 3.12 + Hypothesis 因本机 pip 构建依赖失败未采用，改用 Node fast-check 驱动同一批 500 种子 Godot 实测数据集 |
 | TC-E2E-001 | Playwright 关键路径：换角色+开局 / 暂停 tick 冻结+恢复 / 过门 / X 测试模式射击移动；关键用例连续 3 次；失败四件套 | `npm run test:e2e`（默认 `--repeat=3`） | ✅ P3-S 后 `ci:full` 复跑 4 用例 × 3 次 = 12/12 通过（125.7s）；过门用例按只读 Bridge 的 `room.doors` 方向走真实门（修复仅东西门起始房随机失败）；故意失败探针生成 `screenshot.png + console.log + meta.json + trace.zip` 四件套（`qa/reports/p2/e2e-failures/`）。拾取/结算/商店/交易未做浏览器 E2E，由运行时断言覆盖 |
 | TC-PERF-001 | 逻辑性能 + Web 性能基线/阈值/环境指纹 | `npm run test:perf-logic`、`npm run qa:perf`、`config-guards.mjs --perf perf.json` | ✅ 逻辑（P3-S 全量）：generate_100=846.8ms、sim_600=456.7ms、newrun_50=387.7ms（阈值各 <8000ms）；Web：idle 60.0 / play 58.3 / testmode 58.3 fps（slowFrames 0/3/5，errors=0），门禁 PASS（详见质量报告 §9.3） |
@@ -98,17 +98,17 @@
 | TC-P3-ROOM-001 | 安全宝藏房：无怪、不锁门、1 基座 + 1 上锁箱 | P3-TREASURE-01 | ✅ `enemies=[]`、`locked=false`、`pedestals=1`、`chests=1(locked)` |
 | TC-P3-ROOM-002 | 2 波挑战房：首波刷怪锁门、波间 pending 仍锁、次波部署、清完解锁并发 risk 池奖励基座 | P3-CHALLENGE-01/02 | ✅ 首波 2 只、次波 4 只、done=true、cleared=true、locked=false、pedestals=1（奖励来自 risk 池） |
 | TC-P3-DEAL-001 | 恶魔交易房：初始 sealed、Boss 清场开启、2 个 devil 报价（容器 1–2）、可买多件但至少留 1 颗红心容器、不足拒绝且不扣 | P3-DEAL-01 | ✅ 库存 2 件均合法；支付后红心<=容器；仅剩 1 颗容器时第二件拒绝且 devilDealsTaken 保持 1 |
-| TC-P3-BOSS-001 | 3 Boss 各 1 个数据表新招式（mire/shards/pulse）+ 权重/冷却/预警 + 实际 Boss 战胜利流程 | P3-BOSS-01、`test:boss` BOSS-01..06 | ✅ 3 Boss 各 3 招（cdMin 9 处）；权重轮盘只返回合法招式；`test:boss` 6/6 仍通过（第 3 层 boss3 清场→出口→WIN） |
-| TC-P3-DIGEST-001 | P3-S 快照字段在 v3 中保留（半心/sets/devilDealsTaken/poolExhausted/房间字段）；replay-v3 示例可回放 | P3-DIGEST-01、`replay.mjs example-replay-v3.json` | ✅ 快照字段齐全；示例 seed 42/360 tick 回放 PASS（final `b7e8e88586061e81…`） |
+| TC-P3-BOSS-001 | 6 Boss 各 3 个数据表招式（原 mire/shards/pulse + 新 boss4 tongue/bubbles/spawn、boss5 feathers/gale/dive、boss6 charge/nova/spawn）+ 权重/冷却/预警 | P3-BOSS-01、`test:boss` | ✅ 6 Boss × 3 招（cdMin 18 处）；NEW_MOVES 6 项；权重轮盘只返回合法招式；`test:boss` **7/7** 通过（6 层 boss6 + 2/4 层 boss4/boss5） |
+| TC-P3-DIGEST-001 | P3-S 快照字段在 v3 中保留（半心/sets/devilDealsTaken/poolExhausted/房间字段）；replay-v3 示例可回放 | P3-DIGEST-01、`replay.mjs example-replay-v3.json` | ✅ 快照字段齐全；示例 seed 42/360 tick 回放 PASS（Boss 扩展重录：ruleset-p3-4，final `cc6fa2fc0ec612b6…`，initial `c07ad2ba8489f34e…`） |
 | TC-P3-VISUAL-001 | 恶魔交易房契约商人 NPC + 靠近道具描述浮窗（基座/脱落主动/商店/交易房） | `world_view._draw_deal_keeper/_draw_offer_tooltips`；临时窗口化探针（未提交）截图 `qa/reports/npc_qa/deal_npc_tooltip.png`、`shop_tooltip.png` | ✅ NPC 位于报价上方（名牌「契约商人」+ 红紫魂火）；靠近商店/交易房显示「名称·类型 / 描述 / 价格 / E 交互」，靠近基座/脱落主动显示「基座道具 / 靠近自动拾取」「脱落的主动道具 / 走近拾取切换」；静态守卫校验接线；不改快照/摘要 |
 | TC-P3-DROP-001 | 掉落/宝箱/脱落物落点收拢到可到达内圈，贴墙金币可拾取 | P3-DROP-01、`DungeonGenerator.safe_point` | ✅ 越界输入 (-999,9999)/(-999,-999) 收拢到 [24,rw-24] 且非实心格；右墙边金币靠近后成功拾取（不落墙内/岩石内） |
-| TC-P3-BALANCE-001 | 小样本 GreedyBot 仿真（seeds 1–12，max 1800 tick）错误/结果/道具协同频次写出报告 | `npm run test:p3-balance` | ✅ P3-A 规则：12 局 0 错误（timeout 9、death 3、结束楼层均 floor1）；`docs/qa/balance-report.md` 如实注明 Bot 局限，不代表人类难度 |
+| TC-P3-BALANCE-001 | 小样本 GreedyBot 仿真（seeds 1–12，max 1800 tick）错误/结果/道具协同频次写出报告 | `npm run test:p3-balance` | ✅ Boss 扩展规则（ruleset-p3-4）：12 局 0 错误（timeout 9、death 3、结束楼层均 floor1）；`docs/qa/balance-report.md` 如实注明 Bot 局限，不代表人类难度 |
 
 ## E3. P3-A 章节路线与房间生态（6 层 / 生成器 v2 / 房间骨架 / 小地图）
 
 | ID | 用例 | 入口（运行时断言） | 验收口径与结果 |
 |---|---|---|---|
-| TC-P3A-FLOORS-001 | 3 章 6 层数据表：编码 `1-1..3-2`、3 Boss 映射 6 个唯一遭遇、主题/章节辅助函数、`MAX_FLOOR=6` 派生 | `test:unit` P3A-FLOORS-01 | ✅ 6 层表/6 个唯一遭遇；`Config.MAX_FLOOR == Floors.MAX_FLOOR == 6`；主题 1/2/3 按章节复用；`Enemies.pool/boss_for_floor` 走表 |
+| TC-P3A-FLOORS-001 | 3 章 6 层数据表：编码 `1-1..3-2`、**6 层 Boss 各不相同**、主题/章节辅助函数、`MAX_FLOOR=6` 派生 | `test:unit` P3A-FLOORS-01 | ✅ 6 层表/6 个唯一遭遇；Boss ID 集合 `boss/boss4/boss2/boss5/boss3/boss6` 唯一且均存在于 BOSS_NAMES/BossPatterns；`Config.MAX_FLOOR == Floors.MAX_FLOOR == 6`；主题 1/2/3 按章节复用；`Enemies.pool/boss_for_floor` 走表 |
 | TC-P3A-GEN-001 | 生成器 v2 单种子六层约束审计（连通/最远 Boss/死路/隐藏候选/统一 finalize/概率房门槛） | `test:unit` P3A-GEN-01、`CliRunner._audit_floor` | ✅ seed 20261222 六层 `violations=0`；所有房间 `finalized=true`、无 secret/generation fallback；`treasure/shop` 为死路，挑战不在 mainPath |
 | TC-P3A-SECRET-001 | 隐藏房初始不可见；进入相邻普通锚点后揭示（A 不做爆破） | `test:unit` P3A-SECRET-01 | ✅ 开局 `hiddenFromMap=true`；进入 `secretCandidate.from` 普通房后 `hiddenFromMap=false` 且未访问隐藏房；候选记录含 from/to/方向/两侧门格/2 锚点 |
 | TC-P3A-ROOM-001 | 诅咒/牺牲房骨架：标签、小地图色、4 档牺牲表、`cursePaid`/`sacrifice` 状态容器；seed1 两类均生成 | `test:unit` P3A-ROOM-01 | ✅ `Rooms.DEFS` 12 类；`curse/sacrifice/elite` 有颜色；`SACRIFICE_TIERS` 4 档；seed1 六层两类均出现并写入状态；A 阶段不扣血/不领奖 |
@@ -117,6 +117,17 @@
 | TC-P3A-WEB-001 | P3-A 重新构建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 最终干净构建 `00f3aaf`、`gitDirty=false`：生产 9 文件 **44,176,722 B**、`bundleSha256=1de9963d…`；QA 9 文件 **44,176,742 B**、`bundleSha256=872c0477…`；`qa:bridge` 13/13；版本 `0.4.0/ruleset-p3-3/content-p3-2`、`digest-v3` |
 | TC-P3A-SMOKE-001 | P3-A 后 smoke 与 50 种子快扫 | `npm run test:smoke`；`sim.mjs --seeds=1-50 --bot=greedy --max-ticks=900` | ✅ smoke PASS；50 局 0 error（均 timeout@900、floor 1；仅健壮性，不代表难度） |
 | TC-P3A-CI-001 | `ci:quick` 全量本地尝试（构建/浏览器回归/性能/Bridge/E2E） | `npm run ci:quick`；失败后分项复验 `qa:bridge`、`test:e2e --repeat=1`、`qa:perf` | ⚠️ 两次均前 16 步 PASS 后 `web-perf` FAIL（testmode 28.2 / 27.8<50）；单独 `qa:perf` 曾 PASS 60.0/59.7/60.0，连续浏览器回归后波动，旧提交负载时 25.3 也失败（质量报告 §10.3，非 P3-A 回归）；`qa:bridge` 13/13、E2E 单次 4/4+探针 PASS；性能门禁未稳定通过，`--perf` 第133项 FAIL |
+
+## E4. P3-A+ Boss 阵容扩展（3 个新 Boss）
+
+| ID | 用例 | 入口（运行时断言） | 验收口径与结果 |
+|---|---|---|---|
+| TC-P3A-BOSS-001 | 3 个原创 Boss 数据/楼层映射：boss4/5/6，1-2/2-2/3-2 各不相同，6 层 Boss ID 唯一；6 Boss × 3 招式 | `test:unit` P3-BOSS-01 / P3A-FLOORS-01；`config-guards` | ✅ `boss4 腐沼巨蟾`/`boss5 霜羽雪鸮`/`boss6 熔心炎兽`；boss4=70 HP、boss5=116 HP（fly）、boss6=198 HP（对应楼层）；`cdMin` 18 处、NEW_MOVES 6 项；权重轮盘仅合法招式 |
+| TC-P3A-BOSS-002 | 新 Boss 实际流程：2/4 层 boss4/boss5 被击败并观测 phase2/telegraph；6 层 boss6 仍可通关 | `npm run test:boss`（BOSS-01..07） | ✅ boss **7/7**：6 层 boss6 击败→出口→WIN；2/4 层 boss4/boss5 击败（BOSS-07）；玩家未死亡；0 引擎错误 |
+| TC-P3A-ASSET-001 | 3 个新 Boss 32×32 基线/HD 6 帧；222 张精灵/25 组 6 帧 | `npm run assets:bosses` / `assets:extend` / `assets:refine` / `assets:import`；`npm run qa:sprites` | ✅ 基线/HD 各 222 张；25 组 × 6 帧互异 PASS；>32 色 0/222、元数据不符 0；`qa:hero-art` 36/36 PASS |
+| TC-P3A-REPLAY-001 | Boss 扩展后重录 replay-v3 示例并回放 | `node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` | ✅ seed 42/360 tick/`ruleset-p3-4` PASS；initial `c07ad2ba8489f34e…`，final `cc6fa2fc0ec612b6…`，6 checkpoints |
+| TC-P3A-WEB-002 | Boss 扩展后重建生产/QA Web；Bridge 版本与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ `qa:bridge` 13/13；版本 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`；最终干净构建指纹见质量报告 §11.3 |
+| TC-P3A-BALANCE-001 | Boss 扩展规则下小样本 GreedyBot | `npm run test:p3-balance` | ✅ 12 局 0 error（timeout 9 / death 3，floor1）；仅健壮性，不代表人类难度 |
 
 ## F. 未执行 / 需人工确认（不得写成已验证）
 
@@ -131,7 +142,8 @@
 | TC-MANUAL-007 | 原生窗口端 6 帧动画/标题与真实 GPU 观感 | ⚠️ 仅通过浏览器截图/临时探针目视检查，未做真人观感评审 |
 | TC-MANUAL-008 | P3-S 新系统真人试玩（半心/魂心、商店 3 格、挑战房、恶魔交易、Boss 新招、24 件池/套装手感与平衡） | ❌ 未执行：仅有无头规则断言与 GreedyBot 小样本；无真人试玩/平衡结论 |
 | TC-MANUAL-009 | P3-A 新内容真人试玩（6 层地图路线、隐藏房揭示、诅咒/牺牲房入口、章节横幅/小地图图例） | ❌ 未执行：仅自动生成审计/单测/smoke；无真人路线与可读性评审 |
-| TC-MANUAL-010 | P3-B～D 功能（36 道具/24 协同/3 套装、Boss 完全体、天使/隐藏门爆破/完整支付、结局、挑战、契约、每日、种子码/历史/档案/解锁、ExplorerBot、批量矩阵报告） | ⏳ 未实现；CLI 非空契约/挑战与 explorer bot 仍退出 2 |
+| TC-MANUAL-010 | P3-B～D 功能（36 道具/24 协同/3 套装、天使/隐藏门爆破/完整支付、结局、挑战、契约、每日、种子码/历史/档案/解锁、ExplorerBot、批量矩阵报告） | ⏳ 未实现；CLI 非空契约/挑战与 explorer bot 仍退出 2 |
+| TC-MANUAL-011 | 3 个新 Boss 的真人试玩、手感/难度/可读性评审 | ❌ 未执行：仅测试模式脚本流程与数据/资产检查，无真人试玩与平衡结论 |
 
 ## G. 判定规则
 

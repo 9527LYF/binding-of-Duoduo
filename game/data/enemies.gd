@@ -18,6 +18,9 @@ const DEFS := {
 	"boss": {"cost": 99, "hp": 0.0, "speed": 40.0, "r": 20.0, "dmg": 1},
 	"boss2": {"cost": 99, "hp": 0.0, "speed": 36.0, "r": 18.0, "dmg": 1},
 	"boss3": {"cost": 99, "hp": 0.0, "speed": 40.0, "r": 21.0, "dmg": 1},
+	"boss4": {"cost": 99, "hp": 0.0, "speed": 34.0, "r": 21.0, "dmg": 1},
+	"boss5": {"cost": 99, "hp": 0.0, "speed": 44.0, "r": 18.0, "dmg": 1, "fly": true},
+	"boss6": {"cost": 99, "hp": 0.0, "speed": 38.0, "r": 23.0, "dmg": 1},
 }
 
 const FLOOR_POOLS := {
@@ -26,7 +29,11 @@ const FLOOR_POOLS := {
 	3: ["cinder", "imp", "magma"],
 }
 
-const BOSS_NAMES := {"boss": "泥沼巨像", "boss2": "霜铃守卫", "boss3": "熔核暴君"}
+const BOSS_IDS := ["boss", "boss2", "boss3", "boss4", "boss5", "boss6"]
+const BOSS_NAMES := {
+	"boss": "泥沼巨像", "boss2": "霜铃守卫", "boss3": "熔核暴君",
+	"boss4": "腐沼巨蟾", "boss5": "霜羽雪鸮", "boss6": "熔心炎兽",
+}
 
 static func def(name: String) -> Dictionary:
 	return DEFS.get(name, DEFS["piglet"])
@@ -43,7 +50,13 @@ static func boss_hp(name: String, floor_n: int) -> float:
 		return 26.0 + floor_n * 14.0
 	if name == "boss2":
 		return 34.0 + floor_n * 16.0
-	return 60.0 + floor_n * 20.0
+	if name == "boss3":
+		return 60.0 + floor_n * 20.0
+	if name == "boss4":
+		return 50.0 + floor_n * 10.0
+	if name == "boss5":
+		return 60.0 + floor_n * 14.0
+	return 90.0 + floor_n * 18.0
 
 static func is_boss(name: String) -> bool:
-	return name == "boss" or name == "boss2" or name == "boss3"
+	return BOSS_IDS.has(name)

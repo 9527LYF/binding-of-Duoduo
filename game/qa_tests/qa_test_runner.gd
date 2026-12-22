@@ -274,8 +274,8 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION == "0.4.0" and Config.RULESET_VERSION == "ruleset-p3-3"
-		and Config.CONTENT_VERSION == "content-p3-2" and Config.TICK_RATE == 60,
+	_ok("CFG-01", Config.GAME_VERSION == "0.4.1" and Config.RULESET_VERSION == "ruleset-p3-4"
+		and Config.CONTENT_VERSION == "content-p3-3" and Config.TICK_RATE == 60,
 		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
 	_ok("CHAR-01", Characters.count() == 3 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
 		and String(Characters.by_id("landou")["id"]) == "landou"
@@ -727,8 +727,9 @@ func _suite_unit() -> void:
 		"交易房初始 sealed→Boss 清场开启→2 个 devil 报价；可支付后 remaining=%d 且红心<=容器；仅剩 1 颗容器时拒绝" % after_buy_cap)
 
 	# ---- Boss 招式数据表
-	var bp_ok: bool = BossPatterns.DEFS.size() == 3
-	for bname in ["boss", "boss2", "boss3"]:
+	var p3_boss_ids := ["boss", "boss2", "boss3", "boss4", "boss5", "boss6"]
+	var bp_ok: bool = BossPatterns.DEFS.size() == 6
+	for bname in p3_boss_ids:
 		var nm := String(BossPatterns.NEW_MOVES.get(bname, ""))
 		var md: Dictionary = BossPatterns.def(bname, nm)
 		if md.is_empty() or float(md.get("weight", 0.0)) <= 0.0 or float(md.get("windup", 0.0)) <= 0.0:
@@ -737,12 +738,12 @@ func _suite_unit() -> void:
 			bp_ok = false
 	Rng.reset_run(7011)
 	var bp_pick_ok: bool = true
-	for bname in ["boss", "boss2", "boss3"]:
+	for bname in p3_boss_ids:
 		for i in range(40):
 			var picked := BossPatterns.pick(bname, i % 2 == 1)
 			if BossPatterns.def(bname, picked).is_empty():
 				bp_pick_ok = false
-	_ok("P3-BOSS-01", bp_ok and bp_pick_ok, "3 Boss 各新增 1 个数据表招式（mire/shards/pulse），权重轮盘只返回合法招式")
+	_ok("P3-BOSS-01", bp_ok and bp_pick_ok, "6 Boss 各 3 个数据表招式（新 Boss：spawn/dive/charge），权重轮盘只返回合法招式")
 
 	# ---- 快照 v2 字段
 	GameState.new_run("duoduo", 7012, {})
@@ -788,6 +789,7 @@ func _suite_unit() -> void:
 	var floors_ok: bool = Floors.MAX_FLOOR == 6 and Config.MAX_FLOOR == 6 and Floors.FLOORS.size() == 6 \
 		and str(Floors.all_codes()) == str(expected_codes)
 	var encounter_set: Dictionary = {}
+	var floor_boss_set: Dictionary = {}
 	for fi in range(1, 7):
 		var fd: Dictionary = Floors.def(fi)
 		var want_chapter := int(ceil(float(fi) / 2.0))
@@ -800,12 +802,15 @@ func _suite_unit() -> void:
 				or String(fd.get("themeName", "")).is_empty():
 			floors_ok = false
 		encounter_set[String(fd.get("bossEncounter", ""))] = true
+		floor_boss_set[Enemies.boss_for_floor(fi)] = true
+		if not Enemies.BOSS_NAMES.has(Enemies.boss_for_floor(fi)) or not BossPatterns.DEFS.has(Enemies.boss_for_floor(fi)):
+			floors_ok = false
 	var chapter_starts := [1, 3, 5]
 	for fi2 in range(1, 7):
 		if Floors.is_chapter_start(fi2) != chapter_starts.has(fi2):
 			floors_ok = false
-	_ok("P3A-FLOORS-01", floors_ok and encounter_set.size() == 6,
-		"6 层=3 章×2：%s；3 Boss 映射 6 个唯一遭遇，MAX_FLOOR=%d" % [str(Floors.all_codes()), Config.MAX_FLOOR])
+	_ok("P3A-FLOORS-01", floors_ok and encounter_set.size() == 6 and floor_boss_set.size() == 6,
+		"6 层=3 章×2：%s；6 层 Boss 各不相同（含新 boss4/5/6），MAX_FLOOR=%d" % [str(Floors.all_codes()), Config.MAX_FLOOR])
 
 	var p3a_gen_ok := true
 	var p3a_gen_detail := ""
@@ -1022,7 +1027,7 @@ func _suite_scene() -> void:
 		_ok("SCENE-11", exit_ok and GameState.state == GameState.ST_WIN,
 			"victory exit on floor %d -> state=%s" % [Config.MAX_FLOOR, GameState.state])
 	else:
-		_ok("SCENE-11", false, "no floor3 boss room")
+		_ok("SCENE-11", false, "no final floor boss room")
 
 # ---------------------------------------------------------------- prop (500 seeds)
 func _suite_prop() -> void:
@@ -1172,6 +1177,42 @@ func _boss_actions(aim_dx: float, aim_dy: float, guard: int) -> Dictionary:
 		a["move_down"] = true
 	return a
 
+func _run_extra_boss_floor(floor_n: int) -> Dictionary:
+	var s := _new_session(20261222, "duoduo", true)
+	GameState.floor = floor_n
+	GameState.start_floor()
+	main._sync_world()
+	_to_play(s, 240)
+	var br: Dictionary = _find_room("boss")
+	if br.is_empty():
+		return {"ok": false, "name": "", "ticks": 0}
+	main._enter_room(br, "w")
+	GameState.doorT = 0.0
+	GameState.doorPhase = ""
+	var b: Dictionary = {}
+	for e in GameState.enemies:
+		if Enemies.is_boss(String(e["name"])):
+			b = e
+	if b.is_empty():
+		return {"ok": false, "name": "", "ticks": 0}
+	var saw_phase2 := false
+	var saw_telegraph := false
+	var ticks := 0
+	var p: Dictionary = GameState.player
+	while ticks < 2400 and not bool(b.get("dead", false)) and not bool(p.get("dead", false)):
+		var dx := float(b["x"]) - float(p["x"])
+		var dy := float(b["y"]) - float(p["y"])
+		s.tick(_boss_actions(dx, dy, ticks))
+		if bool(b.get("phase2", false)):
+			saw_phase2 = true
+		if bool(b.get("telegraph", false)):
+			saw_telegraph = true
+		ticks += 1
+	var nm := String(b["name"])
+	return {"ok": bool(b.get("dead", false)) and saw_phase2 and saw_telegraph
+		and nm == Enemies.boss_for_floor(floor_n), "name": nm, "ticks": ticks,
+		"phase2": saw_phase2, "telegraph": saw_telegraph, "dead": bool(b.get("dead", false))}
+
 func _suite_boss() -> void:
 	var s := _new_session(20261222, "duoduo", true)
 	GameState.floor = Config.MAX_FLOOR
@@ -1217,7 +1258,7 @@ func _suite_boss() -> void:
 	_ok("BOSS-05", bool(boss_room.get("exit", false)) and bool(boss_room.get("cleared", false)),
 		"exit=%s cleared=%s" % [str(boss_room.get("exit", false)), str(boss_room.get("cleared", false))])
 	if bool(boss.get("dead", false)):
-		# 清完残余小怪（Boss3 召唤物；kill_enemy 已批量击杀，保险起见再清一次）
+		# 清完残余小怪（Boss 召唤物；kill_enemy 已批量击杀，保险起见再清一次）
 		for e in GameState.enemies:
 			if not bool(e.get("dead", false)):
 				Combat.kill_enemy(e)
@@ -1231,3 +1272,13 @@ func _suite_boss() -> void:
 		_ok("BOSS-06", GameState.state == GameState.ST_WIN, "exit -> state=%s ticks=%d" % [GameState.state, ticks + guard])
 	else:
 		_ok("BOSS-06", false, "boss not killed; state=%s" % GameState.state)
+	var extra_ok := true
+	var extra_parts: Array = []
+	for ef in [2, 4]:
+		var er := _run_extra_boss_floor(ef)
+		extra_parts.append("%d-%s(ticks=%d,p2=%s,tel=%s)" % [
+			ef, str(er.get("name", "?")), int(er.get("ticks", 0)),
+			str(er.get("phase2", false)), str(er.get("telegraph", false))])
+		if not bool(er.get("ok", false)):
+			extra_ok = false
+	_ok("BOSS-07", extra_ok, "章末新 Boss 流程（2/4 层）：%s" % " ".join(extra_parts))

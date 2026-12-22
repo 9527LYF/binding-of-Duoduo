@@ -334,12 +334,12 @@ static func _update_boss(e: Dictionary, dt: float, p: Dictionary) -> void:
 	var ang := Rng.ang_to(e["x"], e["y"], p["x"], p["y"])
 	var sp := float(e["speed"]) * _speed_mul(e)
 	e["phaseInvuln"] = maxf(0.0, float(e.get("phaseInvuln", 0.0)) - dt)
-	if name == "boss2" or name == "boss3":
+	if name != "boss":
 		if not bool(e["phase2"]) and float(e["hp"]) <= float(e["maxHp"]) * 0.5:
 			e["phase2"] = true
 			e["phaseInvuln"] = Config.BOSS_PHASE_INVULN
 			EventBus.boss_phase_changed.emit(e)
-			GameState.add_shake(5.0 if name == "boss2" else 6.0)
+			GameState.add_shake(5.0 if name == "boss2" or name == "boss4" else 6.0)
 			AudioDirector.boss_hurt()
 			Effects.ring_wave(e["x"], e["y"], Color(1.0, 0.55, 0.35))
 			Effects.world_text(e["x"], float(e["y"]) - 34.0, "阶段转换", true,
@@ -354,12 +354,19 @@ static func _update_boss(e: Dictionary, dt: float, p: Dictionary) -> void:
 			Effects.world_text(e["x"], float(e["y"]) - 34.0, "护盾重建", false,
 				Color(0.55, 0.82, 1.0))
 	_update_boss_telegraph(e, ang)
-	if name == "boss":
-		_update_boss1(e, dt, d, ang, sp)
-	elif name == "boss2":
-		_update_boss2(e, dt, d, ang, sp)
-	else:
-		_update_boss3(e, dt, d, ang, sp)
+	match name:
+		"boss":
+			_update_boss1(e, dt, d, ang, sp)
+		"boss2":
+			_update_boss2(e, dt, d, ang, sp)
+		"boss3":
+			_update_boss3(e, dt, d, ang, sp)
+		"boss4":
+			_update_boss4(e, dt, d, ang, sp)
+		"boss5":
+			_update_boss5(e, dt, d, ang, sp)
+		_:
+			_update_boss6(e, dt, d, ang, sp)
 
 static func _update_boss_telegraph(e: Dictionary, ang: float) -> void:
 	var name := String(e["name"])
@@ -384,6 +391,28 @@ static func _update_boss_telegraph(e: Dictionary, ang: float) -> void:
 			kind = "summon"
 		elif state == "pulse":
 			kind = "circle"
+	elif name == "boss4":
+		if state == "lunge":
+			kind = "line"
+			aim = float(e.get("aim", ang))
+		elif state == "bubbles":
+			kind = "circle"
+		elif state == "spawn":
+			kind = "summon"
+	elif name == "boss5":
+		if state == "feathers" or state == "gale":
+			kind = "circle"
+		elif state == "dive":
+			kind = "line"
+			aim = float(e.get("aim", ang))
+	elif name == "boss6":
+		if state == "charge":
+			kind = "line"
+			aim = float(e.get("aim", ang))
+		elif state == "nova":
+			kind = "circle"
+		elif state == "spawn":
+			kind = "summon"
 	e["telegraph"] = not kind.is_empty()
 	e["telegraphKind"] = kind
 	e["telegraphAim"] = aim
@@ -536,6 +565,190 @@ static func _update_boss3(e: Dictionary, dt: float, _d: float, ang: float, _sp: 
 		_:
 			e["state"] = "pulse"
 			e["stateT"] = float(BossPatterns.def("boss3", "pulse").get("windup", 0.5))
+			AudioDirector.charge_up()
+
+static func _spawn_boss_minions(e: Dictionary, minion_name: String, want: int, cap: int) -> void:
+	var alive := 0
+	for o in GameState.enemies:
+		if not o.get("dead", false) and String(o["name"]) == minion_name:
+			alive += 1
+	var n := mini(want, maxi(0, cap - alive))
+	for i in range(n):
+		var pos := random_spawn_point()
+		GameState.enemies.append(make_enemy(minion_name, pos.x, pos.y))
+
+## boss4 腐沼巨蟾：舌击冲锋 + 慢速沼泡环 + 孵化小青蛙（1-2 章末 Boss）。
+static func _update_boss4(e: Dictionary, dt: float, _d: float, ang: float, _sp: float) -> void:
+	var phase2 := bool(e["phase2"])
+	var state := String(e["state"])
+	if state == "lunge":
+		e["stateT"] = float(e["stateT"]) - dt
+		_move(e, cos(float(e.get("aim", 0.0))) * 170.0,
+			sin(float(e.get("aim", 0.0))) * 170.0, dt)
+		if float(e["stateT"]) <= 0.0:
+			e["state"] = "idle"
+		return
+	if state == "bubbles":
+		e["stateT"] = float(e["stateT"]) - dt
+		if float(e["stateT"]) <= 0.0:
+			var mv := BossPatterns.def("boss4", "bubbles")
+			var count := int(mv.get("count2", 12)) if phase2 else int(mv.get("count", 8))
+			for i in range(count):
+				_shoot(e, TAU * float(i) / float(count) + float(e["t"]) * 0.3,
+					float(mv.get("speed", 100.0)), int(mv.get("kind", 1)))
+			if phase2:
+				for i in range(6):
+					_shoot(e, TAU * (float(i) + 0.5) / 6.0 - float(e["t"]) * 0.3, 78.0, 1)
+			AudioDirector.hit()
+			e["state"] = "idle"
+			e["cd"] = BossPatterns.cooldown("boss4", "bubbles", phase2)
+		return
+	if state == "spawn":
+		e["stateT"] = float(e["stateT"]) - dt
+		if float(e["stateT"]) <= 0.0:
+			var mv2 := BossPatterns.def("boss4", "spawn")
+			var want := int(mv2.get("count2", 3)) if phase2 else int(mv2.get("count", 2))
+			_spawn_boss_minions(e, "frog", want, 4)
+			AudioDirector.boss_hurt()
+			e["state"] = "idle"
+			e["cd"] = BossPatterns.cooldown("boss4", "spawn", phase2)
+		return
+	var sp := 40.0 if phase2 else 28.0
+	_move(e, cos(ang) * sp, sin(ang) * sp, dt)
+	if float(e["cd"]) > 0.0:
+		return
+	var pick := BossPatterns.pick("boss4", phase2)
+	match pick:
+		"tongue":
+			e["state"] = "lunge"
+			e["stateT"] = float(BossPatterns.def("boss4", "tongue").get("windup", 0.45))
+			e["aim"] = ang
+			AudioDirector.charge()
+			e["cd"] = BossPatterns.cooldown("boss4", "tongue", phase2)
+		"bubbles":
+			e["state"] = "bubbles"
+			e["stateT"] = float(BossPatterns.def("boss4", "bubbles").get("windup", 0.45))
+			AudioDirector.charge_up()
+		_:
+			e["state"] = "spawn"
+			e["stateT"] = float(BossPatterns.def("boss4", "spawn").get("windup", 0.65))
+			AudioDirector.charge_up()
+
+## boss5 霜羽雪鸮：冰羽扇形 + 霜风环 + 俯冲（2-2 章末 Boss，飞行）。
+static func _update_boss5(e: Dictionary, dt: float, d: float, ang: float, _sp: float) -> void:
+	var phase2 := bool(e["phase2"])
+	var state := String(e["state"])
+	if state == "feathers":
+		e["stateT"] = float(e["stateT"]) - dt
+		if float(e["stateT"]) <= 0.0:
+			var mv := BossPatterns.def("boss5", "feathers")
+			var count := int(mv.get("count2", 7)) if phase2 else int(mv.get("count", 5))
+			for i in range(count):
+				var off := (float(i) - float(count - 1) * 0.5) * 0.16
+				_shoot(e, ang + off, float(mv.get("speed", 170.0)), int(mv.get("kind", 2)))
+			if phase2:
+				for i in range(4):
+					_shoot(e, ang + PI * 0.5 + float(i) * PI * 0.5, 100.0, 2)
+			AudioDirector.hit()
+			e["state"] = "idle"
+			e["cd"] = BossPatterns.cooldown("boss5", "feathers", phase2)
+		return
+	if state == "gale":
+		e["stateT"] = float(e["stateT"]) - dt
+		if float(e["stateT"]) <= 0.0:
+			var mv2 := BossPatterns.def("boss5", "gale")
+			var count2 := int(mv2.get("count2", 16)) if phase2 else int(mv2.get("count", 12))
+			for i in range(count2):
+				_shoot(e, TAU * float(i) / float(count2) + float(e["t"]) * 0.7,
+					float(mv2.get("speed", 125.0)), int(mv2.get("kind", 2)))
+			AudioDirector.hit()
+			e["state"] = "idle"
+			e["cd"] = BossPatterns.cooldown("boss5", "gale", phase2)
+		return
+	if state == "dive":
+		e["stateT"] = float(e["stateT"]) - dt
+		_move(e, cos(float(e.get("aim", 0.0))) * 190.0,
+			sin(float(e.get("aim", 0.0))) * 190.0, dt)
+		if float(e["stateT"]) <= 0.0:
+			e["state"] = "idle"
+		return
+	var drift := 64.0 if phase2 else 50.0
+	var a := ang if d > 120.0 else sin(float(e["t"]) * 1.8) * PI
+	_move(e, cos(a) * drift, sin(a) * drift, dt)
+	if float(e["cd"]) > 0.0:
+		return
+	var pick := BossPatterns.pick("boss5", phase2)
+	match pick:
+		"feathers":
+			e["state"] = "feathers"
+			e["stateT"] = float(BossPatterns.def("boss5", "feathers").get("windup", 0.4))
+			AudioDirector.charge_up()
+		"gale":
+			e["state"] = "gale"
+			e["stateT"] = float(BossPatterns.def("boss5", "gale").get("windup", 0.45))
+			AudioDirector.charge_up()
+		_:
+			e["state"] = "dive"
+			e["stateT"] = float(BossPatterns.def("boss5", "dive").get("windup", 0.35))
+			e["aim"] = ang
+			AudioDirector.charge()
+			e["cd"] = BossPatterns.cooldown("boss5", "dive", phase2)
+
+## boss6 熔心炎兽：熔火冲锋 + 爆炎新星 + 熔火召来（3-2 最终 Boss）。
+static func _update_boss6(e: Dictionary, dt: float, _d: float, ang: float, _sp: float) -> void:
+	var phase2 := bool(e["phase2"])
+	var state := String(e["state"])
+	if state == "charge":
+		e["stateT"] = float(e["stateT"]) - dt
+		_move(e, cos(float(e.get("aim", 0.0))) * 205.0,
+			sin(float(e.get("aim", 0.0))) * 205.0, dt)
+		if float(e["stateT"]) <= 0.0:
+			for i in range(6):
+				_shoot(e, TAU * float(i) / 6.0 + float(e["t"]), 100.0, 2)
+			AudioDirector.hit()
+			e["state"] = "idle"
+		return
+	if state == "nova":
+		e["stateT"] = float(e["stateT"]) - dt
+		if float(e["stateT"]) <= 0.0:
+			var mv := BossPatterns.def("boss6", "nova")
+			var count := int(mv.get("count2", 18)) if phase2 else int(mv.get("count", 14))
+			for i in range(count):
+				_shoot(e, TAU * float(i) / float(count) + float(e["t"]) * 0.8,
+					float(mv.get("speed", 130.0)), int(mv.get("kind", 2)))
+			AudioDirector.hit()
+			e["state"] = "idle"
+			e["cd"] = BossPatterns.cooldown("boss6", "nova", phase2)
+		return
+	if state == "spawn":
+		e["stateT"] = float(e["stateT"]) - dt
+		if float(e["stateT"]) <= 0.0:
+			var mv2 := BossPatterns.def("boss6", "spawn")
+			var want := int(mv2.get("count2", 3)) if phase2 else int(mv2.get("count", 2))
+			_spawn_boss_minions(e, "cinder", want, 4)
+			AudioDirector.boss_hurt()
+			e["state"] = "idle"
+			e["cd"] = BossPatterns.cooldown("boss6", "spawn", phase2)
+		return
+	var sp := 48.0 if phase2 else 36.0
+	_move(e, cos(ang) * sp, sin(ang) * sp, dt)
+	if float(e["cd"]) > 0.0:
+		return
+	var pick := BossPatterns.pick("boss6", phase2)
+	match pick:
+		"charge":
+			e["state"] = "charge"
+			e["stateT"] = float(BossPatterns.def("boss6", "charge").get("windup", 0.4))
+			e["aim"] = ang
+			AudioDirector.charge()
+			e["cd"] = BossPatterns.cooldown("boss6", "charge", phase2)
+		"nova":
+			e["state"] = "nova"
+			e["stateT"] = float(BossPatterns.def("boss6", "nova").get("windup", 0.5))
+			AudioDirector.charge_up()
+		_:
+			e["state"] = "spawn"
+			e["stateT"] = float(BossPatterns.def("boss6", "spawn").get("windup", 0.65))
 			AudioDirector.charge_up()
 
 static func _slam(e: Dictionary) -> void:

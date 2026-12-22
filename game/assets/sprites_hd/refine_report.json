@@ -1,7 +1,7 @@
 {
   "strategy": "alpha-preserving luminance shading + actor edge lift + heart palette restore",
-  "total": 204,
-  "refined": 189,
+  "total": 222,
+  "refined": 207,
   "rows": [
     {
       "key": "heroDuoduo_0",
@@ -1430,6 +1430,132 @@
       "refined": true,
       "colorsBefore": 12,
       "colorsAfter": 12
+    },
+    {
+      "key": "boss4_0",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 22
+    },
+    {
+      "key": "boss4_1",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 21
+    },
+    {
+      "key": "boss5_0",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 9,
+      "colorsAfter": 24
+    },
+    {
+      "key": "boss5_1",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 9,
+      "colorsAfter": 23
+    },
+    {
+      "key": "boss6_0",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 27
+    },
+    {
+      "key": "boss6_1",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 28
+    },
+    {
+      "key": "boss4_2",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 23
+    },
+    {
+      "key": "boss4_3",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 22
+    },
+    {
+      "key": "boss4_4",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 23
+    },
+    {
+      "key": "boss4_5",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 22
+    },
+    {
+      "key": "boss5_2",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 9,
+      "colorsAfter": 24
+    },
+    {
+      "key": "boss5_3",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 9,
+      "colorsAfter": 22
+    },
+    {
+      "key": "boss5_4",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 9,
+      "colorsAfter": 22
+    },
+    {
+      "key": "boss5_5",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 9,
+      "colorsAfter": 25
+    },
+    {
+      "key": "boss6_2",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 28
+    },
+    {
+      "key": "boss6_3",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 28
+    },
+    {
+      "key": "boss6_4",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 29
+    },
+    {
+      "key": "boss6_5",
+      "size": "32x32",
+      "refined": true,
+      "colorsBefore": 10,
+      "colorsAfter": 28
     }
   ]
 }

@@ -1,6 +1,6 @@
 # 工程架构说明
 
-> 适用版本：P3-A 完成（2026-12-22）。本文描述当前仓库实际结构与数据流；P1 确定性核心、P2 测试金字塔/CI/性能门禁、P3-S 玩法切片、P3-A 章节路线与房间生态（3 章 6 层/生成器 v2/房间骨架/小地图图例）已实现，P3-B～D 尚未实现，详见 `docs/adr/0001-*`、`0002-*`、`0004-*`、`docs/determinism.md` 与 `docs/qa/quality-report.md`。
+> 适用版本：P3-A + Boss 阵容扩展完成（2026-12-22，`0.4.1/ruleset-p3-4/content-p3-3`）。本文描述当前仓库实际结构与数据流；P1 确定性核心、P2 测试金字塔/CI/性能门禁、P3-S 玩法切片、P3-A 章节路线与房间生态（3 章 6 层/生成器 v2/房间骨架/小地图图例）与 3 个新 Boss（6 层 Boss 各不相同）已实现，P3-B～D 尚未实现，详见 `docs/adr/0001-*`、`0002-*`、`0004-*`、`0005-*`、`docs/determinism.md` 与 `docs/qa/quality-report.md`。
 
 ## 1. 总览
 
@@ -22,7 +22,7 @@ Main (Node2D, scenes/main.gd)
 
 | 名称 | 文件 | 职责 |
 |---|---|---|
-| `Config` | `game/autoload/config.gd` | 全局常量、平衡/视觉参数、半心/商店/挑战常量、版本基线（`GAME_VERSION=0.4.0`、`RULESET_VERSION=ruleset-p3-3`、`CONTENT_VERSION=content-p3-2`、`TICK_RATE=60`、`MAX_FLOOR=Floors.MAX_FLOOR=6`、`MAX_RED_HALF=24`、`SOUL_CAP_HALF=12`） |
+| `Config` | `game/autoload/config.gd` | 全局常量、平衡/视觉参数、半心/商店/挑战常量、版本基线（`GAME_VERSION=0.4.1`、`RULESET_VERSION=ruleset-p3-4`、`CONTENT_VERSION=content-p3-3`、`TICK_RATE=60`、`MAX_FLOOR=Floors.MAX_FLOOR=6`、`MAX_RED_HALF=24`、`SOUL_CAP_HALF=12`） |
 | `Rng` | `game/autoload/rng.gd` | 命名流随机：`generation/combat/loot/bot/presentation`，SHA-256 域分隔派生，`reset_run(seed)`、`state_snapshot()`、`churn_presentation()` |
 | `Controls` | `game/autoload/controls.gd` | 输入抽象：`LIVE/SCRIPT/REPLAY` 三来源、每 tick 一份状态与按下/松开边沿、逐 tick 动作快照行 |
 | `EventBus` | `game/autoload/event_bus.gd` | 全局信号总线：状态/房间/拾取/Boss/宝箱/商店/玩家/结局信号 |
@@ -41,11 +41,11 @@ Main (Node2D, scenes/main.gd)
 | `game/data/item_pools.gd` | 5 主池 `treasure/shop/boss/deal(devil|angel)/risk`、池别名、成员过滤、品质×基础权重归一与纯函数 `weighted_index` |
 | `game/data/sets.gd` | 套装定义（P3-S 1 套 3 件「黏黏家族」）与 `active_for(owned)` |
 | `game/data/consumables.gd` | 商店消耗品格（红心果/魂心露/钥匙/炸弹）与基础价 |
-| `game/data/floors.gd` | P3-A 3 章 6 层冻结表：`code/theme/boss/bossEncounter/roomCountTarget/branchExtra*`；`MAX_FLOOR` 与主题/Boss/章节辅助查询 |
+| `game/data/floors.gd` | P3-A 3 章 6 层冻结表：`code/theme/boss/bossEncounter/bossForm/bossName/roomCountTarget/branchExtra*`；**6 层各一个独立 Boss**（boss/boss4/boss2/boss5/boss3/boss6；bossForm 为 guardian/apex）；`MAX_FLOOR` 与主题/Boss/章节辅助查询 |
 | `game/data/rooms.gd` | 房间类型标签/入口提示、诅咒/牺牲房骨架状态与牺牲 4 档奖励表（P3-C 结算） |
 | `game/data/room_rules.gd` | P3-A 生成约束（必选/概率上限/隐藏房邻接）、挑战房 2 波配置/刷怪/波间计时/奖励基座、诅咒/牺牲初始化函数 |
-| `game/data/bosses.gd` | `BossPatterns` 3 Boss 招式表（权重/冷却/预警/弹幕参数）与 `pick/cooldown`（只走 combat 流） |
-| `game/data/enemies.gd` | 16 个敌人定义（13 小怪 + `boss` 泥沼巨像 / `boss2` 霜铃守卫 / `boss3` 熔核暴君）、按 `Floors` 主题取小怪池、按 `Floors` 表取 Boss 遭遇与血量公式 |
+| `game/data/bosses.gd` | `BossPatterns` **6 Boss × 3 招**式表（权重/冷却/预警/弹幕参数）与 `pick/cooldown`（只走 combat 流）；新 boss4/5/6 各 3 招，`NEW_MOVES` 6 项 |
+| `game/data/enemies.gd` | **19 个敌人定义（13 小怪 + 6 Boss）**：`boss` 泥沼巨像 / `boss2` 霜铃守卫 / `boss3` 熔核暴君 / **`boss4` 腐沼巨蟾 / `boss5` 霜羽雪鸮 / `boss6` 熔心炎兽**；`BOSS_IDS`/`BOSS_NAMES`、按 `Floors` 主题取小怪池、按 `Floors` 表取 Boss 遭遇与血量公式 |
 | `game/data/curses.gd` | 4 种楼层诅咒（`generation` 流抽取） |
 | `game/data/synergies.gd` | 16 组道具协同（定义 + `has_syn/count`；效果统一由 BuildResolver 汇总） |
 | `game/data/room_affixes.gd` / `elite_traits.gd` | 6 种房间词缀、4 种精英词缀（`generation` 流） |
@@ -109,20 +109,21 @@ node scripts/ci/quick.mjs / node scripts/ci/full.mjs                        （P
 ```text
 qa/tools/
 ├─ env.mjs                 统一路径（REPO_ROOT/GAME_DIR/REPORTS_DIR）、outDir、browserEnv（CHROME_PATH 必填校验）
-├─ config-guards.mjs       静态配置守卫（132 项：P0/P1 + P2 6 帧覆盖/播放接线 + P3-S 池/构筑/半心/房间/Boss/版本/文档 + P3-A 楼层/生成器 v2/骨架/摘要/可读性/ADR；--perf 追加阈值检查共 133 项，当前环境 web-perf 未通过，见质量报告 §10.3）
-├─ extend_actor_frames.mjs 角色 2..5 帧（经 icon_art 重绘）与敌人/Boss 2..5 帧（基线 0/1 确定性位移/倾斜/镜像）
+├─ config-guards.mjs       静态配置守卫（132 项：P0/P1 + P2 6 帧覆盖/播放接线 + P3-S 池/构筑/半心/房间/Boss/版本/文档 + P3-A 楼层/生成器 v2/骨架/摘要/可读性/ADR + **Boss 扩展 6 层独立 Boss/6 Boss × 3 招/222 资产**；--perf 追加阈值检查共 133 项，当前环境 web-perf 未通过，见质量报告 §10.3/§11）
+├─ extend_bosses.mjs        **Boss 扩展新增**：程序化绘制 boss4 腐沼巨蟾 / boss5 霜羽雪鸮 / boss6 熔心炎兽 32×32 基线帧 0/1
+├─ extend_actor_frames.mjs 角色 2..5 帧（经 icon_art 重绘）与 25 组敌人/Boss 2..5 帧（基线 0/1 确定性位移/倾斜/镜像）
 ├─ icon_art.mjs / redraw_icons.mjs / refine_sprites.mjs / art_qa.mjs / hero_art_qa.mjs   像素资产脚本与 QA
 ├─ hero_seed.mjs / seed_preview.mjs / fetch_web_template.mjs / record_demo.mjs
 ├─ web_smoke.mjs / web_test_x.mjs / web_char_select.mjs / web_visual_qa.mjs / web_perf.mjs   P0 浏览器回归 + 性能基线/门禁
 ├─ extend_item_icons.mjs   P3-S：补齐 24 件池道具 14×14 基线图标（新增 6 个）与 16×20 契约商人 `dealKeeper`
-├─ web_bridge_check.mjs    P1：生产无 Bridge / QA 只读 Bridge / 暂停 tick 冻结（版本字段已更新 P3-A）
+├─ web_bridge_check.mjs    P1：生产无 Bridge / QA 只读 Bridge / 暂停 tick 冻结（版本字段已更新 Boss 扩展 0.4.1/ruleset-p3-4/content-p3-3）
 ├─ web_gpu_mobile_qa.mjs   P2：D3D11 真实 GPU 检查、桌面/375×667 触屏视口截图与帧率
 └─ audio_qa.mjs            P2：WebAudio 输出端 Analyser 采样（音乐/射击 RMS；点击与纯键盘两条路径）
 game/qa_tests/
 ├─ qa_test_runner.tscn / qa_test_runner.gd   运行时 unit/scene/prop/boss/perf 套件（无头 Godot）
 qa/replay/
 ├─ replay-v3.schema.json   replay-v3 JSON Schema
-└─ example-replay-v3.json  可回放示例（seed 42，朵朵，ScriptedBot，360 tick，ruleset-p3-3）
+└─ example-replay-v3.json  可回放示例（seed 42，朵朵，ScriptedBot，360 tick，ruleset-p3-4）
 scripts/cli/
 ├─ common.mjs / sim.mjs / replay.mjs / trace_diff.mjs / verify_p1.mjs
 ├─ p2_runtime_tests.mjs / property_tests.mjs / e2e_playwright.mjs / smoke_run.mjs / p3_balance_sample.mjs / godot_import.mjs
@@ -139,7 +140,8 @@ scripts/ci/
 1. P2 已落地：无头运行时 unit/scene/boss/perf 套件、500 种子属性（fast-check 数据驱动）、Playwright E2E 3 连与失败四件套、真实 GPU/移动视口、WebAudio RMS 自动化、性能基线与门禁、CI 工作流（远端未实际运行）。实现选择：未引入 GdUnit4/GUT 外部插件，改用项目内轻量 GDScript 断言运行器；未采用 Python+Hypothesis（本机 pip 构建依赖失败），改用 Node fast-check。
    P3-S 已落地：24 件池道具/5 池/16 协同/1 套装/BuildResolver/9 类 hook 预算、半心红心/魂心、商店 3 格与折扣、安全宝藏/2 波挑战/恶魔交易房、3 Boss 各 1 个新招式；快照/摘要/回放 v2（历史）。
    P3-A 已落地：3 章 6 层 `Floors` 表、生成器 v2（主干+岔路/死路优先/最远 Boss/隐藏房 2 锚点+爆破候选/统一 finalize）、安全宝藏/挑战/诅咒/牺牲房骨架、章节横幅与小地图图例；`snapshot-v3`/`digest-v3`/`replay-v3`；500 种子 × 6 层 = 3000 层审计 0 违反；见 ADR 0004。
-2. P3-B～D 未开始：36 道具/5 池/24 协同/3 套装、Boss 2 形态 6 场独立招式、天使房与概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、3 结局、6 挑战、契约/修正器、每日、种子码、历史、档案/图鉴/解锁、`ExplorerBot` 与批量矩阵报告。
+   Boss 阵容扩展已落地：3 个原创 Boss（boss4/5/6）与 6 层独立 Boss 映射、6 Boss × 3 招式/AI/phase2/预警/召唤、3 套 32×32 6 帧像素资产、`ruleset-p3-4`/`content-p3-3`；运行时 90/90（boss 7/7）、sprites 222/25 组、回放重录；见 ADR 0005。
+2. P3-B～D 未开始：36 道具/5 池/24 协同/3 套装、Boss 池奖励/角色初始物、天使房与概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、3 结局、6 挑战、契约/修正器、每日、种子码、历史、档案/图鉴/解锁、`ExplorerBot` 与批量矩阵报告。
 3. 回放/摘要当前只在本机 Windows + Godot 4.7.2 实测；跨平台一致性与远端 CI 执行未验证。
 4. GreedyBot 只作确定性/健壮性冒烟，不代表人类难度或通关率；P3-S 平衡报告仅 12 局小样本。`roll_item` 逆序固定发牌与 BUG-0005 分支房漏 finalize 已在 P3-S 修复。
 5. 真实手机、人耳听感评审与真人盲测未执行；仓库暂无整体开源许可证（`package.json` 标为 `UNLICENSED`）；名称与商标未完成公开查重。

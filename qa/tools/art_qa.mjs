@@ -133,7 +133,7 @@ const metaMismatch = rows.filter((r) => !r.metaOK);
 /* ---------------- 1b. 角色 / 敌人 6 帧序列（行走 0..3 / 攻击 4 / 受击 5） ---------------- */
 const ACTOR_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF',
   'piglet', 'ducky', 'bird', 'wolf', 'snail', 'frog', 'spider', 'bat', 'wraith', 'golem',
-  'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3'];
+  'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'];
 const actorFrameIssues = [];
 const actorFrameDiversity = {};
 for (const base of ACTOR_BASES) {

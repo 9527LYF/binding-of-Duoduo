@@ -50,9 +50,9 @@ const itemIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)"/g)].map((m) => m[1])
 add('道具集合 = 24 且 id 唯一（P3-S 池道具）', itemIds.length === 24 && new Set(itemIds).size === 24, itemIds.length);
 
 const enemyKeys = [...enemies.matchAll(/^\s*"([a-z0-9]+)":\s*\{/gm)].map((m) => m[1]);
-add('敌人集合 = 16', enemyKeys.length === 16 && new Set(enemyKeys).size === 16, enemyKeys.length);
-add('Boss 名称 = 泥沼巨像/霜铃守卫/熔核暴君',
-	/"boss":\s*"泥沼巨像"/.test(enemies) && /"boss2":\s*"霜铃守卫"/.test(enemies) && /"boss3":\s*"熔核暴君"/.test(enemies));
+add('敌人集合 = 19', enemyKeys.length === 19 && new Set(enemyKeys).size === 19, enemyKeys.length);
+add('Boss 名称 = 泥沼巨像/霜铃守卫/熔核暴君/腐沼巨蟾/霜羽雪鸮/熔心炎兽',
+	['泥沼巨像', '霜铃守卫', '熔核暴君', '腐沼巨蟾', '霜羽雪鸮', '熔心炎兽'].every((n) => enemies.includes(`"${n}"`)));
 const curseKeys = [...curses.matchAll(/^\s*"([a-z]+)":\s*\{/gm)].map((m) => m[1]);
 add('楼层诅咒 = 4', curseKeys.length === 4, curseKeys.length);
 
@@ -206,7 +206,7 @@ const hdMap = JSON.parse(read('assets/sprites_hd/sprites.json'));
 const baseKeys = Object.keys(baseMap);
 const missingHd = baseKeys.filter((k) => !hdMap[k]);
 add('精修覆盖包索引完整', missingHd.length === 0, `基线 ${baseKeys.length} / 覆盖 ${Object.keys(hdMap).length} / 缺失 ${missingHd.length}`);
-add('基线索引 = 204 且键唯一（含角色/敌人 6 帧扩展、6 个新道具图标与契约商人 NPC）', baseKeys.length === 204 && new Set(baseKeys).size === 204, baseKeys.length);
+add('基线索引 = 222 且键唯一（含 25 组角色/敌人 6 帧、6 个新道具图标与契约商人 NPC）', baseKeys.length === 222 && new Set(baseKeys).size === 222, baseKeys.length);
 
 const hdDir = path.join(GAME_DIR, 'assets/sprites_hd');
 const hearts = ['heartFull', 'heartEmpty', 'heartItem'];
@@ -240,7 +240,7 @@ add('角色 24x26 与门 28x60 高分辨率资产', heroOK && doorOK, `角色 ${
 add('角色/敌人 6 帧序列帧资产（行走 0..3 / 攻击 4 / 受击 5）', (() => {
 	const bases = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF',
 		'piglet', 'ducky', 'bird', 'wolf', 'snail', 'frog', 'spider', 'bat', 'wraith', 'golem',
-		'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3'];
+		'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'];
 	const missing = [];
 	const dup = [];
 	for (const base of bases) {
@@ -508,7 +508,7 @@ try {
 	const cpOK = ex.checkpoints.length >= 1 && ex.checkpoints.every((c, i) => Number.isInteger(c.tick) && hex64.test(c.digest) && (i === 0 || c.tick > ex.checkpoints[i - 1].tick));
 	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v3' && ex.digestVersion === 'digest-v3'
 		&& ex.snapshotVersion === 'snapshot-v3' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
-		&& ex.rulesetVersion === 'ruleset-p3-3' && ex.contentVersion === 'content-p3-2'
+		&& ex.rulesetVersion === 'ruleset-p3-4' && ex.contentVersion === 'content-p3-3'
 		&& hex64.test(ex.initialDigest) && hex64.test(ex.final.digest) && inputsOK && cpOK;
 	replayDetail = `${ex.inputs.length} inputs / ${ex.checkpoints.length} checkpoints`;
 } catch (e) { replayDetail = `解析失败: ${e.message}`; }
@@ -634,25 +634,32 @@ add('P3 房间：安全宝藏/挑战 2 波/交易房 sealed 与 Boss 清场开�
 	&& stateGd.includes('var spot := DungeonGenerator.safe_point(room, x, float(p["y"]))'),
 	`treasure-populate=${mainGd.includes('安全宝藏房')} / dealKeeper+tooltip=${world.includes('_draw_deal_keeper') && world.includes('_draw_offer_tooltips')} / safeSpot=${combatGd.includes('safe_point')}`);
 
-add('P3 Boss：3 Boss 各新增 1 个数据表招式且走权重/冷却/预警',
-	(bossGd.match(/"cdMin":/g) || []).length >= 9 && bossGd.includes('const NEW_MOVES := {"boss": "mire", "boss2": "shards", "boss3": "pulse"}')
+add('P3 Boss：6 Boss（3 原 + 3 新）各 3 个数据表招式且走权重/冷却/预警',
+	(bossGd.match(/"cdMin":/g) || []).length >= 18
+	&& ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'].every((b) => bossGd.includes(`"${b}":`))
+	&& /"boss":\s*"mire"/.test(bossGd) && /"boss2":\s*"shards"/.test(bossGd) && /"boss3":\s*"pulse"/.test(bossGd)
+	&& /"boss4":\s*"spawn"/.test(bossGd) && /"boss5":\s*"dive"/.test(bossGd) && /"boss6":\s*"charge"/.test(bossGd)
 	&& bossGd.includes('Rng.randf("combat")') && enemyGd.includes('BossPatterns.pick(') && enemyGd.includes('BossPatterns.cooldown(')
 	&& enemyGd.includes('state == "mire"') && enemyGd.includes('state == "shards"') && enemyGd.includes('state == "pulse"')
+	&& enemyGd.includes('static func _update_boss4') && enemyGd.includes('static func _update_boss5') && enemyGd.includes('static func _update_boss6')
 	&& projGd.includes('"novaHasteT"') && playerGd.includes('func _update_orbit'), `cdMin=${(bossGd.match(/"cdMin":/g) || []).length}`);
 
-add('P3 版本与快照：ruleset-p3-3 / content-p3-2 / snapshot-v3 / digest-v3',
-	/const GAME_VERSION := "0\.4\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p3-3"/.test(cfg) && /const CONTENT_VERSION := "content-p3-2"/.test(cfg)
+add('P3 版本与快照：ruleset-p3-4 / content-p3-3 / snapshot-v3 / digest-v3',
+	/const GAME_VERSION := "0\.4\.1"/.test(cfg) && /const RULESET_VERSION := "ruleset-p3-4"/.test(cfg) && /const CONTENT_VERSION := "content-p3-3"/.test(cfg)
 	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v3"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v3"')
-	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken'), 'v0.4.0');
+	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken'), 'v0.4.1');
 
 /* ---------------- 7. P3-A：3 章 6 层 / 生成器 v2 / 房间生态 ---------------- */
 const floorsCount = (floorsGd.match(/"floorIndex":/g) || []).length;
 const encounterIds = [...floorsGd.matchAll(/"bossEncounter":\s*"([a-z_]+)"/g)].map((m) => m[1]);
-add('P3-A 楼层表：6 层 3 章、编码 1-1..3-2、6 个唯一 Boss 遭遇',
+const floorBossIds = [...floorsGd.matchAll(/"boss":\s*"([a-z0-9]+)"/g)].map((m) => m[1]);
+add('P3-A 楼层表：6 层 3 章、编码 1-1..3-2、6 层 Boss 各不相同',
 	floorsCount === 6 && ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2'].every((c) => floorsGd.includes(`"code": "${c}"`))
-	&& new Set(encounterIds).size === 6 && /static func theme_for/.test(floorsGd) && /static func boss_for/.test(floorsGd)
+	&& new Set(encounterIds).size === 6 && new Set(floorBossIds).size === 6
+	&& ['boss4', 'boss5', 'boss6'].every((b) => floorBossIds.includes(b))
+	&& /static func theme_for/.test(floorsGd) && /static func boss_for/.test(floorsGd)
 	&& /static func is_chapter_start/.test(floorsGd) && enemyGd.includes('Enemies.boss_for_floor') && /Floors\.theme_for/.test(enemies),
-	`${floorsCount} 层 / ${new Set(encounterIds).size} 遭遇`);
+	`${floorsCount} 层 / ${new Set(floorBossIds).size} 个独立 Boss`);
 add('P3-A 生成器 v2：显式主干+岔路、重试布局、隐藏门候选、Boss 最远、统一 finalize',
 	gen.includes('static func _build_trunk') && gen.includes('static func _add_branches')
 	&& gen.includes('static func _secret_pockets') && gen.includes('static func _select_boss')
