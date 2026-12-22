@@ -26,8 +26,8 @@
 | 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0；36/36 帧（3 角色 × 2 朝向 × 6 帧），每组 6 帧互异（P3-S 未改角色帧） |
 | 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0；203 张精灵（含 6 个新池道具图标；>32 色 0 张）、22 组 × 6 帧 PASS、HUD 非整数缩放失败 0 |
 | 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`；测试模式 24 道具/16 协同/1 套装（§9） |
-| 生产 Web 构建（P3-S） | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，44,062,182 字节；`bundleSha256=e65211659f054c6c…`；`qaBuild=false`；`gitCommit=dd039d4`、`gitDirty=false`（`builtAt=2026-12-22T11:52:59Z`）；最终文档提交后的干净重建数据见 §9.3 |
-| QA Web 构建（P3-S） | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，44,062,202 字节；`bundleSha256=b288aa2629b640a7…`；`qaBuild=true`；`gitDirty=true`（仅文档未提交，`builtAt=2026-12-22T11:53:20Z`）；最终干净重建数据见 §9.3 |
+| 生产 Web 构建（P3-S 最终干净） | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，44,062,310 字节；`bundleSha256=7a611191f800526e…`；`qaBuild=false`；`gitCommit=c105d60`、`gitDirty=false`（`builtAt=2026-12-22T12:15:24Z`）；full 轮同代码构建数据见 §9.3 |
+| QA Web 构建（P3-S 最终干净） | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，44,062,330 字节；`bundleSha256=d3322aea94442abc…`；`qaBuild=true`；`gitCommit=c105d60`、`gitDirty=false`（`builtAt=2026-12-22T12:15:46Z`）；full 轮数据见 §9.3 |
 | P1 验收汇总（当前 `ruleset-p3-1`） | `node scripts/cli/verify_p1.mjs --web` | **18/18 通过**（`ci:full` 同源复跑；同种子 3 连/回放 3 次/变异与版本拒绝/trace/200 局+200 独立进程对照/失败包/Boss 贴墙/Web Bridge 13/13；详见 §9.3） |
 | QA Bridge 浏览器验收 | `npm run qa:bridge`（或 verify 内执行） | **PASS（13/13）**：生产构建无 `__TUANZI_QA__`（加载后与开始游戏后）、QA 构建本地启用只读冻结 Bridge、`getBuildInfo`/`getState` 字段正确、真实键盘 Enter 进入 PLAY、P 暂停后 tick 冻结（123→123）且恢复后继续增长（123→131）、0 控制台错误；`verify_p1 --web` 与最终构建上的 `npm run qa:bridge` 均通过 |
 | P0 浏览器回归（Web 冒烟/五态视觉/角色选择/X 模式） | `web_smoke.mjs` / `web_visual_qa.mjs` / `web_char_select.mjs` / `web_test_x.mjs` | 全部通过（4 个脚本退出码 0，0 控制台/页面/请求错误；详见 §5.2） |
@@ -348,7 +348,8 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - 音频 `qa/reports/audio_qa/audio.json`：click_then_enter 音乐 avg RMS 0.1018 / max 0.1722、射击 avg 0.1148 / max 0.2975；keyboard_only_enter 音乐 avg 0.1048 / max 0.1686、射击 avg 0.1088 / max 0.2767；两路径 zeros=0、errors=0（输出端 RMS 自动化，非人耳听感）。
 - E2E `qa/reports/p2/e2e.json`：repeat=3，**12/12 通过**；失败探针 `screenshot.png/console.log/meta.json/trace.zip` 四件套 PASS。
 - 构建（全量轮）：生产 Web 9 产物 **44,062,182 B**、`bundleSha256=e6521165…`、`gitDirty=false`、builtAt 11:52:59Z；QA Web 9 产物 **44,062,202 B**、`bundleSha256=b288aa26…`、`gitDirty=true`（仅文档工作区改动）、builtAt 11:53:20Z。**最终文档回填提交后再次干净重建两套 Web 并以 quick 套件复验（见下方“最终干净重建”）。**
-- 最终干净重建（docs 回填提交后）：`pending`。
+- 最终干净重建（文档回填提交后，HEAD `c105d60`，`gitDirty=false`）：`node scripts/ci/quick.mjs` **18/18 步 PASS**（`qa/reports/p2/ci-quick.json`；guards 778ms、hero-art 445ms、sprites 1,982ms、unit 18,905ms、scene 18,736ms、boss 18,309ms、perf 19,961ms、build-web 27,489ms、build-web-qa 21,807ms、smoke 18,402ms、web-smoke 20,575ms、web-visual-qa 26,564ms、web-char-select 23,274ms、web-test-x 18,649ms、web-perf 27,511ms、guards-perf 758ms、web-bridge 27,724ms、e2e-critical 51,399ms）；两套 Web 构建 `gitCommit=c105d60`、`gitDirty=false`：生产 `Web` 9 产物 **44,062,310 B**、`bundleSha256=7a611191f800526e…`（builtAt 12:15:24Z，27,146ms），QA `WebQA` 9 产物 **44,062,330 B**、`bundleSha256=d3322aea94442abc…`（builtAt 12:15:46Z，21,415ms）。该干净构建轮 `perf.json`：idle 60.0 / play 58.3 / testmode 59.7 fps（slowFrames 0/2/1，errors=0，门禁 PASS）；GPU D3D11 play 60.3fps；音频两路径 RMS 非零 0 静音；E2E repeat=1 4/4 + 失败探针通过；`web_bridge_check` 13/13。
+- 说明：上一段全量（full）轮构建的是同代码提交 `dd039d4`，但 QA 构建时工作区存在后续仅文档改动（`gitDirty=true`）；因此两套都标记为干净的最终构建以本次 `c105d60` 重建为准，full 轮的 19 步结果与断言计数不受该文档状态影响。full 之后仅有一次一行修复 `aa0f79f`（商店池耗尽余烬不被当作消耗品拒绝购买），已包含在 `c105d60` 的干净 quick 复验（18/18，含 unit 58/58、web-bridge 13/13、E2E 4/4+探针）中；未再次重跑 10 分钟的 verify_p1，因为该修复与确定性/回放路径无关。
 - 局限：GitHub Actions 远端未实际执行；实物手机/人耳听感/真人盲测/新系统真人试玩未执行；GreedyBot 200 局与 12 局样本仅健壮性数据，不代表人类通关率或难度。
 
 ### 9.4 限制（不得写成已验证）
