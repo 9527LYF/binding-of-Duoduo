@@ -162,9 +162,9 @@
   3. 经济与房间：商店 3 格（2 道具+1 消耗品）+ 折扣公式封顶 35%；安全宝藏房无怪；挑战房 2 波（波间 `betweenT`，最终清空发 `risk` 池奖励基座）；Boss 清场解除相邻 `deal` 房 `sealed`，恶魔报价 2 件、容器支付至少保留 1 颗红心容器；分支房统一进 `all_rooms`（BUG-0005 修复）。
   4. Boss：`BossPatterns` 为 3 个 Boss 各新增 1 个数据表招式（mire/shards/pulse），权重轮盘只消费 `combat` 流，阶段 2 冷却 ×0.82；核心/破核/虚弱/重建规则不变。
 - 确定性专项实测（本机 2026-12-22，`ruleset-p3-2`）：
-  - `verify_p1.mjs` 18/18 通过（同种子 3 连、presentation 隔离、录制→回放 3 次、变异/版本拒绝、trace 首错定位、200 局单进程 + 200 局独立初始快照对照、失败包六件套、Boss 贴墙回归）；具体 final 摘要见 `qa/reports/p1/verify-summary.json` 与质量报告 §9。
-  - 运行时（`p2_runtime_tests --suite=all`）：unit 59/59、scene 11/11、boss 6/6、perf 3/3、prop 5/5（500 种子 × 3 层 = 1500 层，审计含连通性/分支 finalize/交易房与房间位置，violations=0）；其中 unit 新增 P3-POOL/SYN/SET/BUILD/HOOK/HP/SHOP/TREASURE/CHALLENGE/DEAL/BOSS/DIGEST 23 项断言。
+  - `verify_p1.mjs` 18/18 通过（P1-DET-01 final `335ed39e5822c324…`、presentation 隔离、录制→回放 3 次 `313b7dcfe4c2334f…`、变异/版本拒绝、trace 首错定位、200 局单进程 + 200 局独立初始快照对照、失败包六件套、Boss 贴墙回归、Web Bridge 13/13）；详见 `qa/reports/p1/verify-summary.json` 与质量报告 §9.3。
+  - 运行时（`p2_runtime_tests --suite=all`）：unit 59/59、scene 11/11、boss 6/6、perf 3/3、prop 5/5（500 种子 × 3 层 = 1500 层，审计含连通性/分支 finalize/交易房与房间位置，violations=0）；其中 unit 新增 P3-POOL/SYN/SET/BUILD/HOOK/HP/SHOP/TREASURE/CHALLENGE/DEAL/BOSS/DIGEST/DROP 24 项断言。
   - 回放示例：`node scripts/cli/replay.mjs qa/replay/example-replay-v2.json` 通过（seed 42，360 tick，ruleset-p3-2，final `b628ddf28fde8560…`）；快照含半心/套装/交易/池耗尽字段。
   - 属性测试：`scripts/cli/property_tests.mjs` 对 500 行数据集（1500 层）全量扫描 + fast-check 500 次抽样（数据集由 P3-S 运行时生成，含新房间/池字段）。
-  - P3-S 小样本仿真报告：`scripts/cli/p3_balance_sample.mjs --seeds=1-12 --max-ticks=2400` → 12 局 GreedyBot，错误 0；结果见 `docs/qa/balance-report.md`（仅健壮性/规则代理数据，不代表人类难度）。
+  - P3-S 小样本仿真报告：`scripts/cli/p3_balance_sample.mjs --seeds=1-12 --max-ticks=2400` → 12 局 GreedyBot（timeout 11 / death 1），错误 0；结果见 `docs/qa/balance-report.md`（仅健壮性/规则代理数据，不代表人类难度）。
 - 明确未测/未实现（P3-S 后）：跨平台/跨机器浮点一致性；P3-A～D 全部内容；真人试玩/人耳听感/盲测；GitHub Actions 远端实际运行。

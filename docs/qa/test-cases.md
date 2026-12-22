@@ -53,14 +53,14 @@
 
 | ID | 检查项 | 入口 | 期望 / 口径 | 本轮结果 |
 |---|---|---|---|---|
-| TC-DET-001 | 同种子 + 同 ScriptedBot 连续 3 次摘要一致 | `verify_p1.mjs` P1-DET-01 | 3/3 initial/final 摘要一致 | ✅ final `1b101de56d8d4e98…`（seed 20261222，600 tick，`ruleset-p3-2`；`6437133a…` 为 `ruleset-p1-2` 历史值） |
-| TC-DET-002 | 表现流隔离 | `verify_p1.mjs` P1-DET-02 | 每 tick 额外 100 次 `presentation` 随机，摘要不变 | ✅ churn 与基线相同（`1b101de56d8d4e98`） |
-| TC-DET-003 | GreedyBot 同种子连续 3 次摘要一致 | `verify_p1.mjs` P1-DET-03 | 3/3 一致 | ✅ 3/3 一致（timeout @2500 tick，final `ca8ec78c67037df6…`，`ruleset-p3-2`；`death @1186` 为旧规则历史值） |
+| TC-DET-001 | 同种子 + 同 ScriptedBot 连续 3 次摘要一致 | `verify_p1.mjs` P1-DET-01 | 3/3 initial/final 摘要一致 | ✅ final `335ed39e5822c324…`（seed 20261222，600 tick，`ruleset-p3-2`；`6437133a…` 为 `ruleset-p1-2` 历史值） |
+| TC-DET-002 | 表现流隔离 | `verify_p1.mjs` P1-DET-02 | 每 tick 额外 100 次 `presentation` 随机，摘要不变 | ✅ churn 与基线相同（`335ed39e5822c324`） |
+| TC-DET-003 | GreedyBot 同种子连续 3 次摘要一致 | `verify_p1.mjs` P1-DET-03 | 3/3 一致 | ✅ 3/3 一致（timeout @2500 tick，final `85d56a87b34740c4…`，`ruleset-p3-2`；`death @1186` 为旧规则历史值） |
 | TC-DET-004 | 单进程 200 局（none+greedy 混合/角色轮换）无错误 | `verify_p1.mjs` P1-SIM-01 | 200 行 JSONL，0 error，0 失败包，两类 Bot 均出现 | ✅ 200/200 timeout，0 error；不作为通关率/难度数据 |
 | TC-DET-005 | 200 局初始快照 == 独立新进程同种子/角色初始快照 | `verify_p1.mjs` P1-DET-04 | 200/200 一致 | ✅ compared=200/200，mismatches=0 |
 | TC-DET-006 | 生成审计（连通/分支房/15×9 边界） | `sim.mjs --audit=generation --seeds=1-40`；P2 扩展到 1–500 | 连通性/边界/门/位置 0 违反 | ✅ P2 500 种子 ×3 层 = 1500 层 violations=0（连通性断言已加入 `_audit_floor`） |
 | TC-IN-001 | SCRIPT 与 REPLAY 逐 tick 动作快照一致 | `verify_p1.mjs` P1-IN-01 | 逐字节一致 | ✅ 66,130 bytes |
-| TC-REPLAY-001 | 录制 ScriptedBot → 回放 3 次 | `verify_p1.mjs` P1-REPLAY-01 | 3/3 通过、摘要一致 | ✅ 3/3，final `ce142a22a452f48a…` |
+| TC-REPLAY-001 | 录制 ScriptedBot → 回放 3 次 | `verify_p1.mjs` P1-REPLAY-01 | 3/3 通过、摘要一致 | ✅ 3/3，final `313b7dcfe4c2334f…` |
 | TC-REPLAY-002 | 录制 GreedyBot → 回放 | `verify_p1.mjs` P1-REPLAY-02 | bot 流不进摘要，回放通过 | ✅ |
 | TC-MUT-001/002/003 | 改种子/改输入/改版本的回放检测 | `verify_p1.mjs` | 分别退出 1/1/3 并定位 | ✅ 同 P1 |
 | TC-FAIL-001/002/003 | 失败包生成与一行复现 | `verify_p1.mjs` | 6 文件非空且可复现 | ✅ 同 P1 |
@@ -75,8 +75,8 @@
 | TC-SCENE-001 | 场景测试（进房/锁门/解锁/连击评级/Boss 核心周期/过门两段/死亡重开/通关） | `npm run test:scene` | ✅ 11/11：核心破坏→虚弱双倍伤害→重建；过门 159 tick 完成；死亡重开清空；第 3 层 Boss 房出口→WIN |
 | TC-BOSS-001 | 完整 Boss 战流程（第 3 层 boss3，真实自动加载与 `main.step`+脚本按键） | `npm run test:boss` | ✅ 6/6：boss3 在 108 tick 内被击败（测试模式满配输入、非人类试玩），观测到 phase2、telegraph、击杀计数增加、出口激活、踏上出口→WIN；玩家未死亡（半心生命 >0） |
 | TC-PROP-001 | 500 种子属性不变量（连通/分支房装饰/交易与挑战房/边界/门/位置/无 NaN/半心范围/池合法） | `npm run test:prop`（`prop` 数据集 + `scripts/cli/property_tests.mjs`） | ✅ 500 种子 ×3 层 = 1500 层 violations=0、nonfinite=0、negative=0、poolBad=0；fast-check 5.0.1：500 次抽样 + 全量扫描 PASS（P3-S 数据集 44.5s 生成）。**选型说明**：Python 3.12 + Hypothesis 因本机 pip 构建依赖失败未采用，改用 Node fast-check 驱动同一批 500 种子 Godot 实测数据集 |
-| TC-E2E-001 | Playwright 关键路径：换角色+开局 / 暂停 tick 冻结+恢复 / 过门 / X 测试模式射击移动；关键用例连续 3 次；失败四件套 | `npm run test:e2e`（默认 `--repeat=3`） | ✅ P3-S 后 `ci:full` 复跑 4 用例 × 3 次 = 12/12 通过（126.5s）；故意失败探针生成 `screenshot.png + console.log + meta.json + trace.zip` 四件套（`qa/reports/p2/e2e-failures/`）。拾取/结算/商店/交易未做浏览器 E2E，由运行时断言覆盖 |
-| TC-PERF-001 | 逻辑性能 + Web 性能基线/阈值/环境指纹 | `npm run test:perf-logic`、`npm run qa:perf`、`config-guards.mjs --perf perf.json` | ✅ 逻辑（P3-S 全量）：generate_100=786.8ms、sim_600=401.1ms、newrun_50=383.9ms（阈值各 <8000ms）；Web：idle 60.0 / play 60.0 / testmode 59.7 fps（slowFrames 0/0/1，errors=0），门禁 PASS（详见质量报告 §9.3） |
+| TC-E2E-001 | Playwright 关键路径：换角色+开局 / 暂停 tick 冻结+恢复 / 过门 / X 测试模式射击移动；关键用例连续 3 次；失败四件套 | `npm run test:e2e`（默认 `--repeat=3`） | ✅ P3-S 后 `ci:full` 复跑 4 用例 × 3 次 = 12/12 通过（125.7s）；过门用例按只读 Bridge 的 `room.doors` 方向走真实门（修复仅东西门起始房随机失败）；故意失败探针生成 `screenshot.png + console.log + meta.json + trace.zip` 四件套（`qa/reports/p2/e2e-failures/`）。拾取/结算/商店/交易未做浏览器 E2E，由运行时断言覆盖 |
+| TC-PERF-001 | 逻辑性能 + Web 性能基线/阈值/环境指纹 | `npm run test:perf-logic`、`npm run qa:perf`、`config-guards.mjs --perf perf.json` | ✅ 逻辑（P3-S 全量）：generate_100=846.8ms、sim_600=456.7ms、newrun_50=387.7ms（阈值各 <8000ms）；Web：idle 60.0 / play 58.3 / testmode 58.3 fps（slowFrames 0/3/5，errors=0），门禁 PASS（详见质量报告 §9.3） |
 | TC-CI-001 | PR 快套件 + Nightly 全量；报告/失败包可下载 | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ✅ 本地 Windows 同源脚本实测：quick 18 步全部 PASS；**P3-S 后 full 19/19 步 PASS**（verify_p1 18/18、runtime-all 84、property 500 种子、E2E 12/12，详见质量报告 §9.3）。GitHub Actions 工作流已配置（PR quick / nightly full + artifact 上传），**远端未实际执行**（本机无法启动远端 runner） |
 | TC-DOC-001 | 文档数字与报告一致、无旧 IP 词、README 致敬唯一 | `npm run test:guards` + 人工核对 | ✅ 守卫 124/124（去 IP / README 唯一 / 文档存在）；本报告、质量报告 §9、ADR 0001/0002 与 balance-report 已同步 |
 | TC-BOT-001 | `ExplorerBot` / `--bot=random|explorer` | `sim.mjs --bot=explorer` 等 | ⏳ P3-D 未实现，CLI 明确退出 2（未改变） |
