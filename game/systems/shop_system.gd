@@ -31,20 +31,25 @@ static func populate_shop(room: Dictionary, p: Dictionary) -> void:
 			"item": cons, "basePrice": base2, "price": price2, "bought": false, "kind": "consumable",
 		})
 
-## P3-S：Boss 清场后固定开启恶魔交易房，2 个 devil 子池报价，价格按品质 1–2 颗红心容器。
+## P3-C：交易房类型在 start_floor 决定（dealType=devil/angel）；恶魔容器价，天使 2 选 1 免费。
 static func populate_deal(room: Dictionary, _p: Dictionary) -> void:
 	var cx := DungeonGenerator.room_w(room) * 0.5
 	var cy := DungeonGenerator.room_h(room) * 0.5
-	room["dealType"] = "devil"
+	var deal_type := String(room.get("dealType", "devil"))
+	if deal_type != "angel":
+		deal_type = "devil"
+	room["dealType"] = deal_type
+	room["dealPicked"] = false
 	# 契约商人 NPC（纯表现位置；不参与玩法随机与快照字段）
 	room["dealKeeper"] = {"x": cx, "y": cy - 40.0}
 	room["dealOffers"] = []
 	var reserved: Array = []
 	for i in range(Config.DEAL_OFFER_COUNT):
-		var item: Dictionary = GameState.roll_item("deal_devil", reserved)
+		var item: Dictionary = GameState.roll_item("deal_angel" if deal_type == "angel" else "deal_devil", reserved)
 		if String(item.get("id", "")) != "fallback":
 			reserved.append(String(item.get("id", "")))
 		room["dealOffers"].append({
 			"id": GameState.next_id(), "x": cx + (-28.0 + float(i) * 56.0), "y": cy,
-			"item": item, "containers": Economy.deal_cost(item), "bought": false,
+			"item": item, "containers": 0 if deal_type == "angel" else Economy.deal_cost(item),
+			"bought": false,
 		})

@@ -31,6 +31,8 @@ static func _tick(p: Dictionary, dt: float) -> void:
 	p["fireT"] = maxf(0.0, float(p["fireT"]) - dt)
 	p["novaHasteT"] = maxf(0.0, float(p.get("novaHasteT", 0.0)) - dt)
 	p["speedBoostT"] = maxf(0.0, float(p.get("speedBoostT", 0.0)) - dt)
+	p["gluttonT"] = maxf(0.0, float(p.get("gluttonT", 0.0)) - dt)
+	ItemEffects.tick_turret(p, dt)
 	if bool(p.get("dino", false)):
 		p["dinoT"] = float(p["dinoT"]) - dt
 		if float(p["dinoT"]) <= 0.0:

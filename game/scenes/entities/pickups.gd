@@ -26,7 +26,25 @@ static func try_interact(p: Dictionary) -> void:
 		return
 	if try_buy_deal(p):
 		return
+	if try_sacrifice(p):
+		return
 	try_buy_shop_item(p)
+
+static func _on_heart_picked(p: Dictionary) -> void:
+	if Sets.has_set(p, "glutton"):
+		p["gluttonT"] = 3.0
+		Effects.world_text(float(p["x"]), float(p["y"]) - 24.0, "贪吃鬼 · 火力提升", true,
+			Color(1.0, 0.72, 0.42))
+
+static func try_sacrifice(p: Dictionary) -> bool:
+	var room: Dictionary = GameState.room
+	if String(room.get("type", "")) != "sacrifice":
+		return false
+	var cx := DungeonGenerator.room_w(room) * 0.5
+	var cy := DungeonGenerator.room_h(room) * 0.5
+	if Rng.dist(p["x"], p["y"], cx, cy) >= 32.0:
+		return false
+	return Rooms.try_sacrifice(p, room)
 
 static func try_open_chest(p: Dictionary) -> bool:
 	for c in GameState.chests:
@@ -72,7 +90,29 @@ static func try_buy_shop_item(p: Dictionary) -> void:
 
 ## 恶魔交易：支付红心容器（1–2 颗），支付后必须至少保留 1 颗红心容器；可买多件直到不够。
 static func try_buy_deal(p: Dictionary) -> bool:
-	for offer in GameState.room.get("dealOffers", []):
+	var room: Dictionary = GameState.room
+	if String(room.get("dealType", "devil")) == "angel":
+		if bool(room.get("dealPicked", false)):
+			return false
+		for offer in room.get("dealOffers", []):
+			if bool(offer.get("bought", false)):
+				continue
+			if Rng.dist(p["x"], p["y"], offer["x"], offer["y"]) >= Config.SHOP_INTERACT_DIST:
+				continue
+			var item: Dictionary = offer["item"]
+			offer["bought"] = true
+			for other in room.get("dealOffers", []):
+				other["bought"] = true
+			room["dealPicked"] = true
+			GameState.floorDealBought = true
+			GameState.angelDealsTaken += 1
+			ItemEffects.apply_item(p, item)
+			AudioDirector.pickup()
+			Effects.sparkle_pickup(offer["x"], offer["y"])
+			Effects.world_text(float(offer["x"]), float(offer["y"]) - 24.0, "天使交易 · 二选一")
+			return true
+		return false
+	for offer in room.get("dealOffers", []):
 		if bool(offer.get("bought", false)):
 			continue
 		if Rng.dist(p["x"], p["y"], offer["x"], offer["y"]) >= Config.SHOP_INTERACT_DIST:
@@ -87,6 +127,7 @@ static func try_buy_deal(p: Dictionary) -> bool:
 		offer["bought"] = true
 		ItemEffects.apply_item(p, item)
 		GameState.devilDealsTaken += 1
+		GameState.floorDealBought = true
 		AudioDirector.pickup()
 		Effects.sparkle_pickup(offer["x"], offer["y"])
 		Effects.world_text(float(offer["x"]), float(offer["y"]) - 24.0,
@@ -138,16 +179,18 @@ static func open_chest(c: Dictionary) -> void:
 
 static func collect_nearby(p: Dictionary, dt: float) -> void:
 	var room: Dictionary = GameState.room
+	var radius_mult := maxf(1.0, float(p.get("pickupRadiusMul", 1.0)))
 	# 红心 / 魂心掉落：只回对应池；满值时不消耗、留在地上
 	for i in range(GameState.draws.size() - 1, -1, -1):
 		var d: Dictionary = GameState.draws[i]
-		if Rng.dist(p["x"], p["y"], d["x"], d["y"]) >= 14.0:
+		if Rng.dist(p["x"], p["y"], d["x"], d["y"]) >= 14.0 * radius_mult:
 			continue
 		var kind := String(d.get("kind", "red"))
 		if kind == "soul":
 			if Economy.consume_soul_heart(p) > 0:
 				AudioDirector.pickup()
 				Effects.sparkle_pickup(d["x"], d["y"])
+				_on_heart_picked(p)
 				GameState.draws.remove_at(i)
 			else:
 				Effects.world_text(d["x"], d["y"] - 12.0, "魂心已满")
@@ -155,6 +198,7 @@ static func collect_nearby(p: Dictionary, dt: float) -> void:
 			if Economy.consume_red_heart(p) > 0:
 				AudioDirector.pickup()
 				Effects.sparkle_pickup(d["x"], d["y"])
+				_on_heart_picked(p)
 				GameState.draws.remove_at(i)
 			else:
 				Effects.world_text(d["x"], d["y"] - 12.0, "红心已满")
@@ -162,10 +206,10 @@ static func collect_nearby(p: Dictionary, dt: float) -> void:
 	for i in range(GameState.pickups.size() - 1, -1, -1):
 		var pk: Dictionary = GameState.pickups[i]
 		pk["t"] = float(pk.get("t", 0.0)) + dt
-		if Rng.dist(p["x"], p["y"], pk["x"], pk["y"]) >= 15.0:
+		if Rng.dist(p["x"], p["y"], pk["x"], pk["y"]) >= 15.0 * radius_mult:
 			continue
 		match String(pk["kind"]):
-			"coin": p["coins"] = int(p["coins"]) + 1
+			"coin": p["coins"] = int(p["coins"]) + (2 if Synergies.has_syn(p, "goldrush") else 1)
 			"key": p["keys"] = int(p["keys"]) + 1
 			"bomb": p["bombs"] = int(p["bombs"]) + 1
 		AudioDirector.coin()
@@ -174,7 +218,7 @@ static func collect_nearby(p: Dictionary, dt: float) -> void:
 	# 道具基座（自动拾取）
 	for i in range(room.get("pedestals", []).size() - 1, -1, -1):
 		var pe: Dictionary = room["pedestals"][i]
-		if Rng.dist(p["x"], p["y"], pe["x"], pe["y"]) < 22.0:
+		if Rng.dist(p["x"], p["y"], pe["x"], pe["y"]) < 22.0 * radius_mult:
 			ItemEffects.apply_item(p, pe["item"])
 			room["pedestals"].remove_at(i)
 	# 地上脱落的主动道具

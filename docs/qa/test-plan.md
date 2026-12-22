@@ -117,3 +117,14 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 | Boss 扩展改变规则/内容 | 旧 `ruleset-p3-3` 回放/摘要失效 | 规则/内容升 `ruleset-p3-4`/`content-p3-3`，结构仍 v3；示例回放重录并拒绝旧规则；新增 boss4/5/6 的招式/AI/资产守卫与 boss 7/7 流程 |
 | P3-S 模拟平衡不代表真人体验 | 误把 GreedyBot 数据当难度结论 | `docs/qa/balance-report.md` 明确标注 12 局小样本与 Bot 局限；P3-D 才做批量矩阵；未宣称人类通关率 |
 | AI 生成代码与资产 | 公开合规追问 | `docs/ai-usage.md` 如实声明；用户确认授权与查重 |
+
+## 8. P3-B/C/D 当前实现与实测（v0.5.0 / ruleset-p3-5，2026-12-23）
+
+- 范围：36 件池道具（8 主动）/24 协同/3 套装/角色初始物；天使/恶魔交易、炸弹破岩/隐藏门、诅咒/牺牲支付；`Modifiers`/5 契约/6 挑战/3 结局/种子码/每日/档案/历史/解锁/`ExplorerBot`/标题 UI/批量仿真。
+- 设计文档：`docs/item-catalog.md`、`docs/adr/0006-health-economy-and-deals.md`、`0007-modifiers-meta-progression.md`、`0008-p3-b-items-synergies-sets.md`；规格/实测 `docs/determinism.md` §15；质量报告 §12。
+- 实测入口与结果：
+  - `npm run test:guards` **135/135**（静态，非运行时）；`npm run test:runtime` **101/101**（unit 75、scene 11、prop 5、boss 7、perf 3）；`npm run test:prop` 3000 层 0 违反；`npm run test:smoke` PASS；`npm run qa:sprites` 234 张/25 组；`qa:hero-art` PASS。
+  - `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json` PASS（seed 42/360 tick；initial `504679e01ae57ae2…`，final `00938ae02a437994…`）。
+  - `npm run test:p3-sweep`：26 局小矩阵（3 角色 × 5 种子 ExplorerBot 基线 + 6 挑战 + 3 契约 + 2 每日，maxTicks 2400）→ `docs/qa/p3-sweep-report.md`、`p3-sweep-summary.json`、`p3-sweep-runs.csv`；原始 JSONL 在 `qa/reports/p3/`（忽略）。Bot 是规则代理，不代表人类通关率。
+  - `npm run test:p3-balance`：重跑 GreedyBot 12 局报告（见 `docs/qa/balance-report.md`）。
+- 未执行/限制：浏览器 E2E-09～13（标题元信息/种子码输入、档案刷新持久化、清空历史）、`ci:quick`/`ci:full`、GPU/音频、`verify_p1` 200 局重验收；部分新协同/被动仅有组合断言；诅咒房进入支付未做独立场景；`ExplorerBot` 未优化复杂 Boss 躲避。以上不得写成已验证。

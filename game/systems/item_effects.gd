@@ -152,8 +152,29 @@ static func use_active(p: Dictionary) -> void:
 			Effects.burst(px, py, Color(1.0, 0.78, 0.38), 18, 140.0)
 			GameState.add_shake(6.0)
 			AudioDirector.boom()
+		"mint":
+			p["coins"] = int(p.get("coins", 0)) + 4
+			Effects.world_text(px, py - 22.0, "聚宝盆 +4 金币", true, Color(1.0, 0.84, 0.42))
+			AudioDirector.coin()
+		"turret":
+			p["turretT"] = 6.0 + (2.0 if Synergies.has_syn(p, "turretlink") else 0.0)
+			p["turretCd"] = 0.0
+			Effects.ring_wave(px, py, Color(0.62, 0.86, 1.0))
+			Effects.world_text(px, py - 22.0, "泡塔展开", true, Color(0.62, 0.86, 1.0))
+			AudioDirector.charge_up()
+		"lullaby":
+			for e in GameState.enemies:
+				if bool(e.get("dead", false)):
+					continue
+				e["slow"] = maxf(float(e.get("slow", 0.0)), 2.0)
+				e["frozen"] = maxf(float(e.get("frozen", 0.0)), 1.4 if Synergies.has_syn(p, "snowstorm") else 1.0)
+			Effects.ring_wave(px, py, Color(0.62, 0.86, 1.0))
+			Effects.ring_wave(px, py, Color(0.86, 0.94, 1.0))
+			AudioDirector.charge_up()
 	p["activeReady"] = false
 	p["activeCharge"] = 0.0
+	if Synergies.has_syn(p, "mint_charge"):
+		p["coins"] = int(p.get("coins", 0)) + 2
 
 static func _nearest_enemies(p: Dictionary, n: int) -> Array:
 	var scored: Array = []
@@ -199,9 +220,22 @@ static func tick_active(p: Dictionary, dt: float) -> void:
 	if p["active"].is_empty() or bool(p.get("activeReady", false)):
 		return
 	var cd := maxf(0.1, float(p["active"].get("cooldown", 1.0)))
-	p["activeCharge"] = minf(1.0, float(p["activeCharge"]) + dt / cd)
+	p["activeCharge"] = minf(1.0, float(p["activeCharge"]) + dt / (cd * maxf(0.1, float(p.get("activeCdMul", 1.0)))))
 	if float(p["activeCharge"]) >= 1.0:
 		p["activeReady"] = true
+
+## 泡塔主动的持续炮台：每 0.32 秒从玩家位置向最近敌人发射星屑泪弹。
+static func tick_turret(p: Dictionary, dt: float) -> void:
+	if float(p.get("turretT", 0.0)) <= 0.0:
+		return
+	p["turretT"] = maxf(0.0, float(p["turretT"]) - dt)
+	p["turretCd"] = float(p.get("turretCd", 0.0)) - dt
+	if float(p["turretCd"]) > 0.0:
+		return
+	p["turretCd"] = 0.32
+	var shots := 2 if Synergies.has_syn(p, "turretlink") else 1
+	for i in range(shots):
+		_spawn_shard_tear(p, float(p["x"]), float(p["y"]))
 
 static func max_out_player(p: Dictionary) -> void:
 	# 测试模式 KeyX：满 24 件道具 + 全协同 + 套装。幂等，游戏内反复按 X 不会无限叠数值。

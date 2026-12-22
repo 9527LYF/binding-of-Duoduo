@@ -1,6 +1,6 @@
 class_name Items
-## 24 件池道具定义（id/类型/名称/描述/品质/权重/所属池/套装/恶魔交易归属/主动冷却）。
-## P3-S：旧 18 件迁移 + 3 主动（blink/purify/nova）+ 3 被动（sprout/orbit/souljar）。
+## 36 件池道具定义（id/类型/名称/描述/品质/权重/所属池/套装/恶魔交易归属/主动冷却）。
+## P3-S 24 件（旧 18 + 3 主动 + 3 被动）；P3-B 扩到 36 件（新增 3 主动 + 9 被动，池内主动共 8）。
 ## 发牌由 GameState.roll_item() 调用 ItemPools 按池权重抽取、不放回、池空显式降级。
 
 const DEFS := [
@@ -28,14 +28,27 @@ const DEFS := [
 	{"id": "nova", "kind": "active", "name": "Stardust Nova", "cn": "星屑爆裂", "desc": "主动·引爆周围星屑，伤害并击退附近敌人", "weight": 2, "tier": "epic", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "cooldown": 5.0, "deal": "devil"},
 	{"id": "orbit", "kind": "passive", "name": "Orbit Ring", "cn": "星轨环", "desc": "2 颗星屑环绕自身，接触敌人造成伤害", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel", "risk"], "deal": "angel"},
 	{"id": "souljar", "kind": "passive", "name": "Soul Jar", "cn": "拾魂罐", "desc": "每清空一个房间获得半格魂心（不超上限）", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "deal": "angel"},
+	{"id": "mint", "kind": "active", "name": "Mint Pot", "cn": "聚宝盆", "desc": "主动·立刻获得 4 金币", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "cooldown": 7.0, "deal": "angel"},
+	{"id": "turret", "kind": "active", "name": "Bubble Turret", "cn": "泡塔", "desc": "主动·部署 6 秒自动瞄准的泡塔炮台", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil"], "cooldown": 8.0, "deal": "devil"},
+	{"id": "lullaby", "kind": "active", "name": "Snow Bell", "cn": "安眠铃", "desc": "主动·冻结并减速全场敌人", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "cooldown": 6.0, "set": "froststar", "deal": "angel"},
+	{"id": "snowbloom", "kind": "passive", "name": "Snow Bloom", "cn": "霜花", "desc": "冻结概率 +0.08，霜星套装件", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "set": "froststar", "deal": "angel"},
+	{"id": "luckycat", "kind": "passive", "name": "Lucky Cat", "cn": "招财猫", "desc": "幸运 +0.5，金币掉落概率 +0.08，贪吃鬼套装件", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "risk"], "set": "glutton"},
+	{"id": "magnet", "kind": "passive", "name": "Magnet", "cn": "磁石", "desc": "拾取范围 ×1.6，贪吃鬼套装件", "weight": 4, "tier": "common", "pools": ["treasure", "shop"], "set": "glutton"},
+	{"id": "soulshard", "kind": "passive", "name": "Soul Shard", "cn": "魂片", "desc": "受伤时获得 0.6 秒护盾，贪吃鬼套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel", "risk"], "set": "glutton", "deal": "angel"},
+	{"id": "knockback", "kind": "passive", "name": "Spring Glove", "cn": "弹簧拳套", "desc": "泪弹击退 +50%", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "battery", "kind": "passive", "name": "Clockwork Battery", "cn": "发条电池", "desc": "主动冷却时间 ×0.75", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "deal": "angel"},
+	{"id": "guard", "kind": "passive", "name": "Guard Charm", "cn": "护身符", "desc": "进入新房间时获得 1.2 秒护盾", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "deal_angel", "risk"], "deal": "angel"},
+	{"id": "spike", "kind": "passive", "name": "Thorn Mail", "cn": "尖刺甲", "desc": "受伤时反击周围敌人", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_devil", "risk"], "deal": "devil"},
+	{"id": "coil", "kind": "passive", "name": "Chain Coil", "cn": "连锁线圈", "desc": "击杀时电击最近的一个敌人", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "deal": "devil"},
 ]
 
-const ACTIVE_COOLDOWN := {"mudspray": 4.0, "thunder": 3.0, "blink": 4.0, "purify": 6.0, "nova": 5.0, "potion": 6.0}
+const ACTIVE_COOLDOWN := {"mudspray": 4.0, "thunder": 3.0, "blink": 4.0, "purify": 6.0, "nova": 5.0,
+	"mint": 7.0, "turret": 8.0, "lullaby": 6.0, "potion": 6.0}
 const POTION := {
 	"id": "potion", "kind": "active", "name": "Milk", "cn": "药瓶",
 	"desc": "主动·喝一口立刻回复 1 颗红心", "cooldown": 6.0, "weight": 0, "tier": "common",
 }
-## 池空显式降级：全部 24 件池道具都已获得后，后续池抽取改为补偿金币与炸弹。
+## 池空显式降级：全部 36 件池道具都已获得后，后续池抽取改为补偿金币与炸弹。
 const FALLBACK := {
 	"id": "fallback", "kind": "consumable", "name": "Embers", "cn": "余烬",
 	"desc": "全部池道具已获得：补偿 3 金币与 1 炸弹", "weight": 0, "tier": "common",

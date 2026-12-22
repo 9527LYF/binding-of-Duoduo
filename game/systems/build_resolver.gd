@@ -56,6 +56,11 @@ static func resolve(p: Dictionary) -> Dictionary:
 	var has_triple := false
 	var has_sprout := false
 	var has_orbit := false
+	var kb_mult := 1.0
+	var active_cd_mult := 1.0
+	var pickup_radius_mult := 1.0
+	var coin_drop_bonus := 0.0
+	var start_bounces := 0
 
 	for id in _sorted_keys(owned):
 		if not bool(owned.get(id, false)):
@@ -99,6 +104,24 @@ static func resolve(p: Dictionary) -> Dictionary:
 				has_sprout = true
 			"orbit":
 				has_orbit = true
+			"knockback":
+				kb_mult *= 1.5
+			"battery":
+				active_cd_mult *= 0.75
+			"magnet":
+				pickup_radius_mult *= 1.6
+			"luckycat":
+				luck += 0.5
+				coin_drop_bonus += 0.08
+			"snowbloom":
+				freeze_chance += 0.08
+			"bond_flower":
+				start_bounces += 1
+				move_speed += 8.0
+			"bond_horn":
+				kb_mult *= 1.5
+				damage += 0.2
+				plus_dmg += 0.2
 			_:
 				pass
 
@@ -135,12 +158,22 @@ static func resolve(p: Dictionary) -> Dictionary:
 			"glasscannon":
 				damage *= 1.5
 				plus_dmg *= 1.5
+			"snowstorm":
+				freeze_chance += 0.12
+			"goldrush":
+				pickup_radius_mult *= 1.4
+			"bulwark":
+				kb_mult *= 1.5
+			"mint_charge":
+				active_cd_mult *= 0.8
 			_:
 				pass
 
 	# 套装：集齐 3 件，幂等
 	var sets := Sets.active_for(owned)
 	var sticky_set := sets.has("sticky_family")
+	var froststar_set := sets.has("froststar")
+	var glutton_set := sets.has("glutton")
 	if sticky_set:
 		syn_dmg_mult *= 1.15
 
@@ -167,6 +200,13 @@ static func resolve(p: Dictionary) -> Dictionary:
 	p["synBounces"] = syn_bounces
 	p["orbitCount"] = orbit_count
 	p["setSticky"] = sticky_set
+	p["setFroststar"] = froststar_set
+	p["setGlutton"] = glutton_set
+	p["kbMul"] = kb_mult
+	p["activeCdMul"] = active_cd_mult
+	p["pickupRadiusMul"] = pickup_radius_mult
+	p["coinDropBonus"] = coin_drop_bonus
+	p["startBounces"] = start_bounces
 	p["synergies"] = syn
 	p["sets"] = sets
 	if not p.has("orbitAngle"):
@@ -177,6 +217,12 @@ static func resolve(p: Dictionary) -> Dictionary:
 		p["novaHasteT"] = 0.0
 	if not p.has("speedBoostT"):
 		p["speedBoostT"] = 0.0
+	if not p.has("gluttonT"):
+		p["gluttonT"] = 0.0
+	if not p.has("turretT"):
+		p["turretT"] = 0.0
+	if not p.has("turretCd"):
+		p["turretCd"] = 0.0
 
 	var new_syn: Array = []
 	for k in _sorted_keys(syn):
@@ -241,6 +287,12 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 				p["shield"] = maxf(float(p.get("shield", 0.0)), 1.5)
 				Effects.ring_wave(float(p.get("x", 0.0)), float(p.get("y", 0.0)), Color(0.55, 0.82, 1.0))
 				return true
+			if key == "guard":
+				p["shield"] = maxf(float(p.get("shield", 0.0)), 1.2)
+				return true
+			if key == "syn:bulwark":
+				p["shield"] = maxf(float(p.get("shield", 0.0)), 2.2)
+				return true
 		"on_kill":
 			if key == "lifesteal":
 				Economy.heal_red_half(p, 1 + int(p.get("synHeal", 0)))
@@ -248,6 +300,20 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 			if key == "souljar":
 				Economy.heal_soul_half(p, 1)
 				return true
+			if key == "coil":
+				return _chain_lightning(p, ctx.get("enemy", {}), 1, 5.0)
+			if key == "syn:stormchain":
+				return _chain_lightning(p, ctx.get("enemy", {}), 2, 5.0)
+			if key == "syn:frostsoul":
+				var fe: Dictionary = ctx.get("enemy", {})
+				if float(fe.get("frozen", 0.0)) > 0.0:
+					Economy.heal_soul_half(p, 1)
+					return true
+			if key == "set:froststar" or key == "syn:snowstorm":
+				var we: Dictionary = ctx.get("enemy", {})
+				if float(we.get("frozen", 0.0)) > 0.0:
+					_frost_explosion(p, we)
+					return true
 			if key == "set:sticky_family":
 				var e: Dictionary = ctx.get("enemy", {})
 				if e.is_empty():
@@ -262,6 +328,13 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 						Effects.mud_splash(float(o["x"]), float(o["y"]))
 				return true
 		"on_hurt":
+			if key == "soulshard":
+				p["shield"] = maxf(float(p.get("shield", 0.0)), 0.6)
+				return true
+			if key == "spike":
+				return _spike_burst(p, 52.0, 4.0)
+			if key == "syn:thornburst":
+				return _spike_burst(p, 72.0, 8.0)
 			if key == "syn:thornheart":
 				var px := float(p.get("x", 0.0))
 				var py := float(p.get("y", 0.0))
@@ -293,6 +366,58 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 		"on_room_enter_extra":
 			return false
 	return false
+
+static func _chain_lightning(p: Dictionary, source: Dictionary, max_targets: int, dmg: float) -> bool:
+	if source.is_empty():
+		return false
+	var candidates: Array = []
+	for o in GameState.enemies:
+		if bool(o.get("dead", false)) or int(o.get("id", 0)) == int(source.get("id", 0)):
+			continue
+		var d := Rng.dist(float(source.get("x", 0.0)), float(source.get("y", 0.0)), float(o["x"]), float(o["y"]))
+		candidates.append({"e": o, "d": d, "id": int(o.get("id", 0))})
+	candidates.sort_custom(func(a, b):
+		if not is_equal_approx(float(a["d"]), float(b["d"])):
+			return float(a["d"]) < float(b["d"])
+		return int(a["id"]) < int(b["id"]))
+	var hit_any := false
+	for i in range(mini(max_targets, candidates.size())):
+		var o2: Dictionary = candidates[i]["e"]
+		var ang := Rng.ang_to(float(source.get("x", 0.0)), float(source.get("y", 0.0)), float(o2["x"]), float(o2["y"]))
+		Effects.lightning_strike(float(o2["x"]), float(o2["y"]))
+		Combat.hit_enemy(o2, dmg + float(p.get("plusDmg", 0.0)) * 0.2, ang, false)
+		hit_any = true
+	return hit_any
+
+static func _frost_explosion(p: Dictionary, source: Dictionary) -> void:
+	var sx := float(source.get("x", 0.0))
+	var sy := float(source.get("y", 0.0))
+	Effects.ring_wave(sx, sy, Color(0.62, 0.86, 1.0))
+	AudioDirector.charge()
+	for o in GameState.enemies:
+		if bool(o.get("dead", false)) or int(o.get("id", 0)) == int(source.get("id", 0)):
+			continue
+		if Rng.dist(sx, sy, float(o["x"]), float(o["y"])) < 58.0 + float(o.get("r", 0.0)):
+			Combat.hit_enemy(o, 5.0 + float(p.get("plusDmg", 0.0)) * 0.3,
+				Rng.ang_to(sx, sy, float(o["x"]), float(o["y"])), false)
+			if not bool(o.get("dead", false)):
+				o["slow"] = maxf(float(o.get("slow", 0.0)), 1.2)
+
+static func _spike_burst(p: Dictionary, radius: float, base_dmg: float) -> bool:
+	var px := float(p.get("x", 0.0))
+	var py := float(p.get("y", 0.0))
+	var any := false
+	for o in GameState.enemies:
+		if bool(o.get("dead", false)):
+			continue
+		if Rng.dist(px, py, float(o["x"]), float(o["y"])) < radius + float(o.get("r", 0.0)):
+			Combat.hit_enemy(o, base_dmg + float(p.get("plusDmg", 0.0)) * 0.2,
+				Rng.ang_to(px, py, float(o["x"]), float(o["y"])), false)
+			any = true
+	if any:
+		Effects.burst(px, py, Color(1.0, 0.55, 0.55), 10, 90.0)
+		AudioDirector.hit()
+	return any
 
 static func price_coupon(p: Dictionary) -> float:
 	var out := dispatch(p, "on_price", {})

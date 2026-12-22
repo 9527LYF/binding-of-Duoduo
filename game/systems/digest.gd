@@ -1,10 +1,10 @@
 extends RefCounted
-## 规范化逻辑快照（snapshot-v3）与 SHA-256 摘要（digest-v3）。
+## 规范化逻辑快照（snapshot-v4）与 SHA-256 摘要（digest-v4）。
 ## 只收集玩法状态：不含渲染/音频节点、粒子、飘字、相机、提示、构建时间。
 ## 浮点统一四舍五入到 4 位小数；字典键按字典序（JSON sort_keys），数组按逻辑 ID 排序。
 
-const SNAPSHOT_VERSION := "snapshot-v3"
-const DIGEST_VERSION := "digest-v3"
+const SNAPSHOT_VERSION := "snapshot-v4"
+const DIGEST_VERSION := "digest-v4"
 const FLOAT_DIGITS := 4
 
 const ROOM_KEYS := [
@@ -12,7 +12,8 @@ const ROOM_KEYS := [
 	"locked", "visited", "cleared", "hiddenFromMap",
 	"exit", "victory", "exitX", "exitY", "exitMag", "bossId",
 	"unlockT", "decorVariant", "affix", "affixShown", "shopkeep",
-	"sealed", "challenge", "dealType", "cursePaid", "sacrifice", "finalized",
+	"sealed", "challenge", "dealType", "dealPicked", "cursePaid", "curseRewardGranted",
+	"sacrifice", "finalized",
 ]
 const ROOM_LISTS := ["enemies", "chests", "pedestals", "shopItems", "dealOffers",
 	"droppedItems", "draws", "pickups", "bombs"]
@@ -145,8 +146,13 @@ static func state_snapshot() -> Dictionary:
 			"bossBarT": GameState.bossBarT,
 			"hitstop": GameState.hitstop,
 			"devilDealsTaken": GameState.devilDealsTaken,
+			"dealsSkipped": GameState.dealsSkipped,
+			"angelDealsTaken": GameState.angelDealsTaken,
+			"floorDealBought": GameState.floorDealBought,
+			"ending": GameState.ending,
 			"poolExhausted": GameState.poolExhausted,
 			"chainBudgetHits": GameState.chainBudgetHits,
+			"seenEnemies": GameState.seenEnemies.duplicate(),
 		},
 		"player": GameState.player.duplicate(true),
 		"world": {
@@ -161,6 +167,7 @@ static func state_snapshot() -> Dictionary:
 			"mainPath": (GameState.world.get("mainPath", []) as Array).duplicate(),
 			"secretCandidate": (GameState.world.get("secretCandidate", {}) as Dictionary).duplicate(true),
 			"secretFallback": str(GameState.world.get("secretFallback", "")),
+			"secretOpened": bool(GameState.world.get("secretOpened", false)),
 			"generation": (GameState.world.get("generation", {}) as Dictionary).duplicate(true),
 		},
 		"currentRoom": _room_key(GameState.room),

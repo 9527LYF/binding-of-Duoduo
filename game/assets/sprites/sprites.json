@@ -1108,5 +1108,65 @@
     "file": "boss6_5.png",
     "w": 32,
     "h": 32
+  },
+  "itemIcons_mint": {
+    "file": "itemIcons_mint.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_turret": {
+    "file": "itemIcons_turret.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_lullaby": {
+    "file": "itemIcons_lullaby.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_snowbloom": {
+    "file": "itemIcons_snowbloom.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_luckycat": {
+    "file": "itemIcons_luckycat.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_magnet": {
+    "file": "itemIcons_magnet.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_soulshard": {
+    "file": "itemIcons_soulshard.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_knockback": {
+    "file": "itemIcons_knockback.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_battery": {
+    "file": "itemIcons_battery.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_guard": {
+    "file": "itemIcons_guard.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_spike": {
+    "file": "itemIcons_spike.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_coil": {
+    "file": "itemIcons_coil.png",
+    "w": 14,
+    "h": 14
   }
 }

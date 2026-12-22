@@ -620,6 +620,59 @@ static func point_hits_solid(room: Dictionary, wx: float, wy: float, fly: bool =
 		return true
 	return false
 
+## 炸弹清岩：仅把爆炸半径内的 G_ROCK 变成 G_FLOOR，不伤墙/门/其他实体。
+static func clear_rocks(room: Dictionary, bx: float, by: float, radius: float) -> int:
+	var grid: Array = room.get("grid", [])
+	if grid.is_empty():
+		return 0
+	var cols := room_cols(room)
+	var rows := room_rows(room)
+	var cleared := 0
+	for c in range(1, cols - 1):
+		for r in range(1, rows - 1):
+			if int(grid[c][r]) != Config.G_ROCK:
+				continue
+			var dx := (float(c) + 0.5) * Config.TILE - bx
+			var dy := (float(r) + 0.5) * Config.TILE - by
+			if dx * dx + dy * dy <= radius * radius:
+				grid[c][r] = Config.G_FLOOR
+				cleared += 1
+	return cleared
+
+## 隐藏门爆破：只有候选 from 房内的炸弹命中 fromCell 半径时才打通，且双向门/网格/隐藏状态一起更新。
+static func open_secret_if_bomb(room: Dictionary, bx: float, by: float) -> bool:
+	var cand: Dictionary = GameState.world.get("secretCandidate", {})
+	if cand.is_empty():
+		return false
+	if bool(GameState.world.get("secretOpened", false)):
+		return false
+	if key(int(room.get("gx", 0)), int(room.get("gy", 0))) != String(cand.get("from", "")):
+		return false
+	var fc: Array = cand.get("fromCell", [])
+	if fc.size() < 2:
+		return false
+	var cx := (float(fc[0]) + 0.5) * Config.TILE
+	var cy := (float(fc[1]) + 0.5) * Config.TILE
+	if Vector2(bx - cx, by - cy).length() > Config.BOMB_RADIUS:
+		return false
+	var rooms: Dictionary = GameState.world.get("rooms", {})
+	var to_room: Dictionary = rooms.get(String(cand.get("to", "")), {})
+	if to_room.is_empty():
+		return false
+	var dir := String(cand.get("dir", ""))
+	var to_dir := String(cand.get("toDir", ""))
+	if dir.is_empty() or to_dir.is_empty():
+		return false
+	room["doors"][dir] = true
+	to_room["doors"][to_dir] = true
+	room["grid"][int(fc[0])][int(fc[1])] = Config.G_DOOR_OPEN
+	var tc: Array = cand.get("toCell", [])
+	if tc.size() >= 2:
+		to_room["grid"][int(tc[0])][int(tc[1])] = Config.G_DOOR_OPEN
+	to_room["hiddenFromMap"] = false
+	GameState.world["secretOpened"] = true
+	return true
+
 static func is_mud(room: Dictionary, wx: float, wy: float, fly: bool = false) -> bool:
 	return not fly and tile_at(room, wx, wy) == Config.G_MUD
 

@@ -4,6 +4,7 @@ class_name ProjectileSystem
 static func fire_tear(p: Dictionary) -> void:
 	var dino := bool(p.get("dino", false))
 	var haste := Synergies.has_syn(p, "supernova") and float(p.get("novaHasteT", 0.0)) > 0.0
+	var glutton := float(p.get("gluttonT", 0.0)) > 0.0
 	var count: int = int(p["multishot"]) + (2 if dino else 0) + (1 if haste else 0)
 	var spread := 0.16
 	var spd := float(p["shotSpeed"]) * (1.0 + Rng.frnd("combat", -0.03, 0.03))
@@ -19,17 +20,17 @@ static func fire_tear(p: Dictionary) -> void:
 			"vx": cos(ang) * spd, "vy": sin(ang) * spd,
 			"r": 8.0 if dino else 5.0,
 			"dmg": (float(p["damage"]) * (2.5 if dino else 1.0)
-				* float(p.get("synDmgMult", 1.0)) * Depth.damage_mult()),
+				* (1.2 if glutton else 1.0) * float(p.get("synDmgMult", 1.0)) * Depth.damage_mult()),
 			"life": float(p["range"]),
 			"homing": bool(p["homing"]), "pierce": bool(p["pierce"]),
 			"hit": {}, "dead": false, "spark": false,
 			"bounce": bool(p["bounce"]),
-			"bounces": (3 if bool(p["bounce"]) else 0) + int(p.get("synBounces", 0)) + extra_bounces,
+			"bounces": (3 if bool(p["bounce"]) else 0) + int(p.get("synBounces", 0)) + extra_bounces + int(p.get("startBounces", 0)),
 			"explosive": bool(p["explosive"]),
 			"splitOnBounce": Synergies.has_syn(p, "mirror"), "splitDone": false,
 			"trailT": 0.0,
 		})
-	p["fireT"] = float(p["fireCd"]) * (0.4 if dino else (0.5 if haste else 1.0))
+	p["fireT"] = float(p["fireCd"]) * (0.4 if dino else (0.5 if haste else 1.0)) * (0.8 if glutton else 1.0)
 	var tint: Color = Config.HERO_ACCENTS.get(String(p["id"]), Color(1.0, 0.94, 0.72))
 	Effects.shot_kick(float(p["x"]), float(p["y"]), base_ang, tint)
 	GameState.add_shake(0.8)

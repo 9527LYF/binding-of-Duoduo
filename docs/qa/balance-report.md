@@ -1,11 +1,11 @@
 # 平衡 / 健壮性样本报告（P3-A/Boss 扩展小样本）
 
-> 生成时间：2026-12-22T15:58:03.033Z ｜ 脚本：`scripts/cli/p3_balance_sample.mjs` ｜ 规则版本：`ruleset-p3-4` ｜ 原始日志：`qa/reports/p3/balance-sample.jsonl`（被忽略）
+> 生成时间：2026-12-22T16:54:42.789Z ｜ 脚本：`scripts/cli/p3_balance_sample.mjs` ｜ 规则版本：`ruleset-p3-5` ｜ 原始日志：`qa/reports/p3/balance-sample.jsonl`（被忽略）
 > **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P3-A/Boss 扩展规则（6 层/6 独立 Boss/生成器 v2 房间/24 件池/半心/商店/挑战/交易）在连续对局中不崩溃、不产生非法值。P3-D 再扩展矩阵与字段。
 
 ## 矩阵与环境
 
-- 种子：`1-12`（`--character=rotate`，3 角色轮换）｜ Bot：`greedy` ｜ 最大 tick：1800 ｜ 局数：12 ｜ 用时：17.4s
+- 种子：`1-12`（`--character=rotate`，3 角色轮换）｜ Bot：`greedy` ｜ 最大 tick：1800 ｜ 局数：12 ｜ 用时：16.3s
 - 环境：win32 x64，Node v24.13.0，Godot 4.7.2；渲染层无头跳过（CLI）。
 
 ## 实测汇总
@@ -13,16 +13,16 @@
 | 指标 | 实测 |
 |---|---|
 | 对局数 / 运行错误 | 12 / 0 |
-| 结果分布 | timeout=9（75.0%）；death=3（25.0%） |
+| 结果分布 | timeout=11（91.7%）；death=1（8.3%） |
 | 结束楼层分布 | floor1=12 |
 | 击败最终 Boss（胜利） | 0（0.0%） |
-| 到时超时 | 9（75.0%） |
+| 到时超时 | 11（91.7%） |
 | 集齐套装「黏黏家族」的局数 | 0 |
 | 恶魔交易成交次数 | 0 |
 
 ## 道具与协同出现频次（按持有/达成次数）
 
-- 道具：dmg×2 / homing×2 / rate×1 / speed×1 / sprout×1
+- 道具：bond_flower×4 / bond_horn×4 / freeze×1 / rate×1 / speed×1 / thunder×1
 - 协同：—
 
 ## 限制（不得写成已验证）

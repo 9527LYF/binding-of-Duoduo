@@ -1,19 +1,19 @@
 # 接手文档（HANDOFF）
 
-> 更新时间：2026-12-22 ｜ 当前分支：`main`（Boss 阵容扩展完成后以 `git log -1` 为准）
-> 当前版本：`GAME_VERSION=0.4.1`、`RULESET_VERSION=ruleset-p3-4`、`CONTENT_VERSION=content-p3-3`
-> 确定性格式：`snapshot-v3` / `digest-v3` / `replay-v3`
-> 阶段：**P0 + P1 + P2 + P3-S + P3-A + Boss 阵容扩展（3 个新 Boss）已完成并本机实测**；**P3-B～D 尚未开始**；P5 发布包装未做。
+> 更新时间：2026-12-23 ｜ 当前分支：`main`（以 `git log -1` 为准）
+> 当前版本：`GAME_VERSION=0.5.0`、`RULESET_VERSION=ruleset-p3-5`、`CONTENT_VERSION=content-p3-4`
+> 确定性格式：`snapshot-v4` / `digest-v4` / `replay-v4`
+> 阶段：**P0 + P1 + P2 + P3 完整版（P3-S + P3-A + P3-A+ + P3-B/C/D）已完成并本机实测**；P5 发布包装未做；浏览器 E2E-09～13 与部分新协同的独立行为场景未在本轮执行（见质量报告 §12）。
 
 ---
 
 ## 0. 接手先看什么
 
 1. `README.md`（当前状态、操作、命令、目录结构）。
-2. `docs/adr/0004-map-generation-rules.md`（P3-A 设计/约束）与 `docs/adr/0005-p3-a-extra-bosses.md`（3 个新 Boss 的映射/招式/资产/测试）。
-3. `docs/qa/quality-report.md` 的 **§11**（当前 `ruleset-p3-4` 的 Boss 扩展实测；§10 是 P3-A 历史，§9 是 P3-S 历史，§3–§8 是 P1/P2 历史）。
-4. `docs/determinism.md` 的 **§14**（当前 Boss 扩展确定性规格与实测；§13 为 P3-A 历史，§12 为 P3-S 历史，§9 为 P1 历史）。
-5. `docs/qa/test-plan.md` / `test-cases.md` / `bug-report.md`（已回填 P3-A 与 Boss 扩展）。
+2. `docs/adr/0006-health-economy-and-deals.md`（P3-C）、`0007-modifiers-meta-progression.md`（P3-D）、`0008-p3-b-items-synergies-sets.md`（P3-B）与 `docs/item-catalog.md`。
+3. `docs/qa/quality-report.md` 的 **§12**（当前 `ruleset-p3-5` 的 P3 完整版实测；§11 是 Boss 扩展历史，§10 是 P3-A 历史，§9 是 P3-S 历史，§3–§8 是 P1/P2 历史）。
+4. `docs/determinism.md` 的 **§15**（当前 v4 确定性规格与实测；§14 为 Boss 扩展历史，§13 为 P3-A 历史，§12 为 P3-S 历史，§9 为 P1 历史）。
+5. `docs/qa/test-plan.md` / `test-cases.md` / `bug-report.md`、`docs/qa/p3-sweep-report.md`。
 6. 规划参考在忽略目录 `qa/reports/朵朵的结合-测开向扩容改造计划.md`（**含旧 IP 关键词，绝不要移回根目录或 `git add -f` 提交**；`npm run test:guards` 会扫描公开文本）。只读即可。
 
 ---
@@ -33,19 +33,30 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```
 
 - 如果新增了带 `class_name` 的 `.gd` 文件，先运行 `npm run assets:import`（或 `godot --headless --path game --import`）刷新 `.godot/global_script_class_cache.cfg`；否则会出现 `Identifier "Floors" not declared in the current scope` 的假性解析错误。
-- 当前 Boss 扩展（`ruleset-p3-4`）实测基线：
-  - `npm run test:guards`：**132/132**（静态检查，非单元测试；`--perf` 追加第 133 项当前环境 web-perf 未通过，见质量报告 §10.3）。
-  - `npm run test:runtime`：**90/90**（unit 64、scene 11、prop 5、boss **7**、perf 3），0 引擎错误。
-  - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true、`branchFloors=1420`；fast-check 500 runs PASS。
-  - `npm run test:smoke`：PASS；50 种子 × 900 tick GreedyBot 快扫 0 error（50 局 timeout@900、floor 1，仅健壮性）。
-  - `node scripts/cli/replay.mjs qa/replay/example-replay-v3.json`：PASS（seed 42/朵朵/ScriptedBot/360 tick，initial `c07ad2ba8489f34e…`，final `cc6fa2fc0ec612b6…`）。
-  - `npm run qa:sprites`：**222 张 / 25 组 × 6 帧 PASS**；`npm run qa:hero-art`：PASS（36/36）。
-  - `npm run build:web` / `build:web:qa`：通过（干净提交 `8598ec4`、`gitDirty=false`；生产 44,246,226 B、`bundleSha256=12bd062a…`；QA 44,246,230 B、`bundleSha256=8b3f9809…`）；`npm run qa:bridge`：**13/13**（版本字段 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`，见质量报告 §11）。
-  - `npm run test:p3-balance`：12 局 GreedyBot，0 error（timeout 9 / death 3，均停在 floor1；仅健壮性，不代表人类难度）。
+- 当前 P3 完整版（`ruleset-p3-5`）实测基线：
+  - `npm run test:guards`：**135/135**（静态检查，非单元测试；`--perf` 环境项见质量报告 §12）。
+  - `npm run test:runtime`：**101/101**（unit 75、scene 11、prop 5、boss 7、perf 3），0 引擎错误。
+  - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true；fast-check 500 runs PASS。
+  - `npm run test:smoke`：PASS（测试模式 36 道具/24 协同；900 tick）。
+  - `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json`：PASS（seed 42/朵朵/ScriptedBot/360 tick，final `00938ae02a4379946e31bba43c409d67f4b80b881c3043fd105709ed59c72001`）。
+  - `npm run qa:sprites`：**234 张 / 25 组 × 6 帧 PASS**；`npm run qa:hero-art`：PASS（36/36）。
+  - `npm run build:web` / `build:web:qa` / `qa:bridge`：本轮复验结果见质量报告 §12（构建产物不入库）。
+  - `npm run test:p3-balance` 与 `npm run test:p3-sweep`：真实仿真报告见 `docs/qa/balance-report.md`、`docs/qa/p3-sweep-report.md`（小矩阵 26 局；Bot 是规则代理）。
 
 ---
 
-## 2. P3-A 已完成内容（当前权威）
+## 1.1 P3-B/C/D 完成（当前权威）
+
+- **P3-B**：36 件池道具（8 主动）、24 协同、3 套装（9 个唯一套件）、朵朵 `bond_flower` / 蓝豆 `bond_horn` 专属初始被动；12 个新道具图标（基线+HD）；`BuildResolver` 新派生字段与 `guard/spike/coil/snowbloom/...` 行为；`P3B-ITEMS-01`、`P3B-ACTIVE-01`。目录见 `docs/item-catalog.md`，决策见 ADR 0008。
+- **P3-C**：`Deals.angel_chance`（0.5 + 0.2×skipped，封顶 0.9，恶魔后 0）、`dealType` 入房、天使免费 2 选 1、离层跳过计数；炸弹半径 `G_ROCK→G_FLOOR` 与 `open_secret_if_bomb` 双向门/揭示/幂等；诅咒房首次支付半心 + 风险基座/上锁箱；牺牲房 4 档支付/奖励。`P3C-DEAL-01`、`P3C-BOMB-01`、`P3C-SACRIFICE-01`、`P3C-CURSE-01`，决策见 ADR 0006。
+- **P3-D**：`Modifiers` 管线、5 契约（CT-01..CT-05，CT-01+CT-05 互斥）、6 挑战（barehand/glasscannon/chainreaction/notrade/timed/eliterush）、3 结局（归一/清白者/逃出地牢）、`SeedCodec`、`Daily`、`MetaStore` 档案/历史/解锁（LIVE 写入，历史上限 50，原子写/损坏备份）、`ExplorerBot`；`P3D-MOD-01`、`P3D-ENDING-01`、`P3D-SEED-01`、`P3D-META-01`、`P3D-BOT-01`。
+- **UI / CLI**：标题页 `1` 契约、`2` 挑战、`3` 每日、`4` 档案/历史、`5` 种子码输入（`Controls` 唯一文本输入入口）；HUD 显示种子码/模式/结局；CLI 支持 `--contracts/--challenge/--daily/--seed-code/--bot=explorer`；`--bot=random` 仍拒绝。`npm run test:p3-sweep` 生成小矩阵报告（26 局）。
+- **版本/格式**：`0.5.0` / `ruleset-p3-5` / `content-p3-4`；`snapshot-v4` / `digest-v4` / `replay-v4`；`qa/replay/example-replay-v4.json` 重录并通过；旧规则回放退出码 3。
+- **本轮实测**：guards 135/135；runtime 101/101；prop 3000 层 0 违反；smoke PASS；sprites 234 张/25 组；hero-art PASS；回放 PASS；小矩阵 26 局报告已生成。浏览器 E2E-09～13 未执行，部分新协同只有组合断言，详见质量报告 §12。
+
+---
+
+## 2. P3-A 已完成内容（历史）
 
 - **A1 楼层数据化**：新增 `game/data/floors.gd`：6 层 = 3 章 × 2 层，编码 `1-1..3-2`，主题 1/2/3 按章节复用；**Boss 扩展后 6 层映射 6 个独立 Boss**：1-1 `boss` 泥沼巨像 / 1-2 `boss4` 腐沼巨蟾 / 2-1 `boss2` 霜铃守卫 / 2-2 `boss5` 霜羽雪鸮 / 3-1 `boss3` 熔核暴君 / 3-2 `boss6` 熔心炎兽；`bossEncounter` 为 `mud_guardian/mud_toad/frost_guardian/frost_owl/magma_guardian/magma_beast`；`bossForm` 仅表示 `guardian/apex`；`Config.MAX_FLOOR := Floors.MAX_FLOOR = 6`；`Enemies.pool/boss_for_floor`、`world_view`、HUD 均走 `Floors` 表。
 - **A2 生成器 v2**（`game/systems/dungeon_generator.gd`）：
@@ -59,7 +70,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 - **A5 格式/测试**：`snapshot-v3` 房间新增 `finalized`，`world` 新增 `floorIndex/chapter/code/bossKey/bossEncounter/mainPath/secretFallback/secretCandidate/generation`；`digest-v3`/`replay-v3`；`qa/replay/example-replay-v3.json` 重录，schema 改名 `replay-v3.schema.json`，旧 v2 回放退出码 3。
 - **测试/文档**：`qa_test_runner.gd` 新增 `P3A-FLOORS-01 / P3A-GEN-01 / P3A-SECRET-01 / P3A-ROOM-01 / P3A-DIGEST-01`；`CliRunner._audit_floor` 增加房型约束/最远 Boss/死路/隐藏候选/finalize/回退字段审计；`property_tests.mjs` 改为 6 层/3000 层；守卫新增 7 项 P3-A 检查；ADR 0004 与 README/docs 回填。BUG-0015 记录生成器 v2 开发期死路/候选不足（已在提交前关闭）。
 
-### P3-A+ Boss 阵容扩展（当前）
+### P3-A+ Boss 阵容扩展（历史）
 
 - **新 Boss**：`boss4 腐沼巨蟾`（1-2）、`boss5 霜羽雪鸮`（2-2）、`boss6 熔心炎兽`（3-2）；`Enemies.DEFS/BOSS_IDS/BOSS_NAMES` 扩到 6 个 Boss，`is_boss` 覆盖全部；血量 `boss4=50+floor*10`、`boss5=60+floor*14`、`boss6=90+floor*18`；boss5 `fly=true`。
 - **招式**（`game/data/bosses.gd`）：每只 3 招、共 18 处 `cdMin`；`NEW_MOVES` 新增 `boss4: spawn`、`boss5: dive`、`boss6: charge`。boss4=舌击/沼泡/孵卵；boss5=冰羽扇/霜风环/俯冲；boss6=熔火冲锋/爆炎新星/熔火召来。新 Boss 均半血阶段 2（冷却/弹数/追加弹幕），保留核心/破核/重建。
@@ -71,7 +82,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 ---
 
-## 3. 代码地图（P3-A 更新）
+## 3. 代码地图（P3-A 历史；P3-B/C/D 新增见 §1.1 与 ADR 0006–0008）
 
 | 位置 | 作用 |
 |---|---|
@@ -102,7 +113,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 ---
 
-## 4. 常用复跑命令（P3-A）
+## 4. 常用复跑命令（当前 P3 完整版）
 
 ```powershell
 $env:GODOT_BIN = "C:\Users\22529\Desktop\Game\game-godot\_setup\editor\Godot_v4.7.2-stable_win64_console.exe"
@@ -112,9 +123,10 @@ npm run test:guards
 npm run test:runtime
 npm run test:prop
 node scripts/cli/sim.mjs --seeds=1-500 --audit=generation --out=qa/reports/p3a-audit-500.jsonl
-node scripts/cli/replay.mjs qa/replay/example-replay-v3.json --out=qa/reports/replays/result-v3.json
+node scripts/cli/replay.mjs qa/replay/example-replay-v4.json --out=qa/reports/replays/result-v4.json
 npm run test:smoke
 npm run test:p3-balance
+npm run test:p3-sweep
 npm run build:web
 npm run build:web:qa
 npm run qa:bridge
@@ -125,8 +137,8 @@ npm run qa:bridge
 ```powershell
 New-Item -ItemType Directory -Force qa/reports/p2/_ex | Out-Null
 node scripts/cli/sim.mjs --seed=42 --character=duoduo --bot=scripted --max-ticks=360 --record-dir=qa/reports/p2/_ex --out=qa/reports/p2/_ex/out.jsonl --quiet
-Copy-Item qa/reports/p2/_ex/run0000-seed42-duoduo-scripted.json qa/replay/example-replay-v3.json -Force
-node scripts/cli/replay.mjs qa/replay/example-replay-v3.json --out=qa/reports/p2/_ex/check.json
+Copy-Item qa/reports/p2/_ex/run0000-seed42-duoduo-scripted.json qa/replay/example-replay-v4.json -Force
+node scripts/cli/replay.mjs qa/replay/example-replay-v4.json --out=qa/reports/p2/_ex/check.json
 ```
 
 ---
@@ -135,25 +147,23 @@ node scripts/cli/replay.mjs qa/replay/example-replay-v3.json --out=qa/reports/p2
 
 1. **旧 IP 卫生**：守卫扫描公开文本/文件名；规划文档在忽略目录，绝不移回根目录或 `git add -f`。提交时显式列文件，避免带入 `qa/reports/`。
 2. **确定性**：玩法随机只走 `Rng` 命名流（`generation/combat/loot/bot`）；表现随机只走 `presentation`。表现字段（toast、相机、粒子、章节横幅动画）不进快照。P3-A 生成全部只消费 `generation`。
-3. **版本联动**：任何规则/内容/字段改动必须升 `RULESET_VERSION`/`CONTENT_VERSION`/快照摘要回放版本，重录示例回放，更新 `config-guards.mjs`、`web_bridge_check.mjs`、`qa_test_runner.gd` 与文档。当前为 `ruleset-p3-4` / `content-p3-3` / v3（本次 Boss 扩展只改规则/内容，未改快照结构）。
+3. **版本联动**：任何规则/内容/字段改动必须升 `RULESET_VERSION`/`CONTENT_VERSION`/快照摘要回放版本，重录示例回放，更新 `config-guards.mjs`、`web_bridge_check.mjs`、`qa_test_runner.gd` 与文档。当前为 `ruleset-p3-5` / `content-p3-4` / v4。
 4. **新 `class_name` 文件**：先 `npm run assets:import` 刷新全局类缓存，否则 Godot 解析不到新类名。
 5. **生成器不变量**（P3-A 起）：
    - 所有房间必须统一 finalize（含隐藏/交易/分支），`finalized=true`；新增房型要补 `_audit_floor` 约束。
    - 隐藏房锚点必须保持 `combat` 且被保护，不能分配给 item/treasure/shop/challenge/elite/curse/sacrifice；`secretCandidate` 两侧门格/方向/锚点要同步。
    - Boss 最远比较必须排除 `deal` 旁挂房；`challenge` 必须在 mainPath 之外；`treasure/shop` 必须是死路；概率房未命中回落 combat、命中≤1/层。
    - 增加新房间/状态字段时同步 `Digest.ROOM_KEYS`/world 字段、`_audit_floor`、`property_tests.mjs`、`qa_test_runner.gd` 与文档。
-6. **测试口径**：守卫是静态检查，不能代替运行时。当前权威：guards 132/132（`--perf` 第 133 项 web-perf 未稳定通过）、runtime **90/90**（boss 7/7）、prop 3000 层 0 违反、Bridge 13/13、E2E 单次 4/4+探针。`ci:quick` 两次均前 16 步 PASS、随后 web-perf FAIL（testmode 28.2 / 27.8<50；单独 `qa:perf` 曾 PASS 60.0/59.7/60.0，连续浏览器回归后波动；旧提交负载时 testmode 25.3 也失败；见质量报告 §10.3）。**Boss 扩展后尚未重跑** `ci:quick`、E2E、GPU/音频、Web 构建/Bridge 与 `verify_p1` 200 局；P1 `verify_p1` 200 局重验收、`ci:full`、E2E 3 连、GPU/音频在 P3-A 轮也未复跑，不要写成已通过。
+6. **测试口径**：守卫是静态检查，不能代替运行时。当前权威：guards **135/135**、runtime **101/101**（unit 75、scene 11、prop 5、boss 7、perf 3）、prop 3000 层 0 违反、sprites 234 张/25 组、hero-art PASS、smoke PASS、example replay-v4 PASS、小矩阵 26 局报告。**P3 完整版本轮未重跑**浏览器 E2E-09～13、`ci:quick`/`ci:full`、GPU/音频、`verify_p1` 200 局；Web 构建/只读 Bridge 复验见质量报告 §12，不要写成旧版数字或全部通过。
 7. **已知观察项**：无头退出偶发 `WARNING: N ObjectDB instances were leaked at exit`（BUG-0011，不判失败）；标题页 headless D3D11 rAF 低帧率 BUG-0014 未定位（非门禁）；BUG-0010 心形基线半透明像素待确认。
 
 ---
 
-## 6. 下一步：P3-B 建议起点
+## 6. 后续可选工作（P3 完成后的边界）
 
-P3-A 与 3 个新 Boss 已完成，可继续 P3-B「构筑与角色」：
+- 浏览器 E2E-09～13（标题契约/挑战/每日/种子码输入、刷新后历史/档案持久化、清空历史二次确认）尚未执行；需要先做 Web 构建并跑真实浏览器回归，再更新 test-cases/quality-report。
+- 新协同的独立行为场景/属性测试（stormchain、thornburst、turretlink、frostsoul 等目前主要是组合断言或静态接线）；旧 18 件逐件对照与全部 24 协同逐分支断言可继续补强。
+- 数值平衡：当前只有 GreedyBot 12 局与小矩阵 26 局规则代理样本，不代表人类通关率；扩大矩阵/调参需以报告数据为依据。
+- P5 发布包装、跨平台确定性、`ci:full` 与 GPU/音频复跑仍未做；历史 P1/P3-A 文档中的旧版本数字是历史记录，不要当当前结果。
 
-- 冻结 36 件池道具目录（24 现有 + 12 新增 = 18 件新增：6 主动 + 12 被动）、5 池成员/权重、24 协同、3 套装（「黏黏家族」+ 2 新套）；当前仍是 24/16/1，不要提前写文档成 36/24/3。
-- 角色初始物、Boss 池奖励、旧道具对照与 `docs/item-catalog.md` / ADR 0006。
-- P3-C 再做：天使房/概率状态机、炸弹破岩/隐藏门爆破事务（使用 P3-A `secretCandidate`）、诅咒/牺牲完整支付与 4 档奖励、商店 4 格。
-- P3-D 再做：3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot`、批量矩阵报告。
-
-> 时间盒：先保持“数据→实现→单测/场景/属性→回放/快照/文档→提交”闭环；未实测项不得写成已通过。
+> 时间盒：保持“数据→实现→单测/场景/属性→回放/快照/文档→提交”闭环；未实测项不得写成已通过。

@@ -2,7 +2,7 @@
 // 依赖: puppeteer-core；需先运行 game/web/serve.mjs；需设置 CHROME_PATH，可选 GAME_URL / QA_OUT_DIR。
 import path from 'node:path';
 import fs from 'node:fs';
-import { browserEnv } from './env.mjs';
+import { browserEnv, openGame } from './env.mjs';
 
 const { chromePath: CHROME, outDir: SHOTS, url: URL } = browserEnv('web_smoke');
 const { default: puppeteer } = await import('puppeteer-core');
@@ -27,9 +27,7 @@ page.on('requestfailed', (req) => errors.push('request failed: ' + req.url()));
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-await page.goto(URL, { waitUntil: 'load', timeout: 90000 });
-await page.waitForSelector('canvas', { timeout: 90000 });
-await wait(5000);
+await openGame(page, URL, { warmupMs: 5000 });
 await page.screenshot({ path: path.join(SHOTS, 'web_title.png') });
 
 // 点击画布获得焦点，然后回车开始、移动、射击、放大招

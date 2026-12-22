@@ -129,6 +129,24 @@
 | TC-P3A-WEB-002 | Boss 扩展后重建生产/QA Web；Bridge 版本与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 最终干净构建 `8598ec4`、`gitDirty=false`：生产 9 文件 **44,246,226 B**、`bundleSha256=12bd062a…`；QA 9 文件 **44,246,230 B**、`bundleSha256=8b3f9809…`；`qa:bridge` 13/13；版本 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3` |
 | TC-P3A-BALANCE-001 | Boss 扩展规则下小样本 GreedyBot | `npm run test:p3-balance` | ✅ 12 局 0 error（timeout 9 / death 3，floor1）；仅健壮性，不代表人类难度 |
 
+## E5. P3-B/C/D 完整版（v0.5.0 / ruleset-p3-5）
+
+| ID | 用例 | 入口（运行时断言） | 验收口径与结果 |
+|---|---|---|---|
+| TC-P3B-ITEMS-001 | 36 件池道具（8 主动）、24 协同、3 套装（9 个唯一套件）、角色专属初始被动；3 个新主动真实执行 | `test:unit` P3B-ITEMS-01 / P3B-ACTIVE-01 / P3-POOL-01 / P3-SYN-01 / P3-SET-01；`config-guards` | ✅ unit 75/75；`P3B-ITEMS-01` 覆盖 36/8/24/3、霜星/贪吃鬼、护身符与初始被动；`P3B-ACTIVE-01` 覆盖聚宝盆+发条电池、泡塔、安眠铃；守卫 36/8/24/3、234 资产 |
+| TC-P3C-DEAL-001 | 天使概率 50%+20%×跳过封顶 90%、恶魔后 0；天使免费二选一唯一；离层跳过计数 | `test:unit` P3C-DEAL-01；`config-guards` | ✅ 概率公式/二选一/重复交互拒绝/跳过 +1 通过；未新增独立场景断言（unit 设置 deal 房上下文） |
+| TC-P3C-BOMB-001 | 炸弹半径清岩；命中隐藏候选 `fromCell` 打开双向门、揭示并幂等 | `test:unit` P3C-BOMB-01 | ✅ 清岩 `G_ROCK→G_FLOOR`；`open_secret_if_bomb` 两侧门/hiddenFromMap=false；重入返回 false |
+| TC-P3C-ROOM-001 | 牺牲房 4 档支付/奖励、魂心优先、不足/满档拒绝；诅咒房风险基座+上锁箱 | `test:unit` P3C-SACRIFICE-01 / P3C-CURSE-01 | ✅ 4 档与拒绝路径通过；诅咒房奖励容器通过；`_enter_room` 扣半心路径由代码+静态守卫检查，未做独立场景断言 |
+| TC-P3D-MOD-001 | `Modifiers` 合并/排序/互斥；CT-01 硬化、CT-02 匮乏、CT-05 易碎、玻璃大炮/无交易挑战精确生效 | `test:unit` P3D-MOD-01；CLI `--contracts/--challenge` 冒烟 | ✅ `resolve` 互斥拒绝；startBombsDelta=-1、startRedHalf=2、damageMul=2、dealsDisabled=true；CLI 三路径已冒烟 |
+| TC-P3D-ENDING-001 | 三结局优先级：归一（任意套装）> 清白者（无套装无恶魔）> 逃出地牢 | `test:unit` P3D-ENDING-01 | ✅ 三种输入判定通过；WIN 时写入 `GameState.ending` 并由 HUD/回放读取（静态守卫） |
+| TC-P3D-SEED-001 | 种子码 `DD-XXXX-XXXX` 往返/非法拒绝；每日日期派生稳定且随日期变化 | `test:unit` P3D-SEED-01；CLI `--seed-code=DD-0000-01AB`、`--daily=2026-12-22` | ✅ seed 42 往返；非法校验位拒绝；每日 `juanjuan`（2026-12-22）/不同日期不同种子；CLI 已冒烟 |
+| TC-P3D-META-001 | 默认 33/36 解锁；历史 55→50 裁剪；记录胜利/发现/解锁；损坏 `.corrupt` 备份回空；清空历史 | `test:unit` P3D-META-01 | ✅ 临时 `user://qa_meta_test/` 下全部通过；LIVE 每局记录由代码路径+静态守卫检查；浏览器刷新持久化 E2E 未执行 |
+| TC-P3D-BOT-001 | `ExplorerBot` 可创建，按房型价值探索；小矩阵批量报告 | `test:unit` P3D-BOT-01；`npm run test:p3-sweep` | ✅ Bot 存在；26 局报告 `docs/qa/p3-sweep-report.md`；Bot 是规则代理，不代表人类 |
+| TC-P3D-REPLAY-001 | replay-v4 示例重录并回放 | `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json` | ✅ seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p3-5`；initial `504679e01ae57ae2…`，final `00938ae02a437994…`，6 checkpoints |
+| TC-P3D-UI-001 | 标题 `1`–`5` 元信息/种子码输入/档案面板/结局显示 | `config-guards` 静态守卫（`_draw_seed_input`/`_draw_meta_archive`/`Endings.desc`/26 输入动作） | ⚠️ 静态接线通过；本轮未执行真实浏览器 E2E-09～13 |
+| TC-P3D-WEB-001 | P3 完整版重建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | 见质量报告 §12（本轮构建/复验结果回填；旧轮数字为历史） |
+| TC-P3D-BALANCE-001 | P3 完整版小样本 GreedyBot 报告 | `npm run test:p3-balance` | 见 `docs/qa/balance-report.md`（规则代理，非人类难度结论） |
+
 ## F. 未执行 / 需人工确认（不得写成已验证）
 
 | ID | 项 | 状态 |
@@ -142,7 +160,7 @@
 | TC-MANUAL-007 | 原生窗口端 6 帧动画/标题与真实 GPU 观感 | ⚠️ 仅通过浏览器截图/临时探针目视检查，未做真人观感评审 |
 | TC-MANUAL-008 | P3-S 新系统真人试玩（半心/魂心、商店 3 格、挑战房、恶魔交易、Boss 新招、24 件池/套装手感与平衡） | ❌ 未执行：仅有无头规则断言与 GreedyBot 小样本；无真人试玩/平衡结论 |
 | TC-MANUAL-009 | P3-A 新内容真人试玩（6 层地图路线、隐藏房揭示、诅咒/牺牲房入口、章节横幅/小地图图例） | ❌ 未执行：仅自动生成审计/单测/smoke；无真人路线与可读性评审 |
-| TC-MANUAL-010 | P3-B～D 功能（36 道具/24 协同/3 套装、天使/隐藏门爆破/完整支付、结局、挑战、契约、每日、种子码/历史/档案/解锁、ExplorerBot、批量矩阵报告） | ⏳ 未实现；CLI 非空契约/挑战与 explorer bot 仍退出 2 |
+| TC-MANUAL-010 | P3-B～D 功能的真人试玩/浏览器 E2E-09～13（自动 unit/CLI/小矩阵已实现；真实浏览器点击与刷新持久化未执行） | ❌ 未执行：自动断言与报告见 E5；真人体验与浏览器 E2E 未做 |
 | TC-MANUAL-011 | 3 个新 Boss 的真人试玩、手感/难度/可读性评审 | ❌ 未执行：仅测试模式脚本流程与数据/资产检查，无真人试玩与平衡结论 |
 
 ## G. 判定规则

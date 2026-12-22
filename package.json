@@ -26,6 +26,7 @@
     "assets:import": "node scripts/cli/godot_import.mjs",
     "assets:rebuild": "npm run assets:bosses && npm run assets:extend && npm run assets:icons && npm run assets:redraw && npm run assets:refine && npm run assets:import",
     "test:p3-balance": "node scripts/cli/p3_balance_sample.mjs",
+    "test:p3-sweep": "node qa/sim/sweep.mjs",
     "sim": "node scripts/cli/sim.mjs",
     "replay": "node scripts/cli/replay.mjs",
     "trace:diff": "node scripts/cli/trace_diff.mjs",

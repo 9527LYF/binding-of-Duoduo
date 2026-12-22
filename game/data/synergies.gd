@@ -1,5 +1,5 @@
 class_name Synergies
-## 深潜协议 · 道具协同（P3-S：16 组 = 原 8 组迁移 + 8 组新增）。
+## 深潜协议 · 道具协同（P3-S 16 组；P3-B 扩为 24 组）。
 ## 只读取玩家持有集合 p["owned"]；派生效果统一由 BuildResolver.resolve(p) 计算并写入 p["synergies"]。
 ## 本文件不再在拾取时一次性改写属性（避免顺序依赖/重复叠加）；has_syn/count 只读 p["synergies"]。
 
@@ -20,6 +20,14 @@ const DEFS := [
 	{"key": "shardstorm", "cn": "星屑风暴", "desc": "净泪铃+双叶芽：清除的敌弹最多 6 发化为追踪泪弹", "need": ["purify", "sprout"]},
 	{"key": "thornheart", "cn": "荆棘之心", "desc": "星轨环+玻璃心：受伤时向周围释放星环反击并减速", "need": ["orbit", "glass"]},
 	{"key": "gale", "cn": "风暴之翼", "desc": "羽翼+雷击：雷击同时劈向最近 3 个敌人，并获得 0.6 秒无敌", "need": ["wings", "thunder"]},
+	{"key": "snowstorm", "cn": "暴风雪", "desc": "霜花+冰棒：冻结概率 +0.12，冻结目标死亡时触发霜爆", "need": ["snowbloom", "freeze"]},
+	{"key": "stormchain", "cn": "雷链", "desc": "连锁线圈+发条电池：击杀时电击最多 2 个额外敌人", "need": ["coil", "battery"]},
+	{"key": "goldrush", "cn": "淘金热", "desc": "招财猫+磁石：每拾取 1 金币额外获得 1 金币，拾取范围 +40%", "need": ["luckycat", "magnet"]},
+	{"key": "bulwark", "cn": "壁垒", "desc": "护身符+弹簧拳套：进房护盾延长至 2 秒，击退 +50%", "need": ["guard", "knockback"]},
+	{"key": "thornburst", "cn": "尖刺爆裂", "desc": "尖刺甲+果酱心：受伤时释放大范围尖刺反击", "need": ["spike", "heartup"]},
+	{"key": "turretlink", "cn": "双联炮塔", "desc": "泡塔+双叶芽：泡塔持续 +2 秒，每次齐射 +1 发", "need": ["turret", "sprout"]},
+	{"key": "mint_charge", "cn": "聚财充能", "desc": "聚宝盆+发条电池：使用主动后额外获得 2 金币，主动冷却 -20%", "need": ["mint", "battery"]},
+	{"key": "frostsoul", "cn": "霜魂", "desc": "霜花+魂片：击杀冻结敌人回复半格魂心", "need": ["snowbloom", "soulshard"]},
 ]
 
 ## 仅计算当前满足的协同 key 列表（不写玩家字段、不改属性）。BuildResolver 负责汇总。

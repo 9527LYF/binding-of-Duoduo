@@ -3,7 +3,7 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { browserEnv } from './env.mjs';
+import { browserEnv, openGame } from './env.mjs';
 
 const { chromePath: CHROME, outDir: SHOTS, url: URL } = browserEnv('web_test_x');
 const { default: puppeteer } = await import('puppeteer-core');
@@ -24,9 +24,7 @@ const logs = [];
 page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
 page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));
 
-await page.goto(URL, { waitUntil: 'networkidle2', timeout: 90000 });
-await page.waitForSelector('canvas', { timeout: 90000 });
-await wait(5000);
+await openGame(page, URL, { warmupMs: 5000 });
 await page.click('canvas');
 await wait(300);
 
@@ -44,23 +42,40 @@ async function diffPixels(a, b) {
 	return a.equals(b) ? 'IDENTICAL' : 'DIFFERENT';
 }
 
+const testLogs = () => logs.filter((l) => l.includes('[test]'));
+// 等“测试模式”日志真的出现再截图，而不是固定睡 N 毫秒后数一次日志：
+// 2026-12-23 本机一次 quick 里第二次 X 的日志偶发没出现（随后单跑 10 次均通过）。
+// 同一状态重按 X 是幂等的（测试模式已开启 → 就地刷新），所以对没观察到日志的按键重试，
+// 最终仍断言标题页与游戏内两次 X 的日志都出现（少了就 exit 1）。
+async function pressXUntilTestLogs(min, attempts = 3, perTryMs = 5000) {
+	for (let attempt = 1; attempt <= attempts; attempt++) {
+		await page.keyboard.press('KeyX');
+		const t0 = Date.now();
+		while (Date.now() - t0 < perTryMs) {
+			if (testLogs().length >= min) return true;
+			await wait(100);
+		}
+	}
+	return testLogs().length >= min;
+}
+
 const a = await shot('x_0_title.png');
-await page.keyboard.press('KeyX');
-await wait(2500);
+const titleOk = await pressXUntilTestLogs(1);
+await wait(2000);
 const b = await shot('x_1_after_title_x.png');
-await page.keyboard.press('KeyX');
-await wait(1500);
+const playOk = await pressXUntilTestLogs(2);
+await wait(1200);
 const c = await shot('x_2_after_play_x.png');
 
 for (const s of shots) console.log(`shot ${s.name}: ${s.hash} ${s.bytes} bytes`);
 console.log('title -> after X@TITLE :', await diffPixels(a, b));
 console.log('after X@TITLE -> X@PLAY:', await diffPixels(b, c));
-const testLogs = logs.filter((l) => l.includes('[test]'));
+const seenTestLogs = testLogs();
 console.log('console lines:', logs.length);
-console.log('test-mode prints:', testLogs.length);
-for (const l of testLogs) console.log('  ' + l);
+console.log('test-mode prints:', seenTestLogs.length, `titleOk=${titleOk} playOk=${playOk}`);
+for (const l of seenTestLogs) console.log('  ' + l);
 const errors = logs.filter((l) => l.startsWith('[error]') || l.startsWith('[pageerror]'));
 console.log('errors:', errors.length);
 for (const l of errors.slice(0, 10)) console.log('  ' + l);
 await browser.close();
-process.exitCode = (testLogs.length >= 2 && errors.length === 0) ? 0 : 1;
+process.exitCode = (titleOk && playOk && seenTestLogs.length >= 2 && errors.length === 0) ? 0 : 1;

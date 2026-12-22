@@ -1,6 +1,6 @@
-# 确定性规格与实测（P1 + P3-S + P3-A + Boss 阵容扩展）
+# 确定性规格与实测（P1 + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D）
 
-> 更新：2026-12-22（Boss 阵容扩展）。状态：P1 确定性核心/回放/无头仿真/失败现场包/只读 QA Bridge、P2 测试金字塔/CI、P3-S 玩法切片、P3-A 章节路线/生成器 v2/房间生态骨架与 3 个新 Boss 均已实现并本机实测。当前规则 `ruleset-p3-4`，内容 `content-p3-3`，快照/摘要/回放 `snapshot-v3`/`digest-v3`/`replay-v3`。**§9 为 `ruleset-p1-2` 历史，§12 为 `ruleset-p3-2` 历史，§13 为 P3-A 历史；当前 Boss 扩展数据见 §14。** P3-B～D 未实现项在 §10 明确列出。
+> 更新：2026-12-23（P3 完整版）。状态：P1 确定性核心/回放/无头仿真/失败现场包/只读 QA Bridge、P2 测试金字塔/CI、P3-S/P3-A/P3-A+/P3-B/C/D 均已实现并本机实测。当前规则 `ruleset-p3-5`，内容 `content-p3-4`，快照/摘要/回放 `snapshot-v4`/`digest-v4`/`replay-v4`。**§9 为 `ruleset-p1-2` 历史，§12 为 `ruleset-p3-2` 历史，§13 为 P3-A 历史，§14 为 Boss 扩展历史；当前 P3 完整版数据见 §15。**
 
 ## 1. 保证范围与不保证范围
 
@@ -8,7 +8,7 @@
 
 > 同一构建 + 同一种子 + 同角色/配置 + 同一初始配置 + 同一逐 tick 输入脚本
 
-则固定 60Hz 逻辑 tick 下的检查点摘要与最终摘要一致。覆盖的玩法状态包括：章节/楼层/房间图（6 层=3 章×2；显式主干/岔路、死路功能房、隐藏房 2 锚点与可爆破门候选、finalize 状态、隐藏揭示/访问/宝箱/商店/掉落/词缀/诅咒）、玩家全部属性与资源（心/金币/炸弹/钥匙/道具/协同/测试模式标记）、敌人与六个 Boss（血量/阶段/核心/招式计时/状态）、泪弹与敌弹、炸弹、宝箱、基座、商店、修正器占位字段、计时器、连击、结局判定（当前仅死亡/通关）与 RNG 流状态。
+则固定 60Hz 逻辑 tick 下的检查点摘要与最终摘要一致。覆盖的玩法状态包括：章节/楼层/房间图（6 层=3 章×2；显式主干/岔路、死路功能房、隐藏房 2 锚点与可爆破门候选、finalize 状态、隐藏揭示/访问/宝箱/商店/掉落/词缀/诅咒）、玩家全部属性与资源（心/金币/炸弹/钥匙/道具/协同/套装/测试模式标记）、敌人与六个 Boss（血量/阶段/核心/招式计时/状态）、泪弹与敌弹、炸弹、宝箱、基座、商店/交易、修正器、契约/挑战、结局判定（归一/清白者/逃出地牢）与 RNG 流状态。
 
 **不保证（排除在玩法摘要之外）**：
 - 渲染帧率、绘制顺序、相机/震动、粒子、飘字、音效/BGM、HUD/菜单动画与 toast；这些使用独立的 `presentation` 流或纯表现字段，不进入 `snapshot-v3`。
@@ -16,7 +16,7 @@
 - P3-S 已纳入确定性范围：半心整数 `redContainers/redHp/soulHp` 与魂心、5 池权重不放回/池空降级、`BuildResolver` 派生/协同/套装/hook 预算、商店 3 格与价格、安全宝藏/2 波挑战/恶魔交易房（容器支付、`devilDealsTaken`）、每 Boss 1 个新招式、`poolExhausted/chainBudgetHits`。
 - P3-A 已纳入确定性范围：`Floors` 6 层表、章节/主题/Boss 遭遇映射、生成器 v2 的主干/岔路/隐藏候选/房型分配/统一 finalize、`world.mainPath/secretCandidate/generation`、房间 `finalized` 与诅咒/牺牲房骨架状态；P3-A 全部只消费 `generation` 流。
 - Boss 阵容扩展已纳入确定性范围：6 层独立 Boss ID（`boss/boss4/boss2/boss5/boss3/boss6`）、6 Boss × 3 招式的权重轮盘/冷却/弹数/弹速/弹种/预警、半血 phase2、boss4/5/6 的召唤物生成与 `boss5 fly=true`；新 Boss 招式选择/冷却走 `combat` 流，召唤落点沿用既有确定性 `random_spawn_point()`。
-- 尚未实现的系统不在此文档中声称：天使房与概率状态机、隐藏门爆破、诅咒/牺牲房支付与领奖、36 件/24 协同/3 套装、章节点/3 结局、契约、挑战、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴均属 P3-B～D；`runConfig` 仍只固化空数组/空对象/`fixture:none` 占位。
+- P3-B/C/D 已纳入当前版本（见 §15）：36 件/24 协同/3 套装与角色初始物；天使/恶魔交易概率、炸弹破岩/隐藏门爆破、诅咒/牺牲完整支付与领奖；5 契约/6 挑战/修正器、3 结局、种子码/每日、历史/档案/解锁、`ExplorerBot` 与批量仿真。`runConfig` 固化 `contracts/challenge/modifiers/unlockSetHash/dailyDate/settings`；`unlockSetHash` 在无 `unlockedItems` 的 CLI/回放 fixture 下为 `fixture:none`，LIVE 新局为 `unlock-v1:<sha256>` 或 `daily:<ruleset>`。
 - **未宣称跨平台/跨机器浮点一致性**。当前仅在本机 Windows（Windows / Node 24.13.0 / Godot 4.7.2.stable.official.ed1daf0bf / Chrome 156.0.8078.80）实测；不同平台/编译器/Godot 版本的摘要一致性未验证，回放会拒绝不同 Godot 版本的头部。
 - 逻辑 tick 只使用 `Config.TICK_RATE = 60` 的固定步长与累积计时；不读取系统墙钟/真实 `delta` 参与玩法。
 
@@ -205,3 +205,36 @@
   - Web：`npm run build:web` / `build:web:qa` 通过（干净提交 `8598ec4`、`gitDirty=false`；生产 44,246,226 B / `bundleSha256=12bd062a…`；QA 44,246,230 B / `bundleSha256=8b3f9809…`）；干净构建上 `npm run qa:bridge` **13/13**（版本字段 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`；详见质量报告 §11）。
 - 本次未复跑：`ci:quick`/`ci:full`、E2E 3 连、`verify_p1` 200 局重验收、真实 D3D11 GPU、WebAudio RMS、稳定 Web 性能门禁；P3-A 轮 `ci:quick` 两次在 web-perf 失败的记录仍见 §13/质量报告 §10.3。未做真人试玩/新 Boss 手感与平衡评审，不声明人类难度/通关率。
 - 明确未实现（Boss 扩展后）：P3-B 36 件池道具/24 协同/3 套装、Boss 池奖励与角色初始物；P3-C 天使房/概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、商店 4 格；P3-D 3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot` 与批量矩阵。新 Boss 的第二阶段为通用半血增强，未做独立新形态美术/场景。
+
+## 15. P3-B/C/D 完整版规则版本与实测（ruleset-p3-5，2026-12-23，当前）
+
+- 版本：`GAME_VERSION=0.5.0`、`RULESET_VERSION=ruleset-p3-5`、`CONTENT_VERSION=content-p3-4`；`SNAPSHOT_VERSION=snapshot-v4`、`DIGEST_VERSION=digest-v4`、回放 `replay-v4`。`ruleset-p3-4` 及更早回放由 `replay.gd` 以退出码 3 拒绝；§14 的 `ruleset-p3-4` 数字是历史，不能当作当前结果。
+- P3-B 确定性点（ADR 0008、`docs/item-catalog.md`）：
+  1. 36 件池道具（8 主动/28 被动）、24 协同、3 套装（9 个唯一套件）、角色初始被动 `bond_flower/bond_horn`；新增 12 件池道具的池成员/权重/品质与图标覆盖。
+  2. 新派生字段（`kbMul/activeCdMul/pickupRadiusMul/coinDropBonus/startBounces/setFroststar/setGlutton`）由 `BuildResolver.resolve` 固定顺序计算；新 hook（`guard` 的 on_room_enter、`spike/soulshard` 的 on_hurt、`coil` 的 on_kill、霜爆/连锁等）复用既有预算/深度；未新增直接 `Input` 或系统随机。
+  3. 3 个新主动（mint/turret/lullaby）效果在 `ItemEffects.use_active`，炮台在 `tick_turret`；初始被动写入 `owned` 后走同一 `BuildResolver`。
+- P3-C 确定性点（ADR 0006）：
+  1. `Deals.angel_chance` 为 `0.5 + 0.2 × skipped` 封顶 `0.9`，本局买过恶魔后 `0`；每层 `start_floor` 在 `gen_floor` 后用 `generation` 流掷一次 `dealType` 并写入房间；`dealsSkipped` 在 `goto_next_floor` 中仅当未买且 `dealsDisabled=false` 时递增。
+  2. 天使免费 2 选 1（选中后两报价都 `bought`、`dealPicked=true`、`floorDealBought=true`、`angelDealsTaken++`）；恶魔沿用容器支付；`notrade` 的 `dealsDisabled` 阻止 `activate_boss_exit` 解除 `sealed`。
+  3. `clear_rocks` 只改 `G_ROCK→G_FLOOR`；`open_secret_if_bomb` 命中 `secretCandidate.fromCell` 时一次事务更新两侧 `doors`/门格/`hiddenFromMap=false` 与 `world.secretOpened=true`，重入返回 false。
+  4. 诅咒房首次进入由 `Economy.pay_half_heart` 支付并 `grant_curse_rewards`（1 个 `risk` 基座 + 1 个上锁 `risk` 箱，`curseRewardGranted` 防重）；牺牲房 `try_sacrifice` 4 档，满档/生命不足不扣血；`cursePaid/curseRewardGranted/sacrifice` 均在 `Digest.ROOM_KEYS`。
+- P3-D 确定性点（ADR 0007）：
+  1. `Modifiers.resolve(contracts, challenge)` 排序/去重、CT-01+CT-05 互斥、未知 ID 报错；`*Mul` 相乘、delta/extra 相加、`startItems` 合并、`startRedHalf/tickLimit` 覆盖。`run_config.modifiers` 进入快照与回放；`GameState.make_player/start_floor/roll_item/roll_run_items`、`EnemySystem.make_enemy`、`Combat.drop_loot/activate_boss_exit`、`RoomRules.spawn_challenge_wave`、`main._finish_tick/_populate_room` 只通过 `Modifiers` query 读取。
+  2. 5 契约 CT-01..CT-05、6 挑战固定种子/角色/参数（barehand/glasscannon/chainreaction/notrade/timed/eliterush）；`timed` 只计玩法 tick（`tickLimit=7200`），不读系统时钟。
+  3. `Endings.resolve` 优先级 归一（任意套装）→ 清白者（无套装且 `devilDealsTaken==0`）→ 逃出地牢；`set_state(ST_WIN)` 写入 `ending`，并进入 `Digest` run、历史与 `final.ending`。
+  4. `SeedCodec` 字符集 32、7 位载荷 + 1 位 mod 32 校验、`DD-XXXX-XXXX`；`Daily.seed_for = (sha256("duoduo-daily-v1:" + ruleset + ":" + date)[0..8] & 0x7fffffff)`，角色由 sha256 前 2 hex mod 角色数，每日 `unlockSetHash="daily:<ruleset>"`；每日无契约/挑战，模拟只持有固化整数种子与配置。
+  5. `MetaStore` 只在 LIVE 读写 `user://profile.json` / `user://run_history.json`；CLI/回放不读取实时档案/时钟。`unlockSetHash = "unlock-v1:" + sha256(sorted(ids))`；档案/历史不进玩法摘要（但 `seenEnemies` 收集进 run 供 LIVE 档案更新）。
+  6. `ExplorerBot` 只通过 `Controls.SCRIPT`；`qa/sim/sweep.mjs` 调用 `scripts/cli/sim.mjs`，原始 JSONL 在忽略目录，汇总与报告在 `docs/qa/p3-sweep-*`。
+- 快照/回放变化：
+  - `snapshot-v4` 的 `runConfig` 固化 `contracts/challenge/modifiers/unlockSetHash/dailyDate/settings`；`run` 新增 `dealsSkipped/angelDealsTaken/floorDealBought/ending/seenEnemies`；`world` 新增 `secretOpened`；房间字段新增 `dealPicked/curseRewardGranted`；`deals`/`dealsSkipped` 等与 P3-C/D 状态进入检查点。
+  - `replay-v4` 头部可选 `dailyDate`，并固化 `contracts/challenge/modifiers/unlockSetHash`；`Replay.validate` 对旧 ruleset 返回 code 3。示例 `qa/replay/example-replay-v4.json` 为 seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p3-5`，initial `504679e01ae57ae29becc5b1c15d0dd28c7c42f26b3175db76dd01e640e2bed4`，final `00938ae02a4379946e31bba43c409d67f4b80b881c3043fd105709ed59c72001`，6 checkpoints。
+- 本机实测（2026-12-23，`ruleset-p3-5`）：
+  - `npm run test:guards`：**135/135**（静态检查，非运行时；新增 P3-C/D 元系统/界面与 P3-B 计数/图标检查）。
+  - `npm run test:runtime`：unit **75/75**、scene **11/11**、prop **5/5**、boss **7/7**、perf **3/3**，共 **101/101**，0 引擎错误。unit 新增 `P3B-ITEMS-01/P3B-ACTIVE-01/P3C-DEAL-01/P3C-BOMB-01/P3C-SACRIFICE-01/P3C-CURSE-01/P3D-MOD-01/P3D-ENDING-01/P3D-SEED-01/P3D-META-01/P3D-BOT-01`；`P3B-ITEMS-01` 与 `P3B-ACTIVE-01` 覆盖 36/8/24/3、新主动、角色初始物；BOSS-07 的测试 Boss 单独放大血量以观测预警（不改变正式数值）。
+  - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true；fast-check 500 runs PASS。
+  - `npm run test:smoke`：PASS（测试模式 36 道具/24 协同/3 套装；900 tick）。
+  - `npm run qa:sprites`：**234 张 / 25 组 × 6 帧 PASS**；`npm run qa:hero-art`：PASS（36/36）。
+  - `npm run test:p3-sweep`：小矩阵 26 局（3 角色 × 5 种子 ExplorerBot 基线 + 6 挑战 + 3 契约 + 2 每日，maxTicks 2400）；原始 JSONL 在 `qa/reports/p3/`（忽略），汇总/报告 `docs/qa/p3-sweep-report.md`、`p3-sweep-summary.json`、`p3-sweep-runs.csv`（Bot 是规则代理，不代表人类）。
+  - `npm run test:p3-balance`：重跑小样本 GreedyBot 报告（结果见 `docs/qa/balance-report.md`，仅健壮性）。
+- 本轮未复跑：浏览器 E2E-09～13、`ci:quick`/`ci:full`、`verify_p1` 200 局重验收、真实 D3D11 GPU、WebAudio RMS、稳定 Web 性能门禁；Web 构建与只读 Bridge 复验见质量报告 §12。未做真人试玩/平衡评审，不声明人类难度/通关率。
+- 已知限制：部分新协同/被动（stormchain/thornburst/turretlink/frostsoul 等）只有组合断言或静态接线，未逐件独立场景；诅咒房进入支付由 `_enter_room` 代码路径 + 奖励 unit 覆盖，未新增完整浏览器场景；标题/档案/种子码 UI 只做静态守卫与单元级路径检查，未做真实浏览器点击回归。

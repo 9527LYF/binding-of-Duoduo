@@ -8,7 +8,7 @@ import {
 } from './common.mjs';
 
 const VALUE_OPTS = new Set([
-	'seed', 'seeds', 'character', 'contracts', 'challenge', 'unlock-profile', 'bot', 'bots', 'max-ticks', 'repeat',
+	'seed', 'seeds', 'character', 'contracts', 'challenge', 'daily', 'seed-code', 'unlock-profile', 'bot', 'bots', 'max-ticks', 'repeat',
 	'record-dir', 'failure-dir', 'out', 'events', 'expect-digest', 'presentation-churn', 'dump-actions',
 	'snapshots-dir', 'build-id', 'audit', 'cli',
 ]);
@@ -18,9 +18,10 @@ const TRACE_OPTS = ['snapshots-dir'];
 
 function usage() {
 	usageExit([
-		'用法: node scripts/cli/sim.mjs --seeds=a-b,c --character=rotate|duoduo|landou|juanjuan --bot=none|scripted|greedy',
+		'用法: node scripts/cli/sim.mjs --seeds=a-b,c --character=rotate|duoduo|landou|juanjuan --bot=none|scripted|greedy|explorer',
 		'       [--max-ticks=N] [--repeat=N] [--out=results.jsonl] [--record-dir=DIR] [--trace-digest[=FILE|DIR]]',
 		'       [--events=events.jsonl] [--failure-dir=DIR] [--fail-fast] [--quiet] [--unlock-profile=none|fixture]',
+		'       [--contracts=CT-01,CT-02] [--challenge=<id>] [--daily=YYYY-MM-DD|today] [--seed-code=DD-XXXX-XXXX]',
 		'       [--expect-digest=HEX] [--presentation-churn=N] [--dump-actions=FILE|DIR] [--snapshots-dir=DIR]',
 		'       [--audit=generation] [--build-id=ID]',
 	]);
@@ -29,7 +30,7 @@ function usage() {
 let rawArgs = process.argv.slice(2);
 if (rawArgs.includes('--help') || rawArgs.includes('-h')) usage();
 let args = normalizeArgs(rawArgs, VALUE_OPTS, OPTIONAL_VAL_OPTS);
-if (!args.some((a) => a === '--sim' || a.startsWith('--seeds=') || a.startsWith('--seed=') || a.startsWith('--audit=') || a.startsWith('--cli='))) {
+if (!args.some((a) => a === '--sim' || a.startsWith('--seeds=') || a.startsWith('--seed=') || a.startsWith('--audit=') || a.startsWith('--cli=') || a.startsWith('--challenge=') || a.startsWith('--daily=') || a.startsWith('--seed-code='))) {
 	usage();
 }
 for (const name of PATH_OPTS) {

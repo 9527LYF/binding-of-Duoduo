@@ -6,10 +6,11 @@ static func make_enemy(name: String, x: float, y: float) -> Dictionary:
 	var hp := float(d["hp"])
 	if Enemies.is_boss(name):
 		hp = Enemies.boss_hp(name, GameState.floor)
+	hp *= Modifiers.num("enemyHpMul", 1.0)
 	var e: Dictionary = {
 		"id": GameState.next_id(), "name": name, "x": x, "y": y,
 		"r": float(d["r"]), "hp": hp, "maxHp": hp,
-		"speed": float(d["speed"]), "dmg": int(d.get("dmg", 1)),
+		"speed": float(d["speed"]), "dmg": int(d.get("dmg", 1)) + Modifiers.int_param("enemyDmgAdd", 0),
 		"cost": int(d["cost"]),
 		"fly": bool(d.get("fly", false)),
 		"leaper": bool(d.get("leaper", false)),
@@ -27,6 +28,7 @@ static func make_enemy(name: String, x: float, y: float) -> Dictionary:
 		"coreRespawnT": 0.0, "weakT": 0.0, "phaseInvuln": 0.0,
 		"telegraph": false, "telegraphKind": "", "telegraphAim": 0.0,
 	}
+	GameState.seenEnemies[name] = true
 	return e
 
 static func random_spawn_point() -> Vector2:

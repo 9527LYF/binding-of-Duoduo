@@ -74,6 +74,8 @@ static func spawn_challenge_wave(room: Dictionary, wave: int) -> void:
 			e["hp"] = e["maxHp"]
 			e["crown"] = true
 			e["dmg"] = int(e.get("dmg", 1)) + 1
+			e["maxHp"] = ceilf(float(e["maxHp"]) * Modifiers.num("eliteHpMul", 1.0))
+			e["hp"] = e["maxHp"]
 			e["trait"] = EliteTraits.roll()
 			EliteTraits.init_traits(e)
 		RoomAffixes.apply_spawn(room, e)

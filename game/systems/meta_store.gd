@@ -1,0 +1,201 @@
+class_name MetaStore
+## P3-D 本地档案/历史/解锁。只由 LIVE 流程调用；CLI 仿真与回放不读取/写入实时档案。
+## 原子写：写 .tmp 后 rename；损坏 JSON 备份为 .corrupt 并回到默认值。
+
+const PROFILE_SCHEMA := 1
+const HISTORY_SCHEMA := 1
+const HISTORY_LIMIT := 50
+const LOCKED := {"turret": "unlock_win", "lullaby": "unlock_runs", "coil": "unlock_items"}
+
+static var base_dir: String = "user://"
+
+static func set_base_dir(path: String) -> void:
+	base_dir = path if path.ends_with("/") else path + "/"
+
+static func reset_base_dir() -> void:
+	base_dir = "user://"
+
+static func _profile_path() -> String:
+	return base_dir + "profile.json"
+
+static func _history_path() -> String:
+	return base_dir + "run_history.json"
+
+static func _str_array(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for x in v:
+			var s := str(x)
+			if not s.is_empty() and not out.has(s):
+				out.append(s)
+	out.sort()
+	return out
+
+static func _locked_ids() -> Array:
+	var out: Array = LOCKED.keys()
+	out.sort()
+	return out
+
+static func default_unlocked_items() -> Array:
+	var locked := _locked_ids()
+	var out: Array = []
+	for id in Items.all_ids():
+		if not locked.has(String(id)):
+			out.append(String(id))
+	out.sort()
+	return out
+
+static func default_profile() -> Dictionary:
+	return {
+		"schema": PROFILE_SCHEMA,
+		"discoveredItems": [], "discoveredEnemies": [], "discoveredRooms": [],
+		"endings": [], "bestChallenges": {}, "unlockedItems": default_unlocked_items(),
+		"runs": 0, "wins": 0,
+	}
+
+static func _normalize_profile(raw: Dictionary) -> Dictionary:
+	var p: Dictionary = default_profile()
+	p["schema"] = int(raw.get("schema", PROFILE_SCHEMA))
+	for key in ["discoveredItems", "discoveredEnemies", "discoveredRooms", "endings"]:
+		p[key] = _str_array(raw.get(key, []))
+	if raw.get("bestChallenges") is Dictionary:
+		p["bestChallenges"] = (raw["bestChallenges"] as Dictionary).duplicate(true)
+	if raw.get("unlockedItems") is Array:
+		var unlocked := _str_array(raw["unlockedItems"])
+		for id in default_unlocked_items():
+			if not unlocked.has(String(id)):
+				unlocked.append(String(id))
+		unlocked.sort()
+		p["unlockedItems"] = unlocked
+	p["runs"] = int(raw.get("runs", 0))
+	p["wins"] = int(raw.get("wins", 0))
+	return p
+
+static func evaluate_unlocks(profile: Dictionary) -> Dictionary:
+	var unlocked := _str_array(profile.get("unlockedItems", default_unlocked_items()))
+	for id in default_unlocked_items():
+		if not unlocked.has(String(id)):
+			unlocked.append(String(id))
+	var discovered := _str_array(profile.get("discoveredItems", []))
+	if int(profile.get("wins", 0)) >= 1 and not unlocked.has("turret"):
+		unlocked.append("turret")
+	if int(profile.get("runs", 0)) >= 3 and not unlocked.has("lullaby"):
+		unlocked.append("lullaby")
+	if discovered.size() >= 12 and not unlocked.has("coil"):
+		unlocked.append("coil")
+	unlocked.sort()
+	profile["unlockedItems"] = unlocked
+	return profile
+
+static func _backup_corrupt(path: String) -> void:
+	var backup := path + ".corrupt"
+	if FileAccess.file_exists(backup):
+		DirAccess.remove_absolute(backup)
+	DirAccess.rename_absolute(path, backup)
+
+static func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {"ok": false, "missing": true, "data": {}}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {"ok": false, "missing": false, "data": {}}
+	var txt := f.get_as_text()
+	f.close()
+	var j := JSON.new()
+	if j.parse(txt) != OK or not (j.data is Dictionary):
+		_backup_corrupt(path)
+		return {"ok": false, "missing": false, "corrupt": true, "data": {}}
+	return {"ok": true, "missing": false, "data": j.data}
+
+static func _write_json_atomic(path: String, data: Dictionary) -> bool:
+	DirAccess.make_dir_recursive_absolute(base_dir)
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(data, "  ", false, true) + "\n")
+	f.close()
+	var err := DirAccess.rename_absolute(tmp, path)
+	if err != OK:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+		err = DirAccess.rename_absolute(tmp, path)
+	return err == OK
+
+static func load_profile() -> Dictionary:
+	var r := _read_json(_profile_path())
+	if bool(r.get("missing", false)):
+		return default_profile()
+	if not bool(r.get("ok", false)):
+		return default_profile()
+	return _normalize_profile(r["data"] as Dictionary)
+
+static func save_profile(profile: Dictionary) -> bool:
+	return _write_json_atomic(_profile_path(), profile)
+
+static func hash_for(ids: Array) -> String:
+	var sorted := _str_array(ids)
+	return "unlock-v1:" + ",".join(sorted).sha256_text()
+
+static func unlocked_items(profile: Dictionary) -> Array:
+	return _str_array(profile.get("unlockedItems", default_unlocked_items()))
+
+static func default_history() -> Dictionary:
+	return {"schema": HISTORY_SCHEMA, "runs": []}
+
+static func load_history() -> Dictionary:
+	var r := _read_json(_history_path())
+	if bool(r.get("missing", false)):
+		return default_history()
+	if not bool(r.get("ok", false)):
+		return default_history()
+	var d: Dictionary = r["data"]
+	var runs: Array = []
+	if d.get("runs") is Array:
+		runs = (d["runs"] as Array).duplicate(true)
+	return {"schema": int(d.get("schema", HISTORY_SCHEMA)), "runs": runs}
+
+static func append_history(entry: Dictionary) -> Dictionary:
+	var h := load_history()
+	var runs: Array = h.get("runs", [])
+	runs.append(entry.duplicate(true))
+	while runs.size() > HISTORY_LIMIT:
+		runs.pop_front()
+	h["runs"] = runs
+	_write_json_atomic(_history_path(), h)
+	return h
+
+static func clear_history() -> void:
+	_write_json_atomic(_history_path(), default_history())
+
+static func record_run(entry: Dictionary) -> Dictionary:
+	var profile := load_profile()
+	profile["runs"] = int(profile.get("runs", 0)) + 1
+	if String(entry.get("result", "")) == "victory":
+		profile["wins"] = int(profile.get("wins", 0)) + 1
+	for key in ["items", "enemies", "rooms"]:
+		var field: String = {"items": "discoveredItems", "enemies": "discoveredEnemies", "rooms": "discoveredRooms"}[key]
+		var arr: Array = profile.get(field, [])
+		for v in (entry.get(key, []) as Array):
+			if not arr.has(str(v)):
+				arr.append(str(v))
+		arr.sort()
+		profile[field] = arr
+	var ending := String(entry.get("ending", ""))
+	if not ending.is_empty() and ending != "death" and ending != "timeout" and not (profile["endings"] as Array).has(ending):
+		(profile["endings"] as Array).append(ending)
+		(profile["endings"] as Array).sort()
+	var ch := String(entry.get("challenge", ""))
+	if not ch.is_empty():
+		var best: Dictionary = profile.get("bestChallenges", {})
+		var cur: Dictionary = best.get(ch, {})
+		var wins := int(cur.get("wins", 0)) + (1 if String(entry.get("result", "")) == "victory" else 0)
+		var runs := int(cur.get("runs", 0)) + 1
+		best[ch] = {"wins": wins, "runs": runs,
+			"bestFloor": maxi(int(cur.get("bestFloor", 0)), int(entry.get("floor", 0))),
+			"bestTicks": mini(int(cur.get("bestTicks", 999999999)), int(entry.get("ticks", 0)))}
+		profile["bestChallenges"] = best
+	profile = evaluate_unlocks(profile)
+	save_profile(profile)
+	append_history(entry)
+	return profile

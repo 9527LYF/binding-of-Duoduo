@@ -47,7 +47,7 @@ add('角色显示名与旧 IP 名称清零',
 	/\"name\":\s*\"朵朵\"/.test(chars) && /\"name\":\s*\"蓝豆\"/.test(chars) && /\"name\":\s*\"卷卷\"/.test(chars));
 
 const itemIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)"/g)].map((m) => m[1]);
-add('道具集合 = 24 且 id 唯一（P3-S 池道具）', itemIds.length === 24 && new Set(itemIds).size === 24, itemIds.length);
+add('道具集合 = 36 且 id 唯一（P3 完整池道具）', itemIds.length === 36 && new Set(itemIds).size === 36, itemIds.length);
 
 const enemyKeys = [...enemies.matchAll(/^\s*"([a-z0-9]+)":\s*\{/gm)].map((m) => m[1]);
 add('敌人集合 = 19', enemyKeys.length === 19 && new Set(enemyKeys).size === 19, enemyKeys.length);
@@ -81,8 +81,8 @@ add('Web 导出预设存在且输出到 build/web', /name="Web"/.test(preset)
 const syn = read('data/synergies.gd');
 const aff = read('data/room_affixes.gd');
 const trait = read('data/elite_traits.gd');
-const keysOf = (s) => [...s.matchAll(/\{"key":\s*"([a-z]+)"/g)].map((m) => m[1]);
-add('协同组数 = 16', keysOf(syn).length === 16, keysOf(syn).length);
+const keysOf = (s) => [...s.matchAll(/\{"key":\s*"([a-z_]+)"/g)].map((m) => m[1]);
+add('协同组数 = 24', keysOf(syn).length === 24, keysOf(syn).length);
 add('房间词缀数 = 6', keysOf(aff).length === 6, keysOf(aff).length);
 add('精英词缀数 = 4', keysOf(trait).length === 4, keysOf(trait).length);
 const needs = [...syn.matchAll(/"need":\s*\[([^\]]+)\]/g)]
@@ -206,7 +206,7 @@ const hdMap = JSON.parse(read('assets/sprites_hd/sprites.json'));
 const baseKeys = Object.keys(baseMap);
 const missingHd = baseKeys.filter((k) => !hdMap[k]);
 add('精修覆盖包索引完整', missingHd.length === 0, `基线 ${baseKeys.length} / 覆盖 ${Object.keys(hdMap).length} / 缺失 ${missingHd.length}`);
-add('基线索引 = 222 且键唯一（含 25 组角色/敌人 6 帧、6 个新道具图标与契约商人 NPC）', baseKeys.length === 222 && new Set(baseKeys).size === 222, baseKeys.length);
+add('基线索引 = 234 且键唯一（含 25 组角色/敌人 6 帧、36 个池道具图标与契约商人 NPC）', baseKeys.length === 234 && new Set(baseKeys).size === 234, baseKeys.length);
 
 const hdDir = path.join(GAME_DIR, 'assets/sprites_hd');
 const hearts = ['heartFull', 'heartEmpty', 'heartItem'];
@@ -224,11 +224,13 @@ const sizeOK = redraw.rows.every((r) => baseMap[r.key] && hdMap[r.key] && (() =>
 	const target = ART_TARGETS[r.key] || [baseMap[r.key].w, baseMap[r.key].h];
 	return hdMap[r.key].w === target[0] && hdMap[r.key].h === target[1];
 })());
-const NEW_ITEM_ICON_KEYS = ['itemIcons_blink', 'itemIcons_purify', 'itemIcons_nova', 'itemIcons_sprout', 'itemIcons_orbit', 'itemIcons_souljar', 'dealKeeper'];
+const NEW_ITEM_ICON_KEYS = ['itemIcons_blink', 'itemIcons_purify', 'itemIcons_nova', 'itemIcons_sprout', 'itemIcons_orbit', 'itemIcons_souljar',
+	'itemIcons_mint', 'itemIcons_turret', 'itemIcons_lullaby', 'itemIcons_snowbloom', 'itemIcons_luckycat', 'itemIcons_magnet',
+	'itemIcons_soulshard', 'itemIcons_knockback', 'itemIcons_battery', 'itemIcons_guard', 'itemIcons_spike', 'itemIcons_coil', 'dealKeeper'];
 const oldRedrawRows = redraw.rows.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
 const oldChanged = changed.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
 add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 72 && oldChanged.length === oldRedrawRows.length && sizeOK,
-	`报告 ${redraw.rows.length} / 旧键实际变更 ${oldChanged.length}/${oldRedrawRows.length} / 新图标 7（基线即 PD-16 画法，与 HD 字节相同）`);
+	`报告 ${redraw.rows.length} / 旧键实际变更 ${oldChanged.length}/${oldRedrawRows.length} / 新图标 19（基线即 PD-16 画法，与 HD 字节相同）`);
 add('重画清单覆盖全部重画键', [...REDRAW_KEYS].every((k) => redraw.rows.some((r) => r.key === k)), REDRAW_KEYS.size);
 
 const heroKeys = Object.keys(ART_TARGETS).filter((k) => k.startsWith('hero'));
@@ -298,10 +300,21 @@ if (perfArg >= 0) {
 	} else {
 		const data = JSON.parse(fs.readFileSync(perfPath, 'utf8'));
 		const modes = ['idle', 'play', 'testmode'];
-		const bad = modes.filter((m) => !data[m] || Number(data[m].fps) < 50);
-		add('帧率阈值 ≥50fps', bad.length === 0,
-			bad.length ? bad.map((m) => `${m}=${data[m] && data[m].fps}`).join(',')
-				: modes.map((m) => `${m}=${Number(data[m].fps).toFixed(1)}`).join(' '));
+		// GitHub-hosted runner 无 GPU、SwiftShader 软件渲染且 CPU 共享：web_perf.mjs 在该环境
+		// 写 gateAdvisory=true，不套用开发机参考环境的绝对 50fps 阈值，但仍要求 0 错误、
+		// 三种模式都采到帧（见 docs/qa/quality-report.md §12）。
+		if (data.gateAdvisory === true) {
+			const noFrames = modes.filter((m) => !data[m] || !(Number(data[m].frames) > 0));
+			add('hosted CI 帧率仅记录（不作绝对门禁）',
+				data.pass === true && data.errors === 0 && noFrames.length === 0,
+				noFrames.length ? noFrames.join(',') + ' 未采到帧'
+					: modes.map((m) => `${m}=${Number(data[m].fps).toFixed(1)}`).join(' '));
+		} else {
+			const bad = modes.filter((m) => !data[m] || Number(data[m].fps) < 50);
+			add('帧率阈值 ≥50fps', bad.length === 0,
+				bad.length ? bad.map((m) => `${m}=${data[m] && data[m].fps}`).join(',')
+					: modes.map((m) => `${m}=${Number(data[m].fps).toFixed(1)}`).join(' '));
+		}
 	}
 }
 
@@ -482,9 +495,9 @@ add('P1 tick：Config 版本/时间基线', /const GAME_VERSION := "/.test(cfg) 
 	&& /const CONTENT_VERSION := "/.test(cfg) && /const TICK_RATE := 60/.test(cfg));
 
 const digestGd = gdText.get('systems/digest.gd') || '';
-add('P3 摘要：snapshot-v3 / digest-v3 规范化与字段级 diff',
+add('P3 摘要：snapshot-v4 / digest-v4 规范化与字段级 diff',
 	hasGd('systems/digest.gd')
-	&& digestGd.includes('const SNAPSHOT_VERSION := "snapshot-v3"') && digestGd.includes('const DIGEST_VERSION := "digest-v3"')
+	&& digestGd.includes('const SNAPSHOT_VERSION := "snapshot-v4"') && digestGd.includes('const DIGEST_VERSION := "digest-v4"')
 	&& digestGd.includes('static func canonicalize') && digestGd.includes('sha256_text()')
 	&& digestGd.includes('static func diff_snapshots') && digestGd.includes('"rng": Rng.state_snapshot()'));
 add('P1 摘要：快照排除表现/提示/相机字段', digestGd.includes('for pk in ["deadAt", "flash", "telegraph", "telegraphKind", "telegraphAim"]') && digestGd.includes('e.erase("room")')
@@ -499,20 +512,20 @@ add('P1 事件：进房/清房/Boss/宝箱/商店/结局信号接线',
 
 let replaySchemaOK = false; let replayExampleOK = false; let replayDetail = '';
 try {
-	const schema = JSON.parse(readRepo('qa/replay/replay-v3.schema.json'));
-	const ex = JSON.parse(readRepo('qa/replay/example-replay-v3.json'));
+	const schema = JSON.parse(readRepo('qa/replay/replay-v4.schema.json'));
+	const ex = JSON.parse(readRepo('qa/replay/example-replay-v4.json'));
 	replaySchemaOK = schema.$schema && schema.type === 'object' && Array.isArray(schema.required) && schema.properties?.final?.properties?.result?.enum?.length === 3;
 	const hex64 = /^[0-9a-f]{64}$/;
 	const req = ['schemaVersion', 'gameVersion', 'rulesetVersion', 'contentVersion', 'godotVersion', 'digestVersion', 'snapshotVersion', 'tickRate', 'seed', 'character', 'contracts', 'challenge', 'modifiers', 'unlockSetHash', 'settings', 'inputs', 'initialDigest', 'checkpoints', 'final'];
 	const inputsOK = ex.inputs.every((e) => Number.isInteger(e.tick) && e.tick >= 0 && gameplayActions.includes(e.action) && typeof e.pressed === 'boolean');
 	const cpOK = ex.checkpoints.length >= 1 && ex.checkpoints.every((c, i) => Number.isInteger(c.tick) && hex64.test(c.digest) && (i === 0 || c.tick > ex.checkpoints[i - 1].tick));
-	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v3' && ex.digestVersion === 'digest-v3'
-		&& ex.snapshotVersion === 'snapshot-v3' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
-		&& ex.rulesetVersion === 'ruleset-p3-4' && ex.contentVersion === 'content-p3-3'
+	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v4' && ex.digestVersion === 'digest-v4'
+		&& ex.snapshotVersion === 'snapshot-v4' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
+		&& ex.rulesetVersion === 'ruleset-p3-5' && ex.contentVersion === 'content-p3-4'
 		&& hex64.test(ex.initialDigest) && hex64.test(ex.final.digest) && inputsOK && cpOK;
 	replayDetail = `${ex.inputs.length} inputs / ${ex.checkpoints.length} checkpoints`;
 } catch (e) { replayDetail = `解析失败: ${e.message}`; }
-add('P3 回放：replay-v3 schema 与示例文件合法', replaySchemaOK && replayExampleOK && /"const": "replay-v3"/.test(readRepo('qa/replay/replay-v3.schema.json')), replayDetail);
+add('P3 回放：replay-v4 schema 与示例文件合法', replaySchemaOK && replayExampleOK && /"const": "replay-v4"/.test(readRepo('qa/replay/replay-v4.schema.json')), replayDetail);
 
 const cliFiles = ['scripts/cli/sim.mjs', 'scripts/cli/replay.mjs', 'scripts/cli/trace_diff.mjs', 'scripts/cli/verify_p1.mjs',
 	'scripts/cli/common.mjs', 'game/cli/cli_runner.gd', 'game/cli/run_session.gd', 'game/cli/bots.gd',
@@ -524,9 +537,9 @@ add('P1 失败包：六类现场文件 + 目录命名约定',
 	['meta.json', 'replay.json', 'snapshot.json', 'digest.json', 'log.txt', 'report.md'].every((f) => fbGd.includes(f))
 	&& fbGd.includes('_truncate_log') && fbGd.includes('{BUNDLE_REL}'));
 const botsGd = gdText.get('cli/bots.gd') || '';
-add('P1 Bot：ScriptedBot + GreedyBot 实现，ExplorerBot 明确未实现',
+add('P1/P3-D Bot：ScriptedBot + GreedyBot + ExplorerBot 实现',
 	botsGd.includes('class ScriptedBot') && botsGd.includes('class GreedyBot') && botsGd.includes('Rng.randf("bot")')
-	&& botsGd.includes('ExplorerBot 属 P3-D，尚未实现') && !/class ExplorerBot/.test(botsGd));
+	&& botsGd.includes('class ExplorerBot') && botsGd.includes('func _choose_exit_dir'));
 add('P1 回放运行器：版本不匹配退出码 3 / 强制 REPLAY / 首错 tick 定位',
 	gdText.get('systems/replay.gd').includes('"code": 3') && gdText.get('cli/run_session.gd').includes('Controls.set_replay_mode(replay_events)')
 	&& gdText.get('cli/cli_runner.gd').includes('return 3') && gdText.get('cli/cli_runner.gd').includes('"firstMismatch": first'));
@@ -548,7 +561,7 @@ add('P1 构建/服务：WebQA 构建入口与可指定目录的本地服务',
 	buildWebJs.includes("QA_MODE = process.argv.includes('--qa')") && buildWebJs.includes("preset: PRESET") && buildWebJs.includes('qaBuild: QA_MODE')
 	&& serveJs.includes('--dir='));
 
-const p1Docs = ['docs/determinism.md', 'qa/replay/replay-v3.schema.json', 'qa/replay/example-replay-v3.json', 'qa/tools/web_bridge_check.mjs'];
+const p1Docs = ['docs/determinism.md', 'qa/replay/replay-v4.schema.json', 'qa/replay/example-replay-v4.json', 'qa/tools/web_bridge_check.mjs'];
 const missingP1Docs = p1Docs.filter((p) => !fs.existsSync(path.join(REPO_ROOT, p)));
 add('P1 文档/规范/示例/浏览器验收脚本存在', missingP1Docs.length === 0, missingP1Docs.join(',') || `${p1Docs.length} 项`);
 
@@ -569,6 +582,15 @@ const enemyGd = gdText.get('scenes/entities/enemy.gd') || '';
 const projGd = gdText.get('scenes/entities/projectiles.gd') || '';
 const playerGd = gdText.get('scenes/entities/player.gd') || '';
 const qaBridgeGd = gdText.get('autoload/qa_bridge.gd') || '';
+const dealsGd = gdText.get('data/deals.gd') || '';
+const contractsGd = gdText.get('data/contracts.gd') || '';
+const challengesGd = gdText.get('data/challenges.gd') || '';
+const modifiersGd = gdText.get('systems/modifiers.gd') || '';
+const endingsGd = gdText.get('systems/endings.gd') || '';
+const seedCodecGd = gdText.get('systems/seed_codec.gd') || '';
+const dailyGd = gdText.get('systems/daily.gd') || '';
+const metaGd = gdText.get('systems/meta_store.gd') || '';
+const cliRunnerGd = gdText.get('cli/cli_runner.gd') || '';
 
 const poolIds = [...itemPools.matchAll(/^\s*"([a-z_]+)":\s*\{"cn":/gm)].map((m) => m[1]);
 add('P3 池：5 主池（treasure/shop/boss/deal/risk）',
@@ -577,16 +599,18 @@ add('P3 池：5 主池（treasure/shop/boss/deal/risk）',
 	&& itemPools.includes('static func pool_for'), poolIds.join(','));
 const activeIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)",\s*"kind":\s*"active"/g)].map((m) => m[1]);
 const poolCount = (poolId) => (items.match(new RegExp('"' + poolId + '"', 'g')) || []).length;
-add('P3 池：24 件池道具/5 主动/6 新道具图标与池成员引用',
-	activeIds.length === 5 && itemIds.length === 24 && ['blink', 'purify', 'nova', 'sprout', 'orbit', 'souljar'].every((id) => itemIds.includes(id))
+add('P3 池：36 件池道具/8 主动/6 新道具图标与池成员引用',
+	activeIds.length === 8 && itemIds.length === 36 && ['blink', 'purify', 'nova', 'sprout', 'orbit', 'souljar', 'mint', 'turret', 'lullaby'].every((id) => itemIds.includes(id))
 	&& itemIds.every((id) => baseMap[`itemIcons_${id}`] && hdMap[`itemIcons_${id}`])
-	&& poolCount('treasure') >= 24 && poolCount('deal_devil') >= 6 && poolCount('deal_angel') >= 6 && poolCount('risk') >= 4,
+	&& poolCount('treasure') >= 30 && poolCount('deal_devil') >= 6 && poolCount('deal_angel') >= 6 && poolCount('risk') >= 4,
 	`池道具 ${itemIds.length} / 主动 ${activeIds.length} / devil=${poolCount('deal_devil')} angel=${poolCount('deal_angel')} risk=${poolCount('risk')}`);
 
-const setPiecesMatch = /"pieces":\s*\[([^\]]+)\]/.exec(setsGd);
-const setPieceIds = setPiecesMatch ? [...setPiecesMatch[1].matchAll(/"([a-zA-Z]+)"/g)].map((m) => m[1]) : [];
-add('P3 套装：1 套 3 件且套件均为池道具',
-	(setsGd.match(/"key":\s*"sticky_family"/g) || []).length === 1 && setPieceIds.length === 3
+const setKeys = [...setsGd.matchAll(/"key":\s*"([a-z_]+)"/g)].map((m) => m[1]);
+const setPieceIds = [...setsGd.matchAll(/"pieces":\s*\[([^\]]+)\]/g)]
+	.flatMap((m) => [...m[1].matchAll(/"([a-zA-Z]+)"/g)].map((x) => x[1]));
+add('P3 套装：3 套各 3 件且套件均为池道具',
+	setKeys.length === 3 && ['sticky_family', 'froststar', 'glutton'].every((k) => setKeys.includes(k))
+	&& setPieceIds.length === 9 && new Set(setPieceIds).size === 9
 	&& setPieceIds.every((id) => itemIds.includes(id)) && setsGd.includes('static func active_for')
 	&& resolverGd.includes('Sets.active_for(owned)'), setPieceIds.join(','));
 
@@ -644,10 +668,11 @@ add('P3 Boss：6 Boss（3 原 + 3 新）各 3 个数据表招式且走权重/冷
 	&& enemyGd.includes('static func _update_boss4') && enemyGd.includes('static func _update_boss5') && enemyGd.includes('static func _update_boss6')
 	&& projGd.includes('"novaHasteT"') && playerGd.includes('func _update_orbit'), `cdMin=${(bossGd.match(/"cdMin":/g) || []).length}`);
 
-add('P3 版本与快照：ruleset-p3-4 / content-p3-3 / snapshot-v3 / digest-v3',
-	/const GAME_VERSION := "0\.4\.1"/.test(cfg) && /const RULESET_VERSION := "ruleset-p3-4"/.test(cfg) && /const CONTENT_VERSION := "content-p3-3"/.test(cfg)
-	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v3"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v3"')
-	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken'), 'v0.4.1');
+add('P3 版本与快照：ruleset-p3-5 / content-p3-4 / snapshot-v4 / digest-v4',
+	/const GAME_VERSION := "0\.5\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p3-5"/.test(cfg) && /const CONTENT_VERSION := "content-p3-4"/.test(cfg)
+	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v4"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v4"')
+	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken')
+	&& digestGd.includes('"dealsSkipped": GameState.dealsSkipped') && digestGd.includes('"ending": GameState.ending'), 'v0.5.0');
 
 /* ---------------- 7. P3-A：3 章 6 层 / 生成器 v2 / 房间生态 ---------------- */
 const floorsCount = (floorsGd.match(/"floorIndex":/g) || []).length;
@@ -680,7 +705,7 @@ add('P3-A 房间约束与骨架：必选/概率上限、诅咒/牺牲入口、4 
 	&& mainGd.includes('Rooms.entry_text') && stateGd.includes('floor = clampi(floor, 1, Config.MAX_FLOOR)'),
 	'constraints+skeleton');
 add('P3-A 摘要 v3：finalized 与 world.floorIndex/code/bossKey/mainPath/secretCandidate/generation',
-	digestGd.includes('"cursePaid", "sacrifice", "finalized"')
+	digestGd.includes('"cursePaid"') && digestGd.includes('"sacrifice", "finalized"')
 	&& digestGd.includes('"floorIndex": int(GameState.world.get("floorIndex", GameState.floor))')
 	&& digestGd.includes('"bossEncounter": str(GameState.world.get("bossEncounter", ""))')
 	&& digestGd.includes('"mainPath": (GameState.world.get("mainPath", []) as Array).duplicate()')
@@ -695,6 +720,33 @@ add('P3-A 可读性：章节横幅、楼层码、小地图图例与新房型颜�
 	'banner+legend+theme');
 add('P3-A 文档：ADR 0004 地图生成规则与楼层表存在',
 	fs.existsSync(path.join(REPO_ROOT, 'docs/adr/0004-map-generation-rules.md')));
+
+add('P3-C 完整：天使/恶魔概率、炸弹清岩与隐藏门、诅咒/牺牲支付',
+	dealsGd.includes('static func angel_chance') && dealsGd.includes('SKIP_ANGEL_BONUS := 0.2')
+	&& dealsGd.includes('MAX_ANGEL_CHANCE := 0.9') && shopGd.includes('deal_angel')
+	&& pickupsGd.includes('dealPicked') && pickupsGd.includes('angelDealsTaken')
+	&& gen.includes('static func clear_rocks') && gen.includes('static func open_secret_if_bomb')
+	&& combatGd.includes('clear_rocks(room, bx, by, Config.BOMB_RADIUS)')
+	&& roomsGd.includes('static func try_sacrifice') && roomsGd.includes('static func grant_curse_rewards')
+	&& mainGd.includes('Rooms.grant_curse_rewards(room)') && mainGd.includes('Economy.pay_half_heart(p)'),
+	'deals+bomb+curse+sacrifice');
+
+add('P3-D 元系统：契约/挑战/修正器/结局/种子码/每日/档案/ExplorerBot',
+	contractsGd.includes('"CT-05"') && challengesGd.includes('"eliterush"')
+	&& modifiersGd.includes('static func resolve') && endingsGd.includes('const UNITY := "归一"')
+	&& endingsGd.includes('const INNOCENT := "清白者"') && endingsGd.includes('const ESCAPE := "逃出地牢"')
+	&& seedCodecGd.includes('static func encode') && seedCodecGd.includes('static func decode')
+	&& dailyGd.includes('static func seed_for') && metaGd.includes('static func record_run')
+	&& botsGd.includes('class ExplorerBot') && cliRunnerGd.includes('"explorer"')
+	&& mainGd.includes('MetaStore.record_run(entry)') && mainGd.includes('titleContracts'),
+	'contracts+challenges+endings+seed+daily+profile+explorer');
+
+add('P3-D 界面：标题元信息/种子码输入/档案/结局显示',
+	controlsGd.includes('start_text_input') && project.includes('meta_contract={')
+	&& hud.includes('_draw_seed_input') && hud.includes('_draw_meta_archive')
+	&& hud.includes('Endings.desc(GameState.ending)') && mainGd.includes('meta_challenge')
+	&& stateGd.includes('titleDaily'),
+	'title-meta+seed-input+archive+ending');
 
 const p3Docs = ['docs/adr/0001-p3-s-item-pools-and-build.md', 'docs/adr/0002-p3-s-half-heart-shop-and-deal.md', 'docs/qa/balance-report.md'];
 const missingP3Docs = p3Docs.filter((p) => !fs.existsSync(path.join(REPO_ROOT, p)));

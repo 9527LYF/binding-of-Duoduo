@@ -4,6 +4,7 @@ extends Node2D
 ## CLI/回放模式：由 CliRunner 关闭 _process 并逐 tick 手动调用 step()。
 
 const CliRunner = preload("res://cli/cli_runner.gd")
+const Digest = preload("res://systems/digest.gd")
 
 const TICK_RATE := 60
 const TICK_DT := 1.0 / 60.0
@@ -19,6 +20,7 @@ var _manual_mode := false
 var _accum := 0.0
 var _live_step_index := 0
 var _started_new_run_this_step := false
+var _meta_recorded_run := false
 
 func _ready() -> void:
 	GameState.state = GameState.ST_TITLE
@@ -95,6 +97,16 @@ func _finish_tick(active_before: bool) -> void:
 	# 暂停/标题期间逻辑 tick 不前进；本 tick 若在 DEATH/WIN 重开则从新局 tick=0 重新计数。
 	if active_before and not _started_new_run_this_step and _is_active_state(GameState.state):
 		GameState.tick += 1
+		var tick_limit := Modifiers.int_param("tickLimit", 0)
+		if tick_limit > 0 and GameState.tick >= tick_limit \
+				and (GameState.state == GameState.ST_PLAY or GameState.state == GameState.ST_FLOOR):
+			GameState.player["dead"] = true
+			GameState.player["dieT"] = 0.0
+			GameState.set_state(GameState.ST_DEATH)
+			GameState.add_toast("限时逃亡", "时限已到")
+	if Controls.mode == Controls.MODE_LIVE and not _meta_recorded_run \
+			and (GameState.state == GameState.ST_WIN or GameState.state == GameState.ST_DEATH):
+		_record_meta_run()
 	_sync_world()
 	if not _manual_mode:
 		if world_view != null:
@@ -143,14 +155,40 @@ func _handle_global_input() -> void:
 			ItemEffects.max_out_player(GameState.player)
 
 func _start_run(test_mode: bool = false, run_seed: int = -1, cfg: Dictionary = {}) -> void:
-	var c: Dictionary = Characters.by_index(GameState.selChar)
-	start_run_explicit(String(c["id"]), run_seed, cfg, test_mode)
+	var use_cfg: Dictionary = cfg.duplicate(true)
+	var char_id := String(Characters.by_index(GameState.selChar)["id"])
+	var use_seed := run_seed
+	if use_cfg.is_empty():
+		if not test_mode:
+			if not GameState.titleDaily.is_empty():
+				var dc: Dictionary = Daily.config_for(GameState.titleDaily)
+				use_seed = int(dc["seed"])
+				char_id = str(dc["character"])
+				use_cfg["dailyDate"] = GameState.titleDaily
+				use_cfg["unlockSetHash"] = str(dc["unlockSetHash"])
+			elif not GameState.titleChallenge.is_empty():
+				var cd: Dictionary = Challenges.def(GameState.titleChallenge)
+				if use_seed < 0:
+					use_seed = int(cd.get("seed", 20261222))
+				char_id = str(cd.get("character", char_id))
+				use_cfg["challenge"] = GameState.titleChallenge
+			else:
+				if use_seed < 0 and GameState.titleSeedOverride >= 0:
+					use_seed = int(GameState.titleSeedOverride)
+				if not GameState.titleContracts.is_empty():
+					use_cfg["contracts"] = GameState.titleContracts.duplicate()
+		var prof := MetaStore.load_profile()
+		prof = MetaStore.evaluate_unlocks(prof)
+		use_cfg["unlockedItems"] = MetaStore.unlocked_items(prof)
+	start_run_explicit(char_id, use_seed, use_cfg, test_mode)
 
 ## 显式开局入口（LIVE 默认种子 / 仿真 / 回放 / 重开都走这里）。
 func start_run_explicit(character_id: String, run_seed: int, cfg: Dictionary = {},
 		test_mode: bool = false) -> void:
 	var c: Dictionary = Characters.by_id(character_id)
 	GameState.new_run(String(c["id"]), run_seed, cfg)
+	Controls.stop_text_input()
+	_meta_recorded_run = false
 	GameState.set_state(GameState.ST_FLOOR)
 	_started_new_run_this_step = true
 	if test_mode:
@@ -160,7 +198,98 @@ func start_run_explicit(character_id: String, run_seed: int, cfg: Dictionary = {
 	_sync_world()
 	AudioDirector.start_music()
 
+func _record_meta_run() -> void:
+	_meta_recorded_run = true
+	var p: Dictionary = GameState.player
+	var items: Array = []
+	for id in (p.get("owned", {}) as Dictionary).keys():
+		if Items.has_id(String(id)):
+			items.append(String(id))
+	var rooms: Array = []
+	for rk in (GameState.world.get("rooms", {}) as Dictionary).keys():
+		var r: Dictionary = GameState.world["rooms"][rk]
+		if bool(r.get("visited", false)):
+			rooms.append(String(r.get("type", "")))
+	var enemies: Array = []
+	for ename in GameState.seenEnemies.keys():
+		enemies.append(String(ename))
+	var rc: Dictionary = GameState.run_config
+	var mode := "normal"
+	if not str(rc.get("dailyDate", "")).is_empty():
+		mode = "daily"
+	elif not str(rc.get("challenge", "")).is_empty():
+		mode = "challenge"
+	elif not (rc.get("contracts", []) as Array).is_empty():
+		mode = "contract"
+	var result := "victory" if GameState.state == GameState.ST_WIN else "death"
+	var entry: Dictionary = {
+		"mode": mode, "date": str(rc.get("dailyDate", "")),
+		"seedCode": SeedCodec.encode(GameState.seed), "seed": GameState.seed,
+		"character": String(p.get("id", "")),
+		"contracts": (rc.get("contracts", []) as Array).duplicate(),
+		"challenge": str(rc.get("challenge", "")),
+		"result": result,
+		"ending": GameState.ending if not GameState.ending.is_empty() else result,
+		"floor": GameState.floor, "kills": GameState.kills, "ticks": GameState.tick,
+		"rulesetVersion": Config.RULESET_VERSION, "finalDigest": Digest.state_digest(),
+		"items": items, "rooms": rooms, "enemies": enemies, "time": GameState.runTimer,
+	}
+	MetaStore.record_run(entry)
+
 func _update_title(dt: float) -> void:
+	if Controls.text_mode:
+		if Controls.is_action_just_pressed("confirm"):
+			var dec := SeedCodec.decode(Controls.text_buffer)
+			if bool(dec.get("ok", false)):
+				GameState.titleSeedOverride = int(dec["seed"])
+				GameState.titleSeedError = ""
+				Controls.stop_text_input()
+			else:
+				GameState.titleSeedError = str(dec.get("error", "种子码非法"))
+		elif Controls.is_action_just_pressed("back_to_title") or Controls.is_action_just_pressed("pause"):
+			Controls.stop_text_input()
+			GameState.titleSeedError = ""
+		return
+	if GameState.titleArchiveOpen:
+		if Controls.is_action_just_pressed("meta_archive") or Controls.is_action_just_pressed("confirm") \
+				or Controls.is_action_just_pressed("pause"):
+			GameState.titleArchiveOpen = false
+		return
+	if Controls.is_action_just_pressed("meta_archive"):
+		GameState.titleArchiveOpen = true
+		return
+	if Controls.is_action_just_pressed("meta_contract"):
+		GameState.titleChallenge = ""
+		GameState.titleDaily = ""
+		var presets: Array = [[], ["CT-01"], ["CT-02"], ["CT-03"], ["CT-04"], ["CT-05"], ["CT-01", "CT-02"], ["CT-03", "CT-04"]]
+		var pidx := 0
+		for i in range(presets.size()):
+			if str(presets[i]) == str(GameState.titleContracts):
+				pidx = (i + 1) % presets.size()
+				break
+		GameState.titleContracts = (presets[pidx] as Array).duplicate()
+	if Controls.is_action_just_pressed("meta_challenge"):
+		GameState.titleContracts = []
+		GameState.titleDaily = ""
+		var chs: Array = ["", "barehand", "glasscannon", "chainreaction", "notrade", "timed", "eliterush"]
+		var cidx := 0
+		for i in range(chs.size()):
+			if String(chs[i]) == GameState.titleChallenge:
+				cidx = (i + 1) % chs.size()
+				break
+		GameState.titleChallenge = String(chs[cidx])
+	if Controls.is_action_just_pressed("meta_daily"):
+		GameState.titleContracts = []
+		GameState.titleChallenge = ""
+		if GameState.titleDaily.is_empty():
+			GameState.titleDaily = Time.get_date_string_from_system(true)
+		else:
+			GameState.titleDaily = ""
+	if Controls.is_action_just_pressed("meta_seed"):
+		GameState.titleSeedError = ""
+		var initial := SeedCodec.encode(GameState.titleSeedOverride if GameState.titleSeedOverride >= 0 else GameState.seed)
+		Controls.start_text_input(initial)
+		return
 	if Controls.is_action_just_pressed("select_left"):
 		GameState.selChar = int(posmod(GameState.selChar + 2, Characters.count()))
 	if Controls.is_action_just_pressed("select_right"):
@@ -260,6 +389,13 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 		room["visited"] = true
 		GameState.roomsSeen += 1
 		_populate_room(room)
+	if String(room.get("type", "")) == "curse" and not bool(room.get("cursePaid", false)):
+		if Economy.pay_half_heart(p):
+			room["cursePaid"] = true
+			Rooms.grant_curse_rewards(room)
+			GameState.add_toast("诅咒房", "支付半心，获得风险奖励")
+		else:
+			Effects.world_text(float(p["x"]), float(p["y"]) - 22.0, "生命不足，诅咒房拒绝进入")
 	_reveal_secret_neighbors(room)
 	var alive: Array = []
 	for e in room["enemies"]:
@@ -282,6 +418,8 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 		GameState.roomToast = {"text": _room_label(room), "t": 1.3}
 
 func _room_label(room: Dictionary) -> String:
+	if String(room.get("type", "")) == "deal":
+		return Deals.label(String(room.get("dealType", "devil")))
 	return Rooms.entry_text(String(room.get("type", "")))
 
 func _populate_room(room: Dictionary) -> void:
@@ -327,12 +465,15 @@ func _populate_room(room: Dictionary) -> void:
 				})
 		"elite":
 			var n := 2 if Rng.chance("generation", 0.35) else 1
+			n += Modifiers.int_param("eliteExtra", 0)
 			for i in range(n):
 				var ee: Dictionary = EnemySystem.make_enemy(
 					String(Rng.pick("generation", Enemies.pool(GameState.floor))),
 					cx + (float(i) - (float(n) - 1.0) * 0.5) * 44.0, cy)
 				ee["crown"] = true
 				ee["trait"] = EliteTraits.roll()
+				ee["maxHp"] = ceilf(float(ee["maxHp"]) * Modifiers.num("eliteHpMul", 1.0))
+				ee["hp"] = ee["maxHp"]
 				EliteTraits.init_traits(ee)
 				room["enemies"].append(ee)
 	if bool(room.get("locked", false)) and type != "boss":
@@ -408,6 +549,14 @@ func _check_room_transition() -> void:
 		_push_back(p, dir)
 		return
 	var nb: Dictionary = rooms[k]
+	if String(nb.get("type", "")) == "curse" and not bool(nb.get("cursePaid", false)) \
+			and not Economy.can_pay_half_heart(p):
+		_push_back(p, dir)
+		if GameState.doorDenyT <= 0.0:
+			GameState.doorDenyT = 0.45
+			Effects.world_text(float(p["x"]), float(p["y"]) - 18.0, "需要半心才能进入诅咒房")
+			AudioDirector.denied()
+		return
 	if bool(room.get("locked", false)) or bool(nb.get("locked", false)) or bool(nb.get("sealed", false)):
 		_push_back(p, dir)
 		if GameState.doorDenyT <= 0.0:

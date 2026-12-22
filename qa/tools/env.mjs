@@ -37,3 +37,17 @@ export function browserEnv(scriptName, reportSubdir) {
 	const dir = outDir(reportSubdir || scriptName);
 	return { chromePath, url, outDir: dir };
 }
+
+/**
+ * 打开导出的 Godot Web 页面并等到真正可交互（Puppeteer Page）。
+ * 不要用 waitUntil:'networkidle2'：慢的 GitHub-hosted runner 上 goto 会一直等到 90s 超时
+ * （2026-12-22 远端 web-visual-qa 的 TimeoutError 即由此而来）。
+ * index.html 在 engine.startGame() resolve 后移除 #status 遮罩，这里以它作为引擎就绪信号，
+ * 再用 warmupMs 让首帧/标题动画稳定；本地与 CI 共用同一等待逻辑。
+ */
+export async function openGame(page, url, { timeout = 120000, warmupMs = 5000 } = {}) {
+	await page.goto(url, { waitUntil: 'load', timeout });
+	await page.waitForSelector('canvas', { timeout });
+	await page.waitForFunction(() => !document.getElementById('status'), { timeout, polling: 250 });
+	if (warmupMs > 0) await new Promise((resolve) => setTimeout(resolve, warmupMs));
+}

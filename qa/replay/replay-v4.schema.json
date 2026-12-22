@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/binding-of-duoduo/qa/replay/replay-v3.schema.json",
-  "title": "朵朵的结合 replay-v3 回放格式",
+  "$id": "https://example.invalid/binding-of-duoduo/qa/replay/replay-v4.schema.json",
+  "title": "朵朵的结合 replay-v4 回放格式",
   "description": "确定性回放：固化开局配置 + 仅记录变化的输入事件 + 初始/周期/最终 SHA-256 摘要。回放器不读取实时档案或系统日期。",
   "type": "object",
   "required": [
@@ -11,20 +11,21 @@
     "checkpoints", "final"
   ],
   "properties": {
-    "schemaVersion": { "const": "replay-v3" },
+    "schemaVersion": { "const": "replay-v4" },
     "gameVersion": { "type": "string", "minLength": 1 },
     "rulesetVersion": { "type": "string", "minLength": 1, "description": "规则版本不一致时回放器以退出码 3 拒绝执行" },
     "contentVersion": { "type": "string", "minLength": 1, "description": "数据内容版本不一致时以退出码 3 拒绝执行" },
     "godotVersion": { "type": "string", "minLength": 1, "description": "例如 4.7.2.stable.official.ed1daf0bf；不一致时以退出码 3 拒绝执行" },
-    "digestVersion": { "const": "digest-v3" },
-    "snapshotVersion": { "const": "snapshot-v3" },
+    "digestVersion": { "const": "digest-v4" },
+    "snapshotVersion": { "const": "snapshot-v4" },
     "tickRate": { "const": 60 },
     "seed": { "type": "integer", "minimum": 0 },
     "character": { "enum": ["duoduo", "landou", "juanjuan"] },
-    "contracts": { "type": "array", "items": { "type": "string" }, "description": "契约 ID 列表；P1 仅支持空数组" },
-    "challenge": { "type": "string", "description": "挑战 ID；P1 仅支持空字符串" },
-    "modifiers": { "type": "object", "description": "修正器快照；P1 为空对象" },
+    "contracts": { "type": "array", "items": { "type": "string" }, "description": "契约 ID 列表（CT-01..CT-05，可空）" },
+    "challenge": { "type": "string", "description": "挑战 ID（barehand/glasscannon/chainreaction/notrade/timed/eliterush，可空）" },
+    "modifiers": { "type": "object", "description": "修正器快照（Modifiers.resolve 结果）" },
     "unlockSetHash": { "type": "string", "minLength": 1, "description": "开局时固化的解锁集合哈希，如 fixture:none" },
+    "dailyDate": { "type": "string", "description": "每日挑战日期 YYYY-MM-DD（UTC）；普通/挑战局可省略或空串" },
     "settings": { "type": "object", "description": "影响玩法的设置；P1 为空对象" },
     "inputs": {
       "type": "array",

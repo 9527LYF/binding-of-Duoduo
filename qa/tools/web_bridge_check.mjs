@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { browserEnv, outDir, GAME_DIR, REPO_ROOT } from './env.mjs';
+import { browserEnv, outDir, GAME_DIR, REPO_ROOT, openGame } from './env.mjs';
 
 const { chromePath: CHROME, outDir: SHOTS } = browserEnv('web_bridge_check');
 const { default: puppeteer } = await import('puppeteer-core');
@@ -82,7 +82,7 @@ async function writeFailureBundle(reason) {
 		chrome: CHROME, command: 'node qa/tools/web_bridge_check.mjs', urlProd: prodServer?.url, urlQa: qaServer?.url,
 	}, null, 2) + '\n');
 	fs.writeFileSync(path.join(dir, 'digest.json'), JSON.stringify({
-		schemaVersion: 'digest-v3', kind: 'bridge-assert', expected: 'all checks pass', actual: failed.map((c) => `${c.name}: ${c.detail}`), checks,
+		schemaVersion: 'digest-v4', kind: 'bridge-assert', expected: 'all checks pass', actual: failed.map((c) => `${c.name}: ${c.detail}`), checks,
 	}, null, 2) + '\n');
 	fs.writeFileSync(path.join(dir, 'log.txt'), logs.join('\n') + '\n');
 	fs.writeFileSync(path.join(dir, 'console.log'), logs.join('\n') + '\n');
@@ -116,9 +116,7 @@ try {
 	shotPage = prod;
 	await attachLogs(prod, 'prod');
 	await prod.setViewport({ width: 960, height: 540 });
-	await prod.goto(prodServer.url, { waitUntil: 'networkidle2', timeout: 90000 });
-	await prod.waitForSelector('canvas', { timeout: 90000 });
-	await wait(5000);
+	await openGame(prod, prodServer.url, { warmupMs: 5000 });
 	const prodBefore = await prod.evaluate(() => typeof window.__TUANZI_QA__);
 	await prod.click('canvas');
 	await prod.keyboard.press('Enter');
@@ -135,8 +133,7 @@ try {
 	shotPage = qa;
 	await attachLogs(qa, 'qa');
 	await qa.setViewport({ width: 960, height: 540 });
-	await qa.goto(qaServer.url, { waitUntil: 'networkidle2', timeout: 90000 });
-	await qa.waitForSelector('canvas', { timeout: 90000 });
+	await openGame(qa, qaServer.url, { warmupMs: 0 });
 	const ready = await waitFor(() => qa.evaluate(() => (window.__TUANZI_QA__ && window.__TUANZI_QA__.isReady()) === true), 20000);
 	check('QA 构建挂载 __TUANZI_QA__ 且 isReady()', ready === true);
 	if (ready) {
@@ -146,7 +143,7 @@ try {
 		}));
 		check('Bridge 仅暴露 3 个只读方法且对象冻结', JSON.stringify(api.keys) === JSON.stringify(['getBuildInfo', 'getState', 'isReady']) && api.frozen === true, JSON.stringify(api));
 		const buildInfo = await qa.evaluate(() => window.__TUANZI_QA__.getBuildInfo());
-		check('getBuildInfo 返回 QA 构建与版本标识', buildInfo.qaBuild === true && buildInfo.gameVersion === '0.4.1' && buildInfo.rulesetVersion === 'ruleset-p3-4' && buildInfo.contentVersion === 'content-p3-3', JSON.stringify(buildInfo));
+		check('getBuildInfo 返回 QA 构建与版本标识', buildInfo.qaBuild === true && buildInfo.gameVersion === '0.5.0' && buildInfo.rulesetVersion === 'ruleset-p3-5' && buildInfo.contentVersion === 'content-p3-4', JSON.stringify(buildInfo));
 		const titleState = await qa.evaluate(() => window.__TUANZI_QA__.getState());
 		check('getState 在标题页可读取', titleState.state === 'TITLE' && titleState.runStatus === 'title' && titleState.paused === false, `${titleState.state}/${titleState.runStatus}`);
 		await qa.click('canvas');

@@ -661,7 +661,15 @@ func _draw_pause() -> void:
 		Color(0.045, 0.042, 0.075, 0.94))
 	_outline("已暂停", 480, 130, 4.2, Color(1, 1, 1), true)
 	draw_rect(Rect2(420, 190, 120, 2), Color(0.62, 0.47, 0.30, 0.6))
-	_txt("种子 %d" % GameState.seed, 480, 202, 1.6, Color(0.72, 0.84, 1.0), true)
+	_txt("种子 %s (%d)" % [SeedCodec.encode(GameState.seed), GameState.seed], 480, 202, 1.5, Color(0.72, 0.84, 1.0), true)
+	var pause_meta := "标准模式"
+	if not String(GameState.run_config.get("dailyDate", "")).is_empty():
+		pause_meta = "每日 " + String(GameState.run_config.get("dailyDate", ""))
+	elif not String(GameState.run_config.get("challenge", "")).is_empty():
+		pause_meta = "挑战 " + String(GameState.run_config.get("challenge", ""))
+	elif not (GameState.run_config.get("contracts", []) as Array).is_empty():
+		pause_meta = "契约 " + ",".join(GameState.run_config.get("contracts", []))
+	_txt(pause_meta, 480, 222, 1.15, Color(0.9, 0.8, 0.62), true)
 	_txt("P / ESC 继续", 480, 240, 1.7, Color(0.9, 0.9, 0.96), true)
 	_txt("Q 返回角色选择", 480, 272, 1.5, Color(1, 0.84, 0.42), true)
 	_txt("C 复制种子文本", 480, 300, 1.35, Color(0.75, 0.85, 1.0), true)
@@ -698,7 +706,7 @@ func _draw_death() -> void:
 	draw_rect(Rect2(306, 232, 348, 104), Color(0.74, 0.30, 0.36, 0.22), false, 1.0)
 	_txt("楼层 %s      击杀 %d" % [Floors.code_for(GameState.floor), GameState.kills], 480, 248, 1.8, Color(1, 1, 1), true)
 	_txt("道具 %d" % GameState.itemsTaken, 480, 282, 1.7, Color(0.9, 0.9, 0.94), true)
-	_txt("种子 %d" % GameState.seed, 480, 310, 1.6, Color(0.72, 0.84, 1.0), true)
+	_txt("种子 %s" % SeedCodec.encode(GameState.seed), 480, 310, 1.5, Color(0.72, 0.84, 1.0), true)
 	if int(floor(GameState.time * 2.0)) % 2 == 0:
 		_txt("按回车再来一局", 480, 372, 1.8, Color(1, 0.84, 0.42), true)
 	_txt("C 复制种子 · Q 返回角色选择", 480, 424, 1.35, Color(0.8, 0.8, 0.9), true)
@@ -710,7 +718,7 @@ func _draw_win() -> void:
 		Color(0.035, 0.065, 0.045, 0.94))
 	_outline("通 关 ！", 480, 108, 5.6, Color(0.62, 0.94, 0.42), true)
 	var p: Dictionary = GameState.player
-	_txt("%s逃出了诅咒地牢" % String(p.get("name", "")), 480, 176, 1.8, Color(1, 1, 1), true)
+	_txt("%s · 结局「%s」" % [String(p.get("name", "")), GameState.ending], 480, 176, 1.7, Color(1, 1, 1), true)
 	draw_rect(Rect2(410, 208, 140, 2), Color(0.62, 0.84, 0.44, 0.55))
 	draw_rect(Rect2(306, 230, 348, 140), Color(0.02, 0.035, 0.03, 0.55))
 	draw_rect(Rect2(306, 230, 348, 140), Color(0.62, 0.84, 0.44, 0.22), false, 1.0)
@@ -718,7 +726,8 @@ func _draw_win() -> void:
 		480, 246, 1.7, Color(1, 1, 1), true)
 	_txt("击杀数 %d" % GameState.kills, 480, 278, 1.7, Color(0.9, 0.95, 0.9), true)
 	_txt("获得道具 %d" % GameState.itemsTaken, 480, 306, 1.7, Color(0.9, 0.95, 0.9), true)
-	_txt("种子 %d" % GameState.seed, 480, 336, 1.55, Color(0.72, 0.84, 1.0), true)
+	_txt("种子 %s" % SeedCodec.encode(GameState.seed), 480, 336, 1.45, Color(0.72, 0.84, 1.0), true)
+	_txt(Endings.desc(GameState.ending), 480, 358, 1.2, Color(0.8, 0.9, 0.78), true)
 	if int(floor(GameState.time * 2.0)) % 2 == 0:
 		_txt("按 回车 / R / 空格 再来一局", 480, 398, 1.7, Color(1, 0.84, 0.42), true)
 	_txt("C 复制种子 · Q 返回角色选择", 480, 444, 1.35, Color(0.8, 0.8, 0.9), true)
@@ -823,3 +832,61 @@ func _draw_title() -> void:
 	for i in range(lines.size()):
 		_txt(lines[i], 480, Config.CANVAS_H - 86 + i * 17, 1.3,
 			Color(0.65, 0.65, 0.75), true)
+	# P3-D 标题页元信息：契约/挑战/每日/种子码 + 档案入口
+	var meta_parts: Array = []
+	if not GameState.titleChallenge.is_empty():
+		meta_parts.append("挑战 · " + String(Challenges.def(GameState.titleChallenge).get("cn", GameState.titleChallenge)))
+	elif not GameState.titleContracts.is_empty():
+		meta_parts.append("契约 · " + ",".join(GameState.titleContracts))
+	if not GameState.titleDaily.is_empty():
+		meta_parts.append("每日 · " + GameState.titleDaily)
+	if GameState.titleSeedOverride >= 0:
+		meta_parts.append("种子码 · " + SeedCodec.encode(GameState.titleSeedOverride))
+	var meta_line := "标准模式"
+	if not meta_parts.is_empty():
+		meta_line = "  ".join(meta_parts)
+	_txt(meta_line, 480, 436, 1.15, Color(1, 0.84, 0.42), true)
+	_txt("1 契约 · 2 挑战 · 3 每日 · 4 档案 · 5 种子码", 480, 448, 1.0, Color(0.72, 0.76, 0.9), true)
+	if GameState.titleArchiveOpen:
+		_draw_meta_archive()
+	if Controls.text_mode:
+		_draw_seed_input()
+
+func _draw_meta_archive() -> void:
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.015, 0.012, 0.03, 0.88))
+	_panel_frame(Rect2(150, 58, 660, 424), Color(0.62, 0.47, 0.30, 0.85), Color(0.035, 0.03, 0.06, 0.97))
+	_outline("档案 / 历史", 480, 78, 3.0, Color(1, 0.84, 0.42), true)
+	var prof: Dictionary = MetaStore.load_profile()
+	var hist: Dictionary = MetaStore.load_history()
+	_txt("局数 %d   通关 %d   解锁 %d/%d" % [int(prof.get("runs", 0)), int(prof.get("wins", 0)),
+		(prof.get("unlockedItems", []) as Array).size(), Items.DEFS.size()], 480, 110, 1.3, Color(0.9, 0.92, 1.0), true)
+	_txt("图鉴：道具 %d/%d · 敌人 %d · 房间 %d · 结局 %d/3" % [
+		(prof.get("discoveredItems", []) as Array).size(), Items.DEFS.size(),
+		(prof.get("discoveredEnemies", []) as Array).size(), (prof.get("discoveredRooms", []) as Array).size(),
+		(prof.get("endings", []) as Array).size()], 480, 132, 1.15, Color(0.78, 0.82, 0.94), true)
+	_txt("最近历史", 480, 164, 1.4, Color(1, 0.84, 0.42), true)
+	var runs: Array = hist.get("runs", [])
+	var n := mini(6, runs.size())
+	if n == 0:
+		_txt("暂无历史记录", 480, 206, 1.3, Color(0.7, 0.72, 0.82), true)
+	for i in range(n):
+		var e: Dictionary = runs[runs.size() - 1 - i]
+		var mode := String(e.get("mode", "normal"))
+		var line := "%s · %s · %s · %s · 层%d · %s" % [
+			String(e.get("seedCode", "")), String(e.get("character", "")), mode,
+			String(e.get("ending", e.get("result", ""))), int(e.get("floor", 0)),
+			"胜" if String(e.get("result", "")) == "victory" else "败"]
+		_txt(line, 480, 194 + i * 24, 1.05, Color(0.82, 0.86, 0.96), true)
+	_txt("契约: %s" % " ".join(Contracts.ids()), 480, 356, 1.0, Color(0.72, 0.76, 0.9), true)
+	_txt("挑战: %s" % " ".join(Challenges.ids()), 480, 376, 1.0, Color(0.72, 0.76, 0.9), true)
+	_txt("1 契约 · 2 挑战 · 3 每日 · 5 种子码 · Enter/4/ESC 关闭", 480, 444, 1.15, Color(1, 0.84, 0.42), true)
+
+func _draw_seed_input() -> void:
+	draw_rect(Rect2(230, 170, 500, 190), Color(0.03, 0.025, 0.055, 0.98))
+	draw_rect(Rect2(230, 170, 500, 190), Color(0.80, 0.60, 0.36, 0.85), false, 2.0)
+	_outline("输入种子码", 480, 192, 2.6, Color(1, 0.84, 0.42), true)
+	_txt(Controls.text_buffer, 480, 236, 2.2, Color(1, 1, 1), true)
+	_txt("格式 DD-XXXX-XXXX · 只接受 A-Z / 0-9 / -", 480, 272, 1.0, Color(0.72, 0.76, 0.9), true)
+	if not GameState.titleSeedError.is_empty():
+		_txt(GameState.titleSeedError, 480, 298, 1.2, Color(1.0, 0.55, 0.55), true)
+	_txt("Enter 确认 · ESC 取消", 480, 326, 1.1, Color(0.86, 0.9, 1.0), true)

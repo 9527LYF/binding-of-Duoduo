@@ -29,7 +29,7 @@ static func hit_enemy(e: Dictionary, dmg: float, ang: float, pierce: bool) -> vo
 		dmg *= 2.0
 	e["hp"] = float(e["hp"]) - dmg
 	e["flash"] = 0.09
-	var kb := 60.0 + (0.0 if pierce else 20.0)
+	var kb := (60.0 + (0.0 if pierce else 20.0)) * float(GameState.player.get("kbMul", 1.0))
 	e["kbx"] = float(e.get("kbx", 0.0)) + cos(ang) * kb
 	e["kby"] = float(e.get("kby", 0.0)) + sin(ang) * kb
 	GameState.damageDealt += dmg
@@ -125,8 +125,11 @@ static func activate_boss_exit() -> void:
 	r["exitY"] = DungeonGenerator.room_h(r) * 0.5 + Config.TILE * 2.0
 	r["victory"] = GameState.floor >= Config.MAX_FLOOR
 	r["exitMag"] = 0.0
-	# Boss 清场后固定开启恶魔交易房（解除相邻 sealed 门）
+	# Boss 清场后开启交易房（解除相邻 sealed 门）；挑战“无交易”等由 Modifiers 在后续接入。
 	var rooms: Dictionary = GameState.world.get("rooms", {})
+	if Modifiers.flag("dealsDisabled"):
+		GameState.add_toast("无交易挑战", "交易房不会开启")
+		return
 	for rk in rooms.keys():
 		var dr: Dictionary = rooms[rk]
 		if String(dr.get("type", "")) == "deal" and bool(dr.get("sealed", false)):
@@ -152,7 +155,7 @@ static func drop_loot(e: Dictionary) -> void:
 			})
 	if Rng.chance("loot", 0.12):
 		spawn_draw("red", float(e["x"]), float(e["y"]))
-	if Rng.chance("loot", (Config.COIN_DROP_BASE + luck * 0.05) * mul):
+	if Rng.chance("loot", (Config.COIN_DROP_BASE + luck * 0.05 + float(p.get("coinDropBonus", 0.0))) * mul * float(Modifiers.num("coinDropMul", 1.0))):
 		spawn_pickup("coin", e["x"], e["y"])
 		if Rng.chance("loot", 0.18 * mul):
 			spawn_pickup("coin", float(e["x"]) + 8.0, float(e["y"]))
@@ -223,6 +226,11 @@ static func explode_bomb(b: Dictionary) -> void:
 	var p: Dictionary = GameState.player
 	var bx := float(b["x"])
 	var by := float(b["y"])
+	var room: Dictionary = GameState.room
+	DungeonGenerator.clear_rocks(room, bx, by, Config.BOMB_RADIUS)
+	if DungeonGenerator.open_secret_if_bomb(room, bx, by):
+		GameState.add_toast("隐藏门已炸开", "隐藏房已揭示，可进入探索")
+		AudioDirector.charge_up()
 	for e in GameState.enemies:
 		if e.get("dead", false):
 			continue

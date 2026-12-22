@@ -193,7 +193,7 @@ func make_replay(bot_name: String, max_ticks: int, annotations: Dictionary = {})
 	for k in annotations.keys():
 		notes[k] = annotations[k]
 	return {
-		"schemaVersion": "replay-v3",
+		"schemaVersion": "replay-v4",
 		"gameVersion": Config.GAME_VERSION,
 		"rulesetVersion": Config.RULESET_VERSION,
 		"contentVersion": Config.CONTENT_VERSION,
@@ -207,6 +207,7 @@ func make_replay(bot_name: String, max_ticks: int, annotations: Dictionary = {})
 		"challenge": str(cfg.get("challenge", "")),
 		"modifiers": (cfg.get("modifiers", {}) as Dictionary).duplicate(true),
 		"unlockSetHash": str(cfg.get("unlockSetHash", "fixture:none")),
+		"dailyDate": str(cfg.get("dailyDate", "")),
 		"settings": (cfg.get("settings", {}) as Dictionary).duplicate(true),
 		"inputs": inputs.duplicate(true),
 		"initialDigest": initial_digest,
@@ -216,7 +217,7 @@ func make_replay(bot_name: String, max_ticks: int, annotations: Dictionary = {})
 			"digest": last_digest,
 			"result": current_result(),
 			"floor": GameState.floor,
-			"ending": current_result(),
+			"ending": GameState.ending if not GameState.ending.is_empty() else current_result(),
 		},
 		"annotations": notes,
 	}

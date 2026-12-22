@@ -1,6 +1,6 @@
 {
   "strategy": "PD-16 soft pixel: 1px outline + bounded palette + 135-degree highlight",
-  "total": 72,
+  "total": 84,
   "rows": [
     {
       "key": "itemIcons_dmg",
@@ -126,6 +126,66 @@
       "key": "itemIcons_potion",
       "size": "14x14 -> 14x14",
       "colors": 4
+    },
+    {
+      "key": "itemIcons_mint",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_turret",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_lullaby",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_snowbloom",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_luckycat",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_magnet",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_soulshard",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_knockback",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_battery",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_guard",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_spike",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_coil",
+      "size": "14x14 -> 14x14",
+      "colors": 5
     },
     {
       "key": "heroDuoduo_0",

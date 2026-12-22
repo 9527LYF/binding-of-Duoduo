@@ -1,9 +1,9 @@
 extends RefCounted
 ## 无头仿真 / 场景 Bot（P1-6）。只通过 Controls.SCRIPT 注入动作，自身随机只用 Rng 的 bot 流。
 ## P1 实现：ScriptedBot（固定动作脚本）、GreedyBot（战斗/拾取/交互/过门）。
-## ExplorerBot 属 P3-D，尚未实现；create() 对未知 bot 返回 null，由 CLI 报错而不是假装支持。
+## P3-D 新增 ExplorerBot：按房间价值优先级选择下一个未访问房间；未知 bot 仍返回 null。
 
-const BOT_NAMES := ["none", "scripted", "greedy"]
+const BOT_NAMES := ["none", "scripted", "greedy", "explorer"]
 
 static func create(bot_name: String):
 	match bot_name:
@@ -13,6 +13,8 @@ static func create(bot_name: String):
 			return ScriptedBot.new()
 		"greedy":
 			return GreedyBot.new()
+		"explorer":
+			return ExplorerBot.new()
 		_:
 			return null
 
@@ -404,3 +406,61 @@ class GreedyBot extends RefCounted:
 			if absf(dy) > 2.0:
 				out["move_down" if dy > 0.0 else "move_up"] = true
 		return false
+
+class ExplorerBot extends GreedyBot:
+	## 探索型 Bot：复用 GreedyBot 的战斗/交互/寻路，只把“下一个未访问房间”改为按房型价值排序。
+	const ROOM_PRIORITY := {
+		"treasure": 0, "shop": 1, "challenge": 2, "secret": 3, "curse": 4,
+		"sacrifice": 5, "elite": 6, "item": 7, "combat": 8, "deal": 9, "boss": 10,
+	}
+
+	func _choose_exit_dir(room: Dictionary) -> String:
+		var rooms: Dictionary = GameState.world.get("rooms", {})
+		if rooms.is_empty():
+			return ""
+		var start_key := _room_key(room)
+		var n_order: Array = ["n", "e", "s", "w"]
+		var rot := int(Rng.randf("bot") * 4.0) % 4
+		for i in range(rot):
+			n_order.append(n_order.pop_front())
+		var parent: Dictionary = {start_key: ""}
+		var first_dir: Dictionary = {}
+		var dist: Dictionary = {start_key: 0}
+		var queue: Array = [start_key]
+		var head := 0
+		while head < queue.size():
+			var cur_key := str(queue[head])
+			head += 1
+			var cur: Dictionary = rooms[cur_key]
+			for d in n_order:
+				var dd := str(d)
+				if not bool((cur.get("doors", {}) as Dictionary).get(dd, false)):
+					continue
+				var np: Vector2i = Vector2i(int(cur["gx"]), int(cur["gy"])) + DungeonGenerator.DIRS[dd]
+				var nk := DungeonGenerator.key(np.x, np.y)
+				if not rooms.has(nk) or parent.has(nk):
+					continue
+				var nb: Dictionary = rooms[nk]
+				if bool(nb.get("locked", false)) or bool(nb.get("sealed", false)):
+					continue
+				parent[nk] = cur_key
+				first_dir[nk] = dd if cur_key == start_key else str(first_dir[cur_key])
+				dist[nk] = int(dist[cur_key]) + 1
+				queue.append(nk)
+		var best_key := ""
+		var best_score := 1e9
+		for nk in parent.keys():
+			if str(nk) == start_key:
+				continue
+			var nb2: Dictionary = rooms[nk]
+			if bool(nb2.get("visited", false)):
+				continue
+			var typ := String(nb2.get("type", "combat"))
+			var priority := int(ROOM_PRIORITY.get(typ, 9))
+			var score := float(priority) * 1000.0 + float(dist.get(nk, 0))
+			if score < best_score:
+				best_score = score
+				best_key = str(nk)
+		if best_key.is_empty() or not first_dir.has(best_key):
+			return super._choose_exit_dir(room)
+		return str(first_dir[best_key])

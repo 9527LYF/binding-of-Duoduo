@@ -2,7 +2,7 @@
 // 依赖: puppeteer-core；需先运行 game/web/serve.mjs；需设置 CHROME_PATH。
 import path from 'node:path';
 import fs from 'node:fs';
-import { browserEnv } from './env.mjs';
+import { browserEnv, openGame } from './env.mjs';
 
 const { chromePath: CHROME, outDir: SHOTS, url: URL } = browserEnv('web_visual_qa');
 const { default: puppeteer } = await import('puppeteer-core');
@@ -37,9 +37,7 @@ async function hold(key, ms) {
 	await page.keyboard.up(key);
 }
 
-await page.goto(URL, { waitUntil: 'networkidle2', timeout: 90000 });
-await page.waitForSelector('canvas', { timeout: 90000 });
-await wait(5000);
+await openGame(page, URL, { warmupMs: 5000 });
 await page.click('canvas');
 await page.keyboard.press('Enter');
 await wait(3000);

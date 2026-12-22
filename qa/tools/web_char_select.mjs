@@ -2,7 +2,7 @@
 // 用法: node qa/tools/web_char_select.mjs [URL]（需 CHROME_PATH，game/web/serve.mjs 已启动）
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { browserEnv } from './env.mjs';
+import { browserEnv, openGame } from './env.mjs';
 
 const { chromePath: CHROME, outDir: SHOTS, url: URL } = browserEnv('web_char_select');
 const { default: puppeteer } = await import('puppeteer-core');
@@ -23,9 +23,7 @@ const logs = [];
 page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
 page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));
 
-await page.goto(URL, { waitUntil: 'networkidle2', timeout: 90000 });
-await page.waitForSelector('canvas', { timeout: 90000 });
-await wait(5000);
+await openGame(page, URL, { warmupMs: 5000 });
 await page.click('canvas');
 await wait(400);
 

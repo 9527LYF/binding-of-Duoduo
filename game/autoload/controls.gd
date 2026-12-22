@@ -22,6 +22,7 @@ const ALL_ACTIONS := [
 	"rage", "use_active", "place_bomb", "interact",
 	"pause", "confirm", "back_to_title", "copy_seed",
 	"test", "mute", "music", "select_left", "select_right",
+	"meta_contract", "meta_challenge", "meta_daily", "meta_archive", "meta_seed",
 ]
 
 var mode: String = MODE_LIVE
@@ -39,6 +40,8 @@ var _latched_tap: Dictionary = {}
 var _latched_release_due: Dictionary = {}
 var _script_state: Dictionary = {}
 var _replay_by_tick: Dictionary = {}
+var text_mode: bool = false
+var text_buffer: String = ""
 
 func _ready() -> void:
 	for action in ALL_ACTIONS:
@@ -71,6 +74,14 @@ func _reset_state() -> void:
 func set_live_mode() -> void:
 	mode = MODE_LIVE
 	_reset_state()
+
+func start_text_input(initial: String = "") -> void:
+	text_mode = true
+	text_buffer = initial
+
+func stop_text_input() -> void:
+	text_mode = false
+	text_buffer = ""
 
 func set_script_mode() -> void:
 	mode = MODE_SCRIPT
@@ -107,6 +118,15 @@ func load_replay_events(events: Array) -> void:
 func _input(event: InputEvent) -> void:
 	if mode != MODE_LIVE or event == null:
 		return
+	if text_mode and event is InputEventKey and event.pressed and not event.echo:
+		var kc: int = int(event.keycode)
+		if kc == KEY_BACKSPACE:
+			text_buffer = text_buffer.left(maxi(0, text_buffer.length() - 1))
+		elif kc != KEY_ENTER and kc != KEY_KP_ENTER and kc != KEY_ESCAPE:
+			var ch := String.chr(int(event.unicode)).to_upper()
+			if ch.length() == 1 and "0123456789ABCDEFGHJKMNPQRSTVWXYZ-".contains(ch) \
+					and text_buffer.length() < 12:
+				text_buffer += ch
 	for action in ALL_ACTIONS:
 		var a := String(action)
 		if event.is_action_pressed(a, false):

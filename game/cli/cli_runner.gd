@@ -2,7 +2,7 @@ extends RefCounted
 ## 无头仿真 / 回放 / 冒烟 CLI 驱动（在 Godot 主场景加载、autoload 就绪后由 main.gd 调用）。
 ## 用法（通常经 scripts/cli/*.mjs 包装器调用以捕获引擎 stderr 并扫描未预期错误）：
 ##   godot --headless --path game -- --sim --seeds=1-10 --character=rotate --bot=greedy --max-ticks=18000 --out=qa/reports/sim.jsonl
-##   godot --headless --path game -- --replay=qa/replay/example-replay-v3.json --out=qa/reports/replay-result.json
+##   godot --headless --path game -- --replay=qa/replay/example-replay-v4.json --out=qa/reports/replay-result.json
 ##   godot --headless --path game -- --smoke
 ## 退出码：0 成功；1 运行失败/摘要不一致；2 参数或回放结构错误；3 回放版本不匹配。
 
@@ -13,31 +13,33 @@ const Replay = preload("res://systems/replay.gd")
 const FailureBundle = preload("res://systems/failure_bundle.gd")
 
 const TICK_DT := 1.0 / 60.0
-const SUPPORTED_BOTS := ["none", "scripted", "greedy"]
-const UNSUPPORTED_BOTS := ["random", "explorer"]
+const SUPPORTED_BOTS := ["none", "scripted", "greedy", "explorer"]
+const UNSUPPORTED_BOTS := ["random"]
 
 static func is_cli_invocation(args: PackedStringArray) -> bool:
 	for raw in args:
 		var a := str(raw)
 		if a == "--smoke" or a == "--sim" or a == "--replay" or a == "--audit":
 			return true
-		if a.begins_with("--replay=") or a.begins_with("--cli=") or a.begins_with("--seeds=") or a.begins_with("--seed=") or a.begins_with("--audit="):
+		if a.begins_with("--replay=") or a.begins_with("--cli=") or a.begins_with("--seeds=") or a.begins_with("--seed=") or a.begins_with("--audit=") \
+				or a.begins_with("--challenge=") or a.begins_with("--daily=") or a.begins_with("--seed-code=") or a.begins_with("--contracts="):
 			return true
 	return false
 
 static func _usage() -> String:
 	return "\n".join([
 		"用法:",
-		"  sim:    --sim --seed=N | --seeds=a-b,c,... [--character=duoduo|landou|juanjuan|rotate] [--bot=none|scripted|greedy]",
+		"  sim:    --sim --seed=N | --seeds=a-b,c,... [--character=duoduo|landou|juanjuan|rotate] [--bot=none|scripted|greedy|explorer]",
 		"          [--max-ticks=N] [--repeat=N] [--out=results.jsonl] [--record-dir=DIR] [--trace-digest[=PATH]]",
 		"          [--events=events.jsonl] [--failure-dir=DIR] [--fail-fast] [--quiet] [--unlock-profile=none|fixture]",
+		"          [--contracts=CT-01,CT-02] [--challenge=bh|...] [--daily=YYYY-MM-DD|today] [--seed-code=DD-XXXX-XXXX]",
 		"          [--expect-digest=HEX] [--presentation-churn=N] [--dump-actions=PATH] [--snapshots-dir=DIR]",
 		"  replay: --replay=PATH [--out=result.json] [--trace-digest[=PATH]] [--snapshots-dir=DIR] [--dump-actions=PATH]",
 		"          [--failure-dir=DIR] [--expect-snapshots=DIR] [--build-id=ID]",
 		"  smoke:  --smoke",
 		"  regress: --cli=boss-wall（Boss 贴墙/脱困回归）",
 		"  audit:  --audit=generation --seeds=a-b,c [--out=audit.jsonl]",
-		"注意: --contracts/--challenge（非空）与 --bot=random|explorer 属 P3 范围，P1 尚未实现并会明确报错。",
+		"注意: --bot=random 仍明确报错；--contracts/--challenge/--daily/--seed-code 与 explorer 为 P3-D 已实现入口。",
 	])
 
 static func _parse_opts(args: PackedStringArray) -> Dictionary:
@@ -148,7 +150,8 @@ static func _parse_seeds(opts: Dictionary) -> Dictionary:
 		else:
 			out.append(int(s1))
 	if err.is_empty() and out.is_empty():
-		err = "缺少 --seed=N 或 --seeds=..."
+		if not (opts.has("challenge") or opts.has("daily") or opts.has("seed-code")):
+			err = "缺少 --seed=N 或 --seeds=..."
 	return {"seeds": out, "error": err}
 
 static func _validate_character_choice(character: String) -> String:
@@ -192,12 +195,37 @@ static func _parse_run_env(opts: Dictionary) -> Dictionary:
 	var cerr := _validate_character_choice(character)
 	if not cerr.is_empty():
 		errors.append(cerr)
+	var contracts: Array = []
 	var contracts_arg := _opt_str(opts, "contracts", "")
-	if not (contracts_arg.is_empty() or contracts_arg == "none"):
-		errors.append("--contracts 在 P1 尚未实现（契约系统属 P3-D）")
-	var challenge := _opt_str(opts, "challenge", "")
-	if not challenge.is_empty():
-		errors.append("--challenge 在 P1 尚未实现（挑战系统属 P3-D）")
+	if not contracts_arg.is_empty() and contracts_arg != "none":
+		for raw_c in contracts_arg.split(",", false):
+			var cid := str(raw_c).strip_edges().to_upper()
+			if cid.is_empty():
+				continue
+			if not Contracts.DEFS.has(cid):
+				errors.append("未知契约: %s（可用: %s）" % [cid, ",".join(Contracts.ids())])
+			elif not contracts.has(cid):
+				contracts.append(cid)
+		contracts.sort()
+	var challenge := _opt_str(opts, "challenge", "").strip_edges()
+	if not challenge.is_empty() and not Challenges.DEFS.has(challenge):
+		errors.append("未知挑战: %s（可用: %s）" % [challenge, ",".join(Challenges.ids())])
+	var resolved := Modifiers.resolve(contracts, challenge)
+	for ce in (resolved.get("errors", []) as Array):
+		errors.append(str(ce))
+	var daily := _opt_str(opts, "daily", "").strip_edges()
+	if daily == "today":
+		daily = Time.get_date_string_from_system(true)
+	if not daily.is_empty() and not _is_date_string(daily):
+		errors.append("--daily 需要 YYYY-MM-DD 或 today: %s" % daily)
+	var seed_code := _opt_str(opts, "seed-code", "").strip_edges()
+	var seed_code_seed := -1
+	if not seed_code.is_empty():
+		var dec := SeedCodec.decode(seed_code)
+		if not bool(dec.get("ok", false)):
+			errors.append("种子码非法: %s" % str(dec.get("error", "")))
+		else:
+			seed_code_seed = int(dec["seed"])
 	var unlock_profile := _opt_str(opts, "unlock-profile", "none")
 	var unlock_hash := "fixture:none"
 	if unlock_profile == "none":
@@ -225,8 +253,23 @@ static func _parse_run_env(opts: Dictionary) -> Dictionary:
 	return {
 		"errors": errors, "bot": bots[0] if not bots.is_empty() else bot, "bots": bots,
 		"character": character, "unlock_hash": unlock_hash,
+		"contracts": contracts, "challenge": challenge, "daily": daily,
+		"seed_code_seed": seed_code_seed,
 		"max_ticks": max_ticks, "repeat": repeat, "expect_digest": expect_digest, "churn": churn,
 	}
+
+static func _is_date_string(s: String) -> bool:
+	var parts := s.split("-", false)
+	if parts.size() != 3:
+		return false
+	if str(parts[0]).length() != 4 or str(parts[1]).length() != 2 or str(parts[2]).length() != 2:
+		return false
+	for p in parts:
+		if not str(p).is_valid_int():
+			return false
+	var mo := int(parts[1])
+	var da := int(parts[2])
+	return mo >= 1 and mo <= 12 and da >= 1 and da <= 31
 
 static func run(main: Node, args: PackedStringArray) -> int:
 	var opts := _parse_opts(args)
@@ -239,7 +282,8 @@ static func run(main: Node, args: PackedStringArray) -> int:
 		return _run_boss_wall_probe(main, opts)
 	if opts.has("replay") or cli_mode == "replay":
 		return _run_replay(main, opts)
-	if opts.has("sim") or cli_mode == "sim" or opts.has("seeds") or opts.has("seed"):
+	if opts.has("sim") or cli_mode == "sim" or opts.has("seeds") or opts.has("seed") \
+			or opts.has("challenge") or opts.has("daily") or opts.has("seed-code") or opts.has("contracts"):
 		return _run_sim(main, opts)
 	printerr(_usage())
 	return 2
@@ -359,7 +403,7 @@ static func _make_result_row(run_index: int, seed: int, character: String, cfg: 
 		"unlockSetHash": str(cfg.get("unlockSetHash", "fixture:none")),
 		"bot": bot_name,
 		"result": session.current_result(),
-		"ending": session.current_result(),
+		"ending": GameState.ending if not GameState.ending.is_empty() else session.current_result(),
 		"ticks": GameState.tick,
 		"floor": GameState.floor,
 		"floorCode": Floors.code_for(GameState.floor),
@@ -369,7 +413,13 @@ static func _make_result_row(run_index: int, seed: int, character: String, cfg: 
 		"items": _sorted_keys(p.get("owned", {}) as Dictionary),
 		"completedSynergies": synergies,
 		"sets": _sorted_keys(p.get("sets", {}) as Dictionary),
-		"deal": {"type": "devil", "taken": int(GameState.devilDealsTaken)},
+		"deal": {
+			"type": str(GameState.room.get("dealType", "")),
+			"taken": int(GameState.devilDealsTaken) + int(GameState.angelDealsTaken),
+			"devilTaken": int(GameState.devilDealsTaken),
+			"angelTaken": int(GameState.angelDealsTaken),
+			"skipped": int(GameState.dealsSkipped),
+		},
 		"finalStats": {
 			"maxHearts": float(p.get("redContainers", 0)) * 0.5,
 			"hearts": (float(p.get("redHp", 0)) + float(p.get("soulHp", 0))) * 0.5,
@@ -402,14 +452,33 @@ static func _run_sim(main: Node, opts: Dictionary) -> int:
 		errors.append(e)
 	if not str(seed_info["error"]).is_empty():
 		errors.append(str(seed_info["error"]))
+	var seeds: Array = seed_info["seeds"]
+	var daily_cfg: Dictionary = {}
+	if not str(env["daily"]).is_empty():
+		daily_cfg = Daily.config_for(str(env["daily"]))
+		seeds = [int(daily_cfg["seed"])]
+		if not (env["contracts"] as Array).is_empty() or not str(env["challenge"]).is_empty():
+			errors.append("每日模式固定角色/无契约/无挑战，不能同时指定 --contracts 或 --challenge")
+	elif int(env["seed_code_seed"]) >= 0:
+		seeds = [int(env["seed_code_seed"])]
+	elif seeds.is_empty() and not str(env["challenge"]).is_empty():
+		seeds = [int(Challenges.def(str(env["challenge"])).get("seed", 20261222))]
+	if seeds.is_empty():
+		errors.append("缺少种子：--seed/--seeds/--seed-code/--challenge/--daily")
+	if not (env["contracts"] as Array).is_empty() and not str(env["challenge"]).is_empty():
+		errors.append("挑战模式自带固定修正器，不能同时指定 --contracts")
 	if not errors.is_empty():
 		for e in errors:
 			printerr("[sim] 参数错误: %s" % e)
 		printerr(_usage())
 		return 2
-	var seeds: Array = seed_info["seeds"]
 	var bots: Array = env["bots"]
 	var character_choice := str(env["character"])
+	if not opts.has("character"):
+		if not daily_cfg.is_empty():
+			character_choice = str(daily_cfg["character"])
+		elif not str(env["challenge"]).is_empty():
+			character_choice = str(Challenges.def(str(env["challenge"])).get("character", "duoduo"))
 	var unlock_hash := str(env["unlock_hash"])
 	var max_ticks := int(env["max_ticks"])
 	var repeat := int(env["repeat"])
@@ -418,6 +487,12 @@ static func _run_sim(main: Node, opts: Dictionary) -> int:
 	var quiet := opts.has("quiet")
 	var fail_fast := opts.has("fail-fast")
 	var cfg := _default_cfg(unlock_hash)
+	cfg["contracts"] = (env["contracts"] as Array).duplicate()
+	cfg["challenge"] = str(env["challenge"])
+	cfg["modifiers"] = Modifiers.resolve(cfg["contracts"], cfg["challenge"])
+	if not daily_cfg.is_empty():
+		cfg["dailyDate"] = str(env["daily"])
+		cfg["unlockSetHash"] = str(daily_cfg["unlockSetHash"])
 	var build_id := _build_id(opts)
 	var failure_dir := _failure_dir(opts)
 	var out_path := _opt_str(opts, "out", "")
@@ -547,7 +622,7 @@ static func _run_sim(main: Node, opts: Dictionary) -> int:
 					need_bundle = true
 			if need_bundle:
 				var digest_info := {
-					"schemaVersion": "digest-v3",
+					"schemaVersion": "digest-v4",
 					"kind": "digest_mismatch" if not expect_digest.is_empty() else "replay_write_failed",
 					"expectedDigest": expect_digest,
 					"actualDigest": session.last_digest,
@@ -728,6 +803,8 @@ static func _run_replay(main: Node, opts: Dictionary) -> int:
 		"unlockSetHash": str(d["unlockSetHash"]),
 		"settings": (d["settings"] as Dictionary).duplicate(true),
 	}
+	if d.has("dailyDate"):
+		cfg["dailyDate"] = str(d["dailyDate"])
 	var annotations: Dictionary = d.get("annotations", {})
 	var bot_name := str(annotations.get("bot", ""))
 	var exp_initial := str(d["initialDigest"])
@@ -923,7 +1000,7 @@ static func _run_replay(main: Node, opts: Dictionary) -> int:
 					if parsed is Dictionary:
 						field_diff = Digest.diff_snapshots(parsed, failure_snapshot, 80)
 		var digest_info := {
-			"schemaVersion": "digest-v3",
+			"schemaVersion": "digest-v4",
 			"kind": str(first.get("kind", "")),
 			"firstMismatch": first,
 			"mismatches": mismatches,

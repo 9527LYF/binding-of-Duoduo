@@ -236,6 +236,71 @@ const ITEM = {
     disc(c, 7, 9, 4, P.G); box(c, 4, 9, 6, 3, P.R);
     put(c, 5, 6, P.W); put(c, 6, 7, P.W);
   },
+  mint(c) {
+    box(c, 2, 6, 10, 6, P.O); box(c, 3, 5, 8, 1, P.Y); box(c, 4, 8, 6, 2, P.Y);
+    disc(c, 7, 4, 2, P.Y); put(c, 7, 3, P.W); put(c, 7, 4, P.O);
+    box(c, 4, 12, 6, 1, P.S);
+  },
+  turret(c) {
+    disc(c, 7, 9, 4, P.B); box(c, 6, 5, 2, 4, P.C); box(c, 9, 6, 4, 2, P.C);
+    disc(c, 7, 9, 2, P.W); put(c, 12, 6, P.Y); box(c, 4, 12, 6, 1, P.S);
+  },
+  lullaby(c) {
+    disc(c, 7, 8, 4, P.C); box(c, 4, 10, 6, 2, P.B); box(c, 6, 2, 2, 2, P.Y);
+    disc(c, 7, 12, 1, P.Y); put(c, 4, 6, P.W); put(c, 10, 8, P.W);
+    line(c, 1, 3, 3, 5, P.W); line(c, 11, 4, 13, 2, P.W);
+  },
+  snowbloom(c) {
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI / 3;
+      line(c, 7 - Math.cos(a) * 5, 7 - Math.sin(a) * 5, 7 + Math.cos(a) * 5, 7 + Math.sin(a) * 5, P.C, 2);
+    }
+    disc(c, 7, 7, 2, P.W); put(c, 7, 7, P.B); put(c, 3, 3, P.C); put(c, 11, 11, P.C);
+  },
+  luckycat(c) {
+    disc(c, 7, 8, 4, P.Y); disc(c, 4, 4, 2, P.O); disc(c, 10, 4, 2, P.O);
+    box(c, 5, 7, 1, 2, P.K); box(c, 8, 7, 1, 2, P.K); put(c, 7, 9, P.R);
+    box(c, 3, 12, 8, 1, P.S); put(c, 11, 5, P.W);
+  },
+  magnet(c) {
+    box(c, 3, 3, 3, 7, P.R); box(c, 8, 3, 3, 7, P.R); box(c, 3, 9, 8, 3, P.R);
+    box(c, 3, 2, 3, 2, P.W); box(c, 8, 2, 3, 2, P.W); box(c, 5, 10, 4, 2, P.O);
+    put(c, 4, 12, P.B); put(c, 10, 12, P.B);
+  },
+  soulshard(c) {
+    line(c, 7, 1, 11, 7, P.C, 2); line(c, 11, 7, 7, 13, P.B, 2);
+    line(c, 7, 13, 3, 7, P.V, 2); line(c, 3, 7, 7, 1, P.C, 2);
+    disc(c, 7, 7, 2, P.W); put(c, 7, 5, P.C);
+  },
+  knockback(c) {
+    disc(c, 7, 7, 4, P.R); box(c, 3, 5, 3, 4, P.P); box(c, 8, 5, 3, 4, P.P);
+    line(c, 1, 11, 4, 8, P.Y, 2); line(c, 10, 8, 13, 11, P.Y, 2);
+    put(c, 7, 6, P.W);
+  },
+  battery(c) {
+    box(c, 4, 3, 6, 9, P.N); box(c, 6, 1, 2, 2, P.Y); box(c, 5, 5, 4, 2, P.Y);
+    line(c, 7, 6, 5, 9, P.W, 1); line(c, 5, 9, 8, 9, P.W, 1); line(c, 8, 9, 6, 12, P.W, 1);
+    box(c, 4, 12, 6, 1, P.S);
+  },
+  guard(c) {
+    line(c, 2, 3, 7, 1, P.B, 2); line(c, 12, 3, 7, 1, P.B, 2);
+    box(c, 3, 4, 8, 5, P.B); disc(c, 7, 9, 3, P.B); box(c, 6, 11, 2, 2, P.B);
+    line(c, 7, 4, 7, 10, P.C); line(c, 4, 6, 10, 6, P.C); put(c, 7, 6, P.W);
+  },
+  spike(c) {
+    disc(c, 7, 7, 3, P.S); disc(c, 7, 7, 2, P.G);
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      line(c, 7 + Math.cos(a) * 3, 7 + Math.sin(a) * 3, 7 + Math.cos(a) * 6, 7 + Math.sin(a) * 6, P.Y);
+    }
+    put(c, 7, 7, P.R);
+  },
+  coil(c) {
+    ring(c, 7, 7, 5, P.B); ring(c, 7, 7, 3, P.C);
+    line(c, 6, 2, 4, 6, P.Y, 1); line(c, 4, 6, 7, 6, P.Y, 1);
+    line(c, 7, 6, 5, 10, P.Y, 1); line(c, 5, 10, 9, 10, P.Y, 1);
+    disc(c, 7, 7, 1, P.W);
+  },
 };
 
 const blitHero = (c, tmp, w, h, flip) => {

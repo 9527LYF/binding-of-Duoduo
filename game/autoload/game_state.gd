@@ -30,6 +30,18 @@ var rage: float = 0.0
 var selChar: int = 0
 var selCharAnim: float = 0.0
 var devilDealsTaken: int = 0
+var dealsSkipped: int = 0
+var angelDealsTaken: int = 0
+var floorDealBought: bool = false
+var ending: String = ""
+var titleContracts: Array = []
+var titleChallenge: String = ""
+var titleDaily: String = ""
+var titleSeedOverride: int = -1
+var titleArchiveOpen: bool = false
+var titleSeedError: String = ""
+var unlocked_items: Array = []
+var seenEnemies: Dictionary = {}
 var poolExhausted: int = 0
 var chainBudgetHits: int = 0
 var saveSchema: int = 1
@@ -76,6 +88,8 @@ func set_state(next: String) -> void:
 	state = next
 	EventBus.state_changed.emit(prev, next)
 	if next == ST_WIN:
+		if ending.is_empty():
+			ending = Endings.resolve(player)
 		EventBus.run_win.emit()
 	elif next == ST_DEATH:
 		EventBus.run_death.emit()
@@ -88,12 +102,17 @@ func next_id() -> int:
 	return next_id_counter
 
 func _build_run_config(char_id: String, cfg: Dictionary) -> Dictionary:
+	var resolved := Modifiers.resolve(cfg.get("contracts", []) as Array, str(cfg.get("challenge", "")))
+	var unlock_hash := String(cfg.get("unlockSetHash", "fixture:none"))
+	if cfg.has("unlockedItems"):
+		unlock_hash = MetaStore.hash_for(cfg.get("unlockedItems", []) as Array)
 	return {
 		"character": char_id,
 		"contracts": (cfg.get("contracts", []) as Array).duplicate(),
 		"challenge": String(cfg.get("challenge", "")),
-		"modifiers": (cfg.get("modifiers", {}) as Dictionary).duplicate(true),
-		"unlockSetHash": String(cfg.get("unlockSetHash", "fixture:none")),
+		"modifiers": resolved,
+		"unlockSetHash": unlock_hash,
+		"dailyDate": str(cfg.get("dailyDate", "")),
 		"settings": (cfg.get("settings", {}) as Dictionary).duplicate(true),
 	}
 
@@ -118,6 +137,12 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	itemToast = {}
 	lastErr = {}
 	devilDealsTaken = 0
+	dealsSkipped = 0
+	angelDealsTaken = 0
+	floorDealBought = false
+	ending = ""
+	unlocked_items = (cfg.get("unlockedItems", []) as Array).duplicate()
+	seenEnemies = {}
 	poolExhausted = 0
 	chainBudgetHits = 0
 	roomsSeen = 0
@@ -159,7 +184,16 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 func start_floor() -> void:
 	floor = clampi(floor, 1, Config.MAX_FLOOR)
 	curse = Curses.roll(floor) if floor > 1 else {}
+	if floor == 1 and Modifiers.flag("curseFromFloor1"):
+		curse = Curses.DEFS[String(Rng.pick("generation", Curses.IDS))].duplicate()
 	world = DungeonGenerator.gen_floor(floor, curse)
+	world["secretOpened"] = false
+	floorDealBought = false
+	for rk in (world.get("rooms", {}) as Dictionary).keys():
+		var dr: Dictionary = world["rooms"][rk]
+		if String(dr.get("type", "")) == "deal":
+			dr["dealType"] = Deals.roll_type(devilDealsTaken, dealsSkipped)
+			dr["dealPicked"] = false
 	world_serial += 1
 	room = {}
 	enemies = []
@@ -187,6 +221,11 @@ func goto_next_floor() -> void:
 	# 仅允许在 1..MAX_FLOOR 内推进；章节/主题由 Floors 表派生，楼层状态本身只保存 floor 序号。
 	if floor >= Config.MAX_FLOOR:
 		return
+	if not floorDealBought and not Modifiers.flag("dealsDisabled"):
+		for rk in (world.get("rooms", {}) as Dictionary).keys():
+			if String((world["rooms"][rk] as Dictionary).get("type", "")) == "deal":
+				dealsSkipped += 1
+				break
 	floor += 1
 	start_floor()
 	AudioDirector.next_floor()
@@ -195,7 +234,7 @@ func roll_run_items() -> Array:
 	var out: Array = []
 	for d in Items.DEFS:
 		var copy: Dictionary = d.duplicate(true)
-		copy["_used"] = false
+		copy["_used"] = not unlocked_items.is_empty() and not unlocked_items.has(String(d.get("id", "")))
 		out.append(copy)
 	return out
 
@@ -206,6 +245,8 @@ func roll_run_items() -> Array:
 ## - 小池（deal/risk）成员全被拿完时先回退到“全部未用道具”通用池，只有 24 件全部获得后才降级为余烬并记录 poolExhausted；
 ## - exclude 用于同一批报价（商店 2 格/交易 2 件）内部去重，不写状态。
 func roll_item(where: String = "", exclude: Array = []) -> Dictionary:
+	if Modifiers.flag("itemDrawDisabled"):
+		return Items.FALLBACK.duplicate(true)
 	var pool_id := ItemPools.pool_for(where)
 	var excluded: Dictionary = {}
 	for ex in exclude:
@@ -276,6 +317,22 @@ func make_player(char_id: String) -> Dictionary:
 		"orbitCount": 0, "orbitAngle": 0.0, "orbitCd": {},
 		"novaHasteT": 0.0, "speedBoostT": 0.0, "setSticky": false,
 	}
+	var mods: Dictionary = Modifiers.active()
+	if absf(float(mods.get("damageMul", 1.0)) - 1.0) > 0.0001:
+		p["base"]["damage"] = float(p["base"]["damage"]) * float(mods["damageMul"])
+		p["damage"] = float(p["damage"]) * float(mods["damageMul"])
+	if int(mods.get("redContainersDelta", 0)) != 0:
+		p["redContainers"] = maxi(2, int(p["redContainers"]) + int(mods["redContainersDelta"]))
+		p["redHp"] = int(p["redContainers"])
+	if int(mods.get("startRedHalf", 0)) > 0:
+		p["redContainers"] = maxi(2, int(mods["startRedHalf"]))
+		p["redHp"] = int(p["redContainers"])
+	p["bombs"] = maxi(0, int(p["bombs"]) + int(mods.get("startBombsDelta", 0)))
+	for sid in (mods.get("startItems", []) as Array):
+		p["owned"][String(sid)] = true
+	var start_passive: Variant = c.get("startPassive", null)
+	if start_passive is Dictionary:
+		p["owned"][String(start_passive.get("id", ""))] = true
 	var start_active: Variant = c.get("startActive", null)
 	if start_active != null:
 		equip_active(p, start_active)
