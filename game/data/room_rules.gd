@@ -1,6 +1,6 @@
 class_name RoomRules
-## 房间规则与挑战房波次（P3-S）：数据驱动波次预算、生成敌人、奖励基座。
-## 普通房 / 安全宝藏房 / 挑战房 / 恶魔交易房的状态都写入 room Dictionary，并进入快照。
+## 房间规则与挑战房波次（P3-S/P3-A）：数据驱动波次预算、生成敌人、奖励基座与概率房。
+## 普通房 / 安全宝藏房 / 挑战房 / 诅咒房 / 牺牲房 / 恶魔交易房的状态写入 room Dictionary 并进入快照。
 
 const CHALLENGE_WAVES := [
 	{"count": 2, "elite": 1, "bonus": 0},
@@ -8,8 +8,43 @@ const CHALLENGE_WAVES := [
 ]
 const CHALLENGE_REWARD_POOL := "risk"
 
+## P3-A 生成约束（与 Floors 表共同冻结）：
+## - 必选：start/boss/item/treasure/shop/secret 各 1；
+## - 1-2 起 challenge 1（不在起点→Boss 主干上）；1-2 起 sacrifice 概率 35%，≤1/层；
+## - 第二章起 curse 概率 35%，≤1/层；1-2 起 elite 1（沿用 P3-S）；
+## - 隐藏房需与 ≥2 间普通房相邻并记录爆破候选。
+const CURSE_MIN_CHAPTER := 2
+const CURSE_CHANCE := 0.35
+const CHALLENGE_MIN_FLOOR := 2
+const SACRIFICE_MIN_FLOOR := 2
+const SACRIFICE_CHANCE := 0.35
+const ELITE_MIN_FLOOR := 2
+const SECRET_MIN_NORMAL_NEIGHBORS := 2
+const REQUIRED_ONCE := ["start", "boss", "item", "treasure", "shop", "secret"]
+const AT_MOST_ONCE := ["challenge", "curse", "sacrifice", "elite", "deal"]
+
 static func is_challenge(room: Dictionary) -> bool:
 	return String(room.get("type", "")) == "challenge"
+
+static func should_spawn_curse(floor_n: int) -> bool:
+	if Floors.chapter_for(floor_n) < CURSE_MIN_CHAPTER:
+		return false
+	return Rng.chance("generation", CURSE_CHANCE)
+
+static func should_spawn_sacrifice(floor_n: int) -> bool:
+	if floor_n < SACRIFICE_MIN_FLOOR:
+		return false
+	return Rng.chance("generation", SACRIFICE_CHANCE)
+
+## P3-A 骨架：只初始化房间状态容器；半心支付与领奖在 P3-C 实现（复用 Economy.pay_half_heart）。
+static func init_curse_room(room: Dictionary) -> void:
+	room["cursePaid"] = false
+
+static func init_sacrifice_room(room: Dictionary) -> void:
+	room["sacrifice"] = {
+		"tier": 0, "maxTier": Rooms.SACRIFICE_MAX_TIER,
+		"claimed": [], "available": true,
+	}
 
 static func init_challenge(room: Dictionary) -> void:
 	room["challenge"] = {

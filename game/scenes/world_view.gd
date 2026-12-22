@@ -274,7 +274,7 @@ func _draw_room_ao() -> void:
 
 ## 壁灯主题色：[外焰, 内焰]；霜地偏冷蓝、熔岩偏橙红、泥地偏暖橙。
 func _torch_palette() -> Array:
-	match GameState.floor:
+	match Floors.theme_for(GameState.floor):
 		2:
 			return [Color(0.52, 0.78, 1.0), Color(0.88, 0.97, 1.0)]
 		3:
@@ -810,7 +810,7 @@ func _draw_tiles() -> void:
 	var rows := DungeonGenerator.room_rows(room)
 	var rw := float(cols * Config.TILE)
 	var rh := float(rows * Config.TILE)
-	var floor_n := GameState.floor
+	var floor_n := Floors.theme_for(GameState.floor)
 	var dv := int(room.get("decorVariant", 0))
 	var tile_px := Config.TILE * Config.SCALE
 	var origin := _screen(0.0, 0.0)
@@ -904,7 +904,7 @@ func _draw_one_door(room: Dictionary, near: bool, dir: String) -> void:
 	var sc := float(Config.SCALE)
 	var open_rect := Rect2(Vector2(-half, -half), Vector2(half * 2.0, half * 2.0))
 	if pseudo:
-		var rec := _door_recess(dir, locked, GameState.floor)
+		var rec := _door_recess(dir, locked, Floors.theme_for(GameState.floor))
 		if rec != null:
 			var off := Vector2.ZERO
 			if dir == "n":
@@ -1858,11 +1858,12 @@ func _draw_lights() -> void:
 		return
 	var pseudo := Config.QUALITY_ENABLED and Config.QUALITY_PSEUDO_3D
 	if _glow != null and pseudo:
-		var amb: Color = Config.FLOOR_TINTS.get(GameState.floor, Color(1.0, 0.70, 0.40))
+		var theme_n := Floors.theme_for(GameState.floor)
+		var amb: Color = Config.FLOOR_TINTS.get(theme_n, Color(1.0, 0.70, 0.40))
 		var amb_a := Config.AMBIENT_WARM
-		if GameState.floor == 2:
+		if theme_n == 2:
 			amb_a *= 0.70
-		elif GameState.floor == 3:
+		elif theme_n == 3:
 			amb_a *= 0.65
 		draw_texture_rect(_glow, Rect2(0, Config.HUD_H, Config.CANVAS_W,
 			Config.CANVAS_H - Config.HUD_H), false,

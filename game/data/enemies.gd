@@ -32,14 +32,11 @@ static func def(name: String) -> Dictionary:
 	return DEFS.get(name, DEFS["piglet"])
 
 static func pool(floor_n: int) -> Array:
-	return FLOOR_POOLS.get(int(clampi(floor_n, 1, 3)), FLOOR_POOLS[1])
+	# 6 层按章节主题复用 3 套小怪池：1-1/1-2 → 1，2-1/2-2 → 2，3-1/3-2 → 3。
+	return FLOOR_POOLS.get(Floors.theme_for(floor_n), FLOOR_POOLS[1])
 
 static func boss_for_floor(floor_n: int) -> String:
-	if floor_n >= 3:
-		return "boss3"
-	if floor_n == 2:
-		return "boss2"
-	return "boss"
+	return Floors.boss_for(floor_n)
 
 static func boss_hp(name: String, floor_n: int) -> float:
 	if name == "boss":

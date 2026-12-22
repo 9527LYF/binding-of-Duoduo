@@ -321,7 +321,7 @@ func _draw_hud() -> void:
 	_txt("B炸弹 E交互", 196, 43, 1.25, Color(0.416, 0.416, 0.510))
 	# 统计：多行收进 HUD 条内，不再溢出到游戏区（P1 增加种子显示）
 	_txt("时间 %dS" % int(GameState.runTimer), 392, 1, 1.15, Color(0.85, 0.85, 0.92))
-	_txt("楼层 %d" % GameState.floor, 392, 13, 1.15, Color(0.85, 0.85, 0.92))
+	_txt("楼层 %s" % Floors.code_for(GameState.floor), 392, 13, 1.15, Color(0.85, 0.85, 0.92))
 	_txt("击杀 %d" % GameState.kills, 392, 25, 1.15, Color(0.85, 0.85, 0.92))
 	_txt("道具 %d" % GameState.itemsTaken, 392, 37, 1.15, Color(0.85, 0.85, 0.92))
 	_txt("种子 %d" % GameState.seed, 392, 49, 1.15, Color(0.72, 0.84, 1.0))
@@ -637,30 +637,52 @@ func _draw_floor_banner() -> void:
 		return
 	var a := clampf((t + 0.3) / 0.5, 0.0, 1.0)
 	var slide := clampf(t / 0.8, 0.0, 1.0)
+	var fd := Floors.def(GameState.floor)
+	var theme := int(fd.get("theme", 1))
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.01, 0.01, 0.025, 0.62 * a))
 	draw_rect(Rect2(0, 196, Config.CANVAS_W, 168), Color(0.02, 0.018, 0.04, 0.55 * a))
-	var tint: Color = Config.FLOOR_TINTS.get(GameState.floor, Color(1.0, 0.84, 0.42))
+	var tint: Color = Config.FLOOR_TINTS.get(theme, Color(1.0, 0.84, 0.42))
 	var ty := 252.0 + (1.0 - slide) * 36.0
 	var half := 150.0 * slide
 	draw_rect(Rect2(480.0 - half, ty - 14.0, half * 2.0, 2.0), Color(tint.r, tint.g, tint.b, 0.55 * a))
 	draw_rect(Rect2(480.0 - half, ty + 86.0, half * 2.0, 2.0), Color(tint.r, tint.g, tint.b, 0.42 * a))
 	draw_rect(Rect2(476.0, ty - 20.0, 8, 8), Color(tint.r, tint.g, tint.b, 0.85 * a))
 	draw_rect(Rect2(477.0, ty + 82.0, 6, 6), Color(tint.r, tint.g, tint.b, 0.75 * a))
-	var theme := String(Config.FLOOR_NAMES.get(GameState.floor, "地牢"))
-	_outline(theme, 480, ty, 3.0, Color(tint.r, tint.g, tint.b, a), true)
-	_outline("第 %d 层" % GameState.floor, 480, ty + 34, 5.0, Color(1, 1, 1, a), true)
+	var chapter_line := String(fd.get("chapterTitle", "章节"))
+	if Floors.is_chapter_start(GameState.floor):
+		chapter_line = "新章节 · " + chapter_line
+	_outline(chapter_line, 480, ty, 2.8, Color(tint.r, tint.g, tint.b, a), true)
+	_outline("%s · %s" % [String(fd.get("code", "")), String(fd.get("themeName", "地牢"))],
+		480, ty + 34, 4.4, Color(1, 1, 1, a), true)
 
 func _draw_pause() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.02, 0.02, 0.04, 0.72))
-	_panel_frame(Rect2(260, 132, 440, 280), Color(0.62, 0.47, 0.30, 0.78),
+	_panel_frame(Rect2(260, 112, 440, 368), Color(0.62, 0.47, 0.30, 0.78),
 		Color(0.045, 0.042, 0.075, 0.94))
-	_outline("已暂停", 480, 152, 4.4, Color(1, 1, 1), true)
-	draw_rect(Rect2(420, 216, 120, 2), Color(0.62, 0.47, 0.30, 0.6))
-	_txt("种子 %d" % GameState.seed, 480, 228, 1.7, Color(0.72, 0.84, 1.0), true)
-	_txt("P / ESC 继续", 480, 270, 1.8, Color(0.9, 0.9, 0.96), true)
-	_txt("Q 返回角色选择", 480, 304, 1.6, Color(1, 0.84, 0.42), true)
-	_txt("C 复制种子文本", 480, 334, 1.45, Color(0.75, 0.85, 1.0), true)
-	_txt("M 静音 · T 音乐", 480, 360, 1.3, Color(0.62, 0.62, 0.72), true)
+	_outline("已暂停", 480, 130, 4.2, Color(1, 1, 1), true)
+	draw_rect(Rect2(420, 190, 120, 2), Color(0.62, 0.47, 0.30, 0.6))
+	_txt("种子 %d" % GameState.seed, 480, 202, 1.6, Color(0.72, 0.84, 1.0), true)
+	_txt("P / ESC 继续", 480, 240, 1.7, Color(0.9, 0.9, 0.96), true)
+	_txt("Q 返回角色选择", 480, 272, 1.5, Color(1, 0.84, 0.42), true)
+	_txt("C 复制种子文本", 480, 300, 1.35, Color(0.75, 0.85, 1.0), true)
+	_txt("M 静音 · T 音乐", 480, 324, 1.2, Color(0.62, 0.62, 0.72), true)
+	draw_rect(Rect2(300, 350, 360, 1), Color(0.62, 0.47, 0.30, 0.35))
+	_txt("小地图图例", 480, 360, 1.25, Color(0.82, 0.86, 0.94), true)
+	_draw_minimap_legend(288, 384)
+
+func _draw_minimap_legend(x0: float, y0: float) -> void:
+	var entries := [
+		["start", "起点"], ["boss", "Boss"], ["item", "道具"], ["treasure", "宝藏"], ["shop", "商店"],
+		["secret", "隐藏"], ["challenge", "挑战"], ["curse", "诅咒"], ["sacrifice", "牺牲"], ["deal", "交易"],
+		["elite", "精英"],
+	]
+	for i in range(entries.size()):
+		var ex := x0 + float(i % 5) * 80.0
+		var ey := y0 + float(int(i / 5)) * 19.0
+		var col: Color = Config.MINIMAP_COLORS.get(String(entries[i][0]), Color(0.47, 0.47, 0.60))
+		draw_rect(Rect2(ex, ey, 9, 9), col)
+		draw_rect(Rect2(ex, ey, 9, 9), Color(1, 1, 1, 0.25), false, 1.0)
+		_txt(String(entries[i][1]), ex + 13.0, ey - 1.0, 1.0, Color(0.82, 0.86, 0.94))
 
 func _draw_death() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.055, 0.018, 0.03, 0.84))
@@ -674,7 +696,7 @@ func _draw_death() -> void:
 	draw_rect(Rect2(410, 210, 140, 2), Color(0.74, 0.30, 0.36, 0.55))
 	draw_rect(Rect2(306, 232, 348, 104), Color(0.03, 0.02, 0.03, 0.55))
 	draw_rect(Rect2(306, 232, 348, 104), Color(0.74, 0.30, 0.36, 0.22), false, 1.0)
-	_txt("楼层 %d      击杀 %d" % [GameState.floor, GameState.kills], 480, 248, 1.8, Color(1, 1, 1), true)
+	_txt("楼层 %s      击杀 %d" % [Floors.code_for(GameState.floor), GameState.kills], 480, 248, 1.8, Color(1, 1, 1), true)
 	_txt("道具 %d" % GameState.itemsTaken, 480, 282, 1.7, Color(0.9, 0.9, 0.94), true)
 	_txt("种子 %d" % GameState.seed, 480, 310, 1.6, Color(0.72, 0.84, 1.0), true)
 	if int(floor(GameState.time * 2.0)) % 2 == 0:
@@ -692,7 +714,7 @@ func _draw_win() -> void:
 	draw_rect(Rect2(410, 208, 140, 2), Color(0.62, 0.84, 0.44, 0.55))
 	draw_rect(Rect2(306, 230, 348, 140), Color(0.02, 0.035, 0.03, 0.55))
 	draw_rect(Rect2(306, 230, 348, 140), Color(0.62, 0.84, 0.44, 0.22), false, 1.0)
-	_txt("抵达楼层 %d      用时 %d 秒" % [GameState.floor, int(GameState.runTimer)],
+	_txt("抵达楼层 %s      用时 %d 秒" % [Floors.code_for(GameState.floor), int(GameState.runTimer)],
 		480, 246, 1.7, Color(1, 1, 1), true)
 	_txt("击杀数 %d" % GameState.kills, 480, 278, 1.7, Color(0.9, 0.95, 0.9), true)
 	_txt("获得道具 %d" % GameState.itemsTaken, 480, 306, 1.7, Color(0.9, 0.95, 0.9), true)

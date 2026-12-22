@@ -2,7 +2,7 @@ extends RefCounted
 ## 无头仿真 / 回放 / 冒烟 CLI 驱动（在 Godot 主场景加载、autoload 就绪后由 main.gd 调用）。
 ## 用法（通常经 scripts/cli/*.mjs 包装器调用以捕获引擎 stderr 并扫描未预期错误）：
 ##   godot --headless --path game -- --sim --seeds=1-10 --character=rotate --bot=greedy --max-ticks=18000 --out=qa/reports/sim.jsonl
-##   godot --headless --path game -- --replay=qa/replay/example-replay-v2.json --out=qa/reports/replay-result.json
+##   godot --headless --path game -- --replay=qa/replay/example-replay-v3.json --out=qa/reports/replay-result.json
 ##   godot --headless --path game -- --smoke
 ## 退出码：0 成功；1 运行失败/摘要不一致；2 参数或回放结构错误；3 回放版本不匹配。
 
@@ -362,7 +362,8 @@ static func _make_result_row(run_index: int, seed: int, character: String, cfg: 
 		"ending": session.current_result(),
 		"ticks": GameState.tick,
 		"floor": GameState.floor,
-		"chapter": null,
+		"floorCode": Floors.code_for(GameState.floor),
+		"chapter": Floors.chapter_for(GameState.floor),
 		"kills": GameState.kills,
 		"roomsSeen": GameState.roomsSeen,
 		"items": _sorted_keys(p.get("owned", {}) as Dictionary),
@@ -546,7 +547,7 @@ static func _run_sim(main: Node, opts: Dictionary) -> int:
 					need_bundle = true
 			if need_bundle:
 				var digest_info := {
-					"schemaVersion": "digest-v2",
+					"schemaVersion": "digest-v3",
 					"kind": "digest_mismatch" if not expect_digest.is_empty() else "replay_write_failed",
 					"expectedDigest": expect_digest,
 					"actualDigest": session.last_digest,
@@ -922,7 +923,7 @@ static func _run_replay(main: Node, opts: Dictionary) -> int:
 					if parsed is Dictionary:
 						field_diff = Digest.diff_snapshots(parsed, failure_snapshot, 80)
 		var digest_info := {
-			"schemaVersion": "digest-v2",
+			"schemaVersion": "digest-v3",
 			"kind": str(first.get("kind", "")),
 			"firstMismatch": first,
 			"mismatches": mismatches,
@@ -1132,11 +1133,16 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 	var keys_in_order: Array = rooms.keys()
 	var types: Dictionary = {}
 	var sizes: Dictionary = {}
-	var decoration_cells := 0
+	var finalized_ok := true
+	var finalized_missing: Array = []
 	for rk in keys_in_order:
 		var room: Dictionary = rooms[rk]
 		var rtype := str(room.get("type", ""))
 		types[rtype] = int(types.get(rtype, 0)) + 1
+		if not bool(room.get("finalized", false)):
+			finalized_ok = false
+			finalized_missing.append(str(rk))
+			violations.append("%s 未经过 finalize" % rk)
 		var cols := DungeonGenerator.room_cols(room)
 		var rows := DungeonGenerator.room_rows(room)
 		var sk := "%dx%d" % [cols, rows]
@@ -1173,28 +1179,43 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 						violations.append("%s 装饰格越界: (%d,%d)" % [rk, c, r])
 				if (c == 0 or r == 0 or c == cols - 1 or r == rows - 1) and tv != Config.G_WALL and tv != Config.G_DOOR_OPEN:
 					violations.append("%s 边界格非法: (%d,%d) tile=%d" % [rk, c, r, tv])
-		if rtype != "start" and rtype != "boss" and deco == 0:
-			decoration_cells += 0
 		_audit_room_positions(room, violations)
-		if str(room.get("affix", "")).is_empty() and rtype != "start" and rtype != "boss" and deco == 0:
-			# 可能为未 finalize 的追加分支房或未掷中词缀；由 branch 分析进一步确认
-			pass
-	var non_deal_keys: Array = []
-	for rk0 in keys_in_order:
-		if str((rooms[rk0] as Dictionary).get("type", "")) != "deal":
-			non_deal_keys.append(rk0)
-	var branch_count := maxi(0, non_deal_keys.size() - target)
+	# 房间约束：必选 1、概率房至多 1、楼层门槛与“未命中回落 combat”一致。
+	for rt in RoomRules.REQUIRED_ONCE:
+		if int(types.get(rt, 0)) != 1:
+			violations.append("必选房型数量非法: %s=%d" % [rt, int(types.get(rt, 0))])
+	for rt in RoomRules.AT_MOST_ONCE:
+		if int(types.get(rt, 0)) > 1:
+			violations.append("房型超过每层上限: %s=%d" % [rt, int(types.get(rt, 0))])
+	if floor_n >= RoomRules.CHALLENGE_MIN_FLOOR and int(types.get("challenge", 0)) != 1:
+		violations.append("挑战房缺失（1-2 起每层 1 间）: %d" % int(types.get("challenge", 0)))
+	if floor_n < RoomRules.CHALLENGE_MIN_FLOOR and int(types.get("challenge", 0)) > 0:
+		violations.append("1-1 不应生成挑战房")
+	if Floors.chapter_for(floor_n) < RoomRules.CURSE_MIN_CHAPTER and int(types.get("curse", 0)) > 0:
+		violations.append("第二章前不应生成诅咒房")
+	if floor_n < RoomRules.SACRIFICE_MIN_FLOOR and int(types.get("sacrifice", 0)) > 0:
+		violations.append("1-1 不应生成牺牲房")
+	if floor_n >= RoomRules.ELITE_MIN_FLOOR and int(types.get("elite", 0)) != 1:
+		violations.append("精英房缺失（1-2 起每层 1 间）: %d" % int(types.get("elite", 0)))
+	var deal_count := int(types.get("deal", 0))
+	if keys_in_order.size() - deal_count != target:
+		violations.append("非交易房数量 %d != target %d" % [keys_in_order.size() - deal_count, target])
+	var branch_count := int((GameState.world.get("generation", {}) as Dictionary).get("extraBranches", 0))
 	# 连通性：从起始房沿门 BFS，应能到达全部非隐藏/含交易房房间（含 Boss 房）。
 	var start_room_no: Dictionary = GameState.world.get("start", {})
 	var start_key := DungeonGenerator.key(int(start_room_no.get("gx", 0)), int(start_room_no.get("gy", 0)))
+	var seen: Dictionary = {}
+	var dist_map: Dictionary = {}
 	if not rooms.has(start_key):
 		violations.append("缺少起始房: %s" % start_key)
 	else:
-		var seen := {start_key: true}
+		seen = {start_key: true}
+		dist_map[start_key] = 0
 		var queue: Array = [start_key]
 		while not queue.is_empty():
 			var ck: String = queue.pop_front()
 			var cr: Dictionary = rooms[ck]
+			var cur_d := int(dist_map.get(ck, 0))
 			for dname in DungeonGenerator.DIRS.keys():
 				if not bool((cr.get("doors", {}) as Dictionary).get(dname, false)):
 					continue
@@ -1202,30 +1223,135 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 				var nk3 := DungeonGenerator.key(np3.x, np3.y)
 				if rooms.has(nk3) and not seen.has(nk3):
 					seen[nk3] = true
+					dist_map[nk3] = cur_d + 1
 					queue.append(nk3)
 		if seen.size() != rooms.size():
 			violations.append("房间图不连通: start=%s reachable=%d/%d" % [start_key, seen.size(), rooms.size()])
-	var branch_anomalies: Array = []
-	var branch_keys: Array = []
-	if branch_count > 0:
-		branch_keys = non_deal_keys.slice(non_deal_keys.size() - branch_count)
-		for bk in branch_keys:
-			var br: Dictionary = rooms[bk]
-			var deco_n := 0
-			var bcols := DungeonGenerator.room_cols(br)
-			var brows := DungeonGenerator.room_rows(br)
-			for c in range(bcols):
-				for r in range(brows):
-					var tv2 := int(br["grid"][c][r])
-					if tv2 == Config.G_ROCK or tv2 == Config.G_MUD or tv2 == Config.G_GRASS:
-						deco_n += 1
-			branch_anomalies.append({
-				"key": str(bk), "type": str(br.get("type", "")), "affix": str(br.get("affix", "")),
-				"decorationTiles": deco_n, "affectedByLegacySnapshot": str(br.get("type", "")) == "combat" and deco_n == 0,
-			})
+	# Boss 必须是最远房之一，且与世界元数据一致。
+	var boss_keys: Array = []
+	for rk1 in keys_in_order:
+		if str((rooms[rk1] as Dictionary).get("type", "")) == "boss":
+			boss_keys.append(str(rk1))
+	var boss_key := str(boss_keys[0]) if boss_keys.size() == 1 else ""
+	if boss_keys.size() != 1:
+		violations.append("Boss 房数量非法: %d" % boss_keys.size())
+	if boss_key != str(GameState.world.get("bossKey", "")):
+		violations.append("world.bossKey=%s 与实际 Boss 房 %s 不一致" % [str(GameState.world.get("bossKey", "")), boss_key])
+	if not boss_key.is_empty():
+		var max_dist := -1
+		for rk2 in keys_in_order:
+			# 恶魔交易房是 Boss 清场后才开启的旁挂入口，不参与“最远房”比较。
+			if str((rooms[rk2] as Dictionary).get("type", "")) == "deal":
+				continue
+			if dist_map.has(rk2):
+				max_dist = maxi(max_dist, int(dist_map[rk2]))
+		if int(dist_map.get(boss_key, -1)) != max_dist:
+			violations.append("Boss 不是最远房: dist=%d max=%d" % [int(dist_map.get(boss_key, -1)), max_dist])
+	var main_path: Array = GameState.world.get("mainPath", [])
+	var main_ok := main_path.size() >= 2 and String(main_path[0]) == start_key and String(main_path[main_path.size() - 1]) == boss_key
+	for i in range(main_path.size() - 1):
+		var ka := str(main_path[i])
+		var kb := str(main_path[i + 1])
+		if not rooms.has(ka) or not rooms.has(kb):
+			main_ok = false
+			break
+		var ra: Dictionary = rooms[ka]
+		var rb: Dictionary = rooms[kb]
+		var found_edge := false
+		for dname in DungeonGenerator.DIRS.keys():
+			var np4: Vector2i = Vector2i(int(ra["gx"]), int(ra["gy"])) + DungeonGenerator.DIRS[dname]
+			if DungeonGenerator.key(np4.x, np4.y) == kb and bool((ra.get("doors", {}) as Dictionary).get(dname, false)) \
+					and bool((rb.get("doors", {}) as Dictionary).get(DungeonGenerator.OPPOSITE[dname], false)):
+				found_edge = true
+				break
+		if not found_edge:
+			main_ok = false
+			break
+	if not main_ok:
+		violations.append("mainPath 不是合法的起点→Boss 门路径")
+	var challenge_on_main := false
+	for rk3 in keys_in_order:
+		if str((rooms[rk3] as Dictionary).get("type", "")) == "challenge" and main_path.has(rk3):
+			challenge_on_main = true
+			violations.append("挑战房位于起点→Boss 主干: %s" % rk3)
+	# 宝藏/商店必须优先落在死路。
+	for dead_type in ["treasure", "shop"]:
+		for rk4 in keys_in_order:
+			var rr4: Dictionary = rooms[rk4]
+			if str(rr4.get("type", "")) != dead_type:
+				continue
+			var deg := 0
+			for dname in DungeonGenerator.DIRS.keys():
+				if bool((rr4.get("doors", {}) as Dictionary).get(dname, false)):
+					deg += 1
+			if deg != 1:
+				violations.append("%s 未落在死路: degree=%d key=%s" % [dead_type, deg, rk4])
+	# 隐藏房：贴邻 ≥2 间非隐藏普通房 + 可爆破门候选元数据一致。
+	var secret_key := ""
+	for rk5 in keys_in_order:
+		if str((rooms[rk5] as Dictionary).get("type", "")) == "secret":
+			secret_key = str(rk5)
+			break
+	var hidden_adj_normal := 0
+	if secret_key.is_empty():
+		violations.append("缺少隐藏房")
+	else:
+		var sr: Dictionary = rooms[secret_key]
+		if not bool(sr.get("hiddenFromMap", false)):
+			violations.append("隐藏房初始 hiddenFromMap 应为 true")
+		for dname in DungeonGenerator.DIRS.keys():
+			var np5: Vector2i = Vector2i(int(sr["gx"]), int(sr["gy"])) + DungeonGenerator.DIRS[dname]
+			var nk5 := DungeonGenerator.key(np5.x, np5.y)
+			if rooms.has(nk5) and str((rooms[nk5] as Dictionary).get("type", "")) == "combat":
+				hidden_adj_normal += 1
+		if hidden_adj_normal < RoomRules.SECRET_MIN_NORMAL_NEIGHBORS:
+			violations.append("隐藏房邻接普通房不足: %d < %d" % [hidden_adj_normal, RoomRules.SECRET_MIN_NORMAL_NEIGHBORS])
+		var sc: Dictionary = GameState.world.get("secretCandidate", {})
+		if sc.is_empty():
+			violations.append("隐藏房缺少可爆破门候选")
+		else:
+			var from_key := str(sc.get("from", ""))
+			var to_key := str(sc.get("to", ""))
+			var sdir := str(sc.get("dir", ""))
+			var to_dir := str(sc.get("toDir", ""))
+			if not rooms.has(from_key) or not rooms.has(to_key) or to_key != secret_key:
+				violations.append("隐藏门候选房间 key 非法: %s -> %s" % [from_key, to_key])
+			elif DungeonGenerator.OPPOSITE.get(sdir, "") != to_dir or not DungeonGenerator.DIRS.has(sdir):
+				violations.append("隐藏门候选方向非法: %s/%s" % [sdir, to_dir])
+			else:
+				var fr: Dictionary = rooms[from_key]
+				if str(fr.get("type", "")) != "combat":
+					violations.append("隐藏门候选 from 不是普通房: %s" % from_key)
+				if not bool((fr.get("doors", {}) as Dictionary).get(sdir, false)) \
+						or not bool((sr.get("doors", {}) as Dictionary).get(to_dir, false)):
+					violations.append("隐藏门候选双向门缺失")
+				var fcell: Vector2i = DungeonGenerator.door_cell(fr, sdir)
+				var tcell: Vector2i = DungeonGenerator.door_cell(sr, to_dir)
+				var fc_arr: Array = sc.get("fromCell", [])
+				var tc_arr: Array = sc.get("toCell", [])
+				if fc_arr.size() != 2 or int(fc_arr[0]) != fcell.x or int(fc_arr[1]) != fcell.y \
+						or tc_arr.size() != 2 or int(tc_arr[0]) != tcell.x or int(tc_arr[1]) != tcell.y:
+					violations.append("隐藏门候选门格坐标不一致")
+				var anchors: Array = sc.get("anchors", [])
+				if anchors.size() < RoomRules.SECRET_MIN_NORMAL_NEIGHBORS:
+					violations.append("隐藏门候选 anchors 数量不足")
+				for ak in anchors:
+					var ak_s := str(ak)
+					if not rooms.has(ak_s) or str((rooms[ak_s] as Dictionary).get("type", "")) != "combat":
+						violations.append("隐藏门锚点不是普通房: %s" % ak_s)
+	if str(GameState.world.get("bossEncounter", "")) != Floors.encounter_for(floor_n):
+		violations.append("bossEncounter 与 Floors 表不一致: %s" % str(GameState.world.get("bossEncounter", "")))
+	if str(GameState.world.get("code", "")) != Floors.code_for(floor_n):
+		violations.append("world.code 与 Floors 表不一致: %s" % str(GameState.world.get("code", "")))
 	return {
 		"floor": floor_n, "target": target, "rooms": rooms.size(), "branchExtra": branch_count,
-		"branchKeys": branch_keys, "branchRooms": branch_anomalies,
+		"branchKeys": [], "branchRooms": [],
+		"finalized": finalized_ok, "finalizedMissing": finalized_missing,
+		"code": str(GameState.world.get("code", "")),
+		"bossKey": boss_key, "bossEncounter": str(GameState.world.get("bossEncounter", "")),
+		"secretFallback": str(GameState.world.get("secretFallback", "")),
+		"generationFallbacks": ((GameState.world.get("generation", {}) as Dictionary).get("fallbacks", []) as Array).duplicate(),
+		"hiddenAdjacentNormal": hidden_adj_normal, "challengeOnMain": challenge_on_main,
 		"types": types, "sizes": sizes, "violations": violations,
 	}
 
@@ -1245,7 +1371,7 @@ static func _run_generation_audit(main: Node, opts: Dictionary) -> int:
 			printerr("[audit] 无法写入输出文件: %s" % out_path)
 			return 2
 	var cfg := _default_cfg("fixture:none")
-	var totals := {"seeds": 0, "floors": 0, "branchFloors": 0, "branchAnomalies": 0, "violations": 0, "tiny15x9": 0, "minW": 99, "minH": 99}
+	var totals := {"seeds": 0, "floors": 0, "branchFloors": 0, "branchAnomalies": 0, "violations": 0, "secretFallbacks": 0, "tiny15x9": 0, "minW": 99, "minH": 99}
 	for seed_raw in seeds:
 		var seed := int(seed_raw)
 		main.start_run_explicit("duoduo", seed, cfg, false)
@@ -1258,9 +1384,8 @@ static func _run_generation_audit(main: Node, opts: Dictionary) -> int:
 			totals["floors"] = int(totals["floors"]) + 1
 			if int(af["branchExtra"]) > 0:
 				totals["branchFloors"] = int(totals["branchFloors"]) + 1
-				for ba in af["branchRooms"]:
-					if bool(ba["affectedByLegacySnapshot"]):
-						totals["branchAnomalies"] = int(totals["branchAnomalies"]) + 1
+			if not str(af.get("secretFallback", "")).is_empty():
+				totals["secretFallbacks"] = int(totals["secretFallbacks"]) + 1
 			totals["violations"] = int(totals["violations"]) + (af["violations"] as Array).size()
 			for sk in (af["sizes"] as Dictionary).keys():
 				var parts := str(sk).split("x")
@@ -1274,7 +1399,7 @@ static func _run_generation_audit(main: Node, opts: Dictionary) -> int:
 				GameState.goto_next_floor()
 				main._sync_world()
 		totals["seeds"] = int(totals["seeds"]) + 1
-		var row := {"schemaVersion": "generation-audit-v1", "seed": seed, "floors": floors}
+		var row := {"schemaVersion": "generation-audit-v2", "seed": seed, "floors": floors}
 		var line := JSON.stringify(row, "", true, true)
 		if out_file != null:
 			out_file.store_line(line)
@@ -1283,9 +1408,9 @@ static func _run_generation_audit(main: Node, opts: Dictionary) -> int:
 	if out_file != null:
 		out_file.close()
 	if not opts.has("quiet"):
-		printerr("[audit] seeds=%d floors=%d branchFloors=%d branchAnomalies=%d violations=%d tiny15x9=%d minSize=%dx%d" % [
+		printerr("[audit] seeds=%d floors=%d branchFloors=%d branchAnomalies=%d secretFallbacks=%d violations=%d tiny15x9=%d minSize=%dx%d" % [
 			int(totals["seeds"]), int(totals["floors"]), int(totals["branchFloors"]),
-			int(totals["branchAnomalies"]), int(totals["violations"]), int(totals["tiny15x9"]),
+			int(totals["branchAnomalies"]), int(totals["secretFallbacks"]), int(totals["violations"]), int(totals["tiny15x9"]),
 			int(totals["minW"]), int(totals["minH"])])
 		if not out_path.is_empty():
 			printerr("[audit] out=%s" % _rel_display(out_path))

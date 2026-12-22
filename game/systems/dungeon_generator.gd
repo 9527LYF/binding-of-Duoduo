@@ -6,6 +6,7 @@ const DIRS := {
 	"e": Vector2i(1, 0), "w": Vector2i(-1, 0),
 }
 const OPPOSITE := {"n": "s", "s": "n", "e": "w", "w": "e"}
+const DIR_ORDER := ["n", "e", "s", "w"]
 
 static func key(gx: int, gy: int) -> String:
 	return "%d,%d" % [gx, gy]
@@ -87,7 +88,7 @@ static func make_room(gx: int, gy: int, type: String) -> Dictionary:
 		"bossId": -1, "shopkeep": {}, "unlockT": 0.0,
 		"decorVariant": Rng.irnd("generation", 0, 99), "affix": "",
 		"sealed": false, "challenge": {}, "dealOffers": [], "dealType": "",
-		"cursePaid": false, "sacrifice": {},
+		"cursePaid": false, "sacrifice": {}, "finalized": false,
 	}
 
 ## 空闲相邻格方向（优先随机一个可用方向）；用于 Boss 房旁挂恶魔交易房。
@@ -101,125 +102,395 @@ static func _free_dir(rooms: Dictionary, pos: Vector2i) -> String:
 		return ""
 	return String(Rng.pick("generation", free))
 
-static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
-	# P3-S：3 层保留；房间目标略有上调，保证宝藏/商店/隐藏/挑战等功能房可同时存在
-	var target: int = mini(13, 6 + floor_n)
-	if String(curse.get("id", "")) == "labyrinth":
-		target += 2
-	var rooms: Dictionary = {}
-	var coords: Array = [Vector2i(0, 0)]
-	var start: Dictionary = make_room(0, 0, "start")
-	rooms[key(0, 0)] = start
+static func _sorted_keys(d: Dictionary) -> Array:
+	var ks: Array = d.keys()
+	ks.sort()
+	return ks
 
-	var guard := 0
-	while rooms.size() < target and guard < 500:
-		guard += 1
-		var base: Vector2i = Rng.pick("generation", coords)
-		var dname: String = Rng.pick("generation", DIRS.keys())
-		var np: Vector2i = base + DIRS[dname]
-		var k := key(np.x, np.y)
-		if rooms.has(k):
-			continue
-		var room: Dictionary = make_room(np.x, np.y, "combat")
-		rooms[k] = room
-		coords.append(np)
-		_connect(rooms, room, np)
-		_ensure_connected(rooms, np)
+static func _degree(room: Dictionary) -> int:
+	var n := 0
+	for dname in DIR_ORDER:
+		if bool((room.get("doors", {}) as Dictionary).get(dname, false)):
+			n += 1
+	return n
 
-	if Rng.chance("generation", 0.4):
-		var extra_guard := 0
-		while rooms.size() < target + 2 and extra_guard < 500:
-			extra_guard += 1
-			var base2: Vector2i = Rng.pick("generation", coords)
-			var d2: String = Rng.pick("generation", DIRS.keys())
-			var np2: Vector2i = base2 + DIRS[d2]
-			var k2 := key(np2.x, np2.y)
-			if rooms.has(k2):
+static func _shuffle(arr: Array) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j := Rng.irnd("generation", 0, i)
+		var tmp: Variant = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp
+
+static func _dir_between(a: Dictionary, b: Dictionary) -> String:
+	var dx := int(b["gx"]) - int(a["gx"])
+	var dy := int(b["gy"]) - int(a["gy"])
+	for dname in DIR_ORDER:
+		if DIRS[dname].x == dx and DIRS[dname].y == dy:
+			return String(dname)
+	return ""
+
+## 生成器 v2 只按显式边连接房间：树状主干/岔路不会被网格上“碰巧相邻”自动加门。
+static func _link_rooms(rooms: Dictionary, a: Dictionary, b: Dictionary, dname: String) -> void:
+	a["doors"][dname] = true
+	b["doors"][OPPOSITE[dname]] = true
+	var ac: Vector2i = door_cell(a, dname)
+	var bc: Vector2i = door_cell(b, String(OPPOSITE[dname]))
+	a["grid"][ac.x][ac.y] = Config.G_DOOR_OPEN
+	b["grid"][bc.x][bc.y] = Config.G_DOOR_OPEN
+
+static func _unlink_rooms(a: Dictionary, b: Dictionary, dname: String) -> void:
+	a["doors"].erase(dname)
+	b["doors"].erase(OPPOSITE[dname])
+	var ac: Vector2i = door_cell(a, dname)
+	if ac.x > 0 and ac.y > 0 and ac.x < room_cols(a) - 1 and ac.y < room_rows(a) - 1:
+		a["grid"][ac.x][ac.y] = Config.G_WALL
+
+static func _free_dir_choices(rooms: Dictionary, pos: Vector2i) -> Array:
+	var free: Array = []
+	for dname in DIR_ORDER:
+		var np: Vector2i = pos + DIRS[dname]
+		if not rooms.has(key(np.x, np.y)):
+			free.append(dname)
+	return free
+
+static func _build_trunk(rooms: Dictionary, start: Dictionary, steps: int) -> void:
+	var cur: Dictionary = start
+	for _i in range(steps):
+		var choices: Array = _free_dir_choices(rooms, Vector2i(int(cur["gx"]), int(cur["gy"])))
+		if choices.is_empty():
+			break
+		_shuffle(choices)
+		var dname := String(choices[0])
+		var np: Vector2i = Vector2i(int(cur["gx"]), int(cur["gy"])) + DIRS[dname]
+		var nr: Dictionary = make_room(np.x, np.y, "combat")
+		rooms[key(np.x, np.y)] = nr
+		_link_rooms(rooms, cur, nr, dname)
+		cur = nr
+
+static func _add_branches(rooms: Dictionary, count: int, start_key: String) -> void:
+	for _i in range(count):
+		var preferred: Array = []
+		var fallback_edges: Array = []
+		for rk in _sorted_keys(rooms):
+			var r: Dictionary = rooms[rk]
+			for dname in _free_dir_choices(rooms, Vector2i(int(r["gx"]), int(r["gy"]))):
+				var np: Vector2i = Vector2i(int(r["gx"]), int(r["gy"])) + DIRS[dname]
+				var e := {"from": rk, "dir": dname, "x": np.x, "y": np.y}
+				fallback_edges.append(e)
+				# 优先把岔路接到非叶节点（主干内点/起点），保证每次新增岔路都增加死路数量。
+				if _degree(r) >= 2 or String(rk) == start_key:
+					preferred.append(e)
+		var edges: Array = preferred if not preferred.is_empty() else fallback_edges
+		if edges.is_empty():
+			break
+		var e: Dictionary = edges[Rng.irnd("generation", 0, edges.size() - 1)]
+		var nr2: Dictionary = make_room(int(e["x"]), int(e["y"]), "combat")
+		rooms[key(int(e["x"]), int(e["y"]))] = nr2
+		_link_rooms(rooms, rooms[String(e["from"])], nr2, String(e["dir"]))
+
+## 可容纳隐藏房的空格：必须至少贴邻 2 间非起点房间，且不能贴邻起点（避免开局即被揭示）。
+static func _secret_pockets(rooms: Dictionary, start_key: String) -> Array:
+	var seen: Dictionary = {}
+	var out: Array = []
+	for rk in _sorted_keys(rooms):
+		var r: Dictionary = rooms[rk]
+		var pos := Vector2i(int(r["gx"]), int(r["gy"]))
+		for dname in DIR_ORDER:
+			var np: Vector2i = pos + DIRS[dname]
+			var nk := key(np.x, np.y)
+			if rooms.has(nk) or seen.has(nk):
 				continue
-			var r2: Dictionary = make_room(np2.x, np2.y, "combat")
-			rooms[k2] = r2
-			coords.append(np2)
-			_connect(rooms, r2, np2)
-			_ensure_connected(rooms, np2)
+			seen[nk] = true
+			var adj: Array = []
+			var touches_start := false
+			for d2 in DIR_ORDER:
+				var np2: Vector2i = np + DIRS[d2]
+				var nk2 := key(np2.x, np2.y)
+				if not rooms.has(nk2):
+					continue
+				if nk2 == start_key:
+					touches_start = true
+				else:
+					adj.append(nk2)
+			if touches_start or adj.size() < RoomRules.SECRET_MIN_NORMAL_NEIGHBORS:
+				continue
+			var leaf_count := 0
+			for ak in adj:
+				if _degree(rooms[ak]) == 1:
+					leaf_count += 1
+			out.append({"x": np.x, "y": np.y, "anchors": adj, "leafCount": leaf_count})
+	out.sort_custom(func(a, b):
+		if int(a["leafCount"]) != int(b["leafCount"]):
+			return int(a["leafCount"]) < int(b["leafCount"])
+		return key(int(a["x"]), int(a["y"])) < key(int(b["x"]), int(b["y"])))
+	return out
 
-	# 修复 BUG-0005：所有分支房加入后再统一取 all_rooms，参与类型分配/装饰/词缀。
-	var all_rooms: Array = rooms.values()
+static func _select_boss(rooms: Dictionary, start: Dictionary, protected: Array, secret_key: String) -> Dictionary:
+	var start_key := key(int(start["gx"]), int(start["gy"]))
 	var dist_map := _bfs(rooms, start)
-	# Boss：最远房间中优先选择仍有空闲相邻格的一间（用于挂恶魔交易房）
-	var ranked: Array = all_rooms.duplicate()
-	ranked.sort_custom(func(a, b):
-		var ka := key(int(a["gx"]), int(a["gy"]))
-		var kb := key(int(b["gx"]), int(b["gy"]))
-		var da := int(dist_map.get(ka, 0))
-		var db := int(dist_map.get(kb, 0))
-		if da != db:
-			return da > db
-		return ka < kb)
-	var farthest: Dictionary = start
-	var deal_dir := ""
-	for r in ranked:
+	var max_dist := -1
+	for rk in _sorted_keys(rooms):
+		if rk == start_key or rk == secret_key:
+			continue
+		max_dist = maxi(max_dist, int(dist_map.get(rk, -1)))
+	if max_dist < 0:
+		return {}
+	if not secret_key.is_empty() and int(dist_map.get(secret_key, -1)) > max_dist:
+		return {}
+	# 优先“最远 + 叶子 + 有空邻格（可挂交易房）”，其次“最远 + 叶子”，最后任意最远房。
+	var tiers: Array = [[], [], []]
+	for rk in _sorted_keys(rooms):
+		if rk == start_key or rk == secret_key or protected.has(rk):
+			continue
+		var r: Dictionary = rooms[rk]
 		if String(r["type"]) != "combat":
 			continue
-		var dd := _free_dir(rooms, Vector2i(int(r["gx"]), int(r["gy"])))
-		if not dd.is_empty():
-			farthest = r
-			deal_dir = dd
+		if int(dist_map.get(rk, -1)) != max_dist:
+			continue
+		var leaf := _degree(r) == 1
+		var has_free := not _free_dir_choices(rooms, Vector2i(int(r["gx"]), int(r["gy"]))).is_empty()
+		var tier := 0 if (leaf and has_free) else (1 if leaf else 2)
+		tiers[tier].append(rk)
+	for t in tiers:
+		if not (t as Array).is_empty():
+			return {"key": String(t[0]), "dist": max_dist}
+	return {}
+
+static func _path_keys(rooms: Dictionary, start_key: String, goal_key: String) -> Array:
+	var parent: Dictionary = {start_key: ""}
+	var queue: Array = [start_key]
+	var head := 0
+	while head < queue.size():
+		var ck := String(queue[head])
+		head += 1
+		if ck == goal_key:
 			break
-	if String(farthest["type"]) != "combat":
-		# 极端兜底：所有房间四邻被占满时仍取最远普通房（没有交易房）
-		for r in ranked:
-			if String(r["type"]) == "combat":
-				farthest = r
-				break
+		var cr: Dictionary = rooms[ck]
+		for dname in DIR_ORDER:
+			if not bool((cr.get("doors", {}) as Dictionary).get(dname, false)):
+				continue
+			var np: Vector2i = Vector2i(int(cr["gx"]), int(cr["gy"])) + DIRS[dname]
+			var nk := key(np.x, np.y)
+			if not rooms.has(nk) or parent.has(nk):
+				continue
+			parent[nk] = ck
+			queue.append(nk)
+	if not parent.has(goal_key):
+		return []
+	var rev: Array = []
+	var cur := goal_key
+	while not cur.is_empty():
+		rev.append(cur)
+		cur = String(parent[cur])
+	rev.reverse()
+	return rev
+
+static func _combat_candidates(rooms: Dictionary, protected: Dictionary, main_path: Array,
+		off_main_only: bool, dead_only: bool) -> Array:
+	var out: Array = []
+	for rk in _sorted_keys(rooms):
+		if protected.has(rk):
+			continue
+		var r: Dictionary = rooms[rk]
+		if String(r["type"]) != "combat":
+			continue
+		if off_main_only and main_path.has(rk):
+			continue
+		if dead_only and _degree(r) != 1:
+			continue
+		out.append(rk)
+	return out
+
+static func _secret_candidate_record(rooms: Dictionary, anchors: Array, sec: Dictionary, skey: String) -> Dictionary:
+	var from_key := String(anchors[0])
+	var ar: Dictionary = rooms[from_key]
+	var dname := _dir_between(ar, sec)
+	var from_cell: Vector2i = door_cell(ar, dname)
+	var back := String(OPPOSITE[dname])
+	var to_cell: Vector2i = door_cell(sec, back)
+	return {
+		"from": from_key, "to": skey, "dir": dname,
+		"fromCell": [from_cell.x, from_cell.y],
+		"toDir": back, "toCell": [to_cell.x, to_cell.y],
+		"anchors": anchors.duplicate(),
+	}
+
+static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
+	var fdef := Floors.def(floor_n)
+	var base_target := int(fdef.get("roomCountTarget", 10))
+	var extra_branches := 0
+	if String(curse.get("id", "")) == "labyrinth":
+		extra_branches += 2
+	if Rng.chance("generation", float(fdef.get("branchExtraChance", 0.4))):
+		extra_branches += int(fdef.get("branchExtraRooms", 2))
+	var target := base_target + extra_branches
+	# 9 个基础岔路死路：足够 item/treasure/shop/challenge/elite、诅咒/牺牲与隐藏房 2 锚点。
+	var main_rooms := maxi(3, base_target - 10)
+	var branch_count := maxi(4, target - 1 - main_rooms)
+	var rooms: Dictionary = {}
+	var start_key := key(0, 0)
+	var start: Dictionary = {}
+	var secret_key := ""
+	var secret_anchors: Array = []
+	var secret_candidate: Dictionary = {}
+	var secret_fallback := ""
+	var boss_info: Dictionary = {}
+	# 布局重试：随机主干/岔路可能把网格填得没有“贴邻两间普通房”的空格；重排直到约束可满足。
+	for _attempt in range(64):
+		rooms = {}
+		start = make_room(0, 0, "start")
+		rooms[start_key] = start
+		_build_trunk(rooms, start, main_rooms - 1)
+		_add_branches(rooms, branch_count, start_key)
+		secret_key = ""
+		secret_anchors = []
+		secret_candidate = {}
+		boss_info = {}
+		# 隐藏房：先找一个可贴邻 ≥2 间普通房的空格，再把该空格挂到两个锚点。
+		for pocket in _secret_pockets(rooms, start_key):
+			var sp := Vector2i(int(pocket["x"]), int(pocket["y"]))
+			var sk := key(sp.x, sp.y)
+			var adj: Array = (pocket["anchors"] as Array).duplicate()
+			var non_leaf: Array = []
+			var leaves: Array = []
+			for ak in adj:
+				if _degree(rooms[ak]) == 1:
+					leaves.append(ak)
+				else:
+					non_leaf.append(ak)
+			non_leaf.sort()
+			leaves.sort()
+			var ordered: Array = non_leaf + leaves
+			var anchors: Array = [ordered[0], ordered[1]]
+			var sec: Dictionary = make_room(sp.x, sp.y, "secret")
+			sec["hiddenFromMap"] = true
+			rooms[sk] = sec
+			for ak in anchors:
+				_link_rooms(rooms, rooms[ak], sec, _dir_between(rooms[ak], sec))
+			var bi := _select_boss(rooms, start, anchors, sk)
+			if bi.is_empty():
+				for ak in anchors:
+					_unlink_rooms(rooms[ak], sec, _dir_between(rooms[ak], sec))
+				rooms.erase(sk)
+				continue
+			secret_key = sk
+			secret_anchors = anchors
+			secret_candidate = _secret_candidate_record(rooms, anchors, sec, sk)
+			boss_info = bi
+			break
+		if not secret_key.is_empty():
+			break
+
+	if secret_key.is_empty():
+		# 约束回退（结果写入 world.secretFallback 供审计/测试）：贴一个单门隐藏房。
+		secret_fallback = "no_two_anchor_pocket"
+		for rk in _sorted_keys(rooms):
+			var rr: Dictionary = rooms[rk]
+			var fd := _free_dir(rooms, Vector2i(int(rr["gx"]), int(rr["gy"])))
+			if fd.is_empty():
+				continue
+			var np3: Vector2i = Vector2i(int(rr["gx"]), int(rr["gy"])) + DIRS[fd]
+			var sk3 := key(np3.x, np3.y)
+			var sec3: Dictionary = make_room(np3.x, np3.y, "secret")
+			sec3["hiddenFromMap"] = true
+			rooms[sk3] = sec3
+			_link_rooms(rooms, rr, sec3, fd)
+			secret_key = sk3
+			secret_anchors = [rk]
+			break
+		boss_info = _select_boss(rooms, start, secret_anchors, secret_key)
+		if boss_info.is_empty():
+			boss_info = _select_boss(rooms, start, [], secret_key)
+
+	if secret_key.is_empty() or boss_info.is_empty():
+		# 极端兜底：数据表下不应触发；保持返回结构可审计而不崩溃。
+		secret_fallback = "generation_failed"
+		return {"rooms": rooms, "start": start, "target": target, "floorIndex": floor_n,
+			"chapter": Floors.chapter_for(floor_n), "code": Floors.code_for(floor_n),
+			"bossKey": "", "bossEncounter": Floors.encounter_for(floor_n), "mainPath": [],
+			"secretCandidate": {}, "secretFallback": secret_fallback,
+			"generation": {"baseTarget": base_target, "target": target, "extraBranches": extra_branches,
+				"rolls": {"curse": false, "sacrifice": false}, "fallbacks": ["generation_failed"]}}
+
+	var boss_key := String(boss_info["key"])
+	var farthest: Dictionary = rooms[boss_key]
 	farthest["type"] = "boss"
 	resize_room(farthest, Config.ROOM_COLS, Config.ROOM_ROWS)
+	var main_path := _path_keys(rooms, start_key, boss_key)
+	var protected: Dictionary = {secret_key: true}
+	for ak in secret_anchors:
+		protected[String(ak)] = true
+	var fallbacks: Array = []
+	if not secret_fallback.is_empty():
+		fallbacks.append(secret_fallback)
 
-	var candidates: Array = []
-	for r in all_rooms:
-		if String(r["type"]) == "combat":
-			candidates.append(r)
-	# 洗牌（旧版 sort(() => pick([-1,1]))）
-	for i in range(candidates.size() - 1, 0, -1):
-		var j := Rng.irnd("generation", 0, i)
-		var tmp: Variant = candidates[i]
-		candidates[i] = candidates[j]
-		candidates[j] = tmp
-	var idx := 0
-	if idx < candidates.size():
-		candidates[idx]["type"] = "item"
-		idx += 1
-	if idx < candidates.size():
-		candidates[idx]["type"] = "treasure"
-		idx += 1
-	if idx < candidates.size():
-		candidates[idx]["type"] = "shop"
-		idx += 1
-	if idx < candidates.size():
-		candidates[idx]["type"] = "secret"
-		candidates[idx]["hiddenFromMap"] = true
-		idx += 1
-	# 挑战房：二层（1-2 口径）起每层 1 间，候选不足时跳过
-	if floor_n >= 2 and idx < candidates.size():
-		candidates[idx]["type"] = "challenge"
-		idx += 1
+	# 死路优先：item / treasure / shop 先占死路，再按优先级分配其余房型。
+	for rt in ["item", "treasure", "shop"]:
+		var cands: Array = _combat_candidates(rooms, protected, main_path, false, true)
+		if cands.is_empty():
+			cands = _combat_candidates(rooms, protected, main_path, false, false)
+			fallbacks.append("%s_not_dead_end" % rt)
+		if cands.is_empty():
+			fallbacks.append("%s_missing" % rt)
+			continue
+		_shuffle(cands)
+		rooms[cands[0]]["type"] = rt
 
-	# 精英房：从剩余 combat 房（含补分支）中分配，二层起确保每局都能遇到
-	var extra: Array = []
-	for r in rooms.values():
-		if String(r["type"]) == "combat":
-			extra.append(r)
-	for i in range(extra.size() - 1, 0, -1):
-		var j := Rng.irnd("generation", 0, i)
-		var tmp: Variant = extra[i]
-		extra[i] = extra[j]
-		extra[j] = tmp
-	if not extra.is_empty() and floor_n >= 2:
-		extra[0]["type"] = "elite"
+	if floor_n >= RoomRules.CHALLENGE_MIN_FLOOR:
+		var ch_cands: Array = _combat_candidates(rooms, protected, main_path, true, true)
+		if ch_cands.is_empty():
+			ch_cands = _combat_candidates(rooms, protected, main_path, true, false)
+			if not ch_cands.is_empty():
+				fallbacks.append("challenge_not_dead_end")
+		if ch_cands.is_empty():
+			ch_cands = _combat_candidates(rooms, protected, main_path, false, true)
+			if not ch_cands.is_empty():
+				fallbacks.append("challenge_on_main")
+		if ch_cands.is_empty():
+			fallbacks.append("challenge_missing")
+		else:
+			_shuffle(ch_cands)
+			rooms[ch_cands[0]]["type"] = "challenge"
 
-	for r in all_rooms:
-		decorate_room(r)
+	var rolls := {"curse": false, "sacrifice": false}
+	for special in ["curse", "sacrifice"]:
+		var hit := false
+		if special == "curse":
+			hit = RoomRules.should_spawn_curse(floor_n)
+		else:
+			hit = RoomRules.should_spawn_sacrifice(floor_n)
+		rolls[special] = hit
+		if not hit:
+			continue
+		var sc: Array = _combat_candidates(rooms, protected, main_path, true, true)
+		if sc.is_empty():
+			sc = _combat_candidates(rooms, protected, main_path, false, true)
+		if sc.is_empty():
+			sc = _combat_candidates(rooms, protected, main_path, false, false)
+		if sc.is_empty():
+			fallbacks.append("%s_missing" % special)
+			continue
+		_shuffle(sc)
+		rooms[sc[0]]["type"] = special
 
-	# Boss 房旁挂恶魔交易房：初始 sealed，Boss 清场后开启（Combat.activate_boss_exit）
+	if floor_n >= RoomRules.ELITE_MIN_FLOOR:
+		var el: Array = _combat_candidates(rooms, protected, main_path, false, true)
+		if el.is_empty():
+			el = _combat_candidates(rooms, protected, main_path, false, false)
+		if el.is_empty():
+			fallbacks.append("elite_missing")
+		else:
+			_shuffle(el)
+			rooms[el[0]]["type"] = "elite"
+
+	# 新房间骨架状态先写入（P3-C 再执行支付/领奖）。
+	for rk2 in _sorted_keys(rooms):
+		var r2: Dictionary = rooms[rk2]
+		if String(r2["type"]) == "curse" or String(r2["type"]) == "sacrifice":
+			Rooms.init_state(r2)
+
+	# Boss 房旁挂恶魔交易房：初始 sealed，Boss 清场后开启（Combat.activate_boss_exit）。
+	var deal_dir := _free_dir(rooms, Vector2i(int(farthest["gx"]), int(farthest["gy"])))
 	if not deal_dir.is_empty():
 		var bp := Vector2i(int(farthest["gx"]), int(farthest["gy"]))
 		var dp: Vector2i = bp + DIRS[deal_dir]
@@ -228,47 +499,30 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 			var deal_room: Dictionary = make_room(dp.x, dp.y, "deal")
 			deal_room["sealed"] = true
 			rooms[dkey] = deal_room
-			var bcell: Vector2i = door_cell(farthest, deal_dir)
-			farthest["grid"][bcell.x][bcell.y] = Config.G_DOOR_OPEN
-			farthest["doors"][deal_dir] = true
-			var back_dir := String(OPPOSITE[deal_dir])
-			var dcell: Vector2i = door_cell(deal_room, back_dir)
-			deal_room["grid"][dcell.x][dcell.y] = Config.G_DOOR_OPEN
-			deal_room["doors"][back_dir] = true
+			_link_rooms(rooms, farthest, deal_room, deal_dir)
 
-	for r in rooms.values():
-		var rtype := String(r["type"])
-		if rtype != "start" and rtype != "boss" and rtype != "deal":
-			r["affix"] = RoomAffixes.roll(floor_n)
-	return {"rooms": rooms, "start": start, "target": target}
+	# 所有房间（含分支/隐藏/交易）都加入后统一 finalize：装饰、词缀、标记。
+	for rk3 in _sorted_keys(rooms):
+		var r3: Dictionary = rooms[rk3]
+		decorate_room(r3)
+		var rt3 := String(r3["type"])
+		if rt3 != "start" and rt3 != "boss" and rt3 != "deal":
+			r3["affix"] = RoomAffixes.roll(floor_n)
+		r3["finalized"] = true
 
-static func _connect(rooms: Dictionary, room: Dictionary, np: Vector2i) -> void:
-	for dname in DIRS.keys():
-		var nb_pos: Vector2i = np + DIRS[dname]
-		var nk := key(nb_pos.x, nb_pos.y)
-		if rooms.has(nk):
-			room["doors"][dname] = true
-			var nb: Dictionary = rooms[nk]
-			nb["doors"][OPPOSITE[dname]] = true
-			var cell: Vector2i = door_cell(room, dname)
-			room["grid"][cell.x][cell.y] = Config.G_DOOR_OPEN
-			var ncell: Vector2i = door_cell(nb, OPPOSITE[dname])
-			nb["grid"][ncell.x][ncell.y] = Config.G_DOOR_OPEN
-
-static func _ensure_connected(rooms: Dictionary, np: Vector2i) -> void:
-	var room: Dictionary = rooms[key(np.x, np.y)]
-	for dname in DIRS.keys():
-		var nb_pos: Vector2i = np + DIRS[dname]
-		var nk := key(nb_pos.x, nb_pos.y)
-		if not rooms.has(nk):
-			continue
-		room["doors"][dname] = true
-		var nb: Dictionary = rooms[nk]
-		nb["doors"][OPPOSITE[dname]] = true
-		var cell: Vector2i = door_cell(room, dname)
-		room["grid"][cell.x][cell.y] = Config.G_DOOR_OPEN
-		var ncell: Vector2i = door_cell(nb, OPPOSITE[dname])
-		nb["grid"][ncell.x][ncell.y] = Config.G_DOOR_OPEN
+	var generation := {
+		"baseTarget": base_target, "target": target, "extraBranches": extra_branches,
+		"mainRooms": main_rooms, "branchCount": branch_count,
+		"rolls": rolls, "fallbacks": fallbacks,
+	}
+	return {
+		"rooms": rooms, "start": start, "target": target,
+		"floorIndex": floor_n, "chapter": Floors.chapter_for(floor_n),
+		"code": Floors.code_for(floor_n), "bossKey": boss_key,
+		"bossEncounter": Floors.encounter_for(floor_n),
+		"mainPath": main_path, "secretCandidate": secret_candidate,
+		"secretFallback": secret_fallback, "generation": generation,
+	}
 
 static func _bfs(rooms: Dictionary, start: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
@@ -324,6 +578,7 @@ static func decorate_room(room: Dictionary) -> void:
 	var rocks := Rng.irnd("generation", 4, 8)
 	var muds := Rng.irnd("generation", 1, 3)
 	var grass := Rng.irnd("generation", 0, 3)
+	var placed := 0
 	for i in range(rocks + muds + grass):
 		var c := Rng.irnd("generation", 1, cols - 2)
 		var r := Rng.irnd("generation", 1, rows - 2)
@@ -335,6 +590,17 @@ static func decorate_room(room: Dictionary) -> void:
 			grid[c][r] = Config.G_MUD
 		else:
 			grid[c][r] = Config.G_GRASS
+		placed += 1
+	if placed == 0:
+		# finalize 保底：至少放 1 个装饰格（普通房不出现“空壳”）。
+		for c2 in range(1, cols - 1):
+			for r2 in range(1, rows - 1):
+				if not blocked.has(key(c2, r2)):
+					grid[c2][r2] = Config.G_ROCK
+					placed = 1
+					break
+			if placed > 0:
+				break
 
 ## 世界坐标 -> 格子值；越界视为墙
 static func tile_at(room: Dictionary, wx: float, wy: float) -> int:

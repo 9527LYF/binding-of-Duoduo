@@ -1,10 +1,10 @@
 extends RefCounted
-## 规范化逻辑快照（snapshot-v2）与 SHA-256 摘要（digest-v2）。
+## 规范化逻辑快照（snapshot-v3）与 SHA-256 摘要（digest-v3）。
 ## 只收集玩法状态：不含渲染/音频节点、粒子、飘字、相机、提示、构建时间。
 ## 浮点统一四舍五入到 4 位小数；字典键按字典序（JSON sort_keys），数组按逻辑 ID 排序。
 
-const SNAPSHOT_VERSION := "snapshot-v2"
-const DIGEST_VERSION := "digest-v2"
+const SNAPSHOT_VERSION := "snapshot-v3"
+const DIGEST_VERSION := "digest-v3"
 const FLOAT_DIGITS := 4
 
 const ROOM_KEYS := [
@@ -12,7 +12,7 @@ const ROOM_KEYS := [
 	"locked", "visited", "cleared", "hiddenFromMap",
 	"exit", "victory", "exitX", "exitY", "exitMag", "bossId",
 	"unlockT", "decorVariant", "affix", "affixShown", "shopkeep",
-	"sealed", "challenge", "dealType", "cursePaid", "sacrifice",
+	"sealed", "challenge", "dealType", "cursePaid", "sacrifice", "finalized",
 ]
 const ROOM_LISTS := ["enemies", "chests", "pedestals", "shopItems", "dealOffers",
 	"droppedItems", "draws", "pickups", "bombs"]
@@ -153,6 +153,15 @@ static func state_snapshot() -> Dictionary:
 			"rooms": rooms_out,
 			"start": _room_key(GameState.world.get("start", {})),
 			"target": int(GameState.world.get("target", 0)),
+			"floorIndex": int(GameState.world.get("floorIndex", GameState.floor)),
+			"chapter": int(GameState.world.get("chapter", Floors.chapter_for(GameState.floor))),
+			"code": str(GameState.world.get("code", Floors.code_for(GameState.floor))),
+			"bossKey": str(GameState.world.get("bossKey", "")),
+			"bossEncounter": str(GameState.world.get("bossEncounter", "")),
+			"mainPath": (GameState.world.get("mainPath", []) as Array).duplicate(),
+			"secretCandidate": (GameState.world.get("secretCandidate", {}) as Dictionary).duplicate(true),
+			"secretFallback": str(GameState.world.get("secretFallback", "")),
+			"generation": (GameState.world.get("generation", {}) as Dictionary).duplicate(true),
 		},
 		"currentRoom": _room_key(GameState.room),
 		"pendingTransition": pending,

@@ -29,11 +29,15 @@ function checkRow(row) {
 	if (row.nonfinite !== false) errs.push('nonfinite snapshot');
 	if (row.negative !== false) errs.push('negative/invalid player resource');
 	if (row.poolBad !== false) errs.push('invalid item pool');
-	if (!Array.isArray(row.floors) || row.floors.length !== 3) errs.push('floor count != 3');
+	if (!Array.isArray(row.floors) || row.floors.length !== 6) errs.push('floor count != 6');
 	else for (const f of row.floors) {
 		if (!(f.rooms > 0)) errs.push(`floor ${f.floor} rooms=${f.rooms}`);
 		if (f.violations !== 0) errs.push(`floor ${f.floor} violations=${f.violations}`);
 		if (f.branchExtra < 0) errs.push('branchExtra<0');
+		if (f.finalized !== true) errs.push(`floor ${f.floor} not finalized`);
+		if (f.secretFallback) errs.push(`floor ${f.floor} secretFallback=${f.secretFallback}`);
+		if (!Array.isArray(f.generationFallbacks) || f.generationFallbacks.length !== 0) errs.push(`floor ${f.floor} generationFallbacks`);
+		if (typeof f.code !== 'string' || f.code.length < 3) errs.push(`floor ${f.floor} code missing`);
 	}
 	return errs;
 }
@@ -72,7 +76,7 @@ const floors = rows.reduce((n, r) => n + (Array.isArray(r.floors) ? r.floors.len
 const branchFloors = rows.reduce((n, r) => n + (Array.isArray(r.floors) ? r.floors.filter((f) => f.branchExtra > 0).length : 0), 0);
 const agg = {
 	name: 'aggregate-invariants',
-	passed: rows.length === 500 && floors === 1500 && branchFloors >= 0,
+	passed: rows.length === 500 && floors === 3000 && branchFloors >= 0,
 	seeds: rows.length, floors, branchFloors,
 };
 const passed = fullScan.passed && fastCheck.passed && agg.passed;

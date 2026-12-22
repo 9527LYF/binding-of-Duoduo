@@ -157,6 +157,7 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	AudioDirector.start_music()
 
 func start_floor() -> void:
+	floor = clampi(floor, 1, Config.MAX_FLOOR)
 	curse = Curses.roll(floor) if floor > 1 else {}
 	world = DungeonGenerator.gen_floor(floor, curse)
 	world_serial += 1
@@ -183,7 +184,9 @@ func start_floor() -> void:
 	EventBus.floor_enter.emit(floor)
 
 func goto_next_floor() -> void:
-	# 旧版只 floor++ + startFloor()，不切 FLOOR 状态，因此过层没有横幅
+	# 仅允许在 1..MAX_FLOOR 内推进；章节/主题由 Floors 表派生，楼层状态本身只保存 floor 序号。
+	if floor >= Config.MAX_FLOOR:
+		return
 	floor += 1
 	start_floor()
 	AudioDirector.next_floor()
@@ -196,7 +199,7 @@ func roll_run_items() -> Array:
 		out.append(copy)
 	return out
 
-## P3-S 权重池抽取（ruleset-p3-2）：
+## P3-S 权重池抽取（P3-A 起 ruleset-p3-3）：
 ## - where 映射到池（treasure/shop/boss/deal_devil/deal_angel/risk，5 大池）；
 ## - 只在未获得（_used=false）的池成员中按“池品质权重 × 道具权重”加权抽取（Rng 的 loot 流）；
 ## - 抽到不立即消耗：真正拾取进玩家（ItemEffects.apply_item -> mark_item_used）才标记 _used（不放回）；

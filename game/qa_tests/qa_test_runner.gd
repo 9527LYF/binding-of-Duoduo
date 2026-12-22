@@ -274,8 +274,8 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION == "0.3.0" and Config.RULESET_VERSION == "ruleset-p3-2"
-		and Config.CONTENT_VERSION == "content-p3-1" and Config.TICK_RATE == 60,
+	_ok("CFG-01", Config.GAME_VERSION == "0.4.0" and Config.RULESET_VERSION == "ruleset-p3-3"
+		and Config.CONTENT_VERSION == "content-p3-2" and Config.TICK_RATE == 60,
 		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
 	_ok("CHAR-01", Characters.count() == 3 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
 		and String(Characters.by_id("landou")["id"]) == "landou"
@@ -283,8 +283,8 @@ func _suite_unit() -> void:
 	var snap := {"a": 1.23456, "b": 0.00002, "z": [3.14159]}
 	var cj1 := Digest.canonical_json(snap)
 	var cj2 := Digest.canonical_json(snap)
-	var snap_gd := Digest.SNAPSHOT_VERSION == "snapshot-v2" and Digest.DIGEST_VERSION == "digest-v2"
-	_ok("BUILD-01", cj1 == cj2 and cj1.contains("\"a\":1.2346") and cj1.contains("\"b\":0") and snap_gd, "canonical rounding stable; snapshot-v2/digest-v2")
+	var snap_gd := Digest.SNAPSHOT_VERSION == "snapshot-v3" and Digest.DIGEST_VERSION == "digest-v3"
+	_ok("BUILD-01", cj1 == cj2 and cj1.contains("\"a\":1.2346") and cj1.contains("\"b\":0") and snap_gd, "canonical rounding stable; snapshot-v3/digest-v3")
 	GameState.new_run("duoduo", 111, {})
 	var pool_seen := {}
 	var pool_ok := true
@@ -747,13 +747,13 @@ func _suite_unit() -> void:
 	# ---- 快照 v2 字段
 	GameState.new_run("duoduo", 7012, {})
 	var snap_v2 := Digest.state_snapshot()
-	var v2_ok: bool = String(snap_v2["digestVersion"]) == "digest-v2" \
+	var v2_ok: bool = String(snap_v2["digestVersion"]) == "digest-v3" \
 		and (snap_v2["run"] as Dictionary).has("devilDealsTaken") and (snap_v2["run"] as Dictionary).has("poolExhausted") \
 		and (snap_v2["player"] as Dictionary).has("redContainers") and (snap_v2["player"] as Dictionary).has("soulHp") \
 		and (snap_v2["player"] as Dictionary).has("sets")
 	var start_room_snap: Dictionary = (snap_v2["world"]["rooms"] as Dictionary).get("0,0", {})
 	v2_ok = v2_ok and start_room_snap.has("sealed") and start_room_snap.has("challenge") and start_room_snap.has("dealOffers")
-	_ok("P3-DIGEST-01", v2_ok, "snapshot-v2 含半心字段、sets、devilDealsTaken/poolExhausted 与房间新字段")
+	_ok("P3-DIGEST-01", v2_ok, "snapshot-v3 含半心字段、sets、devilDealsTaken/poolExhausted 与房间新字段")
 
 	# ---- 掉落物落点收拢（不再掉到墙里/岩石里捡不到）
 	var s14 := _new_session(7014)
@@ -782,6 +782,127 @@ func _suite_unit() -> void:
 	var edge_ok: bool = int(p14["coins"]) == coins_before + 1 and not GameState.pickups.has(epk)
 	_ok("P3-DROP-01", clamped and not_solid and edge_ok,
 		"越界/贴墙掉落收拢到内圈 [24,rw-24] 非实心格（x=%.1f）；右墙边金币靠近后可拾取" % float(epk["x"]))
+
+	# ================= P3-A：3 章 6 层 / 生成器 v2 / 房间生态 =================
+	var expected_codes := ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2"]
+	var floors_ok: bool = Floors.MAX_FLOOR == 6 and Config.MAX_FLOOR == 6 and Floors.FLOORS.size() == 6 \
+		and str(Floors.all_codes()) == str(expected_codes)
+	var encounter_set: Dictionary = {}
+	for fi in range(1, 7):
+		var fd: Dictionary = Floors.def(fi)
+		var want_chapter := int(ceil(float(fi) / 2.0))
+		if int(fd.get("floorIndex", 0)) != fi or int(fd.get("chapter", 0)) != want_chapter \
+				or String(fd.get("code", "")) != expected_codes[fi - 1] \
+				or Enemies.boss_for_floor(fi) != String(fd.get("boss", "")) \
+				or Enemies.pool(fi).is_empty() \
+				or String(fd.get("bossEncounter", "")).is_empty() \
+				or String(fd.get("chapterTitle", "")).is_empty() \
+				or String(fd.get("themeName", "")).is_empty():
+			floors_ok = false
+		encounter_set[String(fd.get("bossEncounter", ""))] = true
+	var chapter_starts := [1, 3, 5]
+	for fi2 in range(1, 7):
+		if Floors.is_chapter_start(fi2) != chapter_starts.has(fi2):
+			floors_ok = false
+	_ok("P3A-FLOORS-01", floors_ok and encounter_set.size() == 6,
+		"6 层=3 章×2：%s；3 Boss 映射 6 个唯一遭遇，MAX_FLOOR=%d" % [str(Floors.all_codes()), Config.MAX_FLOOR])
+
+	var p3a_gen_ok := true
+	var p3a_gen_detail := ""
+	GameState.new_run("duoduo", 20261222, {})
+	for fi3 in range(1, 7):
+		var af: Dictionary = CliRunner._audit_floor(fi3)
+		var aflist: Array = af["violations"]
+		if not aflist.is_empty():
+			p3a_gen_ok = false
+			p3a_gen_detail = "floor %d: %s" % [fi3, str(aflist[0])]
+			break
+		if not bool(af["finalized"]) or not String(af["secretFallback"]).is_empty() \
+				or not (af["generationFallbacks"] as Array).is_empty() \
+				or String(af["code"]) != expected_codes[fi3 - 1]:
+			p3a_gen_ok = false
+			p3a_gen_detail = "floor %d finalized/fallback/code" % fi3
+			break
+		var p3a_secret_room: Dictionary = {}
+		for rr in GameState.world["rooms"].values():
+			if not bool(rr.get("finalized", false)):
+				p3a_gen_ok = false
+				p3a_gen_detail = "unfinalized room on floor %d" % fi3
+				break
+			if String(rr.get("type", "")) == "secret":
+				p3a_secret_room = rr
+		if not p3a_gen_ok:
+			break
+		if p3a_secret_room.is_empty() or not bool(p3a_secret_room.get("hiddenFromMap", false)):
+			p3a_gen_ok = false
+			p3a_gen_detail = "hidden initial state on floor %d" % fi3
+			break
+		if fi3 < 6:
+			GameState.goto_next_floor()
+	_ok("P3A-GEN-01", p3a_gen_ok,
+		"seed=20261222 六层约束审计（连通/最远 Boss/死路/隐藏候选/统一 finalize）：%s" % (
+			p3a_gen_detail if not p3a_gen_ok else "0 violations"))
+
+	var s_h := _new_session(20261222)
+	var hworld: Dictionary = GameState.world
+	var hsc: Dictionary = hworld.get("secretCandidate", {})
+	var hsec_key := String(hsc.get("to", ""))
+	var hfrom_key := String(hsc.get("from", ""))
+	var hrooms: Dictionary = hworld["rooms"]
+	var hsec: Dictionary = hrooms.get(hsec_key, {})
+	var hfrom: Dictionary = hrooms.get(hfrom_key, {})
+	var hidden_ok: bool = not hsec.is_empty() and not hfrom.is_empty() \
+		and bool(hsec.get("hiddenFromMap", false)) and String(hfrom.get("type", "")) == "combat"
+	if hidden_ok:
+		main._enter_room(hfrom, "w")
+		hidden_ok = not bool(hsec.get("hiddenFromMap", true)) and not bool(hsec.get("visited", false))
+	_ok("P3A-SECRET-01", hidden_ok,
+		"隐藏房开局不可见；进入相邻普通锚点 %s 后揭示（A 不执行爆破）" % hfrom_key)
+
+	var p3a_skel_ok: bool = Rooms.DEFS.size() == 12 and Rooms.label("curse") == "诅咒房" \
+		and Rooms.label("sacrifice") == "牺牲房" and Rooms.SACRIFICE_TIERS.size() == 4 \
+		and Rooms.SACRIFICE_MAX_TIER == 4 \
+		and Config.MINIMAP_COLORS.has("curse") and Config.MINIMAP_COLORS.has("sacrifice") \
+		and Config.MINIMAP_COLORS.has("elite")
+	var sr_test: Dictionary = {"type": "sacrifice"}
+	Rooms.init_state(sr_test)
+	var cr_test: Dictionary = {"type": "curse", "cursePaid": true}
+	Rooms.init_state(cr_test)
+	p3a_skel_ok = p3a_skel_ok and int(sr_test["sacrifice"]["maxTier"]) == 4 \
+		and int(sr_test["sacrifice"]["tier"]) == 0 and not bool(cr_test["cursePaid"])
+	GameState.new_run("duoduo", 1, {})
+	var p3a_seen_sac := false
+	var p3a_seen_curse := false
+	for fi4 in range(1, 7):
+		for rr4 in GameState.world["rooms"].values():
+			if String(rr4.get("type", "")) == "sacrifice":
+				p3a_seen_sac = true
+				p3a_skel_ok = p3a_skel_ok and int((rr4.get("sacrifice", {}) as Dictionary).get("maxTier", 0)) == 4
+			elif String(rr4.get("type", "")) == "curse":
+				p3a_seen_curse = true
+				p3a_skel_ok = p3a_skel_ok and not bool(rr4.get("cursePaid", true))
+		if fi4 < 6:
+			GameState.goto_next_floor()
+	_ok("P3A-ROOM-01", p3a_skel_ok and p3a_seen_sac and p3a_seen_curse,
+		"诅咒/牺牲房骨架：标签/小地图色/牺牲 4 档表/cursePaid+sacrifice 状态容器；seed1 两类均生成")
+
+	GameState.new_run("duoduo", 20261222, {})
+	var p3a_snap := Digest.state_snapshot()
+	var p3a_world: Dictionary = p3a_snap["world"]
+	var p3a_s0: Dictionary = (p3a_world["rooms"] as Dictionary).get("0,0", {})
+	var p3a_secret_snap: Dictionary = {}
+	for p3a_rk in (p3a_world["rooms"] as Dictionary).keys():
+		if String((p3a_world["rooms"] as Dictionary)[p3a_rk].get("type", "")) == "secret":
+			p3a_secret_snap = (p3a_world["rooms"] as Dictionary)[p3a_rk]
+	var p3a_digest_ok: bool = String(p3a_snap["schemaVersion"]) == "snapshot-v3" \
+		and String(p3a_snap["digestVersion"]) == "digest-v3" \
+		and p3a_world.has("floorIndex") and p3a_world.has("chapter") and p3a_world.has("code") \
+		and p3a_world.has("bossKey") and p3a_world.has("bossEncounter") \
+		and p3a_world.has("mainPath") and p3a_world.has("secretCandidate") and p3a_world.has("generation") \
+		and bool(p3a_s0.get("finalized", false)) and bool(p3a_secret_snap.get("finalized", false)) \
+		and p3a_secret_snap.has("hiddenFromMap")
+	_ok("P3A-DIGEST-01", p3a_digest_ok,
+		"snapshot-v3 包含 finalized 与 world.floorIndex/code/bossKey/mainPath/secretCandidate/generation")
 
 # ---------------------------------------------------------------- scene
 func _suite_scene() -> void:
@@ -973,7 +1094,9 @@ func _suite_prop() -> void:
 			if not vlist.is_empty() and first_violation.is_empty():
 				first_violation = "seed=%d floor=%d %s" % [seed_value, fl, str(vlist[0])]
 			seed_floors.append({"floor": fl, "rooms": int(af["rooms"]), "violations": vlist.size(),
-				"branchExtra": int(af["branchExtra"])})
+				"branchExtra": int(af["branchExtra"]), "code": String(af["code"]),
+				"finalized": bool(af["finalized"]), "secretFallback": String(af["secretFallback"]),
+				"generationFallbacks": (af["generationFallbacks"] as Array).duplicate()})
 			if fl < Config.MAX_FLOOR:
 				GameState.goto_next_floor()
 		rows.append({"seed": seed_value, "nonfinite": has_nonfinite, "negative": p_bad,

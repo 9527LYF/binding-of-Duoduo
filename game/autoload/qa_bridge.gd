@@ -125,6 +125,8 @@ func _cb_get_state(_args: Array) -> void:
 		"contracts": (GameState.run_config.get("contracts", []) as Array).duplicate(),
 		"challenge": String(GameState.run_config.get("challenge", "")),
 		"floor": GameState.floor,
+		"floorCode": Floors.code_for(GameState.floor),
+		"chapter": Floors.chapter_for(GameState.floor),
 		"room": {
 			"key": "%d,%d" % [int(room.get("gx", 0)), int(room.get("gy", 0))] if not room.is_empty() else "",
 			"type": String(room.get("type", "")),

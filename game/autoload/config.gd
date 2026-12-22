@@ -18,10 +18,10 @@ const PLAY_ROWS := 9
 const ROOM_W := 272
 const ROOM_H := 176
 const DT := 1.0 / 60.0
-## 版本与时间基线（P3-S：半心模型/权重池/商店 3 格/挑战房/恶魔交易）
-const GAME_VERSION := "0.3.0"
-const RULESET_VERSION := "ruleset-p3-2"
-const CONTENT_VERSION := "content-p3-1"
+## 版本与时间基线（P3-A：3 章 6 层/生成器 v2/房间骨架；历史见 docs/determinism.md）
+const GAME_VERSION := "0.4.0"
+const RULESET_VERSION := "ruleset-p3-3"
+const CONTENT_VERSION := "content-p3-2"
 const TICK_RATE := 60
 const MAX_HEARTS := 12          # 整心上限（显示/兼容口径）；半心模型上限见 MAX_RED_HALF
 const MAX_RED_HALF := 24        # 红心容器上限（半心单位 = 12 整心）
@@ -29,7 +29,8 @@ const SOUL_CAP_HALF := 12       # 魂心上限（半心单位 = 6 颗整心）
 
 const RAGE_MAX := 100.0
 const DINO_DURATION := 8.0
-const MAX_FLOOR := 3          # 三关（泥沼巨像 → 霜铃守卫 → 熔核暴君）
+## 楼层总数从 Floors 数据表派生；6 层 = 3 章 × 2 层。
+const MAX_FLOOR := Floors.MAX_FLOOR
 const PARTICLE_CAP := 460
 
 # 画质强化（门 B 授权）：原缩放常量保持不变以维持 1:1 基线
@@ -130,6 +131,9 @@ const MINIMAP_COLORS := {
 	"secret": Color(0.416, 0.816, 0.753),
 	"challenge": Color(1.0, 0.70, 0.30),
 	"deal": Color(0.85, 0.25, 0.55),
+	"elite": Color(0.95, 0.55, 0.22),
+	"curse": Color(0.68, 0.38, 0.88),
+	"sacrifice": Color(0.88, 0.25, 0.35),
 	"combat": Color(0.471, 0.471, 0.604),
 }
 const HUD_BG := Color(0.078, 0.078, 0.118)

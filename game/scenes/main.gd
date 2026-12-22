@@ -282,17 +282,7 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 		GameState.roomToast = {"text": _room_label(room), "t": 1.3}
 
 func _room_label(room: Dictionary) -> String:
-	match String(room.get("type", "")):
-		"start": return "起点房"
-		"boss": return "Boss 房"
-		"item": return "道具房"
-		"treasure": return "宝藏房"
-		"shop": return "商店"
-		"secret": return "隐藏房"
-		"elite": return "精英房"
-		"challenge": return "挑战房"
-		"deal": return "恶魔交易房"
-	return "战斗房"
+	return Rooms.entry_text(String(room.get("type", "")))
 
 func _populate_room(room: Dictionary) -> void:
 	var type := String(room["type"])
@@ -315,6 +305,9 @@ func _populate_room(room: Dictionary) -> void:
 			ShopSystem.populate_deal(room, GameState.player)
 		"challenge":
 			RoomRules.init_challenge(room)
+		"curse", "sacrifice":
+			# P3-A 房间骨架：状态容器已冻结；半心支付/领奖交互在 P3-C 实现。
+			Rooms.init_state(room)
 		"secret":
 			room["chests"].append({
 				"id": GameState.next_id(),
