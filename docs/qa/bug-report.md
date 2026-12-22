@@ -1,7 +1,7 @@
 # 缺陷记录
 
-> 更新：2026-12-22（P3-S 完成后）。状态：Open / 待验证 / Closed。级别：S1 阻塞 / S2 严重 / S3 一般 / S4 轻微。
-> P3-S 已关闭 BUG-0004（权重池/不放回/池空降级）与 BUG-0005（分支房漏 finalize）；BUG-0008/0009 为 P2 已修复项在本表的补记。
+> 更新：2026-12-22（P3-A 完成后）。状态：Open / 待验证 / Closed。级别：S1 阻塞 / S2 严重 / S3 一般 / S4 轻微。
+> P3-S 已关闭 BUG-0004（权重池/不放回/池空降级）与 BUG-0005（分支房漏 finalize）；P3-A 新增 BUG-0015（生成器 v2 早期死路/候选不足，已在提交前关闭）；BUG-0008/0009 为 P2 已修复项在本表的补记。
 > 本表只列有源码或实测证据的条目；未复现的推断标注「待验证」，不写成已确认缺陷。
 
 ## 1. 缺陷模板
@@ -178,6 +178,15 @@
 - 证据：Chrome headless + D3D11（ANGLE，NVIDIA GeForce RTX 4060 Laptop GPU）下 `qa/tools/web_gpu_mobile_qa.mjs` 的标题页 1.5s rAF 采样 `idleFps` 多次实测为 20.6–34.7fps（最终干净构建轮 22.5fps / 34 帧 / 1514ms；p90 长帧约 100ms+）；同一页面点击后进入游戏（`playFps=60.4`，121 帧/2006ms）恢复 60fps；SwiftShader 下无此现象。`gpu_mobile.json` 将标题页采样记为仅供参考，不作为门禁。
 - 影响：可能仅影响 headless 真实 GPU 的标题首屏采样或 GPU 预热阶段；真人有头浏览器观感未确认，未定为已确认缺陷。
 - 后续：P3-A 前在可见 Chrome 窗口重复采样并做帧时间分布定位；P3-S 复验最终干净构建轮 idleFps=22.5（见质量报告 §9），仍未定位。
+
+### BUG-0015 P3-A 生成器 v2 早期布局死路/隐藏候选不足（已在提交前关闭）
+
+- 状态：**Closed**（P3-A 开发中修复，2026-12-22；未进入已提交基线）
+- 级别：S3
+- 发现：实现生成器 v2 后用 `--audit=generation --seeds=1-500` 复现：初版每层 6 条岔路且隐藏锚点占死路，导致 `treasure/shop` 回退到非死路、部分楼层无精英房；更早的布局随机性还会出现无“贴邻 ≥2 普通房”的隐藏房候选（记录为 `secretFallback`）。
+- 根因：岔路数量不足以同时容纳 item/treasure/shop/challenge/elite/可选 curse/sacrifice 与隐藏房 2 锚点；早期版本无布局重试。
+- 修复：每层基础 9 条岔路、目标 13–16 房；隐藏房优先选非叶锚点，找不到可满足约束的布局时最多重排 64 次；统一 finalize 并对所有房间审计。`secretFallback`/`generationFallbacks` 保留为回退记录而非静默吞掉。
+- 回归：`P3A-GEN-01`、`P3A-SECRET-01`、`P3A-ROOM-01`、`PROP-02`；500 种子 × 6 层 = 3000 层 `violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true。`npm run test:guards` 132/132、`npm run test:runtime` 89/89 通过。
 
 ## 3. P1 排查结论（不构成已确认缺陷；P3-S 复核）
 

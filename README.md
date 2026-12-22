@@ -1,17 +1,17 @@
 # 朵朵的结合（binding-of-Duoduo）
 
-原创像素 Roguelike 地牢射击游戏，Godot 4.7.2 工程，可导出为 Web 版；仓库同时包含静态配置守卫、像素资产 QA、浏览器回归、确定性回放/无头仿真 CLI、失败现场包，以及 P3-S 的权重道具池/构筑解析/半心模型/商店与交易房等玩法系统。
+原创像素 Roguelike 地牢射击游戏，Godot 4.7.2 工程，可导出为 Web 版；仓库同时包含静态配置守卫、像素资产 QA、浏览器回归、确定性回放/无头仿真 CLI、失败现场包，以及 P3-A 的 3 章 6 层、生成器 v2 与房间生态骨架、P3-S 的权重道具池/构筑解析/半心模型/商店与交易房等玩法系统。
 
-> 当前阶段：**P3-S 最小玩法切片完成**——在 P1 确定性核心与 P2 测试/CI 之上，落地 24 件池道具/5 池权重不放回抽取、16 组协同、1 套装与 `BuildResolver`；半心整数模型（红心容器/魂心）、3 格商店与幸运折扣、安全宝藏房、2 波挑战房、Boss 清场后开启的恶魔交易房（2 报价/容器支付）、每个 Boss 新增 1 个数据表招式；快照/摘要/回放升至 v2。6 帧序列帧、运行时测试/属性/E2E/GPU/音频自动化/CI 保留。P3-A～D（6 层章节、36 道具/24 协同/3 套装、天使/诅咒/牺牲房、爆破隐藏门、结局/挑战/契约/每日/档案、`ExplorerBot` 与批量报告）尚未开始，未实测项均在文档中明确标注。
+> 当前阶段：**P3-A 章节路线与房间生态完成（本机实测）**——在 P1 确定性核心、P2 测试/CI 与 P3-S 玩法切片之上，落地 3 章 6 层 `Floors` 数据表、规则化生成器 v2（主干+岔路、死路优先、Boss 最远、隐藏房 2 锚点与可爆破门候选、统一 finalize）、安全宝藏/挑战/诅咒/牺牲房骨架、章节横幅与小地图图例；规则升 `ruleset-p3-3`，快照/摘要/回放升 `snapshot-v3`/`digest-v3`/`replay-v3`。P3-B～D（36 道具/24 协同/3 套装、Boss 完全体、天使/爆破隐藏门/完整支付、结局/挑战/契约/每日/档案、`ExplorerBot` 与批量报告）尚未开始，未实测项均在文档中明确标注。
 
 ## 游戏是什么
 
-俯视角像素地牢射击：WASD 移动、方向键射击，清光当前房间的敌人后房门解锁，逐层深入；随机房间尺寸、精英与三场 Boss 战（含各 1 个新招式）、24 件池道具、16 组协同、1 个三件套、楼层诅咒、房间词缀与精英词缀组成每局变化。
+俯视角像素地牢射击：WASD 移动、方向键射击，清光当前房间的敌人后房门解锁，逐层深入；3 章 6 层、规则化房间图、6 场 Boss 遭遇（3 原型 × 守卫/完全体元数据；P3-A 先映射，完全体招式表属 P3-B）、24 件池道具、16 组协同、1 个三件套、楼层诅咒、房间词缀与精英词缀组成每局变化。
 
 - 3 名原创角色：**朵朵**（均衡，怒气「泥团震击」）、**蓝豆**（重击/高容器，怒气「蛮牛冲撞」）、**卷卷**（高射速/低基础伤害，怒气「云绒屏障」）。
-- 3 层、3 个 Boss：**泥沼巨像**（`boss`）、**霜铃守卫**（`boss2`）、**熔核暴君**（`boss3`）。
+- 3 章 6 层（`1-1`～`3-2`）、3 个 Boss 原型与 6 个遭遇映射：**泥沼巨像**（`boss`）、**霜铃守卫**（`boss2`）、**熔核暴君**（`boss3`），每章含守卫/完全体元数据。
 - 16 个敌人定义（13 小怪 + 3 Boss）、24 件池道具（5 个主动 + 19 个被动）、5 个权重池、16 组协同、1 个三件套「黏黏家族」、4 种楼层诅咒、6 种房间词缀、4 种精英词缀。
-- 半心整数生命（红心容器/魂心，1 整心 = 2 半格）；商店 3 格（2 道具 + 1 消耗品）与幸运折扣；安全宝藏房（无怪/基座 + 上锁箱）、2 波挑战房（`risk` 池奖励）、Boss 清场后开启的恶魔交易房（2 个 `deal_devil` 报价，红心容器 1–2 颗，至少保留 1 颗）。
+- 半心整数生命（红心容器/魂心，1 整心 = 2 半格）；商店 3 格（2 道具 + 1 消耗品）与幸运折扣；安全宝藏房（无怪/基座 + 上锁箱）、2 波挑战房（`risk` 池奖励）、Boss 清场后开启的恶魔交易房（2 个 `deal_devil` 报价，红心容器 1–2 颗，至少保留 1 颗）；诅咒房/牺牲房已有生成入口、标签与状态容器（支付与领奖在 P3-C 实现）。
 
 操作：`WASD` 移动 ｜ 方向键 瞄准/射击 ｜ `R` 怒气大招 ｜ `空格` 主动道具 ｜ `B` 放炸弹 ｜ `E` 交互/开箱/购买 ｜ `P` / `Esc` 暂停 ｜ `Q` 返回标题/角色选择 ｜ `C` 暂停/结算页复制种子 ｜ `X` 测试模式（标题页直接开局并满配）｜ `M` 静音 ｜ `T` 音乐开关 ｜ `回车` 开始游戏 / 标题页 `A`/`D` 或方向键切换角色。
 
@@ -24,18 +24,19 @@
 | HUD/暂停/结算显示种子；`C` 复制种子文本 | 已完成（HUD 统计列 `种子 <seed>`；暂停/死亡/胜利页显示；复制内容为纯数字） |
 | `Controls` 输入抽象（LIVE/SCRIPT/REPLAY） | 已完成；玩法代码直接 `Input.is_action_*` 计数 0（仅 `controls.gd` 白名单，含极短按键事件缓冲） |
 | 固定 60Hz tick 累积器与统一 `step()` | 已完成；LIVE 每帧采样一次输入、固定步进；无头/回放逐 tick 驱动同一 `step()` |
-| `snapshot-v2` / `digest-v2` 与检查点 | 已完成；规范化 SHA-256、已生成房间图与 RNG 状态；每 60 tick + 终局检查点；`--trace-digest` 每 tick |
-| `replay-v2` 格式、录制、回放运行器 | 已完成；`qa/replay/replay-v2.schema.json` 与可回放示例；版本不匹配退出码 3 |
+| `snapshot-v3` / `digest-v3` 与检查点 | 已完成；规范化 SHA-256、已生成房间图与 RNG 状态；含 `finalized`、`world.mainPath/secretCandidate/generation` 等 P3-A 字段；每 60 tick + 终局检查点；`--trace-digest` 每 tick |
+| `replay-v3` 格式、录制、回放运行器 | 已完成；`qa/replay/replay-v3.schema.json` 与可回放示例；版本不匹配退出码 3 |
 | 无头仿真 CLI 与 Bot | 已完成 `sim.mjs` / `replay.mjs` / `trace_diff.mjs`；Bot 支持 `none/scripted/greedy`；`ExplorerBot/random` 仍属 P3-D，CLI 明确报错退出 2 |
 | 失败现场包 | 已完成（`meta.json/replay.json/snapshot.json/digest.json/log.txt/report.md`，一行复现命令） |
 | 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
-| 静态配置守卫 `npm run test:guards` | **125/125 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S 契约检查，**不是单元测试**；带 `--perf` 为 126/126） |
+| 静态配置守卫 `npm run test:guards` | **132/132 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S/P3-A 契约检查，**不是单元测试**；带 `--perf` 为 133/133） |
 | 6 帧序列帧（角色/敌人） | 已完成：22 个基础组 × 6 帧 = 132 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 204 张 + HD 204 张（P3-S 新增 6 个道具图标与契约商人 NPC），`qa:hero-art` 36 帧与 `qa:sprites` 22 组全覆盖 |
-| P3-S 玩法系统 | 已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 抽到不消耗、真正获得才标记不放回；小池用完先借用全局未用池，全部 24 件获得后才余烬补偿；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房（新增契约商人 NPC）；靠近基座/脱落主动/商店/交易房道具显示名称/类型/描述/价格或拾取提示浮窗；掉落物落点收拢到可达内圈（不掉墙里/岩石里）；3 Boss 各 1 个新招式；`snapshot-v2`/`digest-v2`/`replay-v2` |
+| P3-S 玩法系统 | 已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 抽到不消耗、真正获得才标记不放回；小池用完先借用全局未用池，全部 24 件获得后才余烬补偿；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房（新增契约商人 NPC）；靠近基座/脱落主动/商店/交易房道具显示名称/类型/描述/价格或拾取提示浮窗；掉落物落点收拢到可达内圈（不掉墙里/岩石里）；3 Boss 各 1 个新招式；`snapshot-v3`/`digest-v3`/`replay-v3` |
+| P3-A 章节路线与房间生态 | 已完成并本机实测：3 章 6 层 `Floors` 表与 6 个 Boss 遭遇映射；生成器 v2（显式主干+岔路、重试布局、死路优先、挑战不在主干、隐藏房 2 普通锚点+可爆破门候选、统一 finalize、deal 入 finalize）；安全宝藏/挑战沿用，诅咒/牺牲房生成与状态骨架（完整支付留 P3-C）；章节横幅/楼层码/小地图图例；500 种子 × 6 层 = 3000 层生成审计 0 违反；`snapshot-v3`/`digest-v3`/`replay-v3` |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
-| P1 验收 `verify_p1.mjs --web` | **18/18 通过**（本机 2026-12-22，当前 `ruleset-p3-2` 经 `ci:full` 复跑；`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现、Boss 贴墙回归与 Web QA Bridge） |
+| P1 验收 `verify_p1.mjs --web` | 历史轮次 **18/18 通过**（`ruleset-p3-2`）；P3-A 后本轮已复跑 runtime/守卫/smoke/Bridge，`verify_p1` 的 200 局重验收需在最终提交后按需重跑，详见质量报告 |
 | P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
-| 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **已完成（本机实测）**：无头运行时 59 单元 + 11 场景 + 6 Boss 流程 + 3 性能断言；500 种子 × 3 层属性 0 违反（fast-check 500 runs）；Playwright E2E 4 用例 × 3 连 + 失败四件套；真实 D3D11 GPU（RTX 4060）游玩 60.4fps；CI 工作流已配置（远端未实际执行）；详见质量报告 §8 |
+| 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **已完成（本机实测）**：无头运行时 64 单元 + 11 场景 + 6 Boss 流程 + 5 属性 + 3 性能断言 = **89/89**；500 种子 × 6 层 = 3000 层属性 0 违反（fast-check 500 runs）；Playwright E2E/GPU/音频/性能门禁脚本保留，P3-A 轮已重建 Web 并复验只读 Bridge 13/13；详见质量报告 §10 |
 
 > 配置守卫是**静态源码检查**，用来防止配置、接线、资产、命名与确定性契约回退，**不是单元测试**，也不能证明玩法逻辑正确。确定性只在本机 Windows + Godot 4.7.2 + 本机 Chromium 实测范围内声明；未做跨平台一致性验证。
 
@@ -69,7 +70,7 @@ npm ci
 ### 2. 静态守卫与资产 QA
 
 ```powershell
-npm run test:guards     # 125 项静态检查（RNG/Input/tick/摘要/回放/WebQA/6 帧资产/P3-S 池与半心契约/去IP 等）
+npm run test:guards     # 132 项静态检查（RNG/Input/tick/摘要/回放/WebQA/6 帧资产/P3-S 契约/P3-A 楼层与生成器/去IP 等）
 npm run qa:hero-art     # 角色 HD 36 帧 QA（尺寸/色数/剪影/6 帧互异）
 npm run qa:sprites      # 204 张精灵、22 组 6 帧、24 个道具图标与 HUD 缩放 QA
 ```
@@ -111,11 +112,11 @@ node game/web/serve.mjs 8081 --dir=build/web-qa   # 指定端口与目录（相�
 # 单进程批量仿真（JSONL；--out 缺省写 stdout）
 npm run sim -- --seeds=1-10 --character=rotate --bots=none,greedy --max-ticks=1000 --out=qa/reports/sim/run.jsonl
 
-# 录制一局（产出 replay-v2 文件）
+# 录制一局（产出 replay-v3 文件）
 npm run sim -- --seed=777 --character=landou --bot=scripted --max-ticks=480 --record-dir=qa/reports/replays --out=qa/reports/sim/rec.jsonl
 
 # 回放（退出码 0 通过 / 1 不一致并写失败包 / 2 结构或参数错误 / 3 版本不匹配）
-npm run replay -- qa/replay/example-replay-v2.json --out=qa/reports/replays/result.json
+npm run replay -- qa/replay/example-replay-v3.json --out=qa/reports/replays/result.json
 
 # 一次录制 + 每 tick trace + 快照（用于跨构建/跨输入首个差异 tick 与字段级 diff）
 npm run replay -- <replay.json> --trace-digest=qa/reports/traces/a.jsonl --snapshots-dir=qa/reports/traces/snapsA
@@ -188,8 +189,8 @@ npm run ci:full
 binding-of-Duoduo/
 ├─ game/                          Godot 4.7.2 工程（project.godot 含 Input Map / export_presets.cfg 含 Web + WebQA）
 │  ├─ autoload/                   Config / Rng / Controls / EventBus / GameState / SpriteFactory / AudioDirector / QaBridge
-│  ├─ data/                       角色、24 件道具、5 池（item_pools）、套装（sets）、消耗品、敌人、Boss 招式表（bosses）、诅咒、16 组协同、房间词缀、精英词缀、房间规则（room_rules）
-│  ├─ systems/                    战斗、道具效果、构筑解析（build_resolver）、经济/半心（economy）、商店/交易（shop_system）、地牢生成、深潜协议、digest（快照/摘要 v2）、replay（v2）、failure_bundle、位图字体
+│  ├─ data/                       角色、24 件道具、5 池（item_pools）、套装（sets）、消耗品、敌人、Boss 招式表（bosses）、诅咒、16 组协同、房间词缀、精英词缀、房间规则（room_rules）、楼层表（floors）、房间类型表（rooms）
+│  ├─ systems/                    战斗、道具效果、构筑解析（build_resolver）、经济/半心（economy）、商店/交易（shop_system）、地牢生成器 v2、深潜协议、digest（快照/摘要 v3）、replay（v3）、failure_bundle、位图字体
 │  ├─ scenes/                     主场景、世界绘制、HUD、实体（player/enemy/pickups/projectiles）与特效
 │  ├─ cli/                        cli_main.tscn（轻量无头场景）、cli_runner.gd、run_session.gd、bots.gd
 │  ├─ qa_tests/                   P2 运行时测试场景与断言（unit/scene/prop/boss/perf）
@@ -200,14 +201,14 @@ binding-of-Duoduo/
 │  └─ build/                      导出产物（gitignore）：web/ 与 web-qa/
 ├─ qa/
 │  ├─ tools/                      配置守卫、资产/6 帧/池道具图标脚本、像素 QA、浏览器/GPU/音频/性能 QA（含 web_bridge_check.mjs）
-│  ├─ replay/                     replay-v2.schema.json、example-replay-v2.json
+│  ├─ replay/                     replay-v3.schema.json、example-replay-v3.json
 │  └─ reports/                    生成报告/截图/失败包/验收产物（gitignore）
 ├─ scripts/
 │  ├─ build_web.mjs               生产/QA Web 构建入口
 │  ├─ cli/                        common、sim、replay、trace_diff、verify_p1、p2_runtime_tests、property_tests、e2e_playwright、smoke_run、godot_import、p3_balance_sample
 │  └─ ci/                         lib.mjs、quick.mjs、full.mjs（本地与 GitHub Actions 同源）
 ├─ .github/workflows/ci.yml       PR 快套件 + Nightly 全量（已配置，远端未实际执行）
-├─ docs/                          架构、确定性规格与实测、素材来源、AI 声明、ADR（0001/0002 P3-S）、QA 文档（test-plan/test-cases/bug-report/quality-report/balance-report）
+├─ docs/                          架构、确定性规格与实测、素材来源、AI 声明、ADR（0001/0002 P3-S、0004 P3-A）、QA 文档（test-plan/test-cases/bug-report/quality-report/balance-report）
 ├─ package.json / package-lock.json
 ├─ .gitignore / .gitattributes
 └─ README.md
@@ -217,9 +218,9 @@ binding-of-Duoduo/
 
 | 命令 | 作用 | 依赖 |
 |---|---|---|
-| `npm run test:guards` | 静态配置/确定性契约守卫（125 项；`--perf <perf.json>` 追加阈值检查共 126 项，非单元测试） | Node |
-| `npm run test:runtime` | 无头运行时 unit/scene/prop/boss/perf 套件（59+11+5+6+3 断言；写 `qa/reports/p2/`） | Node + Godot 4.7.2 |
-| `npm run test:p3-balance` | P3-S 小样本仿真报告（GreedyBot 规则代理，非人类难度结论） | Node + Godot 4.7.2 |
+| `npm run test:guards` | 静态配置/确定性契约守卫（132 项；`--perf <perf.json>` 追加阈值检查共 133 项，非单元测试） | Node |
+| `npm run test:runtime` | 无头运行时 unit/scene/prop/boss/perf 套件（64+11+5+6+3=89 断言；写 `qa/reports/p2/`） | Node + Godot 4.7.2 |
+| `npm run test:p3-balance` | 小样本仿真报告（GreedyBot 规则代理，非人类难度结论） | Node + Godot 4.7.2 |
 | `npm run test:prop` / `test:property` | 500 种子属性数据集 + fast-check 500 次抽样 | Node + Godot 4.7.2 |
 | `npm run test:e2e` | Playwright 关键路径（开局换角色/暂停冻结/过门/X 模式，3 连）+ 失败四件套探针 | Node + Chrome + QA Web 构建 |
 | `npm run qa:gpu-mobile` | 真实 D3D11 GPU 渲染器/游玩帧率 + 375×667 触屏视口截图 | Node + Chrome + `serve:web` |
@@ -244,8 +245,8 @@ binding-of-Duoduo/
 
 ## 确定性边界（摘要）
 
-- 保证（同一构建/本机）：同种子 + 同角色/配置 + 同初始配置 + 同逐 tick 输入脚本 → 同 `snapshot-v2` 摘要（检查点每 60 tick + 终局）。玩法随机流 `generation/combat/loot` 进摘要；`bot`（输入已录制固化）与 `presentation`（纯表现）不进摘要；构建信息/时间/绝对路径不进摘要。
-- 明确未覆盖：渲染帧率、粒子、相机、音效、HUD 动画；P3-A～D 未实现（6 层章节、36 道具/24 协同/3 套装、天使/诅咒/牺牲房、爆破隐藏门、3 结局、契约、挑战、每日、种子码/历史、档案/解锁、`ExplorerBot`、批量矩阵报告）；跨平台/跨机器浮点一致性（未实测，回放拒绝不同 Godot 版本）。P3-S 的平衡报告仅为 GreedyBot 小样本健壮性数据，不代表人类难度。
+- 保证（同一构建/本机）：同种子 + 同角色/配置 + 同初始配置 + 同逐 tick 输入脚本 → 同 `snapshot-v3` 摘要（检查点每 60 tick + 终局）。玩法随机流 `generation/combat/loot` 进摘要；`bot`（输入已录制固化）与 `presentation`（纯表现）不进摘要；构建信息/时间/绝对路径不进摘要。
+- 明确未覆盖：渲染帧率、粒子、相机、音效、HUD 动画；P3-B～D 未实现（36 道具/24 协同/3 套装、Boss 完全体独立招式、天使房/爆破隐藏门/完整诅咒牺牲支付、3 结局、契约、挑战、每日、种子码/历史、档案/解锁、`ExplorerBot`、批量矩阵报告）；跨平台/跨机器浮点一致性（未实测，回放拒绝不同 Godot 版本）。平衡报告仅为 GreedyBot 小样本健壮性数据，不代表人类难度。
 - 完整规格、白名单、回放/失败包字段、重开清理清单、BUG-0005 分支房实测与 15×9 边界审计结论见 [`docs/determinism.md`](docs/determinism.md)；实测数字见 [`docs/qa/quality-report.md`](docs/qa/quality-report.md)。
 
 ## 字体、素材与 AI 声明
@@ -262,13 +263,14 @@ binding-of-Duoduo/
 - [docs/asset-sources.md](docs/asset-sources.md) — 逐项素材来源、字体许可与复核方式
 - [docs/architecture.md](docs/architecture.md) — 工程结构、autoload、固定 tick/输入/确定性数据流、CLI 与 QA 工具链
 - [docs/determinism.md](docs/determinism.md) — P1 确定性规格、随机流/输入/tick/快照/回放/失败包、白名单与实测表
-- [docs/qa/test-plan.md](docs/qa/test-plan.md) — 测试计划（P1 + P2 已实现分层、P3-S 实测、P3-A～D 计划）
-- [docs/qa/test-cases.md](docs/qa/test-cases.md) — 自动化检查与用例结果清单（P0/P1/P2/P3-S 实测 + 人工未执行项）
+- [docs/qa/test-plan.md](docs/qa/test-plan.md) — 测试计划（P1 + P2 + P3-S + P3-A 实测、P3-B～D 计划）
+- [docs/qa/test-cases.md](docs/qa/test-cases.md) — 自动化检查与用例结果清单（P0/P1/P2/P3-S/P3-A 实测 + 人工未执行项）
 - [docs/qa/bug-report.md](docs/qa/bug-report.md) — 缺陷记录、P1/P2 修复闭环与排查结论
-- [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 + P2 + P3-S 实测质量报告（本机 2026-12-22）
+- [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 + P2 + P3-S + P3-A 实测质量报告（本机 2026-12-22）
 - [docs/qa/balance-report.md](docs/qa/balance-report.md) — P3-S 小样本健壮性/平衡冒烟报告（GreedyBot 规则代理）
 - [docs/adr/0001-p3-s-item-pools-and-build.md](docs/adr/0001-p3-s-item-pools-and-build.md) / [0002-p3-s-half-heart-shop-and-deal.md](docs/adr/0002-p3-s-half-heart-shop-and-deal.md) — P3-S 设计与取舍
-- [qa/replay/replay-v2.schema.json](qa/replay/replay-v2.schema.json) — 回放 JSON Schema；示例 [example-replay-v2.json](qa/replay/example-replay-v2.json)（`ruleset-p3-2`）
+- [docs/adr/0004-map-generation-rules.md](docs/adr/0004-map-generation-rules.md) — P3-A 楼层表、生成器 v2 与房间生态骨架
+- [qa/replay/replay-v3.schema.json](qa/replay/replay-v3.schema.json) — 回放 JSON Schema；示例 [example-replay-v3.json](qa/replay/example-replay-v3.json)（`ruleset-p3-3`）
 
 ## 致谢
 

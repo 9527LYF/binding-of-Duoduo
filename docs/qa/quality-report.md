@@ -1,13 +1,13 @@
-# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S 玩法切片）
+# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S 玩法切片 + P3-A 章节路线与房间生态）
 
-> 报告日期：2026-12-22 ｜ 阶段：P1 验收 + P2 实测 + **P3-S 玩法切片实现并本机实测** ｜ 结论：**P1 确定性核心/回放/无头仿真/失败包/只读 QA Bridge、P2 运行时测试/属性/E2E/真实 GPU/音频自动化/性能门禁/CI、6 帧序列帧与界面收尾、P3-S（24 件池道具/5 池权重不放回+池空降级、16 协同、1 套装、BuildResolver、半心红心/魂心、3 格商店与折扣、安全宝藏/2 波挑战/恶魔交易房、3 Boss 各 1 个新招式、snapshot/digest/replay v2）均已实现并本机实测。** 历史 §3–§8 中 P1/P2 的摘要数字对应当时规则（`ruleset-p1-2`），当前规则为 `ruleset-p3-2`，当前数据见 §9。P3-A～D（6 层章节/36 道具/24 协同/3 套装/天使/诅咒/牺牲/隐藏门爆破/结局/挑战/契约/每日/历史档案解锁/`ExplorerBot`）尚未实现；实体手机、人耳听感、真人盲测/新玩法试玩、GitHub 远端 Actions 未执行，明确列为未验证。
+> 报告日期：2026-12-22 ｜ 阶段：P1/P2 + P3-S + **P3-A 章节路线与房间生态实现并本机实测** ｜ 当前版本 `0.4.0` / `ruleset-p3-3` / `content-p3-2` / `snapshot-v3` / `digest-v3` / `replay-v3`。**当前权威实测见 §10；§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3-A 已实现 3 章 6 层、生成器 v2、隐藏房 2 锚点与爆破门候选、安全宝藏/挑战/诅咒/牺牲房骨架、章节横幅与小地图图例；500 种子 × 6 层 = 3000 层审计 0 违反，运行时 89/89、守卫 132/132、Web 构建与只读 Bridge 13/13。P3-B～D（36 道具/24 协同/3 套装、Boss 完全体、天使/隐藏门爆破/完整支付、结局/挑战/契约/每日/历史档案解锁/`ExplorerBot`）尚未实现；实体手机、人耳听感、真人盲测/新玩法试玩、GitHub 远端 Actions 未执行，明确列为未验证。
 
 ## 1. 被测对象与环境
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `binding-of-Duoduo`（P1/P2/P3-S 累计提交见 git 历史；`ruleset-p3-2` 当前；P3-S 最终干净构建哈希见 §9） |
-| 工程 | Godot 4.7.2 工程 `game/`，游戏版本 `0.3.0`，规则版本 `ruleset-p3-2`，内容版本 `content-p3-1`（§3–§8 历史轮次为 `0.2.0`/`ruleset-p1-2`/`content-p1-1`） |
+| 仓库 | `binding-of-Duoduo`（P1/P2/P3-S/P3-A 累计提交见 git 历史；`ruleset-p3-3` 当前；P3-A 构建记录见 §10） |
+| 工程 | Godot 4.7.2 工程 `game/`，游戏版本 `0.4.0`，规则版本 `ruleset-p3-3`，内容版本 `content-p3-2`（§3–§8 历史轮次为 `0.2.0`/`ruleset-p1-2`/`content-p1-1`，§9 为 `0.3.0`/`ruleset-p3-2`/`content-p3-1`） |
 | Web 预设 | `Web` → `game/build/web/index.html`（`custom_features=""`，无 QA Bridge）；`WebQA` → `game/build/web-qa/index.html`（`custom_features="qa"`） |
 | 操作系统 | Windows（win32，32 逻辑核） |
 | Node.js / npm | v24.13.0 / 11.6.2（`engines: >=24 <25`） |
@@ -22,19 +22,19 @@
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
-| 静态配置守卫 | `npm run test:guards` | **125 OK / 0 FAIL**（`配置守卫通过：125/125`，退出码 0；P2 6 帧 + P3-S 池/构筑/半心/房间/Boss/版本/文档；带 `--perf` 为 126/126） |
+| 静态配置守卫（P3-A） | `npm run test:guards` | **132 OK / 0 FAIL**（退出码 0；P1/P2/P3-S + P3-A 楼层/生成器 v2/骨架/摘要/可读性/ADR；带 `--perf` 为 133/133） |
 | 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0；36/36 帧（3 角色 × 2 朝向 × 6 帧），每组 6 帧互异（P3-S 未改角色帧） |
 | 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0；204 张精灵（含 6 个新池道具图标；>32 色 0 张）、22 组 × 6 帧 PASS、HUD 非整数缩放失败 0 |
-| 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`；测试模式 24 道具/16 协同/1 套装（§9） |
-| 生产 Web 构建（P3-S 最终干净） | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，44,092,698 字节；`bundleSha256=c8b528650f736fee…`；`qaBuild=false`；`gitCommit=fa5fadf`、`gitDirty=false`（`builtAt=2026-12-22T13:39:54Z`） |
-| QA Web 构建（P3-S 最终干净） | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，44,092,718 字节；`bundleSha256=af6ad2110e524bbf…`；`qaBuild=true`；`gitCommit=fa5fadf`、`gitDirty=false`（`builtAt=2026-12-22T13:40:08Z`） |
-| P1 验收汇总（当前 `ruleset-p3-2`） | `node scripts/cli/verify_p1.mjs --web` | **18/18 通过**（`ci:full` 同源复跑；同种子 3 连/回放 3 次/变异与版本拒绝/trace/200 局+200 独立进程对照/失败包/Boss 贴墙/Web Bridge 13/13；详见 §9.3） |
-| QA Bridge 浏览器验收 | `npm run qa:bridge`（或 verify 内执行） | **PASS（13/13）**：生产构建无 `__TUANZI_QA__`（加载后与开始游戏后）、QA 构建本地启用只读冻结 Bridge、`getBuildInfo`/`getState` 字段正确、真实键盘 Enter 进入 PLAY、P 暂停后 tick 冻结（123→123）且恢复后继续增长（123→131）、0 控制台错误；`verify_p1 --web` 与最终构建上的 `npm run qa:bridge` 均通过 |
+| 无头 `--smoke`（P3-A） | `npm run test:smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`；测试模式 24 道具/16 协同/1 套装 |
+| 生产/QA Web 构建（P3-A） | `npm run build:web` / `build:web:qa` | 均退出码 0；各 9 个产物；`qaBuild=false/true`；版本字段为 P3-A；最终干净构建指纹见 §10.2 |
+| P1 验收汇总（历史） | `node scripts/cli/verify_p1.mjs --web` | P3-S 轮 **18/18**（`ruleset-p3-2`，详见 §9.3）；P3-A 后尚未重跑 200 局重验收，不当作 P3-A 复跑结果 |
+| QA Bridge 浏览器验收（P3-A） | `npm run qa:bridge` | **PASS（13/13）**：生产无 `__TUANZI_QA__`、QA 只读冻结 3 方法、`getBuildInfo` 版本 `0.4.0/ruleset-p3-3/content-p3-2/digest-v3`、真实键盘开局与 P 暂停 tick 冻结/恢复、0 控制台错误 |
 | P0 浏览器回归（Web 冒烟/五态视觉/角色选择/X 模式） | `web_smoke.mjs` / `web_visual_qa.mjs` / `web_char_select.mjs` / `web_test_x.mjs` | 全部通过（4 个脚本退出码 0，0 控制台/页面/请求错误；详见 §5.2） |
-| 生成审计 | `node scripts/cli/sim.mjs --audit=generation --seeds=1-40`；P2 属性 1–500 | P1 40 种子/120 层 `violations=0`；P2 500 种子 × 3 层 = 1500 层 `violations=0`（含新增连通性检查），fast-check 500 runs PASS（§8.2） |
-| P2 运行时套件（P3-S 后） | `npm run test:runtime` | unit **59/59**、scene 11/11、prop 5/5、boss 6/6、perf 3/3，共 **84** 断言，0 引擎错误；P3-S 新增 24 项（§9） |
-| P2/P3 E2E / GPU / 音频 / 性能 / CI | `npm run test:e2e` / `qa:gpu-mobile` / `qa:audio` / `qa:perf` / `ci:quick|full` | **P3-S 后本机实测通过**（E2E 12/12 + 失败四件套；真实 D3D11 GPU 60.4fps；音频双路径 RMS；性能门禁；`ci:full` 结果见 §9），GitHub 远端 CI 未实际运行 |
-| P3-S 规则与数据 | `npm run test:guards` + `test:unit` + `test:p3-balance` | 5 池/24 池道具/16 协同/1 套 3 件/半心/3 格商店/安全宝藏/2 波挑战/恶魔交易/Boss 新招全部有断言；`docs/qa/balance-report.md` 12 局 GreedyBot 0 错误（§9） |
+| 生成审计（P3-A） | `node scripts/cli/sim.mjs --seeds=1-500 --audit=generation --out=...`；`npm run test:prop` | 500 种子 × 6 层 = **3000 层** `violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true、`branchFloors=1420`；fast-check 500 runs PASS（§10.2） |
+| 运行时套件（P3-A） | `npm run test:runtime` | unit **64/64**、scene 11/11、prop 5/5、boss 6/6、perf 3/3，共 **89/89** 断言，0 引擎错误；新增 P3-A 5 项（§10.2） |
+| P2/P3 E2E / GPU / 音频 / 性能 / CI（历史） | `npm run test:e2e` / `qa:gpu-mobile` / `qa:audio` / `qa:perf` / `ci:quick|full` | P3-S 轮本机通过（E2E 12/12、GPU 60.4fps、音频 RMS、性能门禁、`ci:full` 19/19，见 §9.3）；P3-A 后尚未重跑这些套件，GitHub 远端 CI 未实际运行 |
+| P3-S 规则与数据（历史） | `npm run test:guards` + `test:unit` + `test:p3-balance` | 5 池/24 池道具/16 协同/1 套 3 件/半心/3 格商店/安全宝藏/2 波挑战/恶魔交易/Boss 新招全部有断言（§9） |
+| P3-A 规则与数据 | `npm run test:guards` + `test:unit` + `test:prop` + `replay` | 3 章 6 层、生成器 v2、隐藏门候选、诅咒/牺牲骨架、v3 摘要/回放均有断言；`example-replay-v3.json` 回放 PASS；详见 §10 |
 
 ## 3. P1 实测明细
 
@@ -359,3 +359,38 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - P3-S 平衡报告仅 12 局 GreedyBot 小样本；无真人试玩、平衡结论、人耳听感、真人盲测或实体手机验证；标题页 headless D3D11 rAF 低帧率（BUG-0014）仍未定位（非门禁）。
 - GitHub Actions 工作流仍只在本机用同源脚本验证，远端未实际运行；跨平台确定性未验证。
 - 新协同/hook 仍有未用 handler 的 hook；`lucky` 的 `on_price` hook 当前无 handler（折扣仅来自 luck 数值公式）。
+
+## 10. P3-A 实现与实测（ruleset-p3-3，本机 2026-12-22）
+
+> 本节为当前权威实测。§9 的 P3-S 数字（`ruleset-p3-2`）仅作历史对照，不代表 P3-A 复跑结果。
+
+### 10.1 实现清单与设计取舍
+
+- **楼层数据化**：新增 `game/data/floors.gd`：6 层 = 3 章 × 2 层，编码 `1-1..3-2`，每层 `theme/themeName/boss/bossEncounter/bossForm/bossName/roomCountTarget/branchExtra*`；`Config.MAX_FLOOR := Floors.MAX_FLOOR`，3 个 Boss 原型映射 6 个唯一遭遇（`mud_guardian/mud_full/frost_guardian/frost_full/magma_guardian/magma_full`）。主题 1/2/3 按章节复用；`Enemies.pool` 按主题取小怪池，`world_view`/HUD 用 `Floors` 查询主题/编码/章节。
+- **生成器 v2**：`dungeon_generator.gd` 改为显式边树状生成（`_build_trunk` + `_add_branches`，取消网格相邻自动加门）：基础 9 条岔路、楼层目标 13–16 房（labyrinth 或 40% 分支加成再 +2 岔路），重试布局最多 64 次。隐藏房选至少贴邻 2 间非起点普通房的空格并挂到 2 个普通锚点（锚点保持 combat 并受保护），记录 `world.secretCandidate`（from/to/方向/两侧门格/anchors）；`secretFallback`/`generation.fallbacks` 记录回退。Boss 选最远房（优先叶子+有空邻格）；交易房是 Boss 旁挂 sealed 房，不参与最远比较。`item/treasure/shop` 死路优先；`challenge` 1-2 起且不在起点→Boss 主干；`curse` 第二章起 35%、`sacrifice` 1-2 起 35%（≤1/层，未命中保持 combat）；`elite` 1-2 起。所有房间（含分支/隐藏/交易）加入后统一 `finalize`：装饰/词缀并写 `finalized=true`；普通房装饰至少 1 格保底。
+- **房间约束与骨架**：`room_rules.gd` 冻结必选一次/每层至多一次/门槛/概率/隐藏邻接；`rooms.gd` 冻结 12 类房间标签/入口提示、小地图新颜色与牺牲房 4 档表 `SACRIFICE_TIERS`。诅咒房 `cursePaid=false`、牺牲房 `sacrifice={tier:0,maxTier:4,claimed:[],available:true}` 进入快照；P3-A **不执行**半心支付、领奖、隐藏门爆破（留 P3-C）。
+- **可读性与流程**：HUD 显示楼层码；楼层横幅显示章节名/主题名（章首层带“新章节”）；暂停页增加 11 项小地图图例（起点/Boss/道具/宝藏/商店/隐藏/挑战/诅咒/牺牲/交易/精英）；隐藏房初始 `hiddenFromMap=true`，进入相邻房按原 `_reveal_secret_neighbors` 揭示；`goto_next_floor` 限定 1..MAX_FLOOR，第 6 层最终 Boss 出口仍触发 WIN。
+- **确定性格式**：`snapshot-v3` 新增房间 `finalized` 与 `world.floorIndex/chapter/code/bossKey/bossEncounter/mainPath/secretFallback/secretCandidate/generation`；`digest-v3`/`replay-v3` 同步；示例重录为 `qa/replay/example-replay-v3.json`（seed 42/朵朵/ScriptedBot/360 tick）。旧 v2 回放退出码 3。设计详见 `docs/adr/0004-map-generation-rules.md`。
+- **文档**：README/architecture/determinism/test-plan/test-cases/quality-report/balance-report/HANDOFF 与 ADR 0004 已按 P3-A 更新；历史 P1/P2/P3-S 段落保留但标明历史版本。
+
+### 10.2 实测结果（当前规则版本）
+
+| 检查 | 命令 | 实测 |
+|---|---|---|
+| 静态配置/契约守卫 | `npm run test:guards` | **132/132 OK**（P3-A 新增 7 项：楼层表/生成器 v2/约束骨架/摘要 v3/可读性/ADR 等；带 `--perf` 133/133，静态检查非单元测试） |
+| 运行时 unit | `npm run test:unit` | **64/64**（P3-S 59 项保留 + P3-A 5 项：`P3A-FLOORS-01`、`P3A-GEN-01`、`P3A-SECRET-01`、`P3A-ROOM-01`、`P3A-DIGEST-01`；CFG-01/BUILD-01/P3-DIGEST-01 迁移 v3） |
+| 运行时 scene / boss / perf | `npm run test:runtime` | unit **64/64**、scene **11/11**（第 6 层出口→WIN）、prop **5/5**、boss **6/6**（第 6 层 boss3 满配脚本流程击败）、perf **3/3**；合计 **89/89**，0 引擎错误 |
+| 500 种子属性 + 生成审计 | `npm run test:prop` / `sim.mjs --seeds=1-500 --audit=generation` | 500 种子 × 6 层 = **3000 层**：`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true、`branchFloors=1420`；fast-check 5.0.1 500 次抽样 + 全量扫描 PASS（prop 5/5） |
+| 回放示例 | `node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` | PASS（seed 42，360 tick，ruleset-p3-3，final `b7e8e88586061e8108d4a439b42c4a33ab4da3aa4da3caaade88e30e725bca5a`，initial `a0e0840c4cc31af921d6f60c14fe94bbe146de710eacc7b91086262de53a0ae0`，6 checkpoints） |
+| smoke / 50 种子快扫 | `npm run test:smoke`；`sim.mjs --seeds=1-50 --bot=greedy --character=rotate --max-ticks=900` | smoke PASS；50 行 JSONL、0 error、0 崩溃（50 局均 timeout@900，floor 1；仅健壮性，不作难度/通关率结论） |
+| P3-A Web 构建 | `npm run build:web` / `npm run build:web:qa` | 均退出码 0；各 9 个产物；生产 `44,176,530 B`、`bundleSha256=4564525d6157f6f9…`（工作区构建）；QA `44,176,550 B`、`bundleSha256=d0bc11995b9e244b…`（工作区构建）；最终干净构建见 §10.3 回填 |
+| QA Bridge | `npm run qa:bridge` | **13/13 PASS**：生产加载/开局后无 `__TUANZI_QA__`；QA 只读冻结 3 方法；`getBuildInfo` = `0.4.0/ruleset-p3-3/content-p3-2/digest-v3`；真实键盘开局 PLAY、P 暂停 tick 119→119 冻结、恢复 119→127；0 控制台错误 |
+| 小样本仿真 | `npm run test:p3-balance` | 见 `docs/qa/balance-report.md`（P3-A 规则版本；GreedyBot 小样本仅健壮性，不代表人类难度/通关率） |
+
+### 10.3 最终干净构建与限制（不得写成已验证）
+
+- P3-A 代码/测试/文档提交后，将在干净工作区重跑两套 Web 构建并把最终 `gitCommit`/`gitDirty=false`/`bundleSha256`/字节数回填到本节；此前 §10.2 的字节数来自工作区构建。
+- 本轮未复跑：`verify_p1 --web` 的 200 局重验收、`ci:quick`/`ci:full`、Playwright E2E 3 连、真实 D3D11 GPU、WebAudio RMS、Web 性能门禁；这些在 P3-S 轮通过（§9.3），不能当作 P3-A 复跑结果。已复跑 runtime/守卫/smoke/回放/Bridge 与两套 Web 构建。
+- P3-B～D 仍未实现：36 件/5 池/24 协同/3 套装、Boss 完全体独立招式/阶段、天使房与概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、商店 4 格、3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot` 与批量矩阵报告。
+- 未执行真人试玩、可读性/路线评审、平衡评审、人耳听感、真人盲测、实体手机、GitHub Actions 远端；标题页 headless D3D11 rAF 低帧率（BUG-0014）仍未定位（非门禁）。跨平台确定性未验证。
+- 已知无害观察项：无头退出偶发 `WARNING: N ObjectDB instances were leaked at exit`（BUG-0011，不判失败）。
