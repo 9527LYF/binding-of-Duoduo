@@ -1,10 +1,12 @@
-extends Node
+﻿extends Node
 ## 运行时合成音效与分层背景音乐（AudioStreamWAV + AudioStreamPlayer 池），不依赖外部音频文件。
-## 手感包 P0：每个动作由 2–3 层声音叠加（body / transient / noise），并带音高与音量变体；
-## SFX 与 Music 分总线，带轻混响与总线限幅；BGM 为 64 步分层循环（约 20 秒）。
+## 每个动作由 2–3 层声音叠加（body / transient / noise），并带音高与音量变体；BGM 为 64 步分层循环（约 20 秒）。
+## 只用默认的 Master 单总线：Web 单线程导出的 Godot 音频 worklet 在多总线（运行时 add_bus、静态 bus layout、
+## 或总线上的混响/限幅效果）下会输出全 0 块，实测导致网页端完全无声，因此所有播放器统一走 Master。
 
 const MIX := 22050
-const MASTER := 0.22
+## 0.22 会把所有层再压低约 13 dB，导致音乐 RMS 约 -50 dBFS 听不见；改为 1.0，由各层音量控制峰值。
+const MASTER := 1.0
 const MUSIC_STEP := 0.32
 const MUSIC_STEPS := 64
 
@@ -12,100 +14,100 @@ const MUSIC_STEPS := 64
 ## f=起始频率 d=时长 w=波形 v=音量 s=频率滑动 n=噪声比例 lp=低通强度 a=起音秒数
 const SFX := {
 	"shoot": [
-		{"f": 210.0, "d": 0.09, "w": "sine", "v": 0.30, "s": 0.45, "n": 0.08, "lp": 0.22, "a": 0.002},
-		{"f": 1500.0, "d": 0.022, "w": "triangle", "v": 0.07, "s": 1.45, "n": 0.25, "lp": 0.75, "a": 0.001},
-		{"f": 95.0, "d": 0.11, "w": "sine", "v": 0.16, "s": 0.80, "n": 0.0, "lp": 0.14, "a": 0.002},
+		{"f": 210.0, "d": 0.09, "w": "sine", "v": 0.34, "s": 0.45, "n": 0.08, "lp": 0.22, "a": 0.002},
+		{"f": 1500.0, "d": 0.022, "w": "triangle", "v": 0.09, "s": 1.45, "n": 0.25, "lp": 0.75, "a": 0.001},
+		{"f": 95.0, "d": 0.11, "w": "sine", "v": 0.20, "s": 0.80, "n": 0.0, "lp": 0.14, "a": 0.002},
 	],
 	"hit": [
-		{"f": 135.0, "d": 0.08, "w": "sine", "v": 0.26, "s": 0.62, "n": 0.10, "lp": 0.25, "a": 0.001},
-		{"f": 720.0, "d": 0.025, "w": "triangle", "v": 0.06, "s": 1.30, "n": 0.35, "lp": 0.70, "a": 0.001},
+		{"f": 135.0, "d": 0.08, "w": "sine", "v": 0.28, "s": 0.62, "n": 0.10, "lp": 0.25, "a": 0.001},
+		{"f": 720.0, "d": 0.025, "w": "triangle", "v": 0.08, "s": 1.30, "n": 0.35, "lp": 0.70, "a": 0.001},
 	],
 	"kill": [
-		{"f": 118.0, "d": 0.18, "w": "sine", "v": 0.22, "s": 0.48, "n": 0.14, "lp": 0.18, "a": 0.001},
-		{"f": 430.0, "d": 0.05, "w": "triangle", "v": 0.07, "s": 1.45, "n": 0.30, "lp": 0.62, "a": 0.001},
-		{"f": 62.0, "d": 0.14, "w": "sine", "v": 0.12, "s": 0.85, "n": 0.0, "lp": 0.10, "a": 0.002},
+		{"f": 118.0, "d": 0.18, "w": "sine", "v": 0.24, "s": 0.48, "n": 0.14, "lp": 0.18, "a": 0.001},
+		{"f": 430.0, "d": 0.05, "w": "triangle", "v": 0.09, "s": 1.45, "n": 0.30, "lp": 0.62, "a": 0.001},
+		{"f": 62.0, "d": 0.14, "w": "sine", "v": 0.15, "s": 0.85, "n": 0.0, "lp": 0.10, "a": 0.002},
 	],
 	"bounce": [
-		{"f": 260.0, "d": 0.055, "w": "triangle", "v": 0.16, "s": 1.55, "n": 0.20, "lp": 0.55, "a": 0.001},
+		{"f": 260.0, "d": 0.055, "w": "triangle", "v": 0.20, "s": 1.55, "n": 0.20, "lp": 0.55, "a": 0.001},
 	],
 	"hurt": [
-		{"f": 175.0, "d": 0.20, "w": "saw", "v": 0.24, "s": 0.55, "n": 0.10, "lp": 0.20, "a": 0.002},
-		{"f": 70.0, "d": 0.16, "w": "sine", "v": 0.14, "s": 0.85, "n": 0.0, "lp": 0.12, "a": 0.002},
+		{"f": 175.0, "d": 0.20, "w": "saw", "v": 0.28, "s": 0.55, "n": 0.10, "lp": 0.20, "a": 0.002},
+		{"f": 70.0, "d": 0.16, "w": "sine", "v": 0.16, "s": 0.85, "n": 0.0, "lp": 0.12, "a": 0.002},
 	],
 	"pickup": [
-		{"f": 880.0, "d": 0.10, "w": "sine", "v": 0.14, "s": 1.50, "n": 0.0, "lp": 0.9, "a": 0.001},
-		{"f": 1320.0, "d": 0.14, "w": "sine", "v": 0.09, "s": 1.20, "n": 0.0, "lp": 0.9, "a": 0.004},
+		{"f": 880.0, "d": 0.10, "w": "sine", "v": 0.20, "s": 1.50, "n": 0.0, "lp": 0.9, "a": 0.001},
+		{"f": 1320.0, "d": 0.14, "w": "sine", "v": 0.13, "s": 1.20, "n": 0.0, "lp": 0.9, "a": 0.004},
 	],
 	"door": [
-		{"f": 120.0, "d": 0.14, "w": "sine", "v": 0.18, "s": 0.85, "n": 0.15, "lp": 0.18, "a": 0.002},
-		{"f": 320.0, "d": 0.10, "w": "triangle", "v": 0.06, "s": 0.70, "n": 0.25, "lp": 0.35, "a": 0.004},
+		{"f": 120.0, "d": 0.14, "w": "sine", "v": 0.22, "s": 0.85, "n": 0.15, "lp": 0.18, "a": 0.002},
+		{"f": 320.0, "d": 0.10, "w": "triangle", "v": 0.08, "s": 0.70, "n": 0.25, "lp": 0.35, "a": 0.004},
 	],
 	"clear": [
-		{"f": 523.25, "d": 0.18, "w": "triangle", "v": 0.10, "s": 1.0, "n": 0.0, "lp": 0.9, "a": 0.004},
-		{"f": 659.25, "d": 0.20, "w": "triangle", "v": 0.09, "s": 1.0, "n": 0.0, "lp": 0.9, "a": 0.010},
-		{"f": 783.99, "d": 0.28, "w": "sine", "v": 0.08, "s": 1.0, "n": 0.0, "lp": 0.9, "a": 0.020},
+		{"f": 523.25, "d": 0.18, "w": "triangle", "v": 0.16, "s": 1.0, "n": 0.0, "lp": 0.9, "a": 0.004},
+		{"f": 659.25, "d": 0.20, "w": "triangle", "v": 0.14, "s": 1.0, "n": 0.0, "lp": 0.9, "a": 0.010},
+		{"f": 783.99, "d": 0.28, "w": "sine", "v": 0.12, "s": 1.0, "n": 0.0, "lp": 0.9, "a": 0.020},
 	],
 	"boss_dead": [
-		{"f": 90.0, "d": 0.50, "w": "saw", "v": 0.24, "s": 0.35, "n": 0.12, "lp": 0.16, "a": 0.002},
-		{"f": 55.0, "d": 0.45, "w": "sine", "v": 0.18, "s": 0.80, "n": 0.0, "lp": 0.10, "a": 0.002},
+		{"f": 90.0, "d": 0.50, "w": "saw", "v": 0.28, "s": 0.35, "n": 0.12, "lp": 0.16, "a": 0.002},
+		{"f": 55.0, "d": 0.45, "w": "sine", "v": 0.20, "s": 0.80, "n": 0.0, "lp": 0.10, "a": 0.002},
 	],
 	"boss_intro": [
-		{"f": 55.0, "d": 0.55, "w": "saw", "v": 0.26, "s": 0.75, "n": 0.10, "lp": 0.12, "a": 0.004},
-		{"f": 110.0, "d": 0.36, "w": "sine", "v": 0.16, "s": 1.45, "n": 0.0, "lp": 0.20, "a": 0.012},
-		{"f": 200.0, "d": 0.48, "w": "noise", "v": 0.08, "s": 1.0, "n": 1.0, "lp": 0.32, "a": 0.09},
+		{"f": 55.0, "d": 0.55, "w": "saw", "v": 0.30, "s": 0.75, "n": 0.10, "lp": 0.12, "a": 0.004},
+		{"f": 110.0, "d": 0.36, "w": "sine", "v": 0.18, "s": 1.45, "n": 0.0, "lp": 0.20, "a": 0.012},
+		{"f": 200.0, "d": 0.48, "w": "noise", "v": 0.10, "s": 1.0, "n": 1.0, "lp": 0.32, "a": 0.09},
 	],
 	"charge_up": [
-		{"f": 280.0, "d": 0.26, "w": "sine", "v": 0.12, "s": 2.20, "n": 0.0, "lp": 0.8, "a": 0.020},
+		{"f": 280.0, "d": 0.26, "w": "sine", "v": 0.16, "s": 2.20, "n": 0.0, "lp": 0.8, "a": 0.020},
 	],
 	"charge": [
-		{"f": 420.0, "d": 0.13, "w": "triangle", "v": 0.12, "s": 1.50, "n": 0.08, "lp": 0.5, "a": 0.002},
+		{"f": 420.0, "d": 0.13, "w": "triangle", "v": 0.16, "s": 1.50, "n": 0.08, "lp": 0.5, "a": 0.002},
 	],
 	"boss_rage": [
-		{"f": 95.0, "d": 0.38, "w": "saw", "v": 0.22, "s": 1.25, "n": 0.12, "lp": 0.16, "a": 0.004},
+		{"f": 95.0, "d": 0.38, "w": "saw", "v": 0.26, "s": 1.25, "n": 0.12, "lp": 0.16, "a": 0.004},
 	],
 	"next_floor": [
-		{"f": 392.0, "d": 0.20, "w": "triangle", "v": 0.10, "s": 1.50, "n": 0.0, "lp": 0.9, "a": 0.004},
-		{"f": 587.33, "d": 0.30, "w": "sine", "v": 0.09, "s": 1.30, "n": 0.0, "lp": 0.9, "a": 0.020},
+		{"f": 392.0, "d": 0.20, "w": "triangle", "v": 0.14, "s": 1.50, "n": 0.0, "lp": 0.9, "a": 0.004},
+		{"f": 587.33, "d": 0.30, "w": "sine", "v": 0.12, "s": 1.30, "n": 0.0, "lp": 0.9, "a": 0.020},
 	],
 	"coin": [
-		{"f": 1046.5, "d": 0.06, "w": "triangle", "v": 0.10, "s": 1.25, "n": 0.0, "lp": 0.9, "a": 0.001},
-		{"f": 1568.0, "d": 0.08, "w": "sine", "v": 0.06, "s": 1.10, "n": 0.0, "lp": 0.9, "a": 0.002},
+		{"f": 1046.5, "d": 0.06, "w": "triangle", "v": 0.15, "s": 1.25, "n": 0.0, "lp": 0.9, "a": 0.001},
+		{"f": 1568.0, "d": 0.08, "w": "sine", "v": 0.09, "s": 1.10, "n": 0.0, "lp": 0.9, "a": 0.002},
 	],
 	"denied": [
-		{"f": 150.0, "d": 0.12, "w": "square", "v": 0.10, "s": 0.85, "n": 0.0, "lp": 0.25, "a": 0.001},
+		{"f": 150.0, "d": 0.12, "w": "square", "v": 0.14, "s": 0.85, "n": 0.0, "lp": 0.25, "a": 0.001},
 	],
 	"rage_ready": [
-		{"f": 660.0, "d": 0.30, "w": "sine", "v": 0.10, "s": 1.60, "n": 0.0, "lp": 0.9, "a": 0.010},
-		{"f": 990.0, "d": 0.24, "w": "triangle", "v": 0.06, "s": 1.30, "n": 0.0, "lp": 0.9, "a": 0.020},
+		{"f": 660.0, "d": 0.30, "w": "sine", "v": 0.14, "s": 1.60, "n": 0.0, "lp": 0.9, "a": 0.010},
+		{"f": 990.0, "d": 0.24, "w": "triangle", "v": 0.09, "s": 1.30, "n": 0.0, "lp": 0.9, "a": 0.020},
 	],
 	"boom": [
-		{"f": 65.0, "d": 0.34, "w": "sine", "v": 0.26, "s": 0.45, "n": 0.35, "lp": 0.12, "a": 0.001},
-		{"f": 180.0, "d": 0.20, "w": "noise", "v": 0.16, "s": 1.0, "n": 1.0, "lp": 0.18, "a": 0.001},
+		{"f": 65.0, "d": 0.34, "w": "sine", "v": 0.30, "s": 0.45, "n": 0.35, "lp": 0.12, "a": 0.001},
+		{"f": 180.0, "d": 0.20, "w": "noise", "v": 0.20, "s": 1.0, "n": 1.0, "lp": 0.18, "a": 0.001},
 	],
 	"thunder": [
-		{"f": 1200.0, "d": 0.24, "w": "noise", "v": 0.18, "s": 1.0, "n": 1.0, "lp": 0.55, "a": 0.001},
-		{"f": 80.0, "d": 0.26, "w": "sine", "v": 0.12, "s": 0.60, "n": 0.0, "lp": 0.12, "a": 0.002},
+		{"f": 1200.0, "d": 0.24, "w": "noise", "v": 0.24, "s": 1.0, "n": 1.0, "lp": 0.55, "a": 0.001},
+		{"f": 80.0, "d": 0.26, "w": "sine", "v": 0.16, "s": 0.60, "n": 0.0, "lp": 0.12, "a": 0.002},
 	],
 	"boss_hurt": [
-		{"f": 170.0, "d": 0.22, "w": "saw", "v": 0.20, "s": 0.68, "n": 0.10, "lp": 0.18, "a": 0.002},
-		{"f": 90.0, "d": 0.18, "w": "sine", "v": 0.12, "s": 0.85, "n": 0.0, "lp": 0.12, "a": 0.002},
+		{"f": 170.0, "d": 0.22, "w": "saw", "v": 0.24, "s": 0.68, "n": 0.10, "lp": 0.18, "a": 0.002},
+		{"f": 90.0, "d": 0.18, "w": "sine", "v": 0.14, "s": 0.85, "n": 0.0, "lp": 0.12, "a": 0.002},
 	],
 	"explode": [
-		{"f": 85.0, "d": 0.28, "w": "sine", "v": 0.22, "s": 0.55, "n": 0.30, "lp": 0.14, "a": 0.001},
+		{"f": 85.0, "d": 0.28, "w": "sine", "v": 0.28, "s": 0.55, "n": 0.30, "lp": 0.14, "a": 0.001},
 	],
 	"wall_splat": [
-		{"f": 180.0, "d": 0.09, "w": "noise", "v": 0.14, "s": 1.0, "n": 1.0, "lp": 0.28, "a": 0.001},
-		{"f": 90.0, "d": 0.10, "w": "sine", "v": 0.08, "s": 0.80, "n": 0.0, "lp": 0.16, "a": 0.002},
+		{"f": 180.0, "d": 0.09, "w": "noise", "v": 0.18, "s": 1.0, "n": 1.0, "lp": 0.28, "a": 0.001},
+		{"f": 90.0, "d": 0.10, "w": "sine", "v": 0.10, "s": 0.80, "n": 0.0, "lp": 0.16, "a": 0.002},
 	],
 	"step": [
-		{"f": 240.0, "d": 0.045, "w": "noise", "v": 0.055, "s": 1.0, "n": 1.0, "lp": 0.35, "a": 0.001},
+		{"f": 240.0, "d": 0.045, "w": "noise", "v": 0.07, "s": 1.0, "n": 1.0, "lp": 0.35, "a": 0.001},
 	],
 	"ui_move": [
-		{"f": 520.0, "d": 0.04, "w": "triangle", "v": 0.05, "s": 1.20, "n": 0.0, "lp": 0.9, "a": 0.001},
+		{"f": 520.0, "d": 0.04, "w": "triangle", "v": 0.09, "s": 1.20, "n": 0.0, "lp": 0.9, "a": 0.001},
 	],
 	"ui_confirm": [
-		{"f": 660.0, "d": 0.08, "w": "triangle", "v": 0.08, "s": 1.45, "n": 0.0, "lp": 0.9, "a": 0.002},
-		{"f": 990.0, "d": 0.10, "w": "sine", "v": 0.05, "s": 1.25, "n": 0.0, "lp": 0.9, "a": 0.004},
+		{"f": 660.0, "d": 0.08, "w": "triangle", "v": 0.12, "s": 1.45, "n": 0.0, "lp": 0.9, "a": 0.002},
+		{"f": 990.0, "d": 0.10, "w": "sine", "v": 0.08, "s": 1.25, "n": 0.0, "lp": 0.9, "a": 0.004},
 	],
 }
 
@@ -130,21 +132,18 @@ var _music_playing := false
 var _music_t := 0.0
 var _music_step := 0
 var _unlocked := false
-var _sfx_bus := 0
-var _music_bus := 0
 ## 预热队列：标题界面分帧生成波形，避免第一次开枪/换和弦时卡顿。
 var _warm: Array = []
 
 func _ready() -> void:
-	_setup_buses()
 	for i in range(24):
 		var p := AudioStreamPlayer.new()
-		p.bus = "SFX"
+		p.bus = "Master"
 		add_child(p)
 		_players.append(p)
 	for i in range(12):
 		var p := AudioStreamPlayer.new()
-		p.bus = "Music"
+		p.bus = "Master"
 		add_child(p)
 		_music_players.append(p)
 	_queue_warm()
@@ -155,20 +154,20 @@ func _queue_warm() -> void:
 			_warm.append(layer)
 	for chord in MUSIC_CHORDS:
 		for note in chord:
-			_warm.append({"f": float(note), "d": 1.35, "w": "sine", "v": 0.032,
+			_warm.append({"f": float(note), "d": 3.8, "w": "sine", "v": 0.10,
 				"s": 1.0, "n": 0.0, "lp": 0.9, "a": 0.14})
-		_warm.append({"f": float(chord[0]) * 0.5, "d": 0.34, "w": "triangle",
-			"v": 0.11, "s": 1.0, "n": 0.0, "lp": 0.30, "a": 0.005})
+		_warm.append({"f": float(chord[0]) * 0.5, "d": 0.52, "w": "triangle",
+			"v": 0.18, "s": 1.0, "n": 0.0, "lp": 0.30, "a": 0.005})
 		for note in chord:
-			_warm.append({"f": float(note), "d": 0.16, "w": "triangle",
-				"v": 0.042, "s": 1.0, "n": 0.0, "lp": 0.62, "a": 0.002})
-			_warm.append({"f": float(note) * 2.0, "d": 0.16, "w": "triangle",
-				"v": 0.042, "s": 1.0, "n": 0.0, "lp": 0.62, "a": 0.002})
-	_warm.append({"f": 72.0, "d": 0.14, "w": "sine", "v": 0.085,
+			_warm.append({"f": float(note), "d": 0.30, "w": "triangle",
+				"v": 0.10, "s": 1.0, "n": 0.0, "lp": 0.62, "a": 0.002})
+			_warm.append({"f": float(note) * 2.0, "d": 0.30, "w": "triangle",
+				"v": 0.10, "s": 1.0, "n": 0.0, "lp": 0.62, "a": 0.002})
+	_warm.append({"f": 72.0, "d": 0.22, "w": "sine", "v": 0.16,
 		"s": 0.72, "n": 0.0, "lp": 0.20, "a": 0.002})
-	_warm.append({"f": 0.0, "d": 0.035, "w": "noise", "v": 0.022,
+	_warm.append({"f": 0.0, "d": 0.035, "w": "noise", "v": 0.04,
 		"s": 1.0, "n": 1.0, "lp": 0.90, "a": 0.001})
-	_warm.append({"f": 880.0, "d": 0.22, "w": "sine", "v": 0.018,
+	_warm.append({"f": 880.0, "d": 0.22, "w": "sine", "v": 0.05,
 		"s": 1.4, "n": 0.0, "lp": 0.9, "a": 0.01})
 
 func _warm_step() -> void:
@@ -180,45 +179,6 @@ func _warm_step() -> void:
 		_stream(float(layer["f"]), float(layer["d"]), String(layer["w"]),
 			float(layer["v"]), float(layer["s"]), float(layer["n"]),
 			float(layer["lp"]), float(layer["a"]))
-
-func _setup_buses() -> void:
-	_sfx_bus = AudioServer.get_bus_index("SFX")
-	if _sfx_bus == -1:
-		AudioServer.add_bus()
-		_sfx_bus = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(_sfx_bus, "SFX")
-		AudioServer.set_bus_send(_sfx_bus, "Master")
-		AudioServer.set_bus_volume_db(_sfx_bus, 0.0)
-		if AudioServer.get_bus_effect_count(_sfx_bus) == 0 and ClassDB.class_exists("AudioEffectReverb"):
-			var rev := AudioEffectReverb.new()
-			rev.room_size = 0.24
-			rev.damping = 0.62
-			rev.wet = 0.055
-			rev.dry = 1.0
-			rev.predelay_msec = 10.0
-			AudioServer.add_bus_effect(_sfx_bus, rev)
-	_music_bus = AudioServer.get_bus_index("Music")
-	if _music_bus == -1:
-		AudioServer.add_bus()
-		_music_bus = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(_music_bus, "Music")
-		AudioServer.set_bus_send(_music_bus, "Master")
-		AudioServer.set_bus_volume_db(_music_bus, -4.0)
-		if AudioServer.get_bus_effect_count(_music_bus) == 0 and ClassDB.class_exists("AudioEffectReverb"):
-			var rev := AudioEffectReverb.new()
-			rev.room_size = 0.55
-			rev.damping = 0.55
-			rev.wet = 0.12
-			rev.dry = 1.0
-			rev.predelay_msec = 28.0
-			AudioServer.add_bus_effect(_music_bus, rev)
-	if AudioServer.get_bus_effect_count(0) == 0 and ClassDB.class_exists("AudioEffectLimiter"):
-		var lim := AudioEffectLimiter.new()
-		lim.threshold_db = -2.0
-		lim.ceiling_db = -0.8
-		lim.soft_clip_db = -2.0
-		lim.soft_clip_ratio = 2.0
-		AudioServer.add_bus_effect(0, lim)
 
 ## 浏览器要求首次用户手势后才能启动音频上下文
 func on_first_key() -> void:
@@ -359,26 +319,28 @@ func _music_play(freq: float, dur: float, wave: String, vol: float,
 		slide: float, noise_mix: float, lp: float, attack: float) -> void:
 	var layer := {"f": freq, "d": dur, "w": wave, "v": vol,
 		"s": slide, "n": noise_mix, "lp": lp, "a": attack}
-	_play_layer(layer, 1.0, 0.0, true)
+	# 原 Music 总线 -1 dB 的响度改由播放器自身控制。
+	_play_layer(layer, 1.0, -1.0, true)
 
+# 音符时长略长于步长，让和弦与琶音交叠，避免小节后半段出现静音空洞。
 func _music_tick(step: int) -> void:
 	var chord_i := int(step / 8) % MUSIC_CHORDS.size()
 	var chord: Array = MUSIC_CHORDS[chord_i]
 	var pos := step % 8
 	if pos == 0:
 		for note in chord:
-			_music_play(float(note), 1.35, "sine", 0.032, 1.0, 0.0, 0.9, 0.14)
+			_music_play(float(note), 3.8, "sine", 0.10, 1.0, 0.0, 0.9, 0.14)
 	if pos % 2 == 0:
-		_music_play(float(chord[0]) * 0.5, 0.34, "triangle", 0.11, 1.0, 0.0, 0.30, 0.005)
+		_music_play(float(chord[0]) * 0.5, 0.52, "triangle", 0.18, 1.0, 0.0, 0.30, 0.005)
 	var arp_i := (step + (1 if pos >= 4 else 0)) % chord.size()
 	var arp_note := float(chord[arp_i]) * (2.0 if pos % 4 == 2 else 1.0)
-	_music_play(arp_note, 0.16, "triangle", 0.042, 1.0, 0.0, 0.62, 0.002)
+	_music_play(arp_note, 0.30, "triangle", 0.10, 1.0, 0.0, 0.62, 0.002)
 	if pos % 2 == 0:
-		_music_play(0.0, 0.035, "noise", 0.022, 1.0, 1.0, 0.90, 0.001)
+		_music_play(0.0, 0.035, "noise", 0.04, 1.0, 1.0, 0.90, 0.001)
 	if pos == 0 or pos == 4:
-		_music_play(72.0, 0.14, "sine", 0.085, 0.72, 0.0, 0.20, 0.002)
+		_music_play(72.0, 0.22, "sine", 0.16, 0.72, 0.0, 0.20, 0.002)
 	if pos == 6 and chord_i % 2 == 1:
-		_music_play(880.0, 0.22, "sine", 0.018, 1.4, 0.0, 0.9, 0.01)
+		_music_play(880.0, 0.22, "sine", 0.05, 1.4, 0.0, 0.9, 0.01)
 
 func _process(delta: float) -> void:
 	_warm_step()
