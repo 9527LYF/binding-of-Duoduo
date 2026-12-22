@@ -202,6 +202,6 @@
   - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true、fast-check 500 次抽样通过（生成规则未改，但复跑覆盖新内容版本）。
   - 回放示例：`node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` 通过（seed 42，360 tick，`ruleset-p3-4`，initial `c07ad2ba8489f34e2b924ba88b4f8c8ea09df7276dbc428faee7dabf85fb97f8`，final `cc6fa2fc0ec612b6a08ce78beb5b86319ad03191f2156de61ee2be7708f052d9`，6 checkpoints）。
   - `npm run test:p3-balance`：12 局 GreedyBot，0 error（timeout 9 / death 3，均停在 floor1；仅健壮性数据）；报告已按 `ruleset-p3-4` 重生成。
-  - Web：`npm run build:web` / `build:web:qa` 已按 0.4.1 重建；`npm run qa:bridge` 13/13（版本字段 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`；详见质量报告 §11）。
+  - Web：`npm run build:web` / `build:web:qa` 通过（干净提交 `8598ec4`、`gitDirty=false`；生产 44,246,226 B / `bundleSha256=12bd062a…`；QA 44,246,230 B / `bundleSha256=8b3f9809…`）；干净构建上 `npm run qa:bridge` **13/13**（版本字段 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`；详见质量报告 §11）。
 - 本次未复跑：`ci:quick`/`ci:full`、E2E 3 连、`verify_p1` 200 局重验收、真实 D3D11 GPU、WebAudio RMS、稳定 Web 性能门禁；P3-A 轮 `ci:quick` 两次在 web-perf 失败的记录仍见 §13/质量报告 §10.3。未做真人试玩/新 Boss 手感与平衡评审，不声明人类难度/通关率。
 - 明确未实现（Boss 扩展后）：P3-B 36 件池道具/24 协同/3 套装、Boss 池奖励与角色初始物；P3-C 天使房/概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、商店 4 格；P3-D 3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot` 与批量矩阵。新 Boss 的第二阶段为通用半血增强，未做独立新形态美术/场景。

@@ -62,6 +62,7 @@ P3-A 把地图扩为 3 章 6 层，但 6 个 `bossEncounter` 仍复用 3 个 Bos
   - `P3-BOSS-01` 扩为 6 Boss × 3 招式的数据表/权重检查；`P3A-FLOORS-01` 检查 6 层 Boss 各不相同。
   - `_suite_boss` 新增 `BOSS-07`：在 2 层、4 层分别实际进入 Boss 房，用 `main.step` + 测试模式脚本输入击败 `boss4`/`boss5`，并要求观测到 `phase2` 与 `telegraph`；原 `BOSS-01..06` 仍在 6 层击败 `boss6` 并通关。
 - 实测（本机 2026-12-22）：`npm run test:guards` **132/132**；`npm run test:runtime` **90/90**（unit 64、scene 11、prop 5、boss 7、perf 3）；`qa:sprites` **222 张 / 25 组 × 6 帧 PASS**；`qa:hero-art` PASS；`example-replay-v3.json` 回放 PASS。
+- 最终干净 Web 构建（干净工作区，HEAD `8598ec4e2a9a4bbbf12cef9b0c4e74331ddfe16c`，`gitDirty=false`）：生产 44,246,226 B / `bundleSha256=12bd062a56695fed…`；QA 44,246,230 B / `bundleSha256=8b3f98090de336bb…`；`qa:bridge` **13/13 PASS**，版本字段 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`。
 - 未执行/未验证：真人试玩与平衡评审（新 Boss 的数值/手感未做真人评估）；`ci:quick` 全绿、`ci:full`、E2E 3 连、真实 GPU/音频/性能门禁未在本次 Boss 扩展后重跑；跨平台确定性未验证。
 
 ## 后果与后续

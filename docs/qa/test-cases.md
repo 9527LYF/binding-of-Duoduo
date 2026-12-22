@@ -126,7 +126,7 @@
 | TC-P3A-BOSS-002 | 新 Boss 实际流程：2/4 层 boss4/boss5 被击败并观测 phase2/telegraph；6 层 boss6 仍可通关 | `npm run test:boss`（BOSS-01..07） | ✅ boss **7/7**：6 层 boss6 击败→出口→WIN；2/4 层 boss4/boss5 击败（BOSS-07）；玩家未死亡；0 引擎错误 |
 | TC-P3A-ASSET-001 | 3 个新 Boss 32×32 基线/HD 6 帧；222 张精灵/25 组 6 帧 | `npm run assets:bosses` / `assets:extend` / `assets:refine` / `assets:import`；`npm run qa:sprites` | ✅ 基线/HD 各 222 张；25 组 × 6 帧互异 PASS；>32 色 0/222、元数据不符 0；`qa:hero-art` 36/36 PASS |
 | TC-P3A-REPLAY-001 | Boss 扩展后重录 replay-v3 示例并回放 | `node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` | ✅ seed 42/360 tick/`ruleset-p3-4` PASS；initial `c07ad2ba8489f34e…`，final `cc6fa2fc0ec612b6…`，6 checkpoints |
-| TC-P3A-WEB-002 | Boss 扩展后重建生产/QA Web；Bridge 版本与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ `qa:bridge` 13/13；版本 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`；最终干净构建指纹见质量报告 §11.3 |
+| TC-P3A-WEB-002 | Boss 扩展后重建生产/QA Web；Bridge 版本与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 最终干净构建 `8598ec4`、`gitDirty=false`：生产 9 文件 **44,246,226 B**、`bundleSha256=12bd062a…`；QA 9 文件 **44,246,230 B**、`bundleSha256=8b3f9809…`；`qa:bridge` 13/13；版本 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3` |
 | TC-P3A-BALANCE-001 | Boss 扩展规则下小样本 GreedyBot | `npm run test:p3-balance` | ✅ 12 局 0 error（timeout 9 / death 3，floor1）；仅健壮性，不代表人类难度 |
 
 ## F. 未执行 / 需人工确认（不得写成已验证）

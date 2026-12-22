@@ -423,12 +423,15 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | 回放示例 | `node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` | PASS（seed 42，360 tick，`ruleset-p3-4`，initial `c07ad2ba8489f34e2b924ba88b4f8c8ea09df7276dbc428faee7dabf85fb97f8`，final `cc6fa2fc0ec612b6a08ce78beb5b86319ad03191f2156de61ee2be7708f052d9`，6 checkpoints） |
 | 精灵 QA | `npm run qa:sprites` / `qa:hero-art` | 222 张、25 组 × 6 帧 PASS；元数据不符 0、>32 色 0/222、可见色 max=14；`qa:hero-art` 36/36 PASS |
 | 小样本仿真 | `npm run test:p3-balance` | 12 局 GreedyBot，0 error（timeout 9 / death 3，均停在 floor1；仅健壮性，不代表人类难度）；报告已按 `ruleset-p3-4` 重生成 |
-| Web 构建（开发树） | `npm run build:web` / `build:web:qa` | 均退出码 0、各 9 个产物；本次开发树 `gitCommit=4553f73`、`gitDirty=true`；生产 **44,246,226 B**、`bundleSha256=1bce9cf3b6b7177b…`；QA **44,246,230 B**、`bundleSha256=7a80f72b07127466…`；**最终干净构建指纹见 §11.3** |
+| Web 构建（最终干净） | `npm run build:web` / `build:web:qa` | 均退出码 0、各 9 个产物；`gitCommit=8598ec4`、`gitDirty=false`；生产 **44,246,226 B**、`bundleSha256=12bd062a56695fed…`；QA **44,246,230 B**、`bundleSha256=8b3f98090de336bb…`；干净构建 `qa:bridge` 13/13（详见 §11.3） |
 | QA Bridge | `npm run qa:bridge` | **13/13 PASS**：`getBuildInfo` = `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`、QA 只读冻结 3 方法、生产无 `__TUANZI_QA__`、真实键盘 PLAY/P 暂停 tick 冻结、控制台错误 0 |
 
-### 11.3 最终干净构建与限制（提交后回填）
+### 11.3 最终干净构建与限制
 
-- 最终干净构建指纹将在本次 Boss 扩展提交后重建并回填（`gitDirty=false` 的 `bundleSha256`、字节数、`builtAt`）。
+- 最终干净构建（干净工作区，HEAD `8598ec4e2a9a4bbbf12cef9b0c4e74331ddfe16c`，`gitDirty=false`）：
+  - 生产 `Web`：9 个产物，**44,246,226 B**，`bundleSha256=12bd062a56695fed60b60058b1c4578790e42779f7da7b90d22ba363d723c999`，`builtAt=2026-12-22T15:59:47.541Z`。
+  - QA `WebQA`：9 个产物，**44,246,230 B**，`bundleSha256=8b3f98090de336bb524e21ce9e1c2e73742bf03faf2a61762f4db6eacb737aba`，`builtAt=2026-12-22T15:59:52.434Z`。
+  - 干净构建上 `npm run qa:bridge` **13/13 PASS**：`getBuildInfo` = `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`；生产无 Bridge、QA 只读冻结 3 方法、暂停 tick 冻结/恢复、0 控制台错误。
 - 本次 Boss 扩展**未重跑** `ci:quick`/`ci:full`、E2E 3 连、`verify_p1` 200 局重验收、真实 D3D11 GPU、WebAudio RMS、稳定 Web 性能门禁；不能把 P3-A 轮结果（§10）或 P3-S 历史结果当作本次复跑。
 - 本次已复跑：guards、unit、runtime（含 boss 7/7）、prop、replay、sprites/hero-art、p3-balance、Web 两套构建、Bridge 13/13。未做真人试玩、新 Boss 手感/难度评审、人耳听感、实体手机、GitHub Actions 远端；新 Boss 第二阶段是通用半血增强（冷却/弹数/追加弹幕），无独立第二形态美术/场景。
 - 已知无害观察项沿用 §10.3：无头退出偶发 ObjectDB leak 警告（BUG-0011）；`ci:quick` 的 web-perf 环境敏感性见 §10.3，本次未改阈值/未绕过。

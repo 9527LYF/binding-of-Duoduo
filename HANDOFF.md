@@ -40,7 +40,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
   - `npm run test:smoke`：PASS；50 种子 × 900 tick GreedyBot 快扫 0 error（50 局 timeout@900、floor 1，仅健壮性）。
   - `node scripts/cli/replay.mjs qa/replay/example-replay-v3.json`：PASS（seed 42/朵朵/ScriptedBot/360 tick，initial `c07ad2ba8489f34e…`，final `cc6fa2fc0ec612b6…`）。
   - `npm run qa:sprites`：**222 张 / 25 组 × 6 帧 PASS**；`npm run qa:hero-art`：PASS（36/36）。
-  - `npm run build:web` / `build:web:qa`：需在本次版本变更后重建；`npm run qa:bridge` 期望版本字段 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`（见质量报告 §11）。
+  - `npm run build:web` / `build:web:qa`：通过（干净提交 `8598ec4`、`gitDirty=false`；生产 44,246,226 B、`bundleSha256=12bd062a…`；QA 44,246,230 B、`bundleSha256=8b3f9809…`）；`npm run qa:bridge`：**13/13**（版本字段 `0.4.1/ruleset-p3-4/content-p3-3/digest-v3`，见质量报告 §11）。
   - `npm run test:p3-balance`：12 局 GreedyBot，0 error（timeout 9 / death 3，均停在 floor1；仅健壮性，不代表人类难度）。
 
 ---
