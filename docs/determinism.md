@@ -184,5 +184,5 @@
   - 回放示例：`node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` 通过（seed 42，360 tick，`ruleset-p3-3`，final `b7e8e88586061e81…`，initial `a0e0840c4cc31af9…`，6 checkpoints）；v3 快照含 `finalized`、`world.mainPath/secretCandidate/generation`。
   - `npm run test:smoke` 通过；50 种子 × 900 tick GreedyBot 快扫 0 错误（50 局均 timeout@900，floor 1；仅健壮性，不代表难度/通关率）。
   - Web：`npm run build:web` 与 `build:web:qa` 通过；`npm run qa:bridge` **13/13**（版本字段 `0.4.0/ruleset-p3-3/content-p3-2`，生产无 Bridge、QA 只读冻结 3 方法、暂停 tick 冻结）。
-- 本轮未复跑：`verify_p1` 200 局重验收、`ci:full`、E2E 3 连、GPU/音频/性能 Web 门禁；历史轮次结果见质量报告 §8/§9，不能当作 P3-A 复跑结果。未做真人试玩/平衡评审，不声明人类难度/通关率。
+- `ci:quick` 两次均前 16 步 PASS 后 `web-perf` FAIL（testmode 28.2 / 27.8<50）；单独 `qa:perf` 曾 PASS 60.0/59.7/60.0，但连续浏览器回归后波动，旧提交在负载下 testmode 25.3 也失败（见质量报告 §10.3，非可复现的 P3-A 回归）。`qa:bridge` 13/13 与 E2E 单次 4/4+探针已复验。本轮未复跑：`verify_p1` 200 局重验收、`ci:full`、E2E 3 连、GPU/音频、稳定 Web 性能门禁；历史轮次结果见质量报告 §8/§9，不能当作 P3-A 复跑结果。未做真人试玩/平衡评审，不声明人类难度/通关率。
 - 明确未实现（P3-A 后）：P3-B 36 件池道具/24 协同/3 套装与 Boss 完全体独立招式/阶段；P3-C 天使房/概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、商店 4 格；P3-D 3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot` 与批量矩阵。

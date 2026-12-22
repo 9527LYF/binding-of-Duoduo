@@ -114,9 +114,9 @@
 | TC-P3A-ROOM-001 | 诅咒/牺牲房骨架：标签、小地图色、4 档牺牲表、`cursePaid`/`sacrifice` 状态容器；seed1 两类均生成 | `test:unit` P3A-ROOM-01 | ✅ `Rooms.DEFS` 12 类；`curse/sacrifice/elite` 有颜色；`SACRIFICE_TIERS` 4 档；seed1 六层两类均出现并写入状态；A 阶段不扣血/不领奖 |
 | TC-P3A-DIGEST-001 | `snapshot-v3` 含房间 `finalized` 与 `world.floorIndex/chapter/code/bossKey/bossEncounter/mainPath/secretCandidate/secretFallback/generation` | `test:unit` P3A-DIGEST-01、P3-DIGEST-01 | ✅ 字段齐全；旧 v2 回放退出码 3；v3 示例 seed 42/360 tick 回放 PASS |
 | TC-P3A-AUDIT-001 | 500 种子 × 6 层生成审计（3000 层） | `node scripts/cli/sim.mjs --seeds=1-500 --audit=generation --out=...`；`npm run test:prop` | ✅ `violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true、`branchFloors=1420`；fast-check 500 runs PASS |
-| TC-P3A-WEB-001 | P3-A 重新构建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 最终干净构建 `0454733`、`gitDirty=false`：生产 9 文件 **44,176,722 B**、`bundleSha256=219eabd2…`；QA 9 文件 **44,176,742 B**、`bundleSha256=8e793263…`；`qa:bridge` 13/13；版本 `0.4.0/ruleset-p3-3/content-p3-2`、`digest-v3` |
+| TC-P3A-WEB-001 | P3-A 重新构建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 最终干净构建 `00f3aaf`、`gitDirty=false`：生产 9 文件 **44,176,722 B**、`bundleSha256=1de9963d…`；QA 9 文件 **44,176,742 B**、`bundleSha256=872c0477…`；`qa:bridge` 13/13；版本 `0.4.0/ruleset-p3-3/content-p3-2`、`digest-v3` |
 | TC-P3A-SMOKE-001 | P3-A 后 smoke 与 50 种子快扫 | `npm run test:smoke`；`sim.mjs --seeds=1-50 --bot=greedy --max-ticks=900` | ✅ smoke PASS；50 局 0 error（均 timeout@900、floor 1；仅健壮性，不代表难度） |
-| TC-P3A-CI-001 | `ci:quick` 全量本地尝试（构建/浏览器回归/性能/Bridge/E2E） | `npm run ci:quick`；失败后分项复验 `qa:bridge`、`test:e2e --repeat=1` | ⚠️ 前 16 步 PASS，`web-perf` FAIL（testmode 28.2<50）；旧提交同环境 testmode 25.3 也失败，非 P3-A 回归（质量报告 §10.3）；`qa:bridge` 13/13、E2E 单次 4/4+探针 PASS；性能门禁未通过，`--perf` 第133项 FAIL |
+| TC-P3A-CI-001 | `ci:quick` 全量本地尝试（构建/浏览器回归/性能/Bridge/E2E） | `npm run ci:quick`；失败后分项复验 `qa:bridge`、`test:e2e --repeat=1`、`qa:perf` | ⚠️ 两次均前 16 步 PASS 后 `web-perf` FAIL（testmode 28.2 / 27.8<50）；单独 `qa:perf` 曾 PASS 60.0/59.7/60.0，连续浏览器回归后波动，旧提交负载时 25.3 也失败（质量报告 §10.3，非 P3-A 回归）；`qa:bridge` 13/13、E2E 单次 4/4+探针 PASS；性能门禁未稳定通过，`--perf` 第133项 FAIL |
 
 ## F. 未执行 / 需人工确认（不得写成已验证）
 
