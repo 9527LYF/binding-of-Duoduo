@@ -137,6 +137,35 @@
 - 回归验证：`verify_p1.mjs` 新增 `P1-REG-01`（`--cli=boss-wall`）：420 tick 内 `solid_max_run=0`、命中 15 次、伤害 28.13，异常进墙 10 tick 内脱困；同次验收的 DET/REPLAY/MUT/TRACE/SIM/WEB 项全部通过。规则版本随碰撞行为变更升至 `ruleset-p1-2`，旧回放按版本检查退出 3。
 - 关联用例：TC-REG-001；`docs/qa/quality-report.md` §3.2/§3.7。
 
+### BUG-0013 Web 端完全无声（音频总线/音量过低）与 BGM 出现静音空洞
+
+- 状态：**Closed**（2026-12-22 修复；纯表现层，不改规则）
+- 级别：S2（所有音效与音乐缺失，核心反馈丢失；不影响玩法逻辑）
+- 发现日期：2026-12-22
+- 影响版本：Web 构建（用户试玩时反馈“没有音乐，听不见声音”）；修复前手头构建为 `a9152a4a…`（commit `8342723` 时代码，`buildId=cf4dc83-dirty`）。原生窗口端最小测试可出声（见下），问题集中在 Web 导出链路与增益设置。
+- 复现步骤：
+  1. 用浏览器打开 Web 生产构建，点击页面后按回车开始游戏；
+  2. 标题/游戏中听不到音乐；持续按住方向键射击也听不到射击音效。
+- 现象与证据：
+  1. **增益过低**：离线解析 `AudioDirector._make_wav` 生成的采样，音乐 pad 峰值 -45.0 dBFS / RMS -54.6、arp 峰值 -41.4 / RMS -52.7、bass 峰值 -35.1 / RMS -44.7，再叠 Music 总线 -4 dB 与 `MASTER=0.22` 的 -13 dB，实际听感等同静音；`shoot` 峰值仅 -25.3 dBFS、`hit` -26.3、`clear` -33.8。
+  2. **Web 导出输出全 0**：在 Chrome headless（无 `--autoplay-policy` 覆盖）中注入 `AudioWorkletNode`/`AnalyserNode`，`AudioContext` 点击后为 `running`、`tone.playing=true`、`get_playback_position()` 正常前进，但挂到输出节点的 analyser `rms=0`，主线程回送的 256 帧块 `chunkPeak=0`。同一浏览器/模板、同一 Godot 4.7.2 导出的最小工程（单 Master 总线、循环 440Hz 正弦）`rms≈0.25`。排查确认：
+     - 启动时运行 `AudioServer.add_bus()` + Reverb/Limiter 效果 → 全 0；
+     - 改为静态 `res://default_bus_layout.tres`（3 总线，带效果或不带效果）→ 仍全 0；
+     - 去掉额外总线与效果、所有播放器改走默认单 Master 总线 → 输出恢复非零。
+     结论：本机 Godot 4.7.2 `web_nothreads_release.zip` 的 AudioWorklet 链路在存在额外总线/总线效果时输出静音，代码改为单 Master 总线以规避；未继续定位引擎侧根因。
+  3. **BGM 静音空洞**：和弦 pad 时长 1.35 秒而一小节 8 步 × 0.32 秒 = 2.56 秒，arp 时长 0.16 秒/步；小节后半段只有零散气泡音，出现明显空白。
+- 修复（`game/autoload/audio_director.gd`，仅表现层）：
+  - 删除运行时 `add_bus`/总线效果与多总线配置，所有 SFX/Music 播放器统一走默认 `Master` 总线；`toggle_mute` 仍作用于 Master；
+  - `MASTER` 0.22 → 1.0，并整体上调各层音量：`shoot` 峰值约 -11.0 dBFS、`hit` -12.5、`clear` -16.6、`kill` -13.8、`pickup` -14.3、`boss_intro` -12.4、`boss_dead` -12.7；音乐 pad 峰值约 -21.1 dBFS、bass -14.5、arp -22.1（离线计算，`sum_rms` 见质量报告）；
+  - 原 Music 总线 -1 dB 改由 `_music_play` 播放器 `volume_db=-1.0` 承担；
+  - BGM 改为交叠排布：pad 3.8 秒（跨小节尾音重叠）、arp 0.30 秒/步、和弦根音 0.52 秒、低频 0.22 秒，消除小节末静音空洞；时长/音量同步写入预热队列避免首次播放重新合成。
+- 回归验证（最终构建 `3df0f996…` / QA `df15f903…`）：
+  - Chrome headless + SwiftShader，未覆盖自动播放策略：先点击再按 Enter 与**纯键盘按 Enter（不点击）**两条路径，AudioContext 均变为 `running`；输出端 analyser 连续采样：音乐 3 秒 30 次采样 avg RMS 0.0922 / 0.0873、max 0.1797 / 0.1694、静音采样 0；按住左方向键射击 1.8 秒 avg RMS 0.1174 / 0.1192、max 0.2945 / 0.2902、静音采样 0；控制台 0 错误。
+  - 原生窗口最小测试（Master 单总线常驻正弦，`AudioEffectCapture` 读取 Master 输出）peak=0.169，确认生成/播放链路在原生端可出声。
+  - `verify_p1.mjs` 18/18（摘要 `6437133abd88f976` / `20e77f5672777ca6` 不变）；`config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；P0 浏览器四项与 `web_bridge_check` 13/13 通过。
+  - 未验证：物理扬声器/耳机的人耳听感（自动化为浏览器音频图输出端 RMS 测量，不是听感评审）；真实 GPU/移动端与 iOS/Android 浏览器未测；Web 端音量平衡仍建议由真人试听后微调。
+- 关联：`docs/qa/quality-report.md` §5.4/§5.5/§5.6/§6。
+
 ## 3. P1 排查结论（不构成已确认缺陷）
 
 - **15×9 小房型出生点/装饰/宝箱越界疑点**：P1 生成审计 `node scripts/cli/sim.mjs --audit=generation --seeds=1-40` 覆盖 120 层全部房间（其中 15×9 房间 16 间），检查门格/回门/边界格/内圈装饰/宝箱/基座/商店与商店主坐标均未越界（`violations=0`）。**本轮未复现**，不登记为缺陷；后续 P3-A 用更大种子图扫描复核。
