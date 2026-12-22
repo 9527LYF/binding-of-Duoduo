@@ -22,7 +22,7 @@ Main (Node2D, scenes/main.gd)
 
 | 名称 | 文件 | 职责 |
 |---|---|---|
-| `Config` | `game/autoload/config.gd` | 全局常量、平衡/视觉参数、半心/商店/挑战常量、版本基线（`GAME_VERSION=0.3.0`、`RULESET_VERSION=ruleset-p3-1`、`CONTENT_VERSION=content-p3-1`、`TICK_RATE=60`、`MAX_RED_HALF=24`、`SOUL_CAP_HALF=12`） |
+| `Config` | `game/autoload/config.gd` | 全局常量、平衡/视觉参数、半心/商店/挑战常量、版本基线（`GAME_VERSION=0.3.0`、`RULESET_VERSION=ruleset-p3-2`、`CONTENT_VERSION=content-p3-1`、`TICK_RATE=60`、`MAX_RED_HALF=24`、`SOUL_CAP_HALF=12`） |
 | `Rng` | `game/autoload/rng.gd` | 命名流随机：`generation/combat/loot/bot/presentation`，SHA-256 域分隔派生，`reset_run(seed)`、`state_snapshot()`、`churn_presentation()` |
 | `Controls` | `game/autoload/controls.gd` | 输入抽象：`LIVE/SCRIPT/REPLAY` 三来源、每 tick 一份状态与按下/松开边沿、逐 tick 动作快照行 |
 | `EventBus` | `game/autoload/event_bus.gd` | 全局信号总线：状态/房间/拾取/Boss/宝箱/商店/玩家/结局信号 |
@@ -120,7 +120,7 @@ game/qa_tests/
 ├─ qa_test_runner.tscn / qa_test_runner.gd   运行时 unit/scene/prop/boss/perf 套件（无头 Godot）
 qa/replay/
 ├─ replay-v2.schema.json   replay-v2 JSON Schema
-└─ example-replay-v2.json  可回放示例（seed 42，朵朵，ScriptedBot，360 tick，ruleset-p3-1）
+└─ example-replay-v2.json  可回放示例（seed 42，朵朵，ScriptedBot，360 tick，ruleset-p3-2）
 scripts/cli/
 ├─ common.mjs / sim.mjs / replay.mjs / trace_diff.mjs / verify_p1.mjs
 ├─ p2_runtime_tests.mjs / property_tests.mjs / e2e_playwright.mjs / smoke_run.mjs / p3_balance_sample.mjs / godot_import.mjs

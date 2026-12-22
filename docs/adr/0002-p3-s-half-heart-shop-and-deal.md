@@ -2,7 +2,7 @@
 
 - 状态：Accepted（2026-12-22，P3-S 落地）
 - 关联：`game/systems/economy.gd`、`game/systems/shop_system.gd`、`game/data/consumables.gd`、`game/data/room_rules.gd`、`game/systems/dungeon_generator.gd`、`game/scenes/main.gd`、`game/scenes/entities/pickups.gd`、`game/scenes/entities/combat.gd`、`game/systems/digest.gd`
-- 规则版本：`ruleset-p3-1`；快照/摘要/回放：`snapshot-v2` / `digest-v2` / `replay-v2`
+- 规则版本：`ruleset-p3-2`；快照/摘要/回放：`snapshot-v2` / `digest-v2` / `replay-v2`
 
 ## 1. 半心整数模型
 
@@ -33,6 +33,12 @@
 
 - 新增 `game/data/bosses.gd`（`BossPatterns`）：为 3 个 Boss 各定义 3 个招式（含原行为的数据表化 + 1 个新招式）：`boss` 新 `mire`（泥沼漩涡：2 圈慢速弹幕，冷却 2.4–3.2s）、`boss2` 新 `shards`（冰晶散射：0.45s 预警后 5/7 发快速扇射，二阶段追加 8 向环）、`boss3` 新 `pulse`（熔核脉冲：0.5s 预警后 14/18 发环射）；权重、冷却、预警时长、弹数/弹速/弹种全部在数据表，`pick()` 只消费 `combat` 流，`cooldown()` 二阶段 ×0.82。
 - 保留原核心/破核/虚弱/重建与 50% 阶段切换；`_update_boss_telegraph` 为 `mire/shards/pulse` 输出 circle 预警。P2 的 `boss` 流程场景在规则版本升级后重跑通过（见质量报告）。
+
+## 4.1 后续体验修订（ruleset-p3-2，2026-12-22）
+
+- 掉落到墙内/岩石旁的金币、钥匙、炸弹、红心/魂心、脱落主动与精英/Boss 宝箱拾不到：`DungeonGenerator.safe_point(room, x, y, 24)` 将落点收进房间内圈（24px 边距）并在实心格上按固定 8px 环搜索最近可站立点；`Combat.spawn_pickup` / `spawn_draw` 统一走该收拢，`GameState.drop_active`、精英/Boss 宝箱同样处理。纯确定性，不消费随机数。
+- 道具描述浮窗扩展到基座道具与脱落的主动道具（56px 内出现；自动拾取类显示「基座道具 / 走近自动拾取」）；商店/交易房维持原触发与底部「E 购买 / E 交易」提示。
+- `ruleset-p3-2`：池抽取改为获得时才消耗（`mark_item_used`）、小池空先借用全局未用池、只有全部 24 件池道具均获得后池空才给余烬（+3 金币 +1 炸弹）；余烬说明改为「全部池道具已获得：补偿 3 金币与 1 炸弹」。
 
 ## 5. 快照 / 摘要 / 回放
 

@@ -1,6 +1,6 @@
 # 确定性规格与实测（P1 + P3-S 更新）
 
-> 更新：2026-12-22（P3-S）。状态：P1 确定性核心/回放/无头仿真/失败现场包/只读 QA Bridge 与 P2 测试金字塔/CI 已实现；P3-S 已把规则版本升到 `ruleset-p3-1`，快照/摘要/回放升到 `snapshot-v2`/`digest-v2`/`replay-v2`（半心/魂心、权重池、BuildResolver、商店/挑战/交易房、Boss 新招式）。**§9 为 `ruleset-p1-2` 历史实测，当前版本数据见 §12；** P3-A～D 未实现项在 §10 明确列出。
+> 更新：2026-12-22（P3-S）。状态：P1 确定性核心/回放/无头仿真/失败现场包/只读 QA Bridge 与 P2 测试金字塔/CI 已实现；P3-S 已把规则版本升到 `ruleset-p3-2`，快照/摘要/回放升到 `snapshot-v2`/`digest-v2`/`replay-v2`（半心/魂心、权重池、BuildResolver、商店/挑战/交易房、Boss 新招式）。**§9 为 `ruleset-p1-2` 历史实测，当前版本数据见 §12；** P3-A～D 未实现项在 §10 明确列出。
 
 ## 1. 保证范围与不保证范围
 
@@ -66,7 +66,7 @@
 
 ## 5. 快照 `snapshot-v2` 与摘要 `digest-v2`（`game/systems/digest.gd`）
 
-- 版本常量：`Config.GAME_VERSION="0.3.0"`、`RULESET_VERSION="ruleset-p3-1"`、`CONTENT_VERSION="content-p3-1"`、`TICK_RATE=60`；快照/摘要版本为 `snapshot-v2` / `digest-v2`。P3-S 新增字段：`run.devilDealsTaken/poolExhausted/chainBudgetHits`；`player.redContainers/redHp/soulHp/sets/orbitCount/orbitAngle/orbitCd/novaHasteT/speedBoostT/setSticky`（旧 `hearts/maxHearts` 移除）；房间 `sealed/challenge/dealType/dealOffers/cursePaid/sacrifice`（`dealOffers` 按 id 排序并去 `room` 引用）。改变规则/内容/格式时必须同步升级版本，旧回放被 `replay.gd` 以退出码 3 拒绝。
+- 版本常量：`Config.GAME_VERSION="0.3.0"`、`RULESET_VERSION="ruleset-p3-2"`、`CONTENT_VERSION="content-p3-1"`、`TICK_RATE=60`；快照/摘要版本为 `snapshot-v2` / `digest-v2`。P3-S 新增字段：`run.devilDealsTaken/poolExhausted/chainBudgetHits`；`player.redContainers/redHp/soulHp/sets/orbitCount/orbitAngle/orbitCd/novaHasteT/speedBoostT/setSticky`（旧 `hearts/maxHearts` 移除）；房间 `sealed/challenge/dealType/dealOffers/cursePaid/sacrifice`（`dealOffers` 按 id 排序并去 `room` 引用）。改变规则/内容/格式时必须同步升级版本，旧回放被 `replay.gd` 以退出码 3 拒绝。
 - 快照顶层字段（`Digest.state_snapshot()`）：
   `schemaVersion, digestVersion, gameVersion, rulesetVersion, contentVersion, tickRate, tick, seed, runStatus, floor, runConfig, run{kills,combo,comboT,bestCombo,damageDealt,itemsTaken,itemCounts,roomsSeen,time,runTimer,floorT,rage,curse,doorT,doorPhase,doorDir,doorDenyT,bossBarT,hitstop}, player{...全部玩家字段}, world{rooms{<gx,gy>: 房间完整网格/门/访问/锁定/解锁计时/词缀/宝箱/基座/商店/掉落/心/拾取/炸弹/敌人}, start, target}, currentRoom, pendingTransition{dir,fromDir,target}, tears, bullets, itemPool[{id,used}按池顺序], nextId, rng{generation,combat,loot:{seed,state}}`。
 - 每个房间内的列表（enemies/chests/pedestals/shopItems/droppedItems/draws/pickups/bombs）去掉指向房间的循环引用 `room`，敌人去掉表现字段，列表按逻辑 ID 升序；房间字典键按字典序。
@@ -80,7 +80,7 @@
   - 头部：`schemaVersion, gameVersion, rulesetVersion, contentVersion, godotVersion, digestVersion, snapshotVersion, tickRate, seed, character, contracts, challenge, modifiers, unlockSetHash, settings`；
   - 输入：`inputs[{tick, action, pressed}]` 只记录变化事件，tick 升序、同 tick 同动作唯一；不写绝对路径/机器名/时间戳；
   - 校验：`initialDigest, checkpoints[{tick,digest}], final{tick,digest,result,floor,ending}`；`annotations`（只读说明，含 `bot/maxTicks/inputTraceSha256/eventCount`，不参与摘要）。
-  - JSON Schema：`qa/replay/replay-v2.schema.json`；示例：`qa/replay/example-replay-v2.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p3-1`，initial/final 摘要随新规则重录；可由回放运行器直接通过）。
+  - JSON Schema：`qa/replay/replay-v2.schema.json`；示例：`qa/replay/example-replay-v2.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p3-2`，initial/final 摘要随新规则重录；可由回放运行器直接通过）。
 - 回放运行器（`node scripts/cli/replay.mjs <replay.json> [--out=...] [--trace-digest[=FILE]] [--snapshots-dir=DIR] [--dump-actions=FILE] [--failure-dir=DIR] [--expect-snapshots=DIR]`，底层 `game/cli/cli_runner.gd` 的 replay 模式）：
   - 强制 `Controls.REPLAY`；回放只读取文件内固化配置，不读实时档案/解锁/系统日期。
   - 结构性错误返回退出码 2；`schemaVersion/rulesetVersion/contentVersion/digestVersion/snapshotVersion/tickRate/godotVersion` 任一不匹配返回退出码 **3** 并明确打印期望/实际，不跑出“假不一致”；音频/菜单/真实键盘输入在回放中不生效。
@@ -145,7 +145,7 @@
 
 `qa/tools/config-guards.mjs` 中 P1/P2/P3-S 规则（当前全量 124 项；带 `--perf` 为 125 项）：
 - P2 追加：6 帧角色/敌人序列帧覆盖（22 个基础组 × 6 帧，基线 + HD 文件非空且 6 帧互异）与 `world_view.gd` 播放映射接线（`_enemy_frame`/`_player_frame`、帧 4/5 与 `% 4` 行走循环）；`--perf` 阈值检查。
-- P3-S 追加：5 池/24 件/5 主动/池成员/6 个新图标、1 套 3 件、BuildResolver 固定序+9 类 hook+预算/深度、半心字段贯穿（无残留 hearts/maxHearts 字面量）、经济函数/商店 3 格、安全宝藏/挑战/交易房 sealed 与 Boss 清场开启、3 Boss 各 1 个新招式+权重/冷却、版本 `ruleset-p3-1`/`snapshot-v2`/`replay-v2` 与 schema/示例、3 篇 P3 文档存在。
+- P3-S 追加：5 池/24 件/5 主动/池成员/6 个新图标、1 套 3 件、BuildResolver 固定序+9 类 hook+预算/深度、半心字段贯穿（无残留 hearts/maxHearts 字面量）、经济函数/商店 3 格、安全宝藏/挑战/交易房 sealed 与 Boss 清场开启、3 Boss 各 1 个新招式+权重/冷却、版本 `ruleset-p3-2`/`snapshot-v2`/`replay-v2` 与 schema/示例、3 篇 P3 文档存在。
 - `math_random|seed_run` 命中 = 0；业务 `.gd` 无直接引擎随机调用（仅 `autoload/rng.gd` 可 `RandomNumberGenerator.new()`）；所有 `Rng.<随机函数>` 首参为显式流字面量；`"presentation"` 仅出现在 §2 白名单文件。
 - `Input.is_action_* / is_key_pressed` 仅允许在 `autoload/controls.gd`；`project.godot` 的 Input Map 必须覆盖 `Controls` 的 21 个动作。
 - `main.gd` 必须保留固定 tick 累积器、每帧一次输入采样、`GameState.tick += 1`；`Config` 必须含版本/时间常量；`Digest` 必须含 `snapshot-v2/digest-v2`、规范化/摘要/diff 函数与 `rng` 状态字段。
@@ -153,18 +153,18 @@
 
 > 静态守卫只是源码/配置契约检查，不是运行时测试；运行时结果以 §9 与 `docs/qa/quality-report.md` 为准。
 
-## 12. P3-S 规则版本与实测（ruleset-p3-1，2026-12-22）
+## 12. P3-S 规则版本与实测（ruleset-p3-2，2026-12-22）
 
-- 版本：`GAME_VERSION=0.3.0`、`RULESET_VERSION=ruleset-p3-1`、`CONTENT_VERSION=content-p3-1`；`SNAPSHOT_VERSION=snapshot-v2`、`DIGEST_VERSION=digest-v2`、回放 `replay-v2`（`qa/replay/replay-v2.schema.json`、`example-replay-v2.json`）。旧规则/旧格式回放由 `replay.gd` 以退出码 3 拒绝；§9 的 `6437133abd88f976` / `20e77f5672777ca6` 等是 `ruleset-p1-2` 历史值，不再对应当前版本。
+- 版本：`GAME_VERSION=0.3.0`、`RULESET_VERSION=ruleset-p3-2`、`CONTENT_VERSION=content-p3-1`；`SNAPSHOT_VERSION=snapshot-v2`、`DIGEST_VERSION=digest-v2`、回放 `replay-v2`（`qa/replay/replay-v2.schema.json`、`example-replay-v2.json`）。旧规则/旧格式回放由 `replay.gd` 以退出码 3 拒绝；§9 的 `6437133abd88f976` / `20e77f5672777ca6` 等是 `ruleset-p1-2` 历史值，不再对应当前版本。
 - 规则变更（详见 ADR 0001/0002）：
-  1. 道具池/构筑：24 件池道具（5 主动/19 被动）、5 主池（treasure/shop/boss/deal+devil/angel/risk）、`roll_item()` 消费 `loot` 流加权不放回，池空显式降级为余烬并累加 `poolExhausted`；`BuildResolver.resolve()` 按固定键序重算派生、16 协同与 1 套装，与拾取顺序无关、重复拾取幂等；hook 调度每 tick 预算 24、深度 2，超限累加 `chainBudgetHits`。
+  1. 道具池/构筑：24 件池道具（5 主动/19 被动）、5 主池（treasure/shop/boss/deal+devil/angel/risk）、`roll_item(where, exclude)` 消费 `loot` 流加权抽取，获得时才由 `mark_item_used` 标记 `_used`（不放回），子池空先借用全局未用池，全部 24 件池道具都获得后才降级为余烬并累加 `poolExhausted`（`ruleset-p3-2`）；`safe_point` 将掉落点收进可达内圈，全道具浮窗/NPC 纯表现不改快照；`BuildResolver.resolve()` 按固定键序重算派生、16 协同与 1 套装，与拾取顺序无关、重复拾取幂等；hook 调度每 tick 预算 24、深度 2，超限累加 `chainBudgetHits`。
   2. 半心模型：`redContainers/redHp/soulHp` 半格整数，伤害先魂心后红心、红心 0 判死；红心/魂心掉落满值不消耗；`heartup/glass` 增加容器并回红心；吸血/拾魂罐/魂之契约/荆棘之心等经 resolver hook 生效；主动 `blink/purify/nova` 及其协同均在逻辑 tick 与快照内。
   3. 经济与房间：商店 3 格（2 道具+1 消耗品）+ 折扣公式封顶 35%；安全宝藏房无怪；挑战房 2 波（波间 `betweenT`，最终清空发 `risk` 池奖励基座）；Boss 清场解除相邻 `deal` 房 `sealed`，恶魔报价 2 件、容器支付至少保留 1 颗红心容器；分支房统一进 `all_rooms`（BUG-0005 修复）。
   4. Boss：`BossPatterns` 为 3 个 Boss 各新增 1 个数据表招式（mire/shards/pulse），权重轮盘只消费 `combat` 流，阶段 2 冷却 ×0.82；核心/破核/虚弱/重建规则不变。
-- 确定性专项实测（本机 2026-12-22，`ruleset-p3-1`）：
+- 确定性专项实测（本机 2026-12-22，`ruleset-p3-2`）：
   - `verify_p1.mjs` 18/18 通过（同种子 3 连、presentation 隔离、录制→回放 3 次、变异/版本拒绝、trace 首错定位、200 局单进程 + 200 局独立初始快照对照、失败包六件套、Boss 贴墙回归）；具体 final 摘要见 `qa/reports/p1/verify-summary.json` 与质量报告 §9。
-  - 运行时（`p2_runtime_tests --suite=all`）：unit 58/58、scene 11/11、boss 6/6、perf 3/3、prop 5/5（500 种子 × 3 层 = 1500 层，审计含连通性/分支 finalize/交易房与房间位置，violations=0）；其中 unit 新增 P3-POOL/SYN/SET/BUILD/HOOK/HP/SHOP/TREASURE/CHALLENGE/DEAL/BOSS/DIGEST 23 项断言。
-  - 回放示例：`node scripts/cli/replay.mjs qa/replay/example-replay-v2.json` 通过（seed 42，360 tick，final `352aa608b21b9101…`）；快照含半心/套装/交易/池耗尽字段。
+  - 运行时（`p2_runtime_tests --suite=all`）：unit 59/59、scene 11/11、boss 6/6、perf 3/3、prop 5/5（500 种子 × 3 层 = 1500 层，审计含连通性/分支 finalize/交易房与房间位置，violations=0）；其中 unit 新增 P3-POOL/SYN/SET/BUILD/HOOK/HP/SHOP/TREASURE/CHALLENGE/DEAL/BOSS/DIGEST 23 项断言。
+  - 回放示例：`node scripts/cli/replay.mjs qa/replay/example-replay-v2.json` 通过（seed 42，360 tick，ruleset-p3-2，final `b628ddf28fde8560…`）；快照含半心/套装/交易/池耗尽字段。
   - 属性测试：`scripts/cli/property_tests.mjs` 对 500 行数据集（1500 层）全量扫描 + fast-check 500 次抽样（数据集由 P3-S 运行时生成，含新房间/池字段）。
   - P3-S 小样本仿真报告：`scripts/cli/p3_balance_sample.mjs --seeds=1-12 --max-ticks=2400` → 12 局 GreedyBot，错误 0；结果见 `docs/qa/balance-report.md`（仅健壮性/规则代理数据，不代表人类难度）。
 - 明确未测/未实现（P3-S 后）：跨平台/跨机器浮点一致性；P3-A～D 全部内容；真人试玩/人耳听感/盲测；GitHub Actions 远端实际运行。

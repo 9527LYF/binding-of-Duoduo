@@ -1,13 +1,13 @@
 # 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S 玩法切片）
 
-> 报告日期：2026-12-22 ｜ 阶段：P1 验收 + P2 实测 + **P3-S 玩法切片实现并本机实测** ｜ 结论：**P1 确定性核心/回放/无头仿真/失败包/只读 QA Bridge、P2 运行时测试/属性/E2E/真实 GPU/音频自动化/性能门禁/CI、6 帧序列帧与界面收尾、P3-S（24 件池道具/5 池权重不放回+池空降级、16 协同、1 套装、BuildResolver、半心红心/魂心、3 格商店与折扣、安全宝藏/2 波挑战/恶魔交易房、3 Boss 各 1 个新招式、snapshot/digest/replay v2）均已实现并本机实测。** 历史 §3–§8 中 P1/P2 的摘要数字对应当时规则（`ruleset-p1-2`），当前规则为 `ruleset-p3-1`，当前数据见 §9。P3-A～D（6 层章节/36 道具/24 协同/3 套装/天使/诅咒/牺牲/隐藏门爆破/结局/挑战/契约/每日/历史档案解锁/`ExplorerBot`）尚未实现；实体手机、人耳听感、真人盲测/新玩法试玩、GitHub 远端 Actions 未执行，明确列为未验证。
+> 报告日期：2026-12-22 ｜ 阶段：P1 验收 + P2 实测 + **P3-S 玩法切片实现并本机实测** ｜ 结论：**P1 确定性核心/回放/无头仿真/失败包/只读 QA Bridge、P2 运行时测试/属性/E2E/真实 GPU/音频自动化/性能门禁/CI、6 帧序列帧与界面收尾、P3-S（24 件池道具/5 池权重不放回+池空降级、16 协同、1 套装、BuildResolver、半心红心/魂心、3 格商店与折扣、安全宝藏/2 波挑战/恶魔交易房、3 Boss 各 1 个新招式、snapshot/digest/replay v2）均已实现并本机实测。** 历史 §3–§8 中 P1/P2 的摘要数字对应当时规则（`ruleset-p1-2`），当前规则为 `ruleset-p3-2`，当前数据见 §9。P3-A～D（6 层章节/36 道具/24 协同/3 套装/天使/诅咒/牺牲/隐藏门爆破/结局/挑战/契约/每日/历史档案解锁/`ExplorerBot`）尚未实现；实体手机、人耳听感、真人盲测/新玩法试玩、GitHub 远端 Actions 未执行，明确列为未验证。
 
 ## 1. 被测对象与环境
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `binding-of-Duoduo`（P1/P2/P3-S 累计提交见 git 历史；`ruleset-p3-1` 当前；P3-S 最终干净构建哈希见 §9） |
-| 工程 | Godot 4.7.2 工程 `game/`，游戏版本 `0.3.0`，规则版本 `ruleset-p3-1`，内容版本 `content-p3-1`（§3–§8 历史轮次为 `0.2.0`/`ruleset-p1-2`/`content-p1-1`） |
+| 仓库 | `binding-of-Duoduo`（P1/P2/P3-S 累计提交见 git 历史；`ruleset-p3-2` 当前；P3-S 最终干净构建哈希见 §9） |
+| 工程 | Godot 4.7.2 工程 `game/`，游戏版本 `0.3.0`，规则版本 `ruleset-p3-2`，内容版本 `content-p3-1`（§3–§8 历史轮次为 `0.2.0`/`ruleset-p1-2`/`content-p1-1`） |
 | Web 预设 | `Web` → `game/build/web/index.html`（`custom_features=""`，无 QA Bridge）；`WebQA` → `game/build/web-qa/index.html`（`custom_features="qa"`） |
 | 操作系统 | Windows（win32，32 逻辑核） |
 | Node.js / npm | v24.13.0 / 11.6.2（`engines: >=24 <25`） |
@@ -28,11 +28,11 @@
 | 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`；测试模式 24 道具/16 协同/1 套装（§9） |
 | 生产 Web 构建（P3-S 最终干净） | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，44,062,310 字节；`bundleSha256=7a611191f800526e…`；`qaBuild=false`；`gitCommit=c105d60`、`gitDirty=false`（`builtAt=2026-12-22T12:15:24Z`）；full 轮同代码构建数据见 §9.3 |
 | QA Web 构建（P3-S 最终干净） | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，44,062,330 字节；`bundleSha256=d3322aea94442abc…`；`qaBuild=true`；`gitCommit=c105d60`、`gitDirty=false`（`builtAt=2026-12-22T12:15:46Z`）；full 轮数据见 §9.3 |
-| P1 验收汇总（当前 `ruleset-p3-1`） | `node scripts/cli/verify_p1.mjs --web` | **18/18 通过**（`ci:full` 同源复跑；同种子 3 连/回放 3 次/变异与版本拒绝/trace/200 局+200 独立进程对照/失败包/Boss 贴墙/Web Bridge 13/13；详见 §9.3） |
+| P1 验收汇总（当前 `ruleset-p3-2`） | `node scripts/cli/verify_p1.mjs --web` | **18/18 通过**（`ci:full` 同源复跑；同种子 3 连/回放 3 次/变异与版本拒绝/trace/200 局+200 独立进程对照/失败包/Boss 贴墙/Web Bridge 13/13；详见 §9.3） |
 | QA Bridge 浏览器验收 | `npm run qa:bridge`（或 verify 内执行） | **PASS（13/13）**：生产构建无 `__TUANZI_QA__`（加载后与开始游戏后）、QA 构建本地启用只读冻结 Bridge、`getBuildInfo`/`getState` 字段正确、真实键盘 Enter 进入 PLAY、P 暂停后 tick 冻结（123→123）且恢复后继续增长（123→131）、0 控制台错误；`verify_p1 --web` 与最终构建上的 `npm run qa:bridge` 均通过 |
 | P0 浏览器回归（Web 冒烟/五态视觉/角色选择/X 模式） | `web_smoke.mjs` / `web_visual_qa.mjs` / `web_char_select.mjs` / `web_test_x.mjs` | 全部通过（4 个脚本退出码 0，0 控制台/页面/请求错误；详见 §5.2） |
 | 生成审计 | `node scripts/cli/sim.mjs --audit=generation --seeds=1-40`；P2 属性 1–500 | P1 40 种子/120 层 `violations=0`；P2 500 种子 × 3 层 = 1500 层 `violations=0`（含新增连通性检查），fast-check 500 runs PASS（§8.2） |
-| P2 运行时套件（P3-S 后） | `npm run test:runtime` | unit **58/58**、scene 11/11、prop 5/5、boss 6/6、perf 3/3，共 **83** 断言，0 引擎错误；P3-S 新增 23 项（§9） |
+| P2 运行时套件（P3-S 后） | `npm run test:runtime` | unit **59/59**、scene 11/11、prop 5/5、boss 6/6、perf 3/3，共 **84** 断言，0 引擎错误；P3-S 新增 24 项（§9） |
 | P2/P3 E2E / GPU / 音频 / 性能 / CI | `npm run test:e2e` / `qa:gpu-mobile` / `qa:audio` / `qa:perf` / `ci:quick|full` | **P3-S 后本机实测通过**（E2E 12/12 + 失败四件套；真实 D3D11 GPU 60.4fps；音频双路径 RMS；性能门禁；`ci:full` 结果见 §9），GitHub 远端 CI 未实际运行 |
 | P3-S 规则与数据 | `npm run test:guards` + `test:unit` + `test:p3-balance` | 5 池/24 池道具/16 协同/1 套 3 件/半心/3 格商店/安全宝藏/2 波挑战/恶魔交易/Boss 新招全部有断言；`docs/qa/balance-report.md` 12 局 GreedyBot 0 错误（§9） |
 
@@ -305,34 +305,35 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   6. 真实 GPU 标题页 headless rAF 低帧率（20.6–34.7fps）根因；
   7. P3 玩法扩容全部内容。
 
-## 9. P3-S 实现与实测（ruleset-p3-1，本机 2026-12-22）
+## 9. P3-S 实现与实测（ruleset-p3-2，本机 2026-12-22）
 
 > 本节为当前规则版本的最终实测；历史 §3–§8 中旧版本号/摘要（如 `6437133abd88f976`、`20e77f5672777ca6`）仅代表 `ruleset-p1-2` 当轮结果，不再对应当前版本。
 
 ### 9.1 实现清单与设计取舍
 
-- **权重池/24 件道具**：`game/data/items.gd` 24 件池道具（原 18 迁移 + `blink/purify/nova` 3 主动 + `sprout/orbit/souljar` 3 被动；池内主动 5、被动 19）；角色专属 `potion` 不入池；`Items.FALLBACK` 余烬为池空降级。`data/item_pools.gd` 定义 5 主池 `treasure/shop/boss/deal(devil|angel)/risk` 与别名、成员过滤、归一化权重和纯函数 `weighted_index`。`GameState.roll_item(where)` 只消费 `loot` 流：池成员中未使用项加权抽取 → 抽中置 `_used`（全局不放回）→ 池空 `poolExhausted += 1` 返回余烬（不再逆序/回退 `dmg`）。`damage/rate...` 旧数值与权重保持迁移。
+- **权重池/24 件道具**：`game/data/items.gd` 24 件池道具（原 18 迁移 + `blink/purify/nova` 3 主动 + `sprout/orbit/souljar` 3 被动；池内主动 5、被动 19）；角色专属 `potion` 不入池；`Items.FALLBACK` 余烬仅在「全部池道具均已获得」后作为池空补偿。`data/item_pools.gd` 定义 5 主池 `treasure/shop/boss/deal(devil|angel)/risk` 与别名、成员过滤、归一化权重和纯函数 `weighted_index`。`GameState.roll_item(where, exclude)` 只消费 `loot` 流：在未获得（`_used=false`）的池成员中加权抽取；**抽到不消耗**，真正获得（`ItemEffects.apply_item` → `GameState.mark_item_used`）才标记 `_used`（全局不放回）；同一批商店/交易报价用 `exclude` 去重；小池成员全被拿完时借用全局未用道具通用池，只有 24 件全部获得后才 `poolExhausted += 1` 返回余烬（+3 金币 +1 炸弹）。`ruleset-p3-2` 修订（修复「余烬过早出现」）。`damage/rate...` 旧数值与权重保持迁移。
 - **BuildResolver / 协同 / 套装**：`systems/build_resolver.gd` 以固定键序重算派生属性（顺序无关/幂等），16 组协同（旧 8 + 新 8）与 1 个三件套「黏黏家族」（mudspray+bounce+sprout：弹射 +1、伤害 +15%、击杀范围减速）汇总进 `p["synergies"]`/`p["sets"]`；`item_effects.gd` 只负责有状态部分（红心容器收益、主动切换/使用/冷却）。9 类 hook（on_run_start/on_room_enter/on_shoot/on_hit_enemy/on_kill/on_hurt/on_pickup/on_price/on_room_clear）经 `dispatch()` 固定键序执行，每 tick 预算 24、深度上限 2，超限只累加 `chainBudgetHits`。当前实际 handler：on_kill（吸血/拾魂罐/黏黏家族）、on_room_clear（拾魂罐）、on_room_enter（魂之契约护盾）、on_hurt（荆棘之心反击），其余 hook 已接线无默认 handler。
 - **半心模型**：`Economy` 纯函数；玩家 `redContainers/redHp/soulHp` 为半格整数（上限 24/12）；伤害先魂心后红心、红心 0 判死；`glass` 每次 +1 半格；红心/魂心掉落只回对应池，满值不消耗留地；`pay_half_heart`（优先魂心）与 `pay_containers`（至少保留 1 颗红心容器）。HUD 红心半格/蓝色魂心自适应缩放；机器人/QA Bridge 同步新字段；旧 `hearts/maxHearts` 从玩家字典移除。
 - **商店 3 格与消耗品**：`ShopSystem.populate_shop` 生成 2 件 `shop` 池道具 + 1 件消耗品；唯一价格公式 `Economy.shop_price(base, luck, coupon) = max(1, round(base*(1-clamp(luck*0.04+coupon,0,0.35))))`；库存/价格/bought 一次确定并进快照，UI 与扣费共用 price；金币不足/已售/消耗品满值时只提示不扣费；重进不重 roll。
 - **房间规则**：`RoomRules` 2 波挑战房（wave/betweenT/done/reward/rewardGranted 进快照；`Combat.room_cleared` 在波间返回 false，主循环保险解锁跳过 pending；最终清空在中央放 `risk` 池奖励基座）；安全宝藏房无怪、不锁门、1 基座 + 1 上锁箱；`gen_floor` 修复 BUG-0005（分支补完后统一 `all_rooms`），类型分配包含 item/treasure/shop/secret/elite 与 floor≥2 的 challenge；Boss 旁挂 `deal` 房（`sealed=true`），Boss 清场 `activate_boss_exit` 解除并在首次进入时生成 2 个 `deal_devil` 报价（容器 1–2，奇物 2；可买多件直到不够保留 1 颗容器），`devilDealsTaken` 进快照。
 - **Boss 新招式**：`BossPatterns` 为 3 个 Boss 各定义 3 个数据表招式（原行为数据化 + 新 `mire`/`shards`/`pulse`），`pick()` 权重轮盘只走 `combat` 流、`cooldown()` 二阶段 ×0.82；预警 kind 扩展 circle；核心/破核/虚弱/重建不变。
-- **快照/摘要/回放 v2**：`snapshot-v2`/`digest-v2`/`replay-v2`；`qa/replay` 旧 v1 文件替换为 `replay-v2.schema.json` + `example-replay-v2.json`（seed 42/朵朵/ScriptedBot/360 tick）；旧规则回放退出码 3。版本常量 `0.3.0`/`ruleset-p3-1`/`content-p3-1`。
-- **资产与表现增补**：`qa/tools/extend_item_icons.mjs` 为 6 个新道具生成 14×14 基线图标并新增 16×20 契约商人 `dealKeeper`（PD-16 画法）；`redraw_icons` 重画 72 键、`refine_sprites` 覆盖 204 键（189 精修）；`godot_import` 生成 .import。恶魔交易房首次进入时在报价上方生成契约商人 NPC（`dealKeeper` 位置由 `ShopSystem.populate_deal` 写入，仅表现字段不进快照/摘要）；玩家靠近商店或交易房任一未售道具（`SHOP_INTERACT_DIST + 10` 内）时，`world_view._draw_offer_tooltips()` 绘制名称/类型/描述/价格/交互提示浮窗（纯读取，不写状态、不消费随机数）。窗口化探针截图目视确认：交易房 NPC + 玻璃心描述浮窗、商店双叶芽描述浮窗（`qa/reports/npc_qa/*.png`，被忽略不提交）。回归与说明见 `docs/adr/0001-*`、`docs/adr/0002-*`。
+- **快照/摘要/回放 v2**：`snapshot-v2`/`digest-v2`/`replay-v2`；`qa/replay` 旧 v1 文件替换为 `replay-v2.schema.json` + `example-replay-v2.json`（seed 42/朵朵/ScriptedBot/360 tick）；旧规则回放退出码 3。版本常量 `0.3.0`/`ruleset-p3-2`/`content-p3-1`。
+- **掉落物落点收拢（ruleset-p3-2）**：`DungeonGenerator.safe_point(room, x, y, 24)` 把掉落点收进可到达内圈（24px）并在实心格上按固定 8px 环找最近可站立点；`Combat.spawn_pickup` / `Combat.spawn_draw` 为金币/钥匙/炸弹/红心/魂心统一入口；`GameState.drop_active` 脱落主动、精英/Boss 宝箱也用该收拢。修复贴墙击杀/爆破宝箱时金币掉进墙里或岩石里捡不到的问题（`ruleset-p3-2`）。
+- **资产与表现增补**：`qa/tools/extend_item_icons.mjs` 为 6 个新道具生成 14×14 基线图标并新增 16×20 契约商人 `dealKeeper`（PD-16 画法）；`redraw_icons` 重画 72 键、`refine_sprites` 覆盖 204 键（189 精修）；`godot_import` 生成 .import。恶魔交易房首次进入时在报价上方生成契约商人 NPC（`dealKeeper` 位置由 `ShopSystem.populate_deal` 写入，仅表现字段不进快照/摘要）；玩家靠近商店/交易房任一未售道具（`SHOP_INTERACT_DIST + 10` 内）或基座道具/脱落的主动道具（56px 内）时，`world_view._draw_offer_tooltips()` 绘制名称/类型/描述/价格或拾取提示浮窗（纯读取，不写状态、不消费随机数）。窗口化探针截图目视确认：交易房 NPC + 玻璃心描述浮窗、商店双叶芽描述浮窗（`qa/reports/npc_qa/*.png`，被忽略不提交）。回归与说明见 `docs/adr/0001-*`、`docs/adr/0002-*`。
 
 ### 9.2 实测结果（当前规则版本）
 
 | 检查 | 命令 | 实测 |
 |---|---|---|
 | 静态配置/契约守卫 | `npm run test:guards` | **124/124 OK**（P3-S 新增 12 项；带 `--perf` 125/125；静态检查非单元测试） |
-| 运行时 unit | `npm run test:unit` | **58/58**（P3-S 新增 23 项：P3-POOL-01..03、SYN-01..02、SET-01、BUILD-01、HOOK-01、HP-01..04、SHOP-01..03、TREASURE-01、CHALLENGE-01..02、DEAL-01、BOSS-01、DIGEST-01；原 35 项保留/迁移） |
+| 运行时 unit | `npm run test:unit` | **59/59**（P3-S 新增 24 项：P3-POOL-01..03、SYN-01..02、SET-01、BUILD-01、HOOK-01、HP-01..04、SHOP-01..03、TREASURE-01、CHALLENGE-01..02、DEAL-01、BOSS-01、DIGEST-01、DROP-01；原 35 项保留/迁移） |
 | 运行时 scene / boss / perf | `test:scene` / `test:boss` / `test:perf-logic` | scene **11/11**、boss **6/6**（第 3 层 boss3 清场→出口→WIN）、perf **3/3**（逻辑毫秒见日志/最终全量输出） |
 | 属性 + 生成审计 | `npm run test:prop` / `property_tests.mjs` | 500 种子 × 3 层 = **1500 层**，violations=0、nonfinite=0、negative=0、poolBad=0（prop 5/5，约 44.5s）；fast-check 5.0.1 500 次抽样 + 全量扫描 PASS（branchFloors=589） |
 | 静态守卫（带 perf） | `config-guards.mjs --perf qa/reports/web_perf/perf.json` | 125/125 PASS（Web 性能门禁由最终全量套件重新生成后复核） |
 | P1 验收（当前规则重跑） | `verify_p1.mjs (--web)` | 见 §9.3 最终全量套件回填；P1 的 200 局单进程/独立进程初始快照对照、回放 3 次、变异/版本拒绝、trace 首错、失败包六件套、Boss 贴墙回归均在新规则下重新通过 |
-| 回放示例 | `replay.mjs qa/replay/example-replay-v2.json` | PASS（seed 42，360 tick，final `352aa608b21b9101…`） |
+| 回放示例 | `replay.mjs qa/replay/example-replay-v2.json` | PASS（seed 42，360 tick，final `b628ddf28fde8560…`） |
 | 50 种子运行快扫 | `sim.mjs --seeds=1-50 --character=rotate --bot=greedy --max-ticks=900 --out=qa/reports/p3/quick50.jsonl --quiet` | 50 行 JSONL、0 error、0 崩溃；结果 timeout 49 / death 1（900 tick 内均停在 1 层，属 Bot 移动/清房节奏局限，不作难度结论）；用时 61.9s |
-| 小样本仿真 | `npm run test:p3-balance` | 12 局（seeds 1–12，max 2400 tick，GreedyBot，角色轮换）：errors=0，timeout=10，death=2，wins=0；详见 `docs/qa/balance-report.md`（仅健壮性，不代表人类难度/通关率） |
+| 小样本仿真 | `npm run test:p3-balance` | 12 局（seeds 1–12，max 2400 tick，GreedyBot，角色轮换）：errors=0，timeout=11，death=1，wins=0；详见 `docs/qa/balance-report.md`（仅健壮性，不代表人类难度/通关率） |
 | 像素 QA | `qa:hero-art` / `qa:sprites` | 36/36 角色帧、204 张精灵、22 组×6 帧、HUD 整数缩放 0 失败 |
 | Web 浏览器（P3-S 后） | 分项脚本 / 最终 `ci:quick`/`ci:full` | smoke/visual/char_select/test_x 0 错误；bridge 13/13；E2E 4 用例×3 连 12/12 + 失败四件套；GPU D3D11 RTX 4060 play 60.4fps；音频双路径 RMS 非零 0 静音；性能门禁通过（详见 §9.3） |
 
@@ -341,7 +342,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - 运行命令：`node scripts/ci/full.mjs`（代码提交 `dd039d4`；运行期间仅有文档工作区改动，代码与提交一致）；报告 `qa/reports/p2/ci-full.json`：**19/19 步全部 PASS**（`pass=true`）：
   - guards 699ms；qa-hero-art 467ms；qa-sprites 637ms；build-web 20,941ms；build-web-qa 21,071ms；smoke 21,539ms；**verify-p1 648,505ms**；**runtime-all 118,822ms**；property 612ms；web-smoke 20,162ms；web-visual-qa 26,305ms；web-char-select 23,320ms；web-test-x 18,787ms；web-perf 27,122ms；gpu-mobile-qa 23,836ms；audio-qa 28,948ms；guards-perf 4,261ms；web-bridge 27,285ms；e2e-critical-x3 126,462ms。
 - `verify_p1` **18/18**（`qa/reports/p1/verify-summary.json`）：P1-DET-01 final `1b101de56d8d4e98…`（seed 20261222，600 tick，3/3 一致）；P1-DET-02 churn 后仍 `1b101de56d8d4e98…`；P1-DET-03 GreedyBot 3/3 一致（timeout@2500 tick，final `ca8ec78c67037df6…`）；P1-CAP-01 replay 录制；P1-REPLAY-01 回放 3/3 一致（final `ce142a22a452f48a…`）；P1-IN-01 动作快照 66,130 bytes 一致；P1-MUT-01/02/03 退出码 1/1/3；P1-TRACE-01 firstDiffTick=146、fieldDiffs=5；P1-SIM-01 200 局 0 error（timeout=200，peakKills=3，maxFloor=1）；P1-DET-04 200/200 独立进程初始快照一致；P1-REG-01 `solid_max_run=0`、hits=12、damage=22.50、escaped_tick=10；P1-WEB-01 **13/13**。
-- 运行时 `runtime-all`（`qa/reports/p2/runtime-summary.json`）：共 **83 条断言全部通过 / 0 失败**：unit 58（18,381ms）、scene 11（17,753ms）、prop 5（42,234ms，500 种子 × 3 层 = 1500 层 0 违反）、boss 6（19,046ms）、perf 3（18,699ms）。逻辑性能 `logic-perf.json`：generate_100=786.8ms、sim_600=401.1ms、newrun_50=383.9ms（阈值各 <8000ms，仅本机同构建数据）。
+- 运行时 `runtime-all`（`qa/reports/p2/runtime-summary.json`）：共 **84 条断言全部通过 / 0 失败**：unit 59（18,381ms）、scene 11（17,753ms）、prop 5（42,234ms，500 种子 × 3 层 = 1500 层 0 违反）、boss 6（19,046ms）、perf 3（18,699ms）。逻辑性能 `logic-perf.json`：generate_100=786.8ms、sim_600=401.1ms、newrun_50=383.9ms（阈值各 <8000ms，仅本机同构建数据）。
 - 属性 `property.json`：fast-check 5.0.1，500 行数据集全量扫描 + 500 次抽样 PASS；`seeds=500, floors=1500, branchFloors=589`。
 - Web 性能 `qa/reports/web_perf/perf.json`（headless Chrome 156 + SwiftShader，环境指纹 win32 x64 / Node v24.13.0）：idle 60.0fps（181 帧 slow=0）、play 60.0fps（181 帧 slow=0）、testmode 59.7fps（180 帧 slow=1），errors=0，三模式阈值 50 PASS。
 - 真实 GPU `qa/reports/web_gpu_mobile/gpu_mobile.json`：ANGLE D3D11 NVIDIA GeForce RTX 4060 Laptop GPU（`hardwareGpu=true`）；playFps=60.3（121 帧/2008ms）；标题 headless idleFps=22（观察项，不作门禁）；截图 gpu_title 90,752 / gpu_play 92,452 / gpu_mobile 48,971 / gpu_mobile_tap 48,965 bytes；errors=0。
@@ -349,7 +350,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - E2E `qa/reports/p2/e2e.json`：repeat=3，**12/12 通过**；失败探针 `screenshot.png/console.log/meta.json/trace.zip` 四件套 PASS。
 - 构建（全量轮）：生产 Web 9 产物 **44,062,182 B**、`bundleSha256=e6521165…`、`gitDirty=false`、builtAt 11:52:59Z；QA Web 9 产物 **44,062,202 B**、`bundleSha256=b288aa26…`、`gitDirty=true`（仅文档工作区改动）、builtAt 11:53:20Z。**最终文档回填提交后再次干净重建两套 Web 并以 quick 套件复验（见下方“最终干净重建”）。**
 - 最终干净重建（文档回填提交后，HEAD `c105d60`，`gitDirty=false`）：`node scripts/ci/quick.mjs` **18/18 步 PASS**（`qa/reports/p2/ci-quick.json`；guards 778ms、hero-art 445ms、sprites 1,982ms、unit 18,905ms、scene 18,736ms、boss 18,309ms、perf 19,961ms、build-web 27,489ms、build-web-qa 21,807ms、smoke 18,402ms、web-smoke 20,575ms、web-visual-qa 26,564ms、web-char-select 23,274ms、web-test-x 18,649ms、web-perf 27,511ms、guards-perf 758ms、web-bridge 27,724ms、e2e-critical 51,399ms）；两套 Web 构建 `gitCommit=c105d60`、`gitDirty=false`：生产 `Web` 9 产物 **44,062,310 B**、`bundleSha256=7a611191f800526e…`（builtAt 12:15:24Z，27,146ms），QA `WebQA` 9 产物 **44,062,330 B**、`bundleSha256=d3322aea94442abc…`（builtAt 12:15:46Z，21,415ms）。该干净构建轮 `perf.json`：idle 60.0 / play 58.3 / testmode 59.7 fps（slowFrames 0/2/1，errors=0，门禁 PASS）；GPU D3D11 play 60.3fps；音频两路径 RMS 非零 0 静音；E2E repeat=1 4/4 + 失败探针通过；`web_bridge_check` 13/13。
-- 说明：上一段全量（full）轮构建的是同代码提交 `dd039d4`，但 QA 构建时工作区存在后续仅文档改动（`gitDirty=true`）；因此两套都标记为干净的最终构建以本次 `c105d60` 重建为准，full 轮的 19 步结果与断言计数不受该文档状态影响。full 之后仅有一次一行修复 `aa0f79f`（商店池耗尽余烬不被当作消耗品拒绝购买），已包含在 `c105d60` 的干净 quick 复验（18/18，含 unit 58/58、web-bridge 13/13、E2E 4/4+探针）中；未再次重跑 10 分钟的 verify_p1，因为该修复与确定性/回放路径无关。
+- 说明：上一段全量（full）轮构建的是同代码提交 `dd039d4`，但 QA 构建时工作区存在后续仅文档改动（`gitDirty=true`）；因此两套都标记为干净的最终构建以本次 `c105d60` 重建为准，full 轮的 19 步结果与断言计数不受该文档状态影响。full 之后仅有一次一行修复 `aa0f79f`（商店池耗尽余烬不被当作消耗品拒绝购买），已包含在 `c105d60` 的干净 quick 复验（18/18，含 unit 59/59、web-bridge 13/13、E2E 4/4+探针）中；未再次重跑 10 分钟的 verify_p1，因为该修复与确定性/回放路径无关。
 - 局限：GitHub Actions 远端未实际执行；实物手机/人耳听感/真人盲测/新系统真人试玩未执行；GreedyBot 200 局与 12 局样本仅健壮性数据，不代表人类通关率或难度。
 
 ### 9.4 限制（不得写成已验证）

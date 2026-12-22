@@ -12,7 +12,7 @@
   3. 浏览器可运行：标题、开局、移动、射击、角色选择、五态画面、暂停冻结在真实 Chrome 中无控制台错误。
   4. （P1 已实现）确定性：同一构建 + 同种子 + 同初始配置 + 同输入脚本 → 同逻辑快照摘要；可录制回放、可检测变异、可定位首个差异 tick 与字段级 diff、失败自动留下现场包。
   5. （P2 已实现）运行时单元/场景/Boss 流程/属性/E2E/真实 GPU 与移动视口/音频自动化/性能门禁与 CI 工作流。
-  6. （P3-S 已实现）5 池权重不放回/池空降级、24 件池道具/16 协同/1 套装/`BuildResolver`（顺序无关/幂等/hook 预算）、半心整数红心/魂心、商店 3 格与折扣、安全宝藏/2 波挑战/恶魔交易房、每 Boss 1 个数据表招式；快照/摘要/回放 v2；小样本仿真报告（GreedyBot 规则代理，不作人类难度结论）。
+  6. （P3-S 已实现）5 池权重抽取（获得才消耗/子池空借用全局/全部获得后余烬）、24 件池道具/16 协同/1 套装/`BuildResolver`（顺序无关/幂等/hook 预算）、半心整数红心/魂心、商店 3 格与折扣、安全宝藏/2 波挑战/恶魔交易房、掉落物落点收拢与全道具描述浮窗、每 Boss 1 个数据表招式；快照/摘要/回放 v2；小样本仿真报告（GreedyBot 规则代理，不作人类难度结论）。
 - **不在范围**：多人联机、在线服务、云存档、商业化支付、旧版原型源码、实体手机真机与真人听感/盲测招募（后者需人工执行，见 §5.3）。
 
 ## 2. 测试分层与现状
@@ -26,7 +26,7 @@
 | L1 确定性/回放（CLI） | 同种子重复、presentation 流隔离、录制→回放 3 次、变异检测、版本拒绝、trace 首错定位、失败包 | `npm run verify:p1 -- --web`（包装 `sim.mjs`/`replay.mjs`/`trace_diff.mjs`） | ✅ P1 验收脚本；结果在 `qa/reports/p1/` |
 | L1 无头批量仿真 | 200 局单进程混合 Bot/角色/种子 + 独立新进程初始快照逐局对照 | `sim.mjs --seeds=1000-1199 --character=rotate --bots=none,greedy --max-ticks=600`（由 `verify_p1.mjs` 驱动） | ✅ 已实测（结果见质量报告） |
 | L2 生成审计 | 房间图连通/尺寸/边界/门/位置静态检查 + 追加分支房观测 | `node scripts/cli/sim.mjs --audit=generation --seeds=a-b` | ✅ 连通性检查已加入 `_audit_floor` |
-| L2 运行时单元/场景/Boss | 58 单元断言（含 P3-S 23 项：池/协同/套装/BuildResolver/半心/商店/挑战/交易/Boss 数据/快照 v2）+ 11 场景 + 6 Boss 全流程 + 5 属性 + 3 性能断言 | `npm run test:runtime` / `test:unit` / `test:scene` / `test:prop` / `test:boss` / `test:perf-logic` | ✅ 58/58 + 11/11 + 5/5 + 6/6 + 3/3；0 引擎错误 |
+| L2 运行时单元/场景/Boss | 59 单元断言（含 P3-S 24 项（新增落点收拢 P3-DROP-01）：池/协同/套装/BuildResolver/半心/商店/挑战/交易/Boss 数据/快照 v2）+ 11 场景 + 6 Boss 全流程 + 5 属性 + 3 性能断言 | `npm run test:runtime` / `test:unit` / `test:scene` / `test:prop` / `test:boss` / `test:perf-logic` | ✅ 59/59 + 11/11 + 5/5 + 6/6 + 3/3；0 引擎错误 |
 | L2 属性/批量统计 | 500 种子 × 3 层 = 1500 层不变量（连通/分支装饰/交易/挑战/基座位置/半心范围/无 NaN/池合法）+ fast-check 500 次抽样 | `npm run test:prop`（`qa_tests` prop 套件 + `scripts/cli/property_tests.mjs`） | ✅ 500/500 种子，0 违反；fast-check 500 runs PASS（Python+Hypothesis 未采用，见质量报告） |
 | L3 Web E2E | Playwright 关键路径（换角色/开局、暂停 tick 冻结、过门、X 模式）+ 失败四件套；关键路径连续 3 次稳定 | `npm run test:e2e`（`scripts/cli/e2e_playwright.mjs`） | ✅ 见质量报告 §8 |
 | L3 浏览器回归 | P0 冒烟/五态视觉/选角/X 模式、P1 QA Bridge 13 项、真实 GPU + 375×667 触屏视口、WebAudio 输出端 RMS 自动化 | `web_*.mjs`、`qa/tools/web_bridge_check.mjs`、`qa/tools/web_gpu_mobile_qa.mjs`、`qa/tools/audio_qa.mjs` | ✅ 全通过（详见质量报告 §8） |
@@ -92,7 +92,7 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 
 ## 6. 测试数据与缺陷管理
 
-- 固定样本：`qa/replay/example-replay-v2.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p3-1`）；P3-S 小样本 seeds 1–12（`docs/qa/balance-report.md`）；`scripts/cli/verify_p1.mjs` 固定种子集（20261222、42、777、1000–1199）；`--audit=generation` P1 实测 seeds 1–40；P2 属性套件实测 seeds 1–500 × 3 层 = 1500 层，数据集写 `qa/reports/p2/property-seeds.jsonl`。
+- 固定样本：`qa/replay/example-replay-v2.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p3-2`）；P3-S 小样本 seeds 1–12（`docs/qa/balance-report.md`）；`scripts/cli/verify_p1.mjs` 固定种子集（20261222、42、777、1000–1199）；`--audit=generation` P1 实测 seeds 1–40；P2 属性套件实测 seeds 1–500 × 3 层 = 1500 层，数据集写 `qa/reports/p2/property-seeds.jsonl`。
 - 临时产物：`qa/reports/p2/`、`qa/reports/audio_qa/`、`qa/reports/web_gpu_mobile/`、`qa/reports/web_perf/`、`qa/reports/p1/`、`qa/reports/replays`、`qa/reports/traces/`、`qa/reports/failures/` 均在 `.gitignore` 覆盖的 `qa/reports/` 下，不入库。
 - 缺陷单：模板与用例见 `docs/qa/bug-report.md`；已修复项（BUG-0001/0002/0003/0006/0007）保留修复前证据与回归结果；未复现疑点不写成确认缺陷。
 - 实测报告：`docs/qa/quality-report.md`（P1 + P2 + P3-S 报告）、`docs/determinism.md`（规格与验收表，§12 为 P3-S）、`docs/qa/balance-report.md`、`docs/adr/0001-p3-s-item-pools-and-build.md`、`docs/adr/0002-p3-s-half-heart-shop-and-deal.md`。
@@ -109,6 +109,6 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 | 跨平台浮点差异 | 回放摘要跨平台不一致 | 回放头部绑定 `godotVersion`；当前只声明同构建/本机；跨平台须另行验证后写入文档 |
 | 浏览器极短按键落在两帧之间 | 自动化键盘输入偶发丢失 | `Controls._input` 事件缓冲 + 锁存，确保至少一个固定 tick 消费按下边沿；`web_bridge_check` 实测 |
 | 生成器原型行为（分支房未 finalize） | 追加房间缺少装饰/特殊房型 | **P3-S 已修复并关闭 BUG-0005**：分支补完后统一 `all_rooms`；500 种子 × 3 层审计 0 违反（属性/运行时套件覆盖） |
-| P3-S 新系统改变规则/摘要 | 旧回放/归档摘要失效 | 规则/内容版本升 `ruleset-p3-1`/`content-p3-1`，快照/摘要/回放升 v2；旧 v1 文件替换为 `example-replay-v2.json`/`replay-v2.schema.json`；旧回放退出码 3 |
+| P3-S 新系统改变规则/摘要 | 旧回放/归档摘要失效 | 规则/内容版本升 `ruleset-p3-2`/`content-p3-1`，快照/摘要/回放升 v2；旧 v1 文件替换为 `example-replay-v2.json`/`replay-v2.schema.json`；旧回放退出码 3 |
 | P3-S 模拟平衡不代表真人体验 | 误把 GreedyBot 数据当难度结论 | `docs/qa/balance-report.md` 明确标注 12 局小样本与 Bot 局限；P3-D 才做批量矩阵；未宣称人类通关率 |
 | AI 生成代码与资产 | 公开合规追问 | `docs/ai-usage.md` 如实声明；用户确认授权与查重 |

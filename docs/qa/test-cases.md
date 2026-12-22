@@ -1,7 +1,7 @@
 # 测试用例与自动化检查清单
 
 > 更新：2026-12-22（P3-S 完成）。状态：✅ 实测通过；⚠️ 仅作观察/辅助或仅静态检查；⏳ 计划中（P3-A～D 未实现）；❌ 本轮未执行或需人工。
-> P3-S 新规则已将版本升到 `ruleset-p3-1` / `snapshot-v2` / `digest-v2` / `replay-v2`；P1/P2 历史段落中的摘要是当轮实测记录。
+> P3-S 新规则已将版本升到 `ruleset-p3-2` / `snapshot-v2` / `digest-v2` / `replay-v2`；P1/P2 历史段落中的摘要是当轮实测记录。
 > 实测环境与数字详见 `docs/qa/quality-report.md`（P1 + P2）与 `docs/determinism.md` §9。
 
 ## A. 静态守卫与资产检查（P0 延续 + P1/P2 扩展）
@@ -53,9 +53,9 @@
 
 | ID | 检查项 | 入口 | 期望 / 口径 | 本轮结果 |
 |---|---|---|---|---|
-| TC-DET-001 | 同种子 + 同 ScriptedBot 连续 3 次摘要一致 | `verify_p1.mjs` P1-DET-01 | 3/3 initial/final 摘要一致 | ✅ final `1b101de56d8d4e98…`（seed 20261222，600 tick，`ruleset-p3-1`；`6437133a…` 为 `ruleset-p1-2` 历史值） |
+| TC-DET-001 | 同种子 + 同 ScriptedBot 连续 3 次摘要一致 | `verify_p1.mjs` P1-DET-01 | 3/3 initial/final 摘要一致 | ✅ final `1b101de56d8d4e98…`（seed 20261222，600 tick，`ruleset-p3-2`；`6437133a…` 为 `ruleset-p1-2` 历史值） |
 | TC-DET-002 | 表现流隔离 | `verify_p1.mjs` P1-DET-02 | 每 tick 额外 100 次 `presentation` 随机，摘要不变 | ✅ churn 与基线相同（`1b101de56d8d4e98`） |
-| TC-DET-003 | GreedyBot 同种子连续 3 次摘要一致 | `verify_p1.mjs` P1-DET-03 | 3/3 一致 | ✅ 3/3 一致（timeout @2500 tick，final `ca8ec78c67037df6…`，`ruleset-p3-1`；`death @1186` 为旧规则历史值） |
+| TC-DET-003 | GreedyBot 同种子连续 3 次摘要一致 | `verify_p1.mjs` P1-DET-03 | 3/3 一致 | ✅ 3/3 一致（timeout @2500 tick，final `ca8ec78c67037df6…`，`ruleset-p3-2`；`death @1186` 为旧规则历史值） |
 | TC-DET-004 | 单进程 200 局（none+greedy 混合/角色轮换）无错误 | `verify_p1.mjs` P1-SIM-01 | 200 行 JSONL，0 error，0 失败包，两类 Bot 均出现 | ✅ 200/200 timeout，0 error；不作为通关率/难度数据 |
 | TC-DET-005 | 200 局初始快照 == 独立新进程同种子/角色初始快照 | `verify_p1.mjs` P1-DET-04 | 200/200 一致 | ✅ compared=200/200，mismatches=0 |
 | TC-DET-006 | 生成审计（连通/分支房/15×9 边界） | `sim.mjs --audit=generation --seeds=1-40`；P2 扩展到 1–500 | 连通性/边界/门/位置 0 违反 | ✅ P2 500 种子 ×3 层 = 1500 层 violations=0（连通性断言已加入 `_audit_floor`） |
@@ -65,19 +65,19 @@
 | TC-MUT-001/002/003 | 改种子/改输入/改版本的回放检测 | `verify_p1.mjs` | 分别退出 1/1/3 并定位 | ✅ 同 P1 |
 | TC-FAIL-001/002/003 | 失败包生成与一行复现 | `verify_p1.mjs` | 6 文件非空且可复现 | ✅ 同 P1 |
 | TC-TRACE-001/002 | trace 首错定位与字段级 diff | `verify_p1.mjs` | 定位 firstDiffTick + 字段路径 | ✅ 同 P1 |
-| TC-REG-001 | Boss 贴墙：击退碰撞与异常进墙脱困 | `verify_p1.mjs` P1-REG-01 | 中心不进实心格且异常进墙可脱困 | ✅ `solid_max_run=0`、hits=12、damage=22.50、escaped_tick=10（`ruleset-p3-1` 复跑） |
+| TC-REG-001 | Boss 贴墙：击退碰撞与异常进墙脱困 | `verify_p1.mjs` P1-REG-01 | 中心不进实心格且异常进墙可脱困 | ✅ `solid_max_run=0`、hits=12、damage=22.50、escaped_tick=10（`ruleset-p3-2` 复跑） |
 
 ## E. P2 运行时测试 / 属性 / E2E / 性能 / CI
 
 | ID | 用例 | 入口 | 验收口径与结果 |
 |---|---|---|---|
-| TC-UNIT-001 | 无头运行时单元测试（RNG/GEN/CMB/PICK/HP/ROOM/BUILD/CHAR/FLOW/CFG + P3-S 池/协同/套装/BuildResolver/半心/商店/挑战/交易/Boss 数据/快照 v2 共 58 项断言） | `npm run test:unit`（`game/qa_tests/qa_test_runner.tscn --qa-suite=unit`） | ✅ 58/58，0 引擎错误。**选型说明**：项目内轻量 GDScript 断言运行器，未引入 GdUnit4/GUT 外部插件 |
+| TC-UNIT-001 | 无头运行时单元测试（RNG/GEN/CMB/PICK/HP/ROOM/BUILD/CHAR/FLOW/CFG + P3-S 池/协同/套装/BuildResolver/半心/商店/挑战/交易/Boss 数据/快照 v2、掉落落点收拢共 59 项断言） | `npm run test:unit`（`game/qa_tests/qa_test_runner.tscn --qa-suite=unit`） | ✅ 59/59，0 引擎错误。**选型说明**：项目内轻量 GDScript 断言运行器，未引入 GdUnit4/GUT 外部插件 |
 | TC-SCENE-001 | 场景测试（进房/锁门/解锁/连击评级/Boss 核心周期/过门两段/死亡重开/通关） | `npm run test:scene` | ✅ 11/11：核心破坏→虚弱双倍伤害→重建；过门 159 tick 完成；死亡重开清空；第 3 层 Boss 房出口→WIN |
 | TC-BOSS-001 | 完整 Boss 战流程（第 3 层 boss3，真实自动加载与 `main.step`+脚本按键） | `npm run test:boss` | ✅ 6/6：boss3 在 108 tick 内被击败（测试模式满配输入、非人类试玩），观测到 phase2、telegraph、击杀计数增加、出口激活、踏上出口→WIN；玩家未死亡（半心生命 >0） |
 | TC-PROP-001 | 500 种子属性不变量（连通/分支房装饰/交易与挑战房/边界/门/位置/无 NaN/半心范围/池合法） | `npm run test:prop`（`prop` 数据集 + `scripts/cli/property_tests.mjs`） | ✅ 500 种子 ×3 层 = 1500 层 violations=0、nonfinite=0、negative=0、poolBad=0；fast-check 5.0.1：500 次抽样 + 全量扫描 PASS（P3-S 数据集 44.5s 生成）。**选型说明**：Python 3.12 + Hypothesis 因本机 pip 构建依赖失败未采用，改用 Node fast-check 驱动同一批 500 种子 Godot 实测数据集 |
 | TC-E2E-001 | Playwright 关键路径：换角色+开局 / 暂停 tick 冻结+恢复 / 过门 / X 测试模式射击移动；关键用例连续 3 次；失败四件套 | `npm run test:e2e`（默认 `--repeat=3`） | ✅ P3-S 后 `ci:full` 复跑 4 用例 × 3 次 = 12/12 通过（126.5s）；故意失败探针生成 `screenshot.png + console.log + meta.json + trace.zip` 四件套（`qa/reports/p2/e2e-failures/`）。拾取/结算/商店/交易未做浏览器 E2E，由运行时断言覆盖 |
 | TC-PERF-001 | 逻辑性能 + Web 性能基线/阈值/环境指纹 | `npm run test:perf-logic`、`npm run qa:perf`、`config-guards.mjs --perf perf.json` | ✅ 逻辑（P3-S 全量）：generate_100=786.8ms、sim_600=401.1ms、newrun_50=383.9ms（阈值各 <8000ms）；Web：idle 60.0 / play 60.0 / testmode 59.7 fps（slowFrames 0/0/1，errors=0），门禁 PASS（详见质量报告 §9.3） |
-| TC-CI-001 | PR 快套件 + Nightly 全量；报告/失败包可下载 | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ✅ 本地 Windows 同源脚本实测：quick 18 步全部 PASS；**P3-S 后 full 19/19 步 PASS**（verify_p1 18/18、runtime-all 83、property 500 种子、E2E 12/12，详见质量报告 §9.3）。GitHub Actions 工作流已配置（PR quick / nightly full + artifact 上传），**远端未实际执行**（本机无法启动远端 runner） |
+| TC-CI-001 | PR 快套件 + Nightly 全量；报告/失败包可下载 | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ✅ 本地 Windows 同源脚本实测：quick 18 步全部 PASS；**P3-S 后 full 19/19 步 PASS**（verify_p1 18/18、runtime-all 84、property 500 种子、E2E 12/12，详见质量报告 §9.3）。GitHub Actions 工作流已配置（PR quick / nightly full + artifact 上传），**远端未实际执行**（本机无法启动远端 runner） |
 | TC-DOC-001 | 文档数字与报告一致、无旧 IP 词、README 致敬唯一 | `npm run test:guards` + 人工核对 | ✅ 守卫 124/124（去 IP / README 唯一 / 文档存在）；本报告、质量报告 §9、ADR 0001/0002 与 balance-report 已同步 |
 | TC-BOT-001 | `ExplorerBot` / `--bot=random|explorer` | `sim.mjs --bot=explorer` 等 | ⏳ P3-D 未实现，CLI 明确退出 2（未改变） |
 
@@ -86,7 +86,7 @@
 | ID | 用例 | 入口（运行时断言） | 验收口径与结果 |
 |---|---|---|---|
 | TC-P3-POOL-001 | 5 主池 + deal 子池可解析、24 件/5 主动、每件至少 1 池、归一化权重和=1、普通权重>史诗、Boss 池无普通、devil 成员合法 | `test:unit` P3-POOL-01/02 | ✅ 24/24 件在合法池；treasure 归一化和=1.0000；common 0.49 > epic 0.00 |
-| TC-P3-POOL-002 | 权重轮盘边界（r=0 取首、r→1 取末）与不放回/池空降级 | P3-POOL-03、BUILD-02/03 | ✅ r=0→0、r→1→14（15 个 boss 成员）；treasure 连抽 24 件不重复、第 25 次返回 fallback 且 poolExhausted=1 |
+| TC-P3-POOL-002 | 权重轮盘边界、获得时才消耗不放回、子池空借用与全部获得后余烬 | P3-POOL-03、BUILD-02/03 | ✅ r=0→0、r→1→14（15 个 boss 成员）；devil 7 件均已拿后借用全局未用池（非余烬）；treasure 依次获得并 mark 24 件不重复、第 25 次返回 fallback 且 poolExhausted=1 |
 | TC-P3-SYN-001 | 16 组协同逐组只凭 need 激活（BuildResolver 汇总） | P3-SYN-01 | ✅ 16/16 组；`p["synergies"]` 只读派生 |
 | TC-P3-SYN-002 | 旧 18 件/旧 8 协同数值对照（shred/glasscannon/overclock/volley/frostbite） | P3-SYN-02 | ✅ damage 2.7 / 4.05、fireCd 0.42×0.75×0.8、moveSpeed 182、shotSpeed 360、multishot 5、synBounces 2、freezeChance 0.36 等与旧规则一致 |
 | TC-P3-SET-001 | 1 套 3 件「黏黏家族」：未齐不触发、集齐幂等、移件关闭、newSets 只报一次 | P3-SET-01 | ✅ 套件 mudspray/bounce/sprout；synDmgMult 1.15；二次 resolve 无 newSets；移件后 setSticky=false |
@@ -99,9 +99,10 @@
 | TC-P3-ROOM-002 | 2 波挑战房：首波刷怪锁门、波间 pending 仍锁、次波部署、清完解锁并发 risk 池奖励基座 | P3-CHALLENGE-01/02 | ✅ 首波 2 只、次波 4 只、done=true、cleared=true、locked=false、pedestals=1（奖励来自 risk 池） |
 | TC-P3-DEAL-001 | 恶魔交易房：初始 sealed、Boss 清场开启、2 个 devil 报价（容器 1–2）、可买多件但至少留 1 颗红心容器、不足拒绝且不扣 | P3-DEAL-01 | ✅ 库存 2 件均合法；支付后红心<=容器；仅剩 1 颗容器时第二件拒绝且 devilDealsTaken 保持 1 |
 | TC-P3-BOSS-001 | 3 Boss 各 1 个数据表新招式（mire/shards/pulse）+ 权重/冷却/预警 + 实际 Boss 战胜利流程 | P3-BOSS-01、`test:boss` BOSS-01..06 | ✅ 3 Boss 各 3 招（cdMin 9 处）；权重轮盘只返回合法招式；`test:boss` 6/6 仍通过（第 3 层 boss3 清场→出口→WIN） |
-| TC-P3-DIGEST-001 | snapshot-v2 含半心字段、sets、devilDealsTaken/poolExhausted、房间新字段；replay-v2 示例可回放 | P3-DIGEST-01、`replay.mjs example-replay-v2.json` | ✅ 快照字段齐全；示例 seed 42/360 tick 回放 PASS（final `352aa608b21b9101…`） |
-| TC-P3-VISUAL-001 | 恶魔交易房契约商人 NPC + 靠近道具描述浮窗（商店/交易房） | `world_view._draw_deal_keeper/_draw_offer_tooltips`；临时窗口化探针（未提交）截图 `qa/reports/npc_qa/deal_npc_tooltip.png`、`shop_tooltip.png` | ✅ NPC 位于报价上方（名牌「契约商人」+ 红紫魂火），靠近玻璃心/双叶芽时浮窗显示「名称·类型 / 描述 / 价格 / E 交互」；静态守卫校验接线；不改快照/摘要 |
-| TC-P3-BALANCE-001 | 小样本 GreedyBot 仿真（seeds 1–12，max 2400 tick）错误/结果/道具协同频次写出报告 | `npm run test:p3-balance` | ✅ 12 局 0 错误（timeout 10、death 2）；`docs/qa/balance-report.md` 如实注明 Bot 局限，不代表人类难度 |
+| TC-P3-DIGEST-001 | snapshot-v2 含半心字段、sets、devilDealsTaken/poolExhausted、房间新字段；replay-v2 示例可回放 | P3-DIGEST-01、`replay.mjs example-replay-v2.json` | ✅ 快照字段齐全；示例 seed 42/360 tick 回放 PASS（final `b628ddf28fde8560…`） |
+| TC-P3-VISUAL-001 | 恶魔交易房契约商人 NPC + 靠近道具描述浮窗（基座/脱落主动/商店/交易房） | `world_view._draw_deal_keeper/_draw_offer_tooltips`；临时窗口化探针（未提交）截图 `qa/reports/npc_qa/deal_npc_tooltip.png`、`shop_tooltip.png` | ✅ NPC 位于报价上方（名牌「契约商人」+ 红紫魂火）；靠近商店/交易房显示「名称·类型 / 描述 / 价格 / E 交互」，靠近基座/脱落主动显示「基座道具 / 靠近自动拾取」「脱落的主动道具 / 走近拾取切换」；静态守卫校验接线；不改快照/摘要 |
+| TC-P3-DROP-001 | 掉落/宝箱/脱落物落点收拢到可到达内圈，贴墙金币可拾取 | P3-DROP-01、`DungeonGenerator.safe_point` | ✅ 越界输入 (-999,9999)/(-999,-999) 收拢到 [24,rw-24] 且非实心格；右墙边金币靠近后成功拾取（不落墙内/岩石内） |
+| TC-P3-BALANCE-001 | 小样本 GreedyBot 仿真（seeds 1–12，max 2400 tick）错误/结果/道具协同频次写出报告 | `npm run test:p3-balance` | ✅ 12 局 0 错误（timeout 11、death 1）；`docs/qa/balance-report.md` 如实注明 Bot 局限，不代表人类难度 |
 
 ## F. 未执行 / 需人工确认（不得写成已验证）
 

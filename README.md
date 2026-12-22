@@ -31,11 +31,11 @@
 | 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
 | 静态配置守卫 `npm run test:guards` | **124/124 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S 契约检查，**不是单元测试**；带 `--perf` 为 125/125） |
 | 6 帧序列帧（角色/敌人） | 已完成：22 个基础组 × 6 帧 = 132 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 204 张 + HD 204 张（P3-S 新增 6 个道具图标与契约商人 NPC），`qa:hero-art` 36 帧与 `qa:sprites` 22 组全覆盖 |
-| P3-S 玩法系统 | 已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 池空降级余烬；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房（新增契约商人 NPC）；靠近商店/交易房道具显示名称/类型/描述/价格/交互浮窗；3 Boss 各 1 个新招式；`snapshot-v2`/`digest-v2`/`replay-v2` |
+| P3-S 玩法系统 | 已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 抽到不消耗、真正获得才标记不放回；小池用完先借用全局未用池，全部 24 件获得后才余烬补偿；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房（新增契约商人 NPC）；靠近基座/脱落主动/商店/交易房道具显示名称/类型/描述/价格或拾取提示浮窗；掉落物落点收拢到可达内圈（不掉墙里/岩石里）；3 Boss 各 1 个新招式；`snapshot-v2`/`digest-v2`/`replay-v2` |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
-| P1 验收 `verify_p1.mjs --web` | **18/18 通过**（本机 2026-12-22，当前 `ruleset-p3-1` 经 `ci:full` 复跑；`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现、Boss 贴墙回归与 Web QA Bridge） |
+| P1 验收 `verify_p1.mjs --web` | **18/18 通过**（本机 2026-12-22，当前 `ruleset-p3-2` 经 `ci:full` 复跑；`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现、Boss 贴墙回归与 Web QA Bridge） |
 | P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
-| 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **已完成（本机实测）**：无头运行时 58 单元 + 11 场景 + 6 Boss 流程 + 3 性能断言；500 种子 × 3 层属性 0 违反（fast-check 500 runs）；Playwright E2E 4 用例 × 3 连 + 失败四件套；真实 D3D11 GPU（RTX 4060）游玩 60.4fps；CI 工作流已配置（远端未实际执行）；详见质量报告 §8 |
+| 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **已完成（本机实测）**：无头运行时 59 单元 + 11 场景 + 6 Boss 流程 + 3 性能断言；500 种子 × 3 层属性 0 违反（fast-check 500 runs）；Playwright E2E 4 用例 × 3 连 + 失败四件套；真实 D3D11 GPU（RTX 4060）游玩 60.4fps；CI 工作流已配置（远端未实际执行）；详见质量报告 §8 |
 
 > 配置守卫是**静态源码检查**，用来防止配置、接线、资产、命名与确定性契约回退，**不是单元测试**，也不能证明玩法逻辑正确。确定性只在本机 Windows + Godot 4.7.2 + 本机 Chromium 实测范围内声明；未做跨平台一致性验证。
 
@@ -218,7 +218,7 @@ binding-of-Duoduo/
 | 命令 | 作用 | 依赖 |
 |---|---|---|
 | `npm run test:guards` | 静态配置/确定性契约守卫（124 项；`--perf <perf.json>` 追加阈值检查共 125 项，非单元测试） | Node |
-| `npm run test:runtime` | 无头运行时 unit/scene/prop/boss/perf 套件（58+11+5+6+3 断言；写 `qa/reports/p2/`） | Node + Godot 4.7.2 |
+| `npm run test:runtime` | 无头运行时 unit/scene/prop/boss/perf 套件（59+11+5+6+3 断言；写 `qa/reports/p2/`） | Node + Godot 4.7.2 |
 | `npm run test:p3-balance` | P3-S 小样本仿真报告（GreedyBot 规则代理，非人类难度结论） | Node + Godot 4.7.2 |
 | `npm run test:prop` / `test:property` | 500 种子属性数据集 + fast-check 500 次抽样 | Node + Godot 4.7.2 |
 | `npm run test:e2e` | Playwright 关键路径（开局换角色/暂停冻结/过门/X 模式，3 连）+ 失败四件套探针 | Node + Chrome + QA Web 构建 |
@@ -268,7 +268,7 @@ binding-of-Duoduo/
 - [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 + P2 + P3-S 实测质量报告（本机 2026-12-22）
 - [docs/qa/balance-report.md](docs/qa/balance-report.md) — P3-S 小样本健壮性/平衡冒烟报告（GreedyBot 规则代理）
 - [docs/adr/0001-p3-s-item-pools-and-build.md](docs/adr/0001-p3-s-item-pools-and-build.md) / [0002-p3-s-half-heart-shop-and-deal.md](docs/adr/0002-p3-s-half-heart-shop-and-deal.md) — P3-S 设计与取舍
-- [qa/replay/replay-v2.schema.json](qa/replay/replay-v2.schema.json) — 回放 JSON Schema；示例 [example-replay-v2.json](qa/replay/example-replay-v2.json)（`ruleset-p3-1`）
+- [qa/replay/replay-v2.schema.json](qa/replay/replay-v2.schema.json) — 回放 JSON Schema；示例 [example-replay-v2.json](qa/replay/example-replay-v2.json)（`ruleset-p3-2`）
 
 ## 致谢
 

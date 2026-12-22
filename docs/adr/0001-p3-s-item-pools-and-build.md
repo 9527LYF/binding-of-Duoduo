@@ -2,7 +2,7 @@
 
 - 状态：Accepted（2026-12-22，P3-S 落地）
 - 关联：`game/data/items.gd`、`game/data/item_pools.gd`、`game/data/sets.gd`、`game/data/synergies.gd`、`game/systems/build_resolver.gd`、`game/systems/item_effects.gd`、`game/systems/economy.gd`
-- 规则版本：`ruleset-p3-1`（相对 `ruleset-p1-2` 为规则变更，已重录 `qa/replay/example-replay-v2.json`）
+- 规则版本：`ruleset-p3-2`（相对 `ruleset-p1-2` 为规则变更，已重录 `qa/replay/example-replay-v2.json`）
 
 ## 背景
 
@@ -10,9 +10,9 @@ P1/P2 的 `GameState.roll_item()` 是原型逆序发牌（`avail[avail.size() - 
 
 ## 决策
 
-1. **24 件池道具**：原 18 件迁移 + 3 主动（`blink/purify/nova`）+ 3 被动（`sprout/orbit/souljar`）；角色专属药瓶 `potion` 不进池、不占道具数；池空降级为 `Items.FALLBACK`（余烬：+3 金币 +1 炸弹），不再冒充道具。
+1. **24 件池道具**：原 18 件迁移 + 3 主动（`blink/purify/nova`）+ 3 被动（`sprout/orbit/souljar`）；角色专属药瓶 `potion` 不进池、不占道具数；只有全部 24 件池道具均已获得后才降级为 `Items.FALLBACK`（余烬：+3 金币 +1 炸弹），不再冒充道具（`ruleset-p3-2` 修订：抽取时不消耗，真正获得时由 `GameState.mark_item_used` 标记 `_used`；恶魔/风险等小池先用完时借用全部未用道具通用池，避免其它来源把子池挤空而提前出现余烬）。
 2. **5 个主池**：`treasure`（基座/宝箱/隐藏箱）、`shop`、`boss`（Boss 奖励箱）、`deal`（子池 `deal_devil` / `deal_angel`）、`risk`（挑战房/风险奖励）。每件道具用 `pools` 声明所属池；`ItemPools.ALIASES` 把旧 `where`（`item/chest/treasure/boss/shop/risk/deal_devil/deal_angel`）映射到池。
-3. **权重轮盘**：单件权重 = 池内品质权重（`tierWeights[pool][tier]`）× 道具基础权重 `weight`；`ItemPools.weighted_index(pool, candidates, r)` 为纯函数，`GameState.roll_item()` 只消费 `Rng` 的 `loot` 流、抽中即把全局 `_used` 置 true（全池共享不放回），池空时 `poolExhausted += 1` 并返回余烬。
+3. **权重轮盘**：单件权重 = 池内品质权重（`tierWeights[pool][tier]`）× 道具基础权重 `weight`；`ItemPools.weighted_index(pool, candidates, r)` 为纯函数，`GameState.roll_item(where, exclude)` 只消费 `Rng` 的 `loot` 流；抽取时不改 `_used`，同一批商店/交易报价用 `exclude` 去重；真正获得时 `ItemEffects.apply_item` 调 `mark_item_used` 置 `_used=true`（全局不放回）；子池无未用成员时先回退全体未用道具，全部 24 件均已获得才 `poolExhausted += 1` 并返回余烬（`ruleset-p3-2`）。
 4. **BuildResolver 为唯一派生计算点**：
    - 玩家持有只读集合 `owned`；`base` 保存角色基础属性；`BuildResolver.resolve(p)` 以固定字典序重算 `damage/shotSpeed/fireCd/moveSpeed/range/multishot/homing/pierce/explosive/lifesteal/freezeChance/luck/fly/glass/bounce/synDmgMult/synHeal/synBounces/orbitCount/setSticky`，并写入 `p["synergies"]`（16 组）与 `p["sets"]`。
    - 数值与旧 18 件对照：`dmg +1.2`、`speed +22`、`rate fireCd×0.75`、`range +0.25`、`freeze +0.16`、`wings fly+22`、`farsight range+0.2/damage+0.3` 等保持原值；协同 `shred`（穿透+20% 伤害）、`glasscannon`（伤害×1.5）、`overclock`（射速×0.8/弹速×1.2/移速+10）、`volley`（至少 5 向、弹射 +2）、`frostbite`（冰冻 +0.2，冻结目标增伤 35%）保持旧行为（由单测 `P3-SYN-02` 对照）。
@@ -24,9 +24,9 @@ P1/P2 的 `GameState.roll_item()` 是原型逆序发牌（`avail[avail.size() - 
 
 ## 不变量与验证
 
-- `INV-POOL`：24 件 `id` 唯一；每件至少属 1 合法池；`deal_devil`/`deal_angel`/`risk` 非空；权重归一和为 1；Boss 池不含 `common`。
+- `INV-POOL`：24 件 `id` 唯一；每件至少属 1 合法池；`deal_devil`/`deal_angel`/`risk` 非空；权重归一和为 1；Boss 池不含 `common`；未获得不消耗、子池空借用全局未用池、仅全部获得后余烬。
 - `BUILD-*`：同 `owned` 集合不同拾取顺序派生值完全一致；重复拾取幂等；每 tick 调度预算与深度封顶。
-- 旧回放/旧规则版本被 `replay.gd` 以退出码 3 拒绝（`ruleset-p3-1`）；快照/摘要版本升至 `snapshot-v2` / `digest-v2`。
+- 旧回放/旧规则版本被 `replay.gd` 以退出码 3 拒绝（`ruleset-p3-2`）；快照/摘要版本升至 `snapshot-v2` / `digest-v2`。
 - 运行时测试：`game/qa_tests/qa_test_runner.gd` 的 `unit` 套件 `P3-POOL-* / P3-SYN-* / P3-SET-* / P3-BUILD-* / P3-HOOK-*`；静态守卫见 `qa/tools/config-guards.mjs` P3 段。
 
 ## 未覆盖 / 后续
