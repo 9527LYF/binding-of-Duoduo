@@ -155,10 +155,16 @@ async function caseDoor(page) {
 	const st0 = await waitState(page, (s) => s.state === 'PLAY', 25000);
 	const startKey = st0.room.key;
 	let changed = null;
-	for (const key of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) {
+	// 优先按桥上只读暴露的真实门方向直线走：起点在房间中心，朝存在的门走即可进入相邻房。
+	const keyForDir = { n: 'KeyW', s: 'KeyS', e: 'KeyD', w: 'KeyA' };
+	const doors = Array.isArray(st0.room.doors) ? st0.room.doors : [];
+	const keys = [];
+	for (const d of doors) if (keyForDir[d]) keys.push(keyForDir[d]);
+	for (const k of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) if (!keys.includes(k)) keys.push(k);
+	for (const key of keys) {
 		await page.keyboard.down(key);
 		const t0 = Date.now();
-		while (Date.now() - t0 < 1900) {
+		while (Date.now() - t0 < 2400) {
 			await wait(160);
 			const st = await bridgeState(page);
 			if (st.room && st.room.key !== startKey) { changed = st; break; }
@@ -171,7 +177,7 @@ async function caseDoor(page) {
 		}
 		if (changed) break;
 	}
-	if (!changed) throw new Error(`no room transition from ${startKey}`);
+	if (!changed) throw new Error(`no room transition from ${startKey} (doors=${doors.join(',')})`);
 	if (changed.state !== 'PLAY') throw new Error(`unexpected state after door: ${changed.state}`);
 	if (changed.room.key === startKey) throw new Error('room key did not change');
 }

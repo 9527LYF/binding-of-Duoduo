@@ -108,6 +108,12 @@ func _cb_get_state(_args: Array) -> void:
 	var character := String(p.get("id", ""))
 	if character.is_empty():
 		character = String(GameState.run_config.get("character", ""))
+	var door_list: Array = []
+	var doors_raw: Dictionary = room.get("doors", {})
+	for dk in doors_raw.keys():
+		if bool(doors_raw[dk]):
+			door_list.append(String(dk))
+	door_list.sort()
 	var state: Dictionary = {
 		"scene": String(GameState.state),
 		"state": String(GameState.state),
@@ -125,6 +131,7 @@ func _cb_get_state(_args: Array) -> void:
 			"cleared": bool(room.get("cleared", false)),
 			"locked": bool(room.get("locked", false)),
 			"visited": bool(room.get("visited", false)),
+			"doors": door_list,
 		},
 		"hp": (int(p.get("redHp", 0)) + int(p.get("soulHp", 0))) * 0.5,
 		"maxHp": int(p.get("redContainers", 0)) * 0.5,
