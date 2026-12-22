@@ -77,7 +77,7 @@
 | TC-PROP-001 | 500 种子属性不变量（连通/房型约束/最远 Boss/死路/隐藏候选/finalize/交易与挑战房/边界/门/位置/无 NaN/半心范围/池合法） | `npm run test:prop`（`prop` 数据集 + `scripts/cli/property_tests.mjs`） | ✅ 500 种子 ×6 层 = **3000 层** violations=0、secretFallback=0、generationFallbacks=0、finalized 全 true、nonfinite=0、negative=0、poolBad=0；fast-check 5.0.1：500 次抽样 + 全量扫描 PASS。**选型说明**：Python 3.12 + Hypothesis 因本机 pip 构建依赖失败未采用，改用 Node fast-check 驱动同一批 500 种子 Godot 实测数据集 |
 | TC-E2E-001 | Playwright 关键路径：换角色+开局 / 暂停 tick 冻结+恢复 / 过门 / X 测试模式射击移动；关键用例连续 3 次；失败四件套 | `npm run test:e2e`（默认 `--repeat=3`） | ✅ P3-S 后 `ci:full` 复跑 4 用例 × 3 次 = 12/12 通过（125.7s）；过门用例按只读 Bridge 的 `room.doors` 方向走真实门（修复仅东西门起始房随机失败）；故意失败探针生成 `screenshot.png + console.log + meta.json + trace.zip` 四件套（`qa/reports/p2/e2e-failures/`）。拾取/结算/商店/交易未做浏览器 E2E，由运行时断言覆盖 |
 | TC-PERF-001 | 逻辑性能 + Web 性能基线/阈值/环境指纹 | `npm run test:perf-logic`、`npm run qa:perf`、`config-guards.mjs --perf perf.json` | ✅ 逻辑（P3-S 全量）：generate_100=846.8ms、sim_600=456.7ms、newrun_50=387.7ms（阈值各 <8000ms）；Web：idle 60.0 / play 58.3 / testmode 58.3 fps（slowFrames 0/3/5，errors=0），门禁 PASS（详见质量报告 §9.3） |
-| TC-CI-001 | PR 快套件 + Nightly 全量；报告/失败包可下载 | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ✅ 本地 Windows 同源脚本实测：最终 HEAD `fa5fadf` 干净工作区 quick **19/19 步 PASS**（含远端 PR 的 `godot-import` 步与 `web_smoke` waitUntil=load 调整；E2E 4/4+探针，构建 `gitDirty=false`）；**P3-S 后 full 19/19 步 PASS**（verify_p1 18/18、runtime-all 84、property 500 种子、E2E 12/12，详见质量报告 §9.3）。GitHub Actions 工作流已配置（PR quick / nightly full + artifact 上传），**远端未实际执行**（本机无法启动远端 runner） |
+| TC-CI-001 | PR 快套件 + Nightly 全量；报告/失败包可下载 | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ✅ 本地 Windows 同源脚本实测：最终 HEAD `fa5fadf` 干净工作区 quick **19/19 步 PASS**（含远端 PR 的 `godot-import` 步与 `web_smoke` waitUntil=load 调整；E2E 4/4+探针，构建 `gitDirty=false`）；**P3-S 后 full 19/19 步 PASS**（verify_p1 18/18、runtime-all 84、property 500 种子、E2E 12/12，详见质量报告 §9.3）。GitHub Actions 工作流已配置（PR quick / nightly full + artifact 上传），2026-12-23 远端 run 51116913872 quick **19/19 PASS**（3 分 09 秒；hosted 帧率仅记录；质量报告 §12）；nightly 未验证 |
 | TC-DOC-001 | 文档数字与报告一致、无旧 IP 词、README 致敬唯一 | `npm run test:guards` + 人工核对 | ✅ 守卫 132/132（去 IP / README 唯一 / 文档存在）；本报告、质量报告 §10、ADR 0001/0002/0004 与 balance-report 已同步 |
 | TC-BOT-001 | `ExplorerBot` / `--bot=random|explorer` | `sim.mjs --bot=explorer` 等 | ⏳ P3-D 未实现，CLI 明确退出 2（未改变） |
 
@@ -155,7 +155,7 @@
 | TC-MANUAL-002 | 真人盲测（两版偏好/理由） | ❌ 未执行：无真人受试者，未编造结果 |
 | TC-MANUAL-003 | 实体手机 / 平板真机 | ❌ 未执行：仅 375×667 触屏视口模拟（TC-WEB-008） |
 | TC-MANUAL-004 | 录屏/演示视频（`record_demo.mjs`） | ❌ 本轮未执行（需要 ffmpeg 与人工审片） |
-| TC-MANUAL-005 | GitHub Actions 远端实际运行 | ❌ 未执行：工作流文件已配置，本地 `ci:quick`/`ci:full` 已通过 |
+| TC-MANUAL-005 | GitHub Actions 远端实际运行 | ✅ 2026-12-23 已实跑：run 51116913872 quick **19/19 PASS**（3 分 09 秒，见质量报告 §12）；nightly 尚未验证 |
 | TC-MANUAL-006 | 真实 GPU 标题页 headless 帧率异常 | ⚠️ 观察项：D3D11 标题 rAF 采样 20.6–34.7fps（最终轮 22.5fps），点击/游玩 60.4fps；未定位，未设门禁 |
 | TC-MANUAL-007 | 原生窗口端 6 帧动画/标题与真实 GPU 观感 | ⚠️ 仅通过浏览器截图/临时探针目视检查，未做真人观感评审 |
 | TC-MANUAL-008 | P3-S 新系统真人试玩（半心/魂心、商店 3 格、挑战房、恶魔交易、Boss 新招、24 件池/套装手感与平衡） | ❌ 未执行：仅有无头规则断言与 GreedyBot 小样本；无真人试玩/平衡结论 |

@@ -185,7 +185,7 @@ npm run ci:full
 - 真实 GPU QA 使用本机 Chrome D3D11 硬件渲染（实测 NVIDIA RTX 4060 Laptop，游玩帧率采样通过）；手机端为 375×667 触屏视口模拟，不是实体手机。
 - 音频 QA 用 WebAudio 输出端 Analyser 测音乐/射击 RMS（点击与纯键盘两条路径），**不是人耳听感评审或真人盲测**。
 - Playwright 失败现场写在 `qa/reports/p2/e2e-failures/<case>-<时间>/`（`screenshot.png + console.log + meta.json + trace.zip`，已忽略）。
-- 已知未执行/待人工：GitHub Actions 远端运行、实体手机真机、人耳听感与真人盲测、录屏/演示视频、跨平台确定性。
+- 已知未执行/待人工：实体手机真机、人耳听感与真人盲测、录屏/演示视频、跨平台确定性。GitHub Actions 远端 `quick` 已于 2026-12-23 实跑通过（run 51116913872，见 `docs/qa/quality-report.md` §12）；`nightly` 尚未验证。
 
 ## 目录结构
 
@@ -212,7 +212,7 @@ binding-of-Duoduo/
 │  ├─ build_web.mjs               生产/QA Web 构建入口
 │  ├─ cli/                        common、sim、replay、trace_diff、verify_p1、p2_runtime_tests、property_tests、e2e_playwright、smoke_run、godot_import、p3_balance_sample
 │  └─ ci/                         lib.mjs、quick.mjs、full.mjs（本地与 GitHub Actions 同源）
-├─ .github/workflows/ci.yml       PR 快套件 + Nightly 全量（已配置，远端未实际执行）
+├─ .github/workflows/ci.yml       PR 快套件 + Nightly 全量（quick 远端已跑通；nightly 未验证，见质量报告 §12）
 ├─ docs/                          架构、确定性规格与实测、素材来源、AI 声明、item-catalog、ADR（0001/0002 P3-S、0004 P3-A、0005 P3-A+、0006 P3-C、0007 P3-D、0008 P3-B）、QA 文档（test-plan/test-cases/bug-report/quality-report/balance-report/p3-sweep-report）
 ├─ package.json / package-lock.json
 ├─ .gitignore / .gitattributes

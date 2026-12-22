@@ -34,7 +34,7 @@
 | L3 浏览器回归 | P0 冒烟/五态视觉/选角/X 模式、P1 QA Bridge 13 项、真实 GPU + 375×667 触屏视口、WebAudio 输出端 RMS 自动化 | `web_*.mjs`、`qa/tools/web_bridge_check.mjs`、`qa/tools/web_gpu_mobile_qa.mjs`、`qa/tools/audio_qa.mjs` | ✅ 全通过（详见质量报告 §8） |
 | L4 P3-S 小样本报告 | 12 局 GreedyBot（seeds 1–12，2400 tick 上限）健壮性/结果分布/道具协同频次 | `npm run test:p3-balance`（`scripts/cli/p3_balance_sample.mjs`） | ✅ 12 局 0 错误；写入 `docs/qa/balance-report.md`（非人类难度结论） |
 | L4 性能 | 逻辑无头性能基线 + Web idle/play/testmode 基线 JSON、环境指纹、阈值 50fps 门禁 | `npm run test:perf-logic`、`npm run qa:perf`、`node qa/tools/config-guards.mjs --perf qa/reports/web_perf/perf.json` | ✅ 已采集并设门禁（本机数据见质量报告 §8） |
-| CI | PR 快套件（19 步，含 `godot-import` 先于运行时套件）+ Nightly 全量（含 E2E 3 连、P1 验收、属性全量） | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ⚠️ P3-S 轮本地全通过；P3-A 轮 `ci:quick` 两次前 16 步 PASS 后 `web-perf` FAIL（testmode 28.2/27.8<50；单独 `qa:perf` 曾 60.0/59.7/60.0 PASS，连续浏览器回归后波动，旧构建负载时 25.3 也失败，非 P3-A 回归；质量报告 §10.3）；**Boss 扩展后未重跑 ci:quick/ci:full**；GitHub Actions 远端未实际执行 |
+| CI | PR 快套件（19 步，含 `godot-import` 先于运行时套件）+ Nightly 全量（含 E2E 3 连、P1 验收、属性全量） | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ⚠️ P3-S 轮本地全通过；P3-A 轮 `ci:quick` 两次前 16 步 PASS 后 `web-perf` FAIL（testmode 28.2/27.8<50；单独 `qa:perf` 曾 60.0/59.7/60.0 PASS，连续浏览器回归后波动，旧构建负载时 25.3 也失败，非 P3-A 回归；质量报告 §10.3）；**Boss 扩展后未重跑 ci:quick/ci:full**；2026-12-23 远端 CI 修复：run 51116913872 quick **19/19 PASS**（3 分 09 秒；hosted 帧率仅记录），详见质量报告 §12；nightly 未验证 |
 
 ## 3. 运行环境
 
@@ -47,7 +47,7 @@
 | 属性测试工具 | fast-check 5.0.1（Node）；Python 3.12.12 本机存在但 pip 无法安装 Hypothesis，改由 Node fast-check 对 Godot 500 种子数据集做属性检查 |
 | ffmpeg | 未用于 P2；录音/录屏未执行 |
 
-CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24 + Godot 4.7.2（chickensoft-games/setup-godot v2 + 导出模板）+ 系统 Chrome；本机无法启动远端 runner，工作流尚未在 GitHub 实际执行；跨平台确定性未验证前，回放/金标摘要按平台标签隔离。本地 Windows 通过 `npm run ci:quick` / `npm run ci:full` 使用同一套脚本验证。
+CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24 + Godot 4.7.2（chickensoft-games/setup-godot v2 + 导出模板）+ 系统 Chrome；2026-12-23 起 GitHub Actions 远端已实跑 quick 并跑通（run 51116913872，质量报告 §12）；nightly 未验证；hosted runner 无 GPU，帧率只记录（`gateAdvisory`）。跨平台确定性未验证前，回放/金标摘要按平台标签隔离。本地 Windows 通过 `npm run ci:quick` / `npm run ci:full` 使用同一套脚本验证。
 
 ## 4. 环境变量约定
 
