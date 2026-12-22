@@ -214,8 +214,11 @@ func _draw() -> void:
 	if GameState.state == GameState.ST_TITLE or GameState.room.is_empty():
 		return
 	_draw_tiles()
+	_draw_room_markings()
+	_draw_room_ao()
 	_draw_decals()
 	_draw_door_hints()
+	_draw_wall_torches()
 	_draw_pedestals()
 	_draw_dropped_items()
 	_draw_shop_items()
@@ -237,6 +240,111 @@ func _draw() -> void:
 	_draw_fade()
 	_draw_lights()
 	_draw_fx_overlay()
+
+## 墙脚软阴影：从房间内沿向中心叠 5 层渐淡暗带，给平铺地板一点体积感。
+func _draw_room_ao() -> void:
+	if not Config.QUALITY_ENABLED or GameState.room.is_empty():
+		return
+	var room := GameState.room
+	var cols := DungeonGenerator.room_cols(room)
+	var rows := DungeonGenerator.room_rows(room)
+	var px := float(Config.TILE * Config.SCALE)
+	var o := _screen(0.0, 0.0)
+	var left := o.x + px
+	var top := o.y + px
+	var right := o.x + float(cols) * px - px
+	var bottom := o.y + float(rows) * px - px
+	if right <= left or bottom <= top:
+		return
+	for i in range(5):
+		var w := 4.0 + float(i) * 5.0
+		var al := 0.105 - float(i) * 0.019
+		if al <= 0.0:
+			continue
+		var c := Color(0.03, 0.02, 0.04, al)
+		draw_rect(Rect2(left, top, right - left, w), c)
+		draw_rect(Rect2(left, bottom - w, right - left, w), c)
+		draw_rect(Rect2(left, top, w, bottom - top), c)
+		draw_rect(Rect2(right - w, top, w, bottom - top), c)
+
+## 壁灯主题色：[外焰, 内焰]；霜地偏冷蓝、熔岩偏橙红、泥地偏暖橙。
+func _torch_palette() -> Array:
+	match GameState.floor:
+		2:
+			return [Color(0.52, 0.78, 1.0), Color(0.88, 0.97, 1.0)]
+		3:
+			return [Color(1.0, 0.36, 0.16), Color(1.0, 0.78, 0.38)]
+		_:
+			return [Color(1.0, 0.56, 0.22), Color(1.0, 0.86, 0.48)]
+
+## 顶墙壁灯位置（世界坐标，贴近顶墙下沿，避免被顶部 HUD 遮住）。
+func _torch_points() -> Array:
+	var room := GameState.room
+	if room.is_empty():
+		return []
+	var cols := DungeonGenerator.room_cols(room)
+	var rw := float(cols * Config.TILE)
+	return [Vector2(rw * 0.25, Config.TILE - 2.5), Vector2(rw * 0.75, Config.TILE - 2.5)]
+
+func _draw_wall_torches() -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	var pal := _torch_palette()
+	var outer: Color = pal[0]
+	var inner: Color = pal[1]
+	var t := GameState.time
+	for tp in _torch_points():
+		var s := _screen(tp.x, tp.y)
+		var cx := roundf(s.x)
+		var base_y := roundf(s.y)
+		# 铁托架与铆钉（贴在顶墙下沿，火焰向上窜）
+		draw_rect(Rect2(cx - 6.0, base_y + 2.0, 12.0, 3.0), Color(0.16, 0.12, 0.12))
+		draw_rect(Rect2(cx - 2.0, base_y + 5.0, 4.0, 8.0), Color(0.25, 0.18, 0.16))
+		draw_rect(Rect2(cx - 5.0, base_y + 12.0, 10.0, 3.0), Color(0.13, 0.09, 0.10))
+		draw_rect(Rect2(cx - 7.0, base_y + 1.0, 2.0, 2.0), Color(0.38, 0.30, 0.22))
+		draw_rect(Rect2(cx + 5.0, base_y + 1.0, 2.0, 2.0), Color(0.38, 0.30, 0.22))
+		# 火苗（两团动态多边形 + 灯芯）
+		var f1 := sin(t * 10.0 + tp.x * 0.11) * 2.0
+		var f2 := sin(t * 15.0 + tp.x * 0.07) * 1.6
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - 6.0, base_y), Vector2(cx + 6.0, base_y),
+			Vector2(cx + 3.0 + f2, base_y - 7.0), Vector2(cx + f1, base_y - 15.0),
+			Vector2(cx - 2.0 + f2 * 0.5, base_y - 7.0),
+		]), Color(outer.r, outer.g, outer.b, 0.92))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - 3.0, base_y), Vector2(cx + 3.0, base_y),
+			Vector2(cx + 1.5 + f2 * 0.5, base_y - 4.5), Vector2(cx + f1 * 0.4, base_y - 9.0),
+			Vector2(cx - 1.5, base_y - 4.0),
+		]), Color(inner.r, inner.g, inner.b, 0.95))
+		draw_circle(Vector2(cx, base_y - 1.5), 2.0, Color(1.0, 0.98, 0.86, 0.9))
+		# 向上飘的火星
+		for k in range(2):
+			var life := fposmod(t * 1.3 + float(k) * 0.5 + tp.x * 0.01, 1.0)
+			var ex := cx + sin(t * 3.0 + float(k) * 2.1 + tp.x) * 4.0
+			var ey := base_y - 9.0 - life * 13.0
+			draw_rect(Rect2(roundf(ex), roundf(ey), 2.0, 2.0),
+				Color(inner.r, inner.g, inner.b, (1.0 - life) * 0.65))
+
+## Boss 房地面警示法阵（纯表现，画在地板之上、实体之下）。
+func _draw_room_markings() -> void:
+	var room := GameState.room
+	if room.is_empty() or not Config.QUALITY_ENABLED:
+		return
+	if String(room.get("type", "")) != "boss":
+		return
+	var s := _screen(DungeonGenerator.room_w(room) * 0.5, DungeonGenerator.room_h(room) * 0.5)
+	var pulse := 0.5 + 0.5 * sin(GameState.time * 1.7)
+	if _glow != null:
+		draw_texture_rect(_glow, Rect2(s.x - 150.0, s.y - 150.0, 300.0, 300.0),
+			false, Color(0.72, 0.22, 0.18, 0.09 + 0.05 * pulse))
+	var col := Color(0.80, 0.26, 0.22, 0.16 + 0.08 * pulse)
+	draw_arc(s, 118.0, 0.0, TAU, 48, col, 3.0)
+	draw_arc(s, 96.0, 0.0, TAU, 40, Color(col.r, col.g, col.b, col.a * 0.75), 2.0)
+	for k in range(8):
+		var aa := TAU * float(k) / 8.0 + GameState.time * 0.10
+		var dir := Vector2(cos(aa), sin(aa))
+		draw_line(s + dir * 100.0, s + dir * 114.0, Color(col.r, col.g, col.b, col.a * 1.2), 4.0)
+		draw_circle(s + dir * 118.0, 2.5, Color(col.r, col.g, col.b, col.a * 1.4))
 
 ## 房间清场 / Boss 入场与阶段转换 / 低血受击的屏幕边缘脉冲（纯表现）。
 func _draw_fx_overlay() -> void:
@@ -266,6 +374,108 @@ func _edge_glow(c: Color, strength: float, top: float) -> void:
 		draw_rect(Rect2(0, Config.CANVAS_H - w, Config.CANVAS_W, w), col)
 		draw_rect(Rect2(0, top, w, Config.CANVAS_H - top), col)
 		draw_rect(Rect2(Config.CANVAS_W - w, top, w, Config.CANVAS_H - top), col)
+
+## 地板材质细节使用的确定性伪随机数（区间 [a, b]）；不触碰任何 RNG 流。
+func _decor_rand(state: Array, a: float, b: float) -> float:
+	state[0] = (int(state[0]) * 1103515245 + 12345) & 0x7fffffff
+	return a + (b - a) * float(state[0]) / 2147483647.0
+
+func _img_plot(img: Image, x: int, y: int, c: Color, a: float) -> void:
+	if x < 24 or y < 24 or x >= img.get_width() - 24 or y >= img.get_height() - 24:
+		return
+	var base := img.get_pixel(x, y)
+	img.set_pixel(x, y, base.lerp(c, a))
+
+func _img_line(img: Image, x0: int, y0: int, x1: int, y1: int, c: Color, a: float) -> void:
+	var dx := absi(x1 - x0)
+	var dy := -absi(y1 - y0)
+	var sx := 1 if x0 < x1 else -1
+	var sy := 1 if y0 < y1 else -1
+	var err := dx + dy
+	var guard := 0
+	while guard < 64:
+		guard += 1
+		_img_plot(img, x0, y0, c, a)
+		if x0 == x1 and y0 == y1:
+			break
+		var e2 := 2 * err
+		if e2 >= dy:
+			err += dy
+			x0 += sx
+		if e2 <= dx:
+			err += dx
+			y0 += sy
+
+## 按楼层主题烘焙地面细节：泥地（裂纹/苔藓/水洼/砂砾）、霜地（裂纹/霜斑/冰面）、熔岩（发光裂隙/灰烬）。
+func _bake_floor_decor(img: Image, floor_n: int, dv: int, cols: int, rows: int) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	if w < 80 or h < 80:
+		return
+	var state := [(dv * 7919 + floor_n * 104729 + cols * 31 + rows * 17 + 12345) & 0x7fffffff]
+	var dark := Color(0.12, 0.09, 0.08)
+	var light := Color(0.80, 0.72, 0.56)
+	# 裂纹 / 熔岩裂隙
+	var cracks := 3
+	for k in range(cracks):
+		var x := int(_decor_rand(state, 36.0, float(w - 36)))
+		var y := int(_decor_rand(state, 36.0, float(h - 36)))
+		var ang := _decor_rand(state, 0.0, TAU)
+		var segs := 3 + int(_decor_rand(state, 0.0, 2.99))
+		for seg in range(segs):
+			var nx := clampi(x + int(cos(ang) * _decor_rand(state, 4.0, 9.0)), 28, w - 29)
+			var ny := clampi(y + int(sin(ang) * _decor_rand(state, 4.0, 9.0)), 28, h - 29)
+			_img_line(img, x + 1, y + 1, nx + 1, ny + 1, dark, 0.40)
+			if floor_n == 3:
+				_img_line(img, x, y, nx, ny, Color(1.0, 0.42, 0.14), 0.65)
+			else:
+				_img_line(img, x, y, nx, ny, light, 0.12)
+			x = nx
+			y = ny
+			ang += _decor_rand(state, -0.7, 0.7)
+	# 苔藓 / 霜斑 / 灰烬
+	for p in range(3):
+		var cx := int(_decor_rand(state, 38.0, float(w - 38)))
+		var cy := int(_decor_rand(state, 38.0, float(h - 38)))
+		var rad := _decor_rand(state, 6.0, 13.0)
+		for j in range(34):
+			var a2 := _decor_rand(state, 0.0, TAU)
+			var r2 := _decor_rand(state, 0.0, rad)
+			var px := clampi(int(float(cx) + cos(a2) * r2), 28, w - 29)
+			var py := clampi(int(float(cy) + sin(a2) * r2 * 0.65), 28, h - 29)
+			var pc := Color(0.26, 0.38, 0.24)
+			var pa := 0.50
+			if floor_n == 2:
+				pc = Color(0.62, 0.80, 0.90)
+				pa = 0.40
+			elif floor_n == 3:
+				pc = Color(0.20, 0.14, 0.13)
+				pa = 0.55
+			_img_plot(img, px, py, pc, pa)
+	# 水洼（1 层泥水 / 2 层薄冰）
+	if floor_n != 3:
+		for p in range(2):
+			var cx := int(_decor_rand(state, 42.0, float(w - 42)))
+			var cy := int(_decor_rand(state, 42.0, float(h - 42)))
+			var rx := _decor_rand(state, 7.0, 13.0)
+			var ry := _decor_rand(state, 3.0, 5.5)
+			var water := Color(0.17, 0.24, 0.31) if floor_n != 2 else Color(0.58, 0.76, 0.86)
+			var wa := 0.44 if floor_n != 2 else 0.34
+			for yy in range(int(-ry), int(ry) + 1):
+				for xx in range(int(-rx), int(rx) + 1):
+					var u := float(xx) / rx
+					var v := float(yy) / ry
+					if u * u + v * v <= 1.0:
+						_img_plot(img, cx + xx, cy + yy, water, wa)
+			for k in range(2):
+				var hx := cx - int(rx * 0.45) + k * 3
+				var hy := cy - int(ry * 0.4)
+				_img_plot(img, hx, hy, Color(0.86, 0.94, 1.0), 0.30)
+	# 细碎砂砾
+	for k in range(24):
+		var sx := int(_decor_rand(state, 30.0, float(w - 30)))
+		var sy := int(_decor_rand(state, 30.0, float(h - 30)))
+		_img_plot(img, sx, sy, light if k % 2 == 0 else dark, 0.26)
 
 ## 房间地板是静态的：按楼层 + 装饰相位 + 本房尺寸预合成底图。
 func _floor_bg(floor_n: int, dv: int, cols: int, rows: int) -> ImageTexture:
@@ -317,6 +527,8 @@ func _floor_bg(floor_n: int, dv: int, cols: int, rows: int) -> ImageTexture:
 		var wx := int(posmod(i * 73 + 19, w))
 		var wy := int(posmod(i * 47 + 11, h))
 		img.set_pixel(wx, wy, img.get_pixel(wx, wy).darkened(0.10))
+	# 材质细节（裂纹/苔藓/水洼/砂砾）烘焙进地板缓存，每帧零额外 draw call。
+	_bake_floor_decor(img, floor_n, dv, cols, rows)
 	# 中心暖光 + 房间边缘压暗，模拟环境光衰减
 	var cx := float(w) * 0.5
 	var cy := float(h) * 0.5
@@ -1345,15 +1557,35 @@ func _draw_lights() -> void:
 		return
 	var pseudo := Config.QUALITY_ENABLED and Config.QUALITY_PSEUDO_3D
 	if _glow != null and pseudo:
+		var amb: Color = Config.FLOOR_TINTS.get(GameState.floor, Color(1.0, 0.70, 0.40))
+		var amb_a := Config.AMBIENT_WARM
+		if GameState.floor == 2:
+			amb_a *= 0.70
+		elif GameState.floor == 3:
+			amb_a *= 0.65
 		draw_texture_rect(_glow, Rect2(0, Config.HUD_H, Config.CANVAS_W,
 			Config.CANVAS_H - Config.HUD_H), false,
-			Color(1.0, 0.70, 0.40, Config.AMBIENT_WARM))
+			Color(amb.r, amb.g, amb.b, amb_a))
 	if _glow != null:
 		var s := _screen(p["x"], p["y"])
 		var breathe := 1.0 + 0.07 * sin(GameState.time * 2.4)
 		var rad := 230.0 * breathe
 		draw_texture_rect(_glow, Rect2(s.x - rad, s.y - rad, rad * 2.0, rad * 2.0),
 			false, Color(1.0, 0.72, 0.42, 0.15 if pseudo else 0.18))
+		# 顶墙两盏壁灯的暖/冷光池（带轻微火焰呼吸）
+		var pal := _torch_palette()
+		var gc: Color = pal[0]
+		var gi: Color = pal[1]
+		for tp in _torch_points():
+			var ts := _screen(tp.x, tp.y)
+			var fl := 1.0 + 0.07 * sin(GameState.time * 9.0 + tp.x * 0.09) \
+				+ 0.03 * sin(GameState.time * 17.0 + tp.x * 0.3)
+			var trad := 100.0 * fl
+			draw_texture_rect(_glow, Rect2(ts.x - trad, ts.y - trad + 20.0, trad * 2.0, trad * 2.0),
+				false, Color(gc.r, gc.g, gc.b, 0.30))
+			if _trail_glow != null:
+				draw_texture_rect(_trail_glow, Rect2(ts.x - 24.0, ts.y - 18.0, 48.0, 48.0),
+					false, Color(gi.r, gi.g, gi.b, 0.32))
 	if pseudo:
 		if _vignette3d != null:
 			draw_texture_rect(_vignette3d, Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), false)

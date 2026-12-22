@@ -236,18 +236,30 @@ func _draw_hud() -> void:
 	var hurt_pulse := clampf(1.0 - (now - _hurt_at) / 0.35, 0.0, 1.0)
 	var coin_pulse := clampf(1.0 - (now - _coin_at) / 0.30, 0.0, 1.0)
 	var combo_pulse := clampf(1.0 - (now - _combo_at) / 0.22, 0.0, 1.0)
+	# HUD 石质底 + 铜边外框（纯表现）
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.HUD_H), Config.HUD_BG)
-	draw_rect(Rect2(0, 62, Config.CANVAS_W, 2), Color(0, 0, 0))
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, 18), Color(0.10, 0.10, 0.145, 0.50))
+	draw_rect(Rect2(0, 18, Config.CANVAS_W, 22), Color(0.065, 0.065, 0.10, 0.50))
+	draw_rect(Rect2(0, 40, Config.CANVAS_W, 22), Color(0.046, 0.046, 0.072, 0.70))
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, 2), Color(0.20, 0.18, 0.24, 0.85))
+	draw_rect(Rect2(0, 62, Config.CANVAS_W, 2), Color(0.028, 0.025, 0.040, 1.0))
+	draw_rect(Rect2(0, 62, Config.CANVAS_W, 1), Color(0.62, 0.47, 0.30, 0.62))
+	for sx in [4.0, Config.CANVAS_W - 8.0]:
+		draw_rect(Rect2(sx, 5, 4, 4), Color(0.62, 0.47, 0.30, 0.55))
+		draw_rect(Rect2(sx + 1, 6, 2, 2), Color(0.18, 0.13, 0.10, 0.9))
+	for sx in [386.0, 512.0, 864.0]:
+		draw_line(Vector2(sx, 6), Vector2(sx, 58), Color(1, 1, 1, 0.055), 1.0)
 	# 心
 	var max_h := int(p["maxHearts"])
 	var hp := float(p["hearts"])
 	var hw := roundf(13.0 * 2.3)
 	var hh := roundf(12.0 * 2.3)
-	draw_rect(Rect2(4, 4, minf(8.0 + max_h * 30.0, 372.0), hh + 8),
-		Color(0.04, 0.04, 0.07, 0.75))
+	var heart_panel := Rect2(4, 4, minf(8.0 + max_h * 30.0, 372.0), 33.0)
+	draw_rect(heart_panel, Color(0.035, 0.035, 0.06, 0.80))
+	draw_rect(heart_panel, Color(0.62, 0.47, 0.30, 0.38), false, 1.0)
+	draw_rect(Rect2(5, 5, heart_panel.size.x - 2.0, 1.0), Color(1, 1, 1, 0.06))
 	if hurt_pulse > 0.0:
-		draw_rect(Rect2(4, 4, minf(8.0 + max_h * 30.0, 372.0), hh + 8),
-			Color(1.0, 0.22, 0.28, 0.22 * hurt_pulse))
+		draw_rect(heart_panel, Color(1.0, 0.22, 0.28, 0.22 * hurt_pulse))
 	var hs := 1.0 + hurt_pulse * 0.16
 	for i in range(max_h):
 		var x := 10.0 + i * 30.0
@@ -265,15 +277,19 @@ func _draw_hud() -> void:
 				else:
 					var src := Rect2(0, 0, tex.get_width() * 0.5, tex.get_height())
 					draw_texture_rect_region(tex, Rect2(sx, sy, sw * 0.5, sh), src)
-	# 资源：图标收进 64px 条内，与怒气条分区
-	var cs := 1.0 + coin_pulse * 0.30
+	# 资源：金币 / 炸弹 / 钥匙各一块铜边小底板
+	for chip in [[8.0, 52.0], [70.0, 56.0], [128.0, 58.0]]:
+		var cr := Rect2(float(chip[0]), 37.0, float(chip[1]), 25.0)
+		draw_rect(cr, Color(0.035, 0.035, 0.06, 0.80))
+		draw_rect(cr, Color(0.62, 0.47, 0.30, 0.30), false, 1.0)
+	var cs := 1.0 + coin_pulse * 0.16
 	_icon("coin", 24.0 - 12.0 * cs, 50.0 - 12.0 * cs, 24.0 * cs, 24.0 * cs)
-	_txt(str(p["coins"]), 38, 42, 1.5, Color(1, 0.84, 0.42))
-	_icon("bombPickup", 76, 38, 24, 24)
-	_txt(str(p["bombs"]), 102, 42, 1.5, Color(1, 1, 1))
-	_icon("key", 136, 38, 24, 24)
-	_txt(str(p["keys"]), 162, 42, 1.5, Color(1, 1, 1))
-	_txt("B炸弹 E交互", 196, 42, 1.3, Color(0.416, 0.416, 0.510))
+	_txt(str(p["coins"]), 38, 44, 1.5, Color(1, 0.84, 0.42))
+	_icon("bombPickup", 76, 39, 22, 22)
+	_txt(str(p["bombs"]), 102, 44, 1.5, Color(1, 1, 1))
+	_icon("key", 136, 39, 22, 22)
+	_txt(str(p["keys"]), 162, 44, 1.5, Color(1, 1, 1))
+	_txt("B炸弹 E交互", 196, 43, 1.25, Color(0.416, 0.416, 0.510))
 	# 统计：多行收进 HUD 条内，不再溢出到游戏区（P1 增加种子显示）
 	_txt("时间 %dS" % int(GameState.runTimer), 392, 1, 1.15, Color(0.85, 0.85, 0.92))
 	_txt("楼层 %d" % GameState.floor, 392, 13, 1.15, Color(0.85, 0.85, 0.92))
@@ -418,12 +434,19 @@ func _draw_banners() -> void:
 
 func _draw_rage_bar() -> void:
 	var frac := clampf(GameState.rage / Config.RAGE_MAX, 0.0, 1.0)
-	draw_rect(Rect2(268, 42, 124, 20), Color(0.45, 0.45, 0.53))
-	draw_rect(Rect2(270, 44, 120, 16), Color(0.18, 0.18, 0.24))
+	# 铜边外框 + 内槽 + 刻度 + 顶部高光
+	draw_rect(Rect2(266, 40, 128, 22), Color(0.035, 0.033, 0.055, 0.86))
+	draw_rect(Rect2(266, 40, 128, 22), Color(0.62, 0.47, 0.30, 0.48), false, 1.0)
+	draw_rect(Rect2(270, 44, 120, 16), Color(0.095, 0.09, 0.135))
 	var col := Color(1.0, 0.55, 0.25) if frac < 1.0 else Color(1.0, 0.83, 0.30)
 	if frac >= 1.0 and int(floor(GameState.time * 6.0)) % 2 == 0:
 		col = Color.WHITE
-	draw_rect(Rect2(270, 44, 120 * frac, 16), col)
+	if frac > 0.0:
+		draw_rect(Rect2(270, 44, 120.0 * frac, 16.0), col)
+		draw_rect(Rect2(270, 44, 120.0 * frac, 4.0), Color(1, 1, 1, 0.22))
+	for k in range(1, 4):
+		var tx := 270.0 + float(k) * 30.0
+		draw_line(Vector2(tx, 45.0), Vector2(tx, 59.0), Color(0, 0, 0, 0.30), 1.0)
 	var p: Dictionary = GameState.player
 	if frac >= 1.0:
 		_txt("R " + String(p.get("rageName", "")), 330, 48, 1.2, Color(0.1, 0.08, 0.12), true)
@@ -452,11 +475,13 @@ func _draw_active_slot() -> void:
 		_txt("无道具", 880, 30, 1.2, Color(0.5, 0.5, 0.6))
 		return
 	var def: Dictionary = active["def"]
+	draw_rect(Rect2(888, 2, 42, 45), Color(0.035, 0.035, 0.06, 0.80))
+	draw_rect(Rect2(888, 2, 42, 45), Color(0.62, 0.47, 0.30, 0.35), false, 1.0)
 	_icon("itemIcons_" + String(def["id"]), 894, 6, 33.6, 33.6)
 	_txt(String(active["name"]), 880, 30, 1.2, Color(1, 1, 1), true)
 	var charge := clampf(float(p.get("activeCharge", 0.0)), 0.0, 1.0)
-	draw_rect(Rect2(894, 42, 34, 4), Color(0.15, 0.15, 0.2))
-	draw_rect(Rect2(894, 42, 34 * charge, 4),
+	draw_rect(Rect2(894, 42, 34, 3), Color(0.10, 0.10, 0.15))
+	draw_rect(Rect2(894, 42, 34.0 * charge, 3),
 		Color(0.37, 0.69, 1.0) if charge >= 1.0 else Color(0.55, 0.55, 0.7))
 	_txt("空格使用", 884, 52, 1.1, Color(0.6, 0.6, 0.7))
 	if float(p.get("shield", 0.0)) > 0.0:
