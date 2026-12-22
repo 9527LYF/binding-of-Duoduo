@@ -78,8 +78,8 @@
 | TC-E2E-001 | Playwright 关键路径：换角色+开局 / 暂停 tick 冻结+恢复 / 过门 / X 测试模式射击移动；关键用例连续 3 次；失败四件套 | `npm run test:e2e`（默认 `--repeat=3`） | ✅ P3-S 后 `ci:full` 复跑 4 用例 × 3 次 = 12/12 通过（125.7s）；过门用例按只读 Bridge 的 `room.doors` 方向走真实门（修复仅东西门起始房随机失败）；故意失败探针生成 `screenshot.png + console.log + meta.json + trace.zip` 四件套（`qa/reports/p2/e2e-failures/`）。拾取/结算/商店/交易未做浏览器 E2E，由运行时断言覆盖 |
 | TC-PERF-001 | 逻辑性能 + Web 性能基线/阈值/环境指纹 | `npm run test:perf-logic`、`npm run qa:perf`、`config-guards.mjs --perf perf.json` | ✅ 逻辑（P3-S 全量）：generate_100=846.8ms、sim_600=456.7ms、newrun_50=387.7ms（阈值各 <8000ms）；Web：idle 60.0 / play 58.3 / testmode 58.3 fps（slowFrames 0/3/5，errors=0），门禁 PASS（详见质量报告 §9.3） |
 | TC-CI-001 | PR 快套件 + Nightly 全量；报告/失败包可下载 | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ✅ 本地 Windows 同源脚本实测：最终 HEAD `fa5fadf` 干净工作区 quick **19/19 步 PASS**（含远端 PR 的 `godot-import` 步与 `web_smoke` waitUntil=load 调整；E2E 4/4+探针，构建 `gitDirty=false`）；**P3-S 后 full 19/19 步 PASS**（verify_p1 18/18、runtime-all 84、property 500 种子、E2E 12/12，详见质量报告 §9.3）。GitHub Actions 工作流已配置（PR quick / nightly full + artifact 上传），2026-12-23 远端 run 51116913872 quick **19/19 PASS**（3 分 09 秒；hosted 帧率仅记录；质量报告 §12）；nightly 未验证 |
-| TC-DOC-001 | 文档数字与报告一致、无旧 IP 词、README 致敬唯一 | `npm run test:guards` + 人工核对 | ✅ 守卫 132/132（去 IP / README 唯一 / 文档存在）；本报告、质量报告 §10、ADR 0001/0002/0004 与 balance-report 已同步 |
-| TC-BOT-001 | `ExplorerBot` / `--bot=random|explorer` | `sim.mjs --bot=explorer` 等 | ⏳ P3-D 未实现，CLI 明确退出 2（未改变） |
+| TC-DOC-001 | 文档数字与报告一致、无旧 IP 词、README 致敬唯一 | `npm run test:guards` + 人工核对 | ✅ 守卫 135/135（去 IP / README 唯一 / 文档存在）；本报告、质量报告 §13、ADR 0001/0002/0004/0006/0007/0008 与 balance-report/p3-sweep-report 已同步 |
+| TC-BOT-001 | `ExplorerBot` / `--bot=random|explorer` | `sim.mjs --bot=explorer` 等 | ✅ `explorer` 已实现（`P3D-BOT-01`、CLI `--bot=explorer` 与 26 局小矩阵）；`random` 仍明确退出 2 |
 
 ## E2. P3-S 玩法切片（24 件池道具 / 5 池 / 16 协同 / 1 套装 / 半心 / 商店 / 挑战 / 交易 / Boss 招式）
 
@@ -144,7 +144,7 @@
 | TC-P3D-BOT-001 | `ExplorerBot` 可创建，按房型价值探索；小矩阵批量报告 | `test:unit` P3D-BOT-01；`npm run test:p3-sweep` | ✅ Bot 存在；26 局报告 `docs/qa/p3-sweep-report.md`；Bot 是规则代理，不代表人类 |
 | TC-P3D-REPLAY-001 | replay-v4 示例重录并回放 | `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json` | ✅ seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p3-5`；initial `504679e01ae57ae2…`，final `00938ae02a437994…`，6 checkpoints |
 | TC-P3D-UI-001 | 标题 `1`–`5` 元信息/种子码输入/档案面板/结局显示 | `config-guards` 静态守卫（`_draw_seed_input`/`_draw_meta_archive`/`Endings.desc`/26 输入动作） | ⚠️ 静态接线通过；本轮未执行真实浏览器 E2E-09～13 |
-| TC-P3D-WEB-001 | P3 完整版重建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | 见质量报告 §12（本轮构建/复验结果回填；旧轮数字为历史） |
+| TC-P3D-WEB-001 | P3 完整版重建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | 见质量报告 §13（本轮构建/复验结果回填；旧轮数字为历史） |
 | TC-P3D-BALANCE-001 | P3 完整版小样本 GreedyBot 报告 | `npm run test:p3-balance` | 见 `docs/qa/balance-report.md`（规则代理，非人类难度结论） |
 
 ## F. 未执行 / 需人工确认（不得写成已验证）

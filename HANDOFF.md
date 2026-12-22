@@ -3,7 +3,7 @@
 > 更新时间：2026-12-23 ｜ 当前分支：`main`（以 `git log -1` 为准）
 > 当前版本：`GAME_VERSION=0.5.0`、`RULESET_VERSION=ruleset-p3-5`、`CONTENT_VERSION=content-p3-4`
 > 确定性格式：`snapshot-v4` / `digest-v4` / `replay-v4`
-> 阶段：**P0 + P1 + P2 + P3 完整版（P3-S + P3-A + P3-A+ + P3-B/C/D）已完成并本机实测**；P5 发布包装未做；浏览器 E2E-09～13 与部分新协同的独立行为场景未在本轮执行（见质量报告 §12）。
+> 阶段：**P0 + P1 + P2 + P3 完整版（P3-S + P3-A + P3-A+ + P3-B/C/D）已完成并本机实测**；P5 发布包装未做；浏览器 E2E-09～13 与部分新协同的独立行为场景未在本轮执行（见质量报告 §13）。
 
 ---
 
@@ -34,13 +34,13 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 - 如果新增了带 `class_name` 的 `.gd` 文件，先运行 `npm run assets:import`（或 `godot --headless --path game --import`）刷新 `.godot/global_script_class_cache.cfg`；否则会出现 `Identifier "Floors" not declared in the current scope` 的假性解析错误。
 - 当前 P3 完整版（`ruleset-p3-5`）实测基线：
-  - `npm run test:guards`：**135/135**（静态检查，非单元测试；`--perf` 环境项见质量报告 §12）。
+  - `npm run test:guards`：**135/135**（静态检查，非单元测试；`--perf` 环境项见质量报告 §13）。
   - `npm run test:runtime`：**101/101**（unit 75、scene 11、prop 5、boss 7、perf 3），0 引擎错误。
   - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true；fast-check 500 runs PASS。
   - `npm run test:smoke`：PASS（测试模式 36 道具/24 协同；900 tick）。
   - `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json`：PASS（seed 42/朵朵/ScriptedBot/360 tick，final `00938ae02a4379946e31bba43c409d67f4b80b881c3043fd105709ed59c72001`）。
   - `npm run qa:sprites`：**234 张 / 25 组 × 6 帧 PASS**；`npm run qa:hero-art`：PASS（36/36）。
-  - `npm run build:web` / `build:web:qa` / `qa:bridge`：本轮复验结果见质量报告 §12（构建产物不入库）。
+  - `npm run build:web` / `build:web:qa` / `qa:bridge`：本轮复验结果见质量报告 §13（构建产物不入库）。
   - `npm run test:p3-balance` 与 `npm run test:p3-sweep`：真实仿真报告见 `docs/qa/balance-report.md`、`docs/qa/p3-sweep-report.md`（小矩阵 26 局；Bot 是规则代理）。
 
 ---
@@ -52,7 +52,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 - **P3-D**：`Modifiers` 管线、5 契约（CT-01..CT-05，CT-01+CT-05 互斥）、6 挑战（barehand/glasscannon/chainreaction/notrade/timed/eliterush）、3 结局（归一/清白者/逃出地牢）、`SeedCodec`、`Daily`、`MetaStore` 档案/历史/解锁（LIVE 写入，历史上限 50，原子写/损坏备份）、`ExplorerBot`；`P3D-MOD-01`、`P3D-ENDING-01`、`P3D-SEED-01`、`P3D-META-01`、`P3D-BOT-01`。
 - **UI / CLI**：标题页 `1` 契约、`2` 挑战、`3` 每日、`4` 档案/历史、`5` 种子码输入（`Controls` 唯一文本输入入口）；HUD 显示种子码/模式/结局；CLI 支持 `--contracts/--challenge/--daily/--seed-code/--bot=explorer`；`--bot=random` 仍拒绝。`npm run test:p3-sweep` 生成小矩阵报告（26 局）。
 - **版本/格式**：`0.5.0` / `ruleset-p3-5` / `content-p3-4`；`snapshot-v4` / `digest-v4` / `replay-v4`；`qa/replay/example-replay-v4.json` 重录并通过；旧规则回放退出码 3。
-- **本轮实测**：guards 135/135；runtime 101/101；prop 3000 层 0 违反；smoke PASS；sprites 234 张/25 组；hero-art PASS；回放 PASS；小矩阵 26 局报告已生成。浏览器 E2E-09～13 未执行，部分新协同只有组合断言，详见质量报告 §12。
+- **本轮实测**：guards 135/135；runtime 101/101；prop 3000 层 0 违反；smoke PASS；sprites 234 张/25 组；hero-art PASS；回放 PASS；小矩阵 26 局报告已生成。浏览器 E2E-09～13 未执行，部分新协同只有组合断言，详见质量报告 §13。
 
 ---
 
@@ -154,7 +154,7 @@ node scripts/cli/replay.mjs qa/replay/example-replay-v4.json --out=qa/reports/p2
    - 隐藏房锚点必须保持 `combat` 且被保护，不能分配给 item/treasure/shop/challenge/elite/curse/sacrifice；`secretCandidate` 两侧门格/方向/锚点要同步。
    - Boss 最远比较必须排除 `deal` 旁挂房；`challenge` 必须在 mainPath 之外；`treasure/shop` 必须是死路；概率房未命中回落 combat、命中≤1/层。
    - 增加新房间/状态字段时同步 `Digest.ROOM_KEYS`/world 字段、`_audit_floor`、`property_tests.mjs`、`qa_test_runner.gd` 与文档。
-6. **测试口径**：守卫是静态检查，不能代替运行时。当前权威：guards **135/135**、runtime **101/101**（unit 75、scene 11、prop 5、boss 7、perf 3）、prop 3000 层 0 违反、sprites 234 张/25 组、hero-art PASS、smoke PASS、example replay-v4 PASS、小矩阵 26 局报告。**P3 完整版本轮未重跑**浏览器 E2E-09～13、`ci:quick`/`ci:full`、GPU/音频、`verify_p1` 200 局；Web 构建/只读 Bridge 复验见质量报告 §12，不要写成旧版数字或全部通过。
+6. **测试口径**：守卫是静态检查，不能代替运行时。当前权威：guards **135/135**、runtime **101/101**（unit 75、scene 11、prop 5、boss 7、perf 3）、prop 3000 层 0 违反、sprites 234 张/25 组、hero-art PASS、smoke PASS、example replay-v4 PASS、小矩阵 26 局报告。**P3 完整版本轮未重跑**浏览器 E2E-09～13、`ci:quick`/`ci:full`、GPU/音频、`verify_p1` 200 局；Web 构建/只读 Bridge 复验见质量报告 §13，不要写成旧版数字或全部通过。
 7. **已知观察项**：无头退出偶发 `WARNING: N ObjectDB instances were leaked at exit`（BUG-0011，不判失败）；标题页 headless D3D11 rAF 低帧率 BUG-0014 未定位（非门禁）；BUG-0010 心形基线半透明像素待确认。
 
 ---

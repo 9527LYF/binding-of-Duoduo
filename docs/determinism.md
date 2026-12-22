@@ -236,5 +236,5 @@
   - `npm run qa:sprites`：**234 张 / 25 组 × 6 帧 PASS**；`npm run qa:hero-art`：PASS（36/36）。
   - `npm run test:p3-sweep`：小矩阵 26 局（3 角色 × 5 种子 ExplorerBot 基线 + 6 挑战 + 3 契约 + 2 每日，maxTicks 2400）；原始 JSONL 在 `qa/reports/p3/`（忽略），汇总/报告 `docs/qa/p3-sweep-report.md`、`p3-sweep-summary.json`、`p3-sweep-runs.csv`（Bot 是规则代理，不代表人类）。
   - `npm run test:p3-balance`：重跑小样本 GreedyBot 报告（结果见 `docs/qa/balance-report.md`，仅健壮性）。
-- 本轮未复跑：浏览器 E2E-09～13、`ci:quick`/`ci:full`、`verify_p1` 200 局重验收、真实 D3D11 GPU、WebAudio RMS、稳定 Web 性能门禁；Web 构建与只读 Bridge 复验见质量报告 §12。未做真人试玩/平衡评审，不声明人类难度/通关率。
+- 本轮未复跑：浏览器 E2E-09～13、`ci:quick`/`ci:full`、`verify_p1` 200 局重验收、真实 D3D11 GPU、WebAudio RMS、稳定 Web 性能门禁；Web 构建与只读 Bridge 复验见质量报告 §13。未做真人试玩/平衡评审，不声明人类难度/通关率。
 - 已知限制：部分新协同/被动（stormchain/thornburst/turretlink/frostsoul 等）只有组合断言或静态接线，未逐件独立场景；诅咒房进入支付由 `_enter_room` 代码路径 + 奖励 unit 覆盖，未新增完整浏览器场景；标题/档案/种子码 UI 只做静态守卫与单元级路径检查，未做真实浏览器点击回归。

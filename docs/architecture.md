@@ -119,7 +119,7 @@ node scripts/ci/quick.mjs / node scripts/ci/full.mjs                        （P
 ```text
 qa/tools/
 ├─ env.mjs                 统一路径（REPO_ROOT/GAME_DIR/REPORTS_DIR）、outDir、browserEnv（CHROME_PATH 必填校验）
-├─ config-guards.mjs       静态配置守卫（135 项：P0/P1 + P2 6 帧覆盖/播放接线 + P3-S 池/构筑/半心/房间/Boss + P3-A/P3-A+ 楼层/生成器/摘要 + **P3-B/C/D 36 道具/24 协同/3 套装/交易/爆破/契约/挑战/结局/档案/ExplorerBot/UI** + 234 资产；--perf 环境项见质量报告 §12）
+├─ config-guards.mjs       静态配置守卫（135 项：P0/P1 + P2 6 帧覆盖/播放接线 + P3-S 池/构筑/半心/房间/Boss + P3-A/P3-A+ 楼层/生成器/摘要 + **P3-B/C/D 36 道具/24 协同/3 套装/交易/爆破/契约/挑战/结局/档案/ExplorerBot/UI** + 234 资产；--perf 环境项见质量报告 §13）
 ├─ extend_bosses.mjs        **Boss 扩展新增**：程序化绘制 boss4 腐沼巨蟾 / boss5 霜羽雪鸮 / boss6 熔心炎兽 32×32 基线帧 0/1
 ├─ extend_actor_frames.mjs 角色 2..5 帧（经 icon_art 重绘）与 25 组敌人/Boss 2..5 帧（基线 0/1 确定性位移/倾斜/镜像）
 ├─ icon_art.mjs / redraw_icons.mjs / refine_sprites.mjs / art_qa.mjs / hero_art_qa.mjs   像素资产脚本与 QA

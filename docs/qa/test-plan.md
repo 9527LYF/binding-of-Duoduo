@@ -121,7 +121,7 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 ## 8. P3-B/C/D 当前实现与实测（v0.5.0 / ruleset-p3-5，2026-12-23）
 
 - 范围：36 件池道具（8 主动）/24 协同/3 套装/角色初始物；天使/恶魔交易、炸弹破岩/隐藏门、诅咒/牺牲支付；`Modifiers`/5 契约/6 挑战/3 结局/种子码/每日/档案/历史/解锁/`ExplorerBot`/标题 UI/批量仿真。
-- 设计文档：`docs/item-catalog.md`、`docs/adr/0006-health-economy-and-deals.md`、`0007-modifiers-meta-progression.md`、`0008-p3-b-items-synergies-sets.md`；规格/实测 `docs/determinism.md` §15；质量报告 §12。
+- 设计文档：`docs/item-catalog.md`、`docs/adr/0006-health-economy-and-deals.md`、`0007-modifiers-meta-progression.md`、`0008-p3-b-items-synergies-sets.md`；规格/实测 `docs/determinism.md` §15；质量报告 §13。
 - 实测入口与结果：
   - `npm run test:guards` **135/135**（静态，非运行时）；`npm run test:runtime` **101/101**（unit 75、scene 11、prop 5、boss 7、perf 3）；`npm run test:prop` 3000 层 0 违反；`npm run test:smoke` PASS；`npm run qa:sprites` 234 张/25 组；`qa:hero-art` PASS。
   - `node scripts/cli/replay.mjs qa/replay/example-replay-v4.json` PASS（seed 42/360 tick；initial `504679e01ae57ae2…`，final `00938ae02a437994…`）。
