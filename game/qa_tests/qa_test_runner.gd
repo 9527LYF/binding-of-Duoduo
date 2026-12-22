@@ -183,46 +183,48 @@ func _suite_unit() -> void:
 	p = GameState.player
 	p["invincible"] = 0.0
 	p["shield"] = 0.0
-	var hearts0 := float(p["hearts"])
-	Combat.hurt_player(0.5)
-	_ok("CMB-05", is_equal_approx(float(p["hearts"]), hearts0 - 0.5) and float(p["invincible"]) > 0.0,
-		"hurt %.2f and iframe %.2f" % [float(p["hearts"]), float(p["invincible"])])
-	var hearts1 := float(p["hearts"])
-	Combat.hurt_player(0.5)
-	_ok("CMB-06", is_equal_approx(float(p["hearts"]), hearts1), "invincible ignores second hit")
+	p["soulHp"] = 0
+	var red0 := int(p["redHp"])
+	Combat.hurt_player(1)
+	_ok("CMB-05", int(p["redHp"]) == red0 - 1 and float(p["invincible"]) > 0.0,
+		"hurt 1 half: redHp %d -> %d iframe %.2f" % [red0, int(p["redHp"]), float(p["invincible"])])
+	var red1 := int(p["redHp"])
+	Combat.hurt_player(1)
+	_ok("CMB-06", int(p["redHp"]) == red1, "invincible ignores second hit")
 	p["invincible"] = 0.0
 	p["shield"] = 1.0
-	hearts1 = float(p["hearts"])
-	Combat.hurt_player(1.0)
-	_ok("CMB-07", is_equal_approx(float(p["hearts"]), hearts1) and float(p["shieldFlash"]) > 0.0, "shield blocks hit")
+	red1 = int(p["redHp"])
+	Combat.hurt_player(1)
+	_ok("CMB-07", int(p["redHp"]) == red1 and float(p["shieldFlash"]) > 0.0, "shield blocks hit")
 	p["shield"] = 0.0
 	p["invincible"] = 0.0
-	p["hearts"] = 0.5
-	Combat.hurt_player(1.0)
-	_ok("CMB-08", bool(p["dead"]), "lethal damage sets dead")
+	p["soulHp"] = 0
+	p["redHp"] = 1
+	Combat.hurt_player(1)
+	_ok("CMB-08", bool(p["dead"]) and int(p["redHp"]) == 0, "lethal half-heart damage sets dead")
 
-	# ---- HP / ITEM
+	# ---- HP / ITEM / 半心模型
 	s = _new_session(904)
 	p = GameState.player
-	p["maxHearts"] = 3
-	p["hearts"] = 1.0
+	p["redContainers"] = 6
+	p["redHp"] = 2
 	ItemEffects.add_max_heart(p, 1)
-	_ok("HP-01", int(p["maxHearts"]) == 4 and is_equal_approx(float(p["hearts"]), 2.0),
-		"maxHearts=%d hearts=%.1f" % [int(p["maxHearts"]), float(p["hearts"])])
-	p["maxHearts"] = Config.MAX_HEARTS
-	p["hearts"] = float(Config.MAX_HEARTS)
+	_ok("HP-01", int(p["redContainers"]) == 8 and int(p["redHp"]) == 4,
+		"redContainers=%d redHp=%d (half units)" % [int(p["redContainers"]), int(p["redHp"])])
+	p["redContainers"] = Config.MAX_RED_HALF
+	p["redHp"] = Config.MAX_RED_HALF
 	ItemEffects.add_max_heart(p, 1)
-	_ok("HP-02", int(p["maxHearts"]) == Config.MAX_HEARTS, "maxHearts cap=%d" % Config.MAX_HEARTS)
-	p["hearts"] = 1.0
+	_ok("HP-02", int(p["redContainers"]) == Config.MAX_RED_HALF, "redContainers cap=%d half" % Config.MAX_RED_HALF)
+	p["redHp"] = 2
 	GameState.equip_active(p, Items.by_id("potion"))
 	p["activeReady"] = true
 	ItemEffects.use_active(p)
-	_ok("HP-03", is_equal_approx(float(p["hearts"]), 2.0) and not bool(p["activeReady"]), "potion heals 1 and consumes charge")
-	p["hearts"] = float(p["maxHearts"])
+	_ok("HP-03", int(p["redHp"]) == 4 and not bool(p["activeReady"]), "potion heals 2 half (1 heart) and consumes charge")
+	p["redHp"] = int(p["redContainers"])
 	p["activeReady"] = true
 	ItemEffects.use_active(p)
-	_ok("HP-04", bool(p["activeReady"]) and is_equal_approx(float(p["hearts"]), float(p["maxHearts"])),
-		"potion at full hp is not consumed")
+	_ok("HP-04", bool(p["activeReady"]) and int(p["redHp"]) == int(p["redContainers"]),
+		"potion at full red hp is not consumed")
 
 	# ---- PICK
 	s = _new_session(905)
@@ -237,10 +239,10 @@ func _suite_unit() -> void:
 	GameState.pickups.append({"id": GameState.next_id(), "kind": "bomb", "x": p["x"], "y": p["y"], "t": 0.0})
 	PickupSystem.collect_nearby(p, 1.0 / 60.0)
 	_ok("PICK-02", int(p["keys"]) == 1 and int(p["bombs"]) == 1, "key+bomb collected")
-	p["hearts"] = 1.0
-	GameState.draws.append({"id": GameState.next_id(), "x": p["x"], "y": p["y"], "t": 0.0})
+	p["redHp"] = 2
+	GameState.draws.append({"id": GameState.next_id(), "kind": "red", "x": p["x"], "y": p["y"], "t": 0.0})
 	PickupSystem.collect_nearby(p, 1.0 / 60.0)
-	_ok("PICK-03", is_equal_approx(float(p["hearts"]), 2.0) and GameState.draws.is_empty(), "heart drop heals 1")
+	_ok("PICK-03", int(p["redHp"]) == 4 and GameState.draws.is_empty(), "red heart drop heals 2 half")
 	var room: Dictionary = GameState.room
 	var dmg0 := float(p["damage"])
 	room["pedestals"] = [{"id": GameState.next_id(), "x": p["x"], "y": p["y"], "item": Items.by_id("dmg")}]
@@ -248,7 +250,7 @@ func _suite_unit() -> void:
 	_ok("PICK-04", float(p["damage"]) > dmg0 and (room["pedestals"] as Array).is_empty(),
 		"pedestal item applied: dmg %.2f -> %.2f" % [dmg0, float(p["damage"])])
 	GameState.chests = [{"id": GameState.next_id(), "x": p["x"], "y": p["y"], "open": false, "locked": true,
-		"item": Items.by_id("dmg"), "room": room}]
+		"item": Items.by_id("speed"), "room": room}]
 	p["keys"] = 0
 	var taken0 := GameState.itemsTaken
 	PickupSystem.open_chest(GameState.chests[0])
@@ -272,23 +274,31 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION != "" and Config.RULESET_VERSION == "ruleset-p1-2" and Config.TICK_RATE == 60,
-		"%s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.TICK_RATE])
+	_ok("CFG-01", Config.GAME_VERSION == "0.3.0" and Config.RULESET_VERSION == "ruleset-p3-1"
+		and Config.CONTENT_VERSION == "content-p3-1" and Config.TICK_RATE == 60,
+		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
 	_ok("CHAR-01", Characters.count() == 3 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
 		and String(Characters.by_id("landou")["id"]) == "landou"
 		and String(Characters.by_id("juanjuan")["id"]) == "juanjuan", "3 characters")
 	var snap := {"a": 1.23456, "b": 0.00002, "z": [3.14159]}
 	var cj1 := Digest.canonical_json(snap)
 	var cj2 := Digest.canonical_json(snap)
-	_ok("BUILD-01", cj1 == cj2 and cj1.contains("\"a\":1.2346") and cj1.contains("\"b\":0"), "canonical rounding stable")
+	var snap_gd := Digest.SNAPSHOT_VERSION == "snapshot-v2" and Digest.DIGEST_VERSION == "digest-v2"
+	_ok("BUILD-01", cj1 == cj2 and cj1.contains("\"a\":1.2346") and cj1.contains("\"b\":0") and snap_gd, "canonical rounding stable; snapshot-v2/digest-v2")
 	GameState.new_run("duoduo", 111, {})
-	var first: Dictionary = GameState.roll_item("test")
-	_ok("BUILD-02", String(first["id"]) == String(Items.DEFS[Items.DEFS.size() - 1]["id"]),
-		"roll_item keeps legacy reverse order: %s" % String(first["id"]))
+	var pool_seen := {}
+	var pool_ok := true
 	for i in range(Items.DEFS.size()):
-		GameState.roll_item("test")
-	var fallback: Dictionary = GameState.roll_item("test")
-	_ok("BUILD-03", String(fallback["id"]) == "dmg", "exhausted pool falls back to dmg")
+		var it: Dictionary = GameState.roll_item("item")
+		var iid := String(it["id"])
+		if pool_seen.has(iid):
+			pool_ok = false
+		pool_seen[iid] = true
+	_ok("BUILD-02", pool_ok and pool_seen.size() == Items.DEFS.size() and int(GameState.poolExhausted) == 0,
+		"treasure pool draws 24 unique items without replacement: %d" % pool_seen.size())
+	var fallback: Dictionary = GameState.roll_item("item")
+	_ok("BUILD-03", String(fallback["id"]) == "fallback" and int(GameState.poolExhausted) == 1,
+		"exhausted pool explicit fallback=%s poolExhausted=%d" % [String(fallback["id"]), int(GameState.poolExhausted)])
 	GameState.new_run("duoduo", 111, {})
 	GameState.kills = 5
 	GameState.combo = 4
@@ -300,6 +310,442 @@ func _suite_unit() -> void:
 	GameState.goto_next_floor()
 	_ok("FLOW-02", GameState.floor == fl0 + 1 and not GameState.world.is_empty() and GameState.room.is_empty(),
 		"goto_next_floor -> floor %d" % GameState.floor)
+
+	# ================= P3-S：池 / 协同 / 构筑 / 半心 / 商店 / 挑战 / 交易 / Boss =================
+	# ---- 权重池骨架
+	var pools_ok: bool = ItemPools.is_valid_pool("treasure") and ItemPools.is_valid_pool("shop")
+	pools_ok = pools_ok and ItemPools.is_valid_pool("boss") and ItemPools.is_valid_pool("deal")
+	pools_ok = pools_ok and ItemPools.is_valid_pool("deal_devil") and ItemPools.is_valid_pool("deal_angel")
+	pools_ok = pools_ok and ItemPools.is_valid_pool("risk")
+	pools_ok = pools_ok and ItemPools.members("deal_devil").size() >= 2 and ItemPools.members("deal_angel").size() >= 2 and ItemPools.members("risk").size() >= 1
+	var every_in_pool: bool = true
+	for d in Items.DEFS:
+		var has_pool := false
+		for pid in d.get("pools", []):
+			if ["treasure", "shop", "boss", "deal_devil", "deal_angel", "risk"].has(String(pid)):
+				has_pool = true
+		if not has_pool:
+			every_in_pool = false
+	var active_cnt := Items.active_ids().size()
+	_ok("P3-POOL-01", pools_ok and every_in_pool and active_cnt == 5 and Items.DEFS.size() == 24,
+		"5 池可解析（deal 含 devil/angel）；24 件池道具/5 主动；每件至少属 1 池")
+
+	var nw: Dictionary = ItemPools.normalized_weights("treasure")
+	var nw_sum := 0.0
+	var w_common := 0.0
+	var w_epic := 0.0
+	for wid in nw.keys():
+		nw_sum += float(nw[wid])
+		match String(Items.by_id(String(wid))["tier"]):
+			"common": w_common += float(nw[wid])
+			"epic": w_epic += float(nw[wid])
+	var boss_members: Array = ItemPools.members("boss")
+	var boss_no_common := true
+	for bd in boss_members:
+		if String(bd["tier"]) == "common":
+			boss_no_common = false
+	var devil_ok: bool = true
+	for dd in ItemPools.members("deal_devil"):
+		if not (dd.get("pools", []) as Array).has("deal_devil"):
+			devil_ok = false
+	_ok("P3-POOL-02", is_equal_approx(nw_sum, 1.0) and w_common > w_epic and boss_no_common and devil_ok,
+		"归一化和=%.4f 普通权重 %.2f > 史诗 %.2f；boss 池无普通、devil 成员合法" % [nw_sum, w_common, w_epic])
+
+	var idx_lo := ItemPools.weighted_index("boss", boss_members, 0.0)
+	var idx_hi := ItemPools.weighted_index("boss", boss_members, 0.999999)
+	_ok("P3-POOL-03", idx_lo == 0 and idx_hi == boss_members.size() - 1,
+		"权重轮盘边界: r=0 -> 0, r->1 -> %d (members=%d)" % [idx_hi, boss_members.size()])
+
+	# ---- 16 协同
+	var s3 := _new_session(7001)
+	var p3: Dictionary = GameState.player
+	var syn_all_ok: bool = true
+	for d in Synergies.DEFS:
+		p3["owned"] = {}
+		for nid in d["need"]:
+			p3["owned"][String(nid)] = true
+		BuildResolver.resolve(p3)
+		if not Synergies.has_syn(p3, String(d["key"])):
+			syn_all_ok = false
+	_ok("P3-SYN-01", Synergies.DEFS.size() == 16 and syn_all_ok and Sets.count(p3) == Sets.count(p3),
+		"16 组协同逐组仅凭 need 即可激活（顺序无关/只走 BuildResolver）")
+
+	# 旧 18 件对照（数值按原规则迁移到半心/整数口径）
+	p3["owned"] = {"dmg": true, "rate": true}
+	BuildResolver.resolve(p3)
+	var old_a: bool = is_equal_approx(float(p3["damage"]), 2.7) and is_equal_approx(float(p3["fireCd"]), 0.42 * 0.75) \
+		and bool(p3["pierce"]) and is_equal_approx(float(p3["synDmgMult"]), 1.2)
+	p3["owned"] = {"glass": true, "dmg": true}
+	BuildResolver.resolve(p3)
+	var old_b: bool = is_equal_approx(float(p3["damage"]), 4.05) and is_equal_approx(float(p3["plusDmg"]), 1.8) and bool(p3["glass"])
+	p3["owned"] = {"rate": true, "speed": true}
+	BuildResolver.resolve(p3)
+	var old_c: bool = is_equal_approx(float(p3["fireCd"]), 0.42 * 0.75 * 0.8) and is_equal_approx(float(p3["moveSpeed"]), 182.0) \
+		and is_equal_approx(float(p3["shotSpeed"]), 360.0)
+	p3["owned"] = {"triple": true, "bounce": true}
+	BuildResolver.resolve(p3)
+	var old_d: bool = int(p3["multishot"]) == 5 and int(p3["synBounces"]) == 2
+	p3["owned"] = {"freeze": true, "homing": true}
+	BuildResolver.resolve(p3)
+	var old_e: bool = is_equal_approx(float(p3["freezeChance"]), 0.36) and bool(p3["homing"])
+	_ok("P3-SYN-02", old_a and old_b and old_c and old_d and old_e,
+		"旧 18 件对照：shred/glasscannon/overclock/volley/frostbite 数值与旧版一致")
+
+	# ---- 1 套装
+	p3["owned"] = {"mudspray": true, "bounce": true}
+	var si1: Dictionary = BuildResolver.resolve(p3)
+	var set_before: bool = (p3["sets"] as Dictionary).is_empty() and not bool(p3["setSticky"])
+	p3["owned"]["sprout"] = true
+	var si2: Dictionary = BuildResolver.resolve(p3)
+	var set_after: bool = Sets.has_set(p3, "sticky_family") and (si2["newSets"] as Array).has("sticky_family") \
+		and bool(p3["setSticky"]) and is_equal_approx(float(p3["synDmgMult"]), 1.15)
+	var dm1 := float(p3["synDmgMult"])
+	var si3: Dictionary = BuildResolver.resolve(p3)
+	var set_idem: bool = (si3["newSets"] as Array).is_empty() and is_equal_approx(float(p3["synDmgMult"]), dm1)
+	p3["owned"].erase("sprout")
+	BuildResolver.resolve(p3)
+	var set_off: bool = (p3["sets"] as Dictionary).is_empty() and not bool(p3["setSticky"])
+	_ok("P3-SET-01", Sets.DEFS.size() == 1 and Sets.pieces_of("sticky_family").size() == 3 and set_before and set_after and set_idem and set_off,
+		"黏黏家族 3 件：未齐不触发/集齐幂等/移件关闭，newSets=%s" % str(si2["newSets"]))
+
+	# ---- 构筑顺序无关 + 应用道具（容器收益）
+	var s4 := _new_session(7002)
+	var p4: Dictionary = GameState.player
+	var order_a := ["dmg", "rate", "freeze", "homing", "triple", "bounce", "speed"]
+	var order_b := ["speed", "bounce", "triple", "homing", "freeze", "rate", "dmg"]
+	p4["owned"] = {}
+	for oid in order_a:
+		p4["owned"][oid] = true
+	BuildResolver.resolve(p4)
+	var sig_a := [float(p4["damage"]), float(p4["fireCd"]), float(p4["shotSpeed"]), float(p4["moveSpeed"]),
+		int(p4["multishot"]), float(p4["freezeChance"]), float(p4["synDmgMult"]), int(p4["synBounces"]), bool(p4["pierce"])]
+	p4["owned"] = {}
+	for oid in order_b:
+		p4["owned"][oid] = true
+	BuildResolver.resolve(p4)
+	var sig_b := [float(p4["damage"]), float(p4["fireCd"]), float(p4["shotSpeed"]), float(p4["moveSpeed"]),
+		int(p4["multishot"]), float(p4["freezeChance"]), float(p4["synDmgMult"]), int(p4["synBounces"]), bool(p4["pierce"])]
+	ItemEffects.apply_item(p4, Items.by_id("heartup"), true)
+	var hu_ok: bool = int(p4["redContainers"]) == 8 and int(p4["redHp"]) == 8
+	var taken_before_dup := int(GameState.itemsTaken)
+	ItemEffects.apply_item(p4, Items.by_id("heartup"), true)
+	var dup_ok: bool = int(p4["redContainers"]) == 8 and int(GameState.itemsTaken) == taken_before_dup
+	_ok("P3-BUILD-01", str(sig_a) == str(sig_b) and hu_ok and dup_ok,
+		"A/B 两种拾取顺序派生值完全一致；heartup +2 半格容器并回 2 半格红心；重复拾取幂等")
+
+	# ---- hooks 与预算
+	var s5 := _new_session(7003)
+	var p5: Dictionary = GameState.player
+	p5["owned"] = {"lifesteal": true}
+	BuildResolver.resolve(p5)
+	p5["redHp"] = 2
+	p5["soulHp"] = 0
+	BuildResolver.dispatch(p5, "on_kill", {"enemy": {"id": -1, "x": 0.0, "y": 0.0}})
+	var hook_heal: bool = int(p5["redHp"]) == 3
+	p5["owned"] = {"lifesteal": true, "souljar": true, "mudspray": true, "bounce": true, "sprout": true}
+	BuildResolver.resolve(p5)
+	p5["soulHp"] = 0
+	p5["redHp"] = 4
+	var hits0 := int(GameState.chainBudgetHits)
+	for i in range(20):
+		BuildResolver.dispatch(p5, "on_kill", {"enemy": {"id": -1, "x": 0.0, "y": 0.0}})
+	var budget_ok: bool = int(GameState.chainBudgetHits) > hits0
+	_ok("P3-HOOK-01", hook_heal and budget_ok,
+		"on_kill：吸血回复 1 半格=%s；同 tick 超 24 次调度被预算截断 hits=%d" % [str(hook_heal), int(GameState.chainBudgetHits) - hits0])
+
+	# ---- 半心模型：伤害顺序 / 玻璃心 / 拾取 / 支付
+	var s6 := _new_session(7004)
+	var p6: Dictionary = GameState.player
+	p6["redContainers"] = 8
+	p6["redHp"] = 5
+	p6["soulHp"] = 3
+	p6["invincible"] = 0.0
+	p6["shield"] = 0.0
+	Combat.hurt_player(2)
+	var order1: bool = int(p6["soulHp"]) == 1 and int(p6["redHp"]) == 5
+	p6["invincible"] = 0.0
+	Combat.hurt_player(2)
+	var order2: bool = int(p6["soulHp"]) == 0 and int(p6["redHp"]) == 4
+	_ok("P3-HP-01", order1 and order2, "伤害先扣魂心再扣红心：5+3 -2 -> 5+1 -> 4+0")
+
+	var s7 := _new_session(7005)
+	var p7: Dictionary = GameState.player
+	ItemEffects.apply_item(p7, Items.by_id("glass"), true)
+	var glass_cap: bool = int(p7["redContainers"]) == 10 and int(p7["redHp"]) == 10
+	p7["redHp"] = 5
+	p7["soulHp"] = 0
+	p7["invincible"] = 0.0
+	p7["shield"] = 0.0
+	Combat.hurt_player(1)
+	var glass_hurt: bool = int(p7["redHp"]) == 3
+	_ok("P3-HP-02", glass_cap and glass_hurt and bool(p7["glass"]), "玻璃心 +2 颗红心容器；每次受伤额外 +1 半格（5->3）")
+
+	var s8 := _new_session(7006)
+	var p8: Dictionary = GameState.player
+	p8["soulHp"] = 0
+	GameState.draws.clear()
+	GameState.draws.append({"id": GameState.next_id(), "kind": "soul", "x": p8["x"], "y": p8["y"], "t": 0.0})
+	PickupSystem.collect_nearby(p8, 1.0 / 60.0)
+	var soul_gain: bool = int(p8["soulHp"]) == 2 and GameState.draws.is_empty()
+	p8["soulHp"] = Config.SOUL_CAP_HALF
+	GameState.draws.append({"id": GameState.next_id(), "kind": "soul", "x": p8["x"], "y": p8["y"], "t": 0.0})
+	PickupSystem.collect_nearby(p8, 1.0 / 60.0)
+	var soul_full: bool = int(p8["soulHp"]) == Config.SOUL_CAP_HALF and GameState.draws.size() == 1
+	GameState.draws.clear()
+	p8["redHp"] = int(p8["redContainers"])
+	GameState.draws.append({"id": GameState.next_id(), "kind": "red", "x": p8["x"], "y": p8["y"], "t": 0.0})
+	PickupSystem.collect_nearby(p8, 1.0 / 60.0)
+	var red_full: bool = int(p8["redHp"]) == int(p8["redContainers"]) and GameState.draws.size() == 1
+	GameState.draws.clear()
+	_ok("P3-HP-03", soul_gain and soul_full and red_full, "魂心掉落 +2 半格；魂心/红心满值时不消耗留在地上")
+
+	var s9 := _new_session(7007)
+	var p9: Dictionary = GameState.player
+	p9["soulHp"] = 1
+	p9["redHp"] = 3
+	var pay1: bool = Economy.pay_half_heart(p9) and int(p9["soulHp"]) == 0 and int(p9["redHp"]) == 3
+	var pay2: bool = Economy.pay_half_heart(p9) and int(p9["redHp"]) == 2
+	p9["redHp"] = 0
+	p9["soulHp"] = 0
+	var pay3: bool = not Economy.pay_half_heart(p9)
+	p9["redContainers"] = 6
+	p9["redHp"] = 6
+	var payc1: bool = Economy.pay_containers(p9, 2) and int(p9["redContainers"]) == 2 and int(p9["redHp"]) == 2
+	var payc2: bool = not Economy.pay_containers(p9, 1) and int(p9["redContainers"]) == 2
+	_ok("P3-HP-04", pay1 and pay2 and pay3 and payc1 and payc2,
+		"pay_half_heart 优先魂心、不足拒绝；pay_containers 扣容器并至少保留 1 颗红心（余额 2 半格）")
+
+	# ---- 商店公式 / 3 格 / 折扣 / 不重 roll
+	var price_ok: bool = Economy.shop_price(12, 0.0) == 12 and Economy.shop_price(12, 2.0) == 11 \
+		and Economy.shop_price(12, 20.0, 0.5) == 8 and Economy.shop_price(1, 100.0) >= 1
+	_ok("P3-SHOP-01", price_ok and is_equal_approx(Economy.shop_discount(20.0, 0.5), 0.35),
+		"价格公式 round(base*(1-clamp(luck*0.04+coupon,0,0.35))): 12/0->12, 12/2->11, 12/20+0.5->8")
+
+	var s10 := _new_session(7008)
+	var p10: Dictionary = GameState.player
+	var shop_room3: Dictionary = _find_room("shop")
+	if not shop_room3.is_empty():
+		main._enter_room(shop_room3, "w")
+	var shop_items: Array = shop_room3.get("shopItems", [])
+	var kinds := {"item": 0, "consumable": 0}
+	for it in shop_items:
+		if bool(it.get("bought", false)):
+			continue
+		kinds[String(it.get("kind", "item"))] = int(kinds.get(String(it.get("kind", "item")), 0)) + 1
+	var shop_three: bool = shop_items.size() == 3 and int(kinds["item"]) == 2 and int(kinds["consumable"]) == 1
+	var price_match: bool = true
+	var would_reroll := false
+	for it in shop_items:
+		var expect_p := Economy.shop_price(int(it["basePrice"]), float(p10["luck"]), BuildResolver.price_coupon(p10))
+		if int(it["price"]) != expect_p:
+			price_match = false
+	var ids_before := []
+	for it in shop_items:
+		ids_before.append("%s@%d" % [String(it["item"]["id"]), int(it["price"])])
+	# 金币不足不扣费
+	var pick_slot: Dictionary = shop_items[0]
+	p10["coins"] = int(pick_slot["price"]) - 1
+	p10["x"] = pick_slot["x"]
+	p10["y"] = pick_slot["y"]
+	PickupSystem.try_buy_shop_item(p10)
+	var poor_ok: bool = not bool(pick_slot.get("bought", false)) and int(p10["coins"]) == int(pick_slot["price"]) - 1
+	# 足够则扣费发货
+	p10["coins"] = int(pick_slot["price"])
+	PickupSystem.try_buy_shop_item(p10)
+	var buy_ok: bool = bool(pick_slot.get("bought", false)) and int(p10["coins"]) == 0
+	# 消耗品格：可用则生效，已满则拒绝且不扣费
+	var cons_slot: Dictionary = {}
+	for it in shop_items:
+		if String(it.get("kind", "")) == "consumable":
+			cons_slot = it
+	if not cons_slot.is_empty():
+		var cdef: Dictionary = cons_slot["item"]
+		match String(cdef["id"]):
+			"cons_heart":
+				p10["redHp"] = int(p10["redContainers"])
+			"cons_soul":
+				p10["soulHp"] = Config.SOUL_CAP_HALF
+		if String(cdef["id"]) in ["cons_heart", "cons_soul"]:
+			p10["coins"] = int(cons_slot["price"]) + 5
+			p10["x"] = cons_slot["x"]
+			p10["y"] = cons_slot["y"]
+			var coins_full_before := int(p10["coins"])
+			PickupSystem.try_buy_shop_item(p10)
+			var cons_refuse: bool = not bool(cons_slot.get("bought", false)) and int(p10["coins"]) == coins_full_before
+			# 使其可用后购买
+			if String(cdef["id"]) == "cons_heart":
+				p10["redHp"] = 2
+			else:
+				p10["soulHp"] = 0
+			PickupSystem.try_buy_shop_item(p10)
+			var cons_buy: bool = bool(cons_slot.get("bought", false)) and int(p10["coins"]) == coins_full_before - int(cons_slot["price"])
+			_ok("P3-SHOP-02", shop_three and price_match and poor_ok and buy_ok and cons_refuse and cons_buy,
+				"商店 3 格=2 道具+1 消耗品、价格与公式一致、金币不足拒绝、购买扣费、消耗品满值拒绝/可用生效")
+		else:
+			p10["coins"] = int(cons_slot["price"])
+			p10["x"] = cons_slot["x"]
+			p10["y"] = cons_slot["y"]
+			var kv0 := int(p10["keys"]) + int(p10["bombs"])
+			PickupSystem.try_buy_shop_item(p10)
+			var cons_buy2: bool = bool(cons_slot.get("bought", false)) and int(p10["coins"]) == 0 and (int(p10["keys"]) + int(p10["bombs"])) == kv0 + 1
+			_ok("P3-SHOP-02", shop_three and price_match and poor_ok and buy_ok and cons_buy2,
+				"商店 3 格=2 道具+1 消耗品、价格与公式一致、金币不足拒绝、购买扣费、钥匙/炸弹消耗品生效")
+	# 重进商店不重 roll
+	main._enter_room(shop_room3, "w")
+	var ids_after := []
+	for it in shop_items:
+		ids_after.append("%s@%d" % [String(it["item"]["id"]), int(it["price"])])
+	_ok("P3-SHOP-03", str(ids_before) == str(ids_after),
+		"重进商店库存/价格不重 roll: %s" % str(ids_after))
+	# 消耗品纯函数边界
+	var ct_p: Dictionary = GameState.player
+	ct_p["redHp"] = ct_p["redContainers"]
+	var heart_refuse: bool = not Economy.apply_consumable(ct_p, Consumables.by_id("cons_heart"))
+	ct_p["redHp"] = 2
+	var heart_use: bool = Economy.apply_consumable(ct_p, Consumables.by_id("cons_heart")) and int(ct_p["redHp"]) == 4
+
+	# ---- 安全宝藏房
+	var s11 := _new_session(7009)
+	var treasure_room: Dictionary = _find_room("treasure")
+	var treasure_ok: bool = not treasure_room.is_empty()
+	if treasure_ok:
+		main._enter_room(treasure_room, "w")
+		treasure_ok = (GameState.enemies as Array).is_empty() and not bool(treasure_room["locked"]) \
+			and (treasure_room["pedestals"] as Array).size() == 1 and (treasure_room["chests"] as Array).size() == 1 \
+			and bool(treasure_room["chests"][0]["locked"])
+	_ok("P3-TREASURE-01", treasure_ok and heart_refuse and heart_use,
+		"安全宝藏房无怪不锁门：基座 1 + 上锁箱 1；消耗品满值拒绝/可用生效")
+
+	# ---- 挑战房 2 波
+	var s12 := _new_session(7010)
+	GameState.floor = 2
+	GameState.start_floor()
+	main._sync_world()
+	var chall: Dictionary = _find_room("challenge")
+	var chall_ok: bool = not chall.is_empty()
+	if chall_ok:
+		main._enter_room(chall, "w")
+		var ch: Dictionary = chall["challenge"]
+		chall_ok = not ch.is_empty()
+		var alive0 := 0
+		for en in GameState.enemies:
+			if not bool(en.get("dead", false)):
+				alive0 += 1
+		var wave0_ok: bool = int(ch["total"]) == 2 and int(ch["wave"]) == 0 and not bool(ch["done"]) and alive0 >= 2 and bool(chall["locked"])
+		# 清掉第 1 波（动态循环处理分裂词缀）
+		var guard_k := 0
+		while guard_k < 80:
+			var found := false
+			for en in chall["enemies"]:
+				if not bool(en.get("dead", false)):
+					Combat.kill_enemy(en)
+					found = true
+					break
+			guard_k += 1
+			if not found:
+				break
+		var between_ok: bool = int(ch["wave"]) == 1 and not bool(ch["done"]) and float(ch["betweenT"]) > 0.0 \
+			and bool(chall["locked"]) and not bool(chall["cleared"]) and not Combat.room_cleared()
+		RoomRules.tick_between(chall, 0.5)
+		var wave1_alive := 0
+		for en in GameState.enemies:
+			if not bool(en.get("dead", false)):
+				wave1_alive += 1
+		var wave1_ok: bool = wave1_alive >= 2 and int(ch["wave"]) == 1
+		guard_k = 0
+		while guard_k < 120:
+			var found2 := false
+			for en in GameState.enemies:
+				if not bool(en.get("dead", false)):
+					Combat.kill_enemy(en)
+					found2 = true
+					break
+			guard_k += 1
+			if not found2:
+				break
+		var done_ok: bool = bool(ch["done"]) and bool(chall["cleared"]) and not bool(chall["locked"]) \
+			and (chall["pedestals"] as Array).size() == 1 and bool(ch["rewardGranted"])
+		_ok("P3-CHALLENGE-01", wave0_ok and between_ok and wave1_ok and done_ok,
+			"挑战房 2 波：首波 %d 只、波间锁门 pending、次波 %d 只、清完解锁并发奖励基座" % [alive0, wave1_alive])
+	else:
+		_ok("P3-CHALLENGE-01", false, "floor2 未生成挑战房")
+	_ok("P3-CHALLENGE-02", RoomRules.CHALLENGE_WAVES.size() == 2 and RoomRules.CHALLENGE_REWARD_POOL == "risk",
+		"挑战房波次配置 = 2 波，奖励来自 risk 池")
+
+	# ---- 恶魔交易房：Boss 清场后开启 / 2 报价 / 容器支付边界
+	var s13 := _new_session(7011)
+	var p13: Dictionary = GameState.player
+	var deal_room: Dictionary = _find_room("deal")
+	var boss_room13: Dictionary = _find_room("boss")
+	var deal_initial: bool = not deal_room.is_empty() and bool(deal_room.get("sealed", false)) and (deal_room.get("dealOffers", []) as Array).is_empty()
+	main._enter_room(boss_room13, "w")
+	var gkill := 0
+	while gkill < 30:
+		var fk := false
+		for en in GameState.enemies:
+			if not bool(en.get("dead", false)):
+				Combat.kill_enemy(en)
+				fk = true
+				break
+		gkill += 1
+		if not fk:
+			break
+	var deal_open: bool = not bool(deal_room.get("sealed", true)) and bool(boss_room13.get("exit", false))
+	main._enter_room(deal_room, "w")
+	var offers: Array = deal_room.get("dealOffers", [])
+	var offers_ok: bool = offers.size() == 2 and String(deal_room.get("dealType", "")) == "devil"
+	for o in offers:
+		if int(o.get("containers", 0)) < 1 or int(o.get("containers", 0)) > 2:
+			offers_ok = false
+		if String(o["item"]["id"]) != "fallback" and not (o["item"].get("pools", []) as Array).has("deal_devil"):
+			offers_ok = false
+	# 第一件：足够容器可买；第二件：只剩 1 颗红心容器时拒绝且不扣费
+	p13["redContainers"] = 12
+	p13["redHp"] = 12
+	p13["x"] = float(offers[0]["x"])
+	p13["y"] = float(offers[0]["y"])
+	var c0 := int(offers[0]["containers"])
+	PickupSystem.try_buy_deal(p13)
+	var bought0: bool = bool(offers[0]["bought"]) and int(GameState.devilDealsTaken) == 1
+	var after_buy_cap := int(p13["redContainers"])
+	var red_le_cap: bool = int(p13["redHp"]) <= int(p13["redContainers"])
+	p13["redContainers"] = 2
+	p13["redHp"] = 2
+	p13["x"] = float(offers[1]["x"])
+	p13["y"] = float(offers[1]["y"])
+	PickupSystem.try_buy_deal(p13)
+	var reject1: bool = not bool(offers[1]["bought"]) and int(p13["redContainers"]) == 2 and int(GameState.devilDealsTaken) == 1
+	_ok("P3-DEAL-01", deal_initial and deal_open and offers_ok and bought0 and red_le_cap and reject1,
+		"交易房初始 sealed→Boss 清场开启→2 个 devil 报价；可支付后 remaining=%d 且红心<=容器；仅剩 1 颗容器时拒绝" % after_buy_cap)
+
+	# ---- Boss 招式数据表
+	var bp_ok: bool = BossPatterns.DEFS.size() == 3
+	for bname in ["boss", "boss2", "boss3"]:
+		var nm := String(BossPatterns.NEW_MOVES.get(bname, ""))
+		var md: Dictionary = BossPatterns.def(bname, nm)
+		if md.is_empty() or float(md.get("weight", 0.0)) <= 0.0 or float(md.get("windup", 0.0)) <= 0.0:
+			bp_ok = false
+		if not BossPatterns.moves(bname).has(nm):
+			bp_ok = false
+	Rng.reset_run(7011)
+	var bp_pick_ok: bool = true
+	for bname in ["boss", "boss2", "boss3"]:
+		for i in range(40):
+			var picked := BossPatterns.pick(bname, i % 2 == 1)
+			if BossPatterns.def(bname, picked).is_empty():
+				bp_pick_ok = false
+	_ok("P3-BOSS-01", bp_ok and bp_pick_ok, "3 Boss 各新增 1 个数据表招式（mire/shards/pulse），权重轮盘只返回合法招式")
+
+	# ---- 快照 v2 字段
+	GameState.new_run("duoduo", 7012, {})
+	var snap_v2 := Digest.state_snapshot()
+	var v2_ok: bool = String(snap_v2["digestVersion"]) == "digest-v2" \
+		and (snap_v2["run"] as Dictionary).has("devilDealsTaken") and (snap_v2["run"] as Dictionary).has("poolExhausted") \
+		and (snap_v2["player"] as Dictionary).has("redContainers") and (snap_v2["player"] as Dictionary).has("soulHp") \
+		and (snap_v2["player"] as Dictionary).has("sets")
+	var start_room_snap: Dictionary = (snap_v2["world"]["rooms"] as Dictionary).get("0,0", {})
+	v2_ok = v2_ok and start_room_snap.has("sealed") and start_room_snap.has("challenge") and start_room_snap.has("dealOffers")
+	_ok("P3-DIGEST-01", v2_ok, "snapshot-v2 含半心字段、sets、devilDealsTaken/poolExhausted 与房间新字段")
 
 # ---------------------------------------------------------------- scene
 func _suite_scene() -> void:
@@ -447,12 +893,17 @@ func _suite_prop() -> void:
 		GameState.new_run("duoduo", seed_value, {})
 		var p: Dictionary = GameState.player
 		var p_bad := false
-		for key in ["hearts", "maxHearts", "damage", "shotSpeed", "fireCd", "moveSpeed", "x", "y", "range", "invincible", "shield"]:
+		for key in ["damage", "shotSpeed", "fireCd", "moveSpeed", "x", "y", "range", "invincible", "shield"]:
 			var v := float(p.get(key, 0.0))
 			if not _finite(v):
 				p_bad = true
-			if key in ["hearts", "maxHearts", "shield", "invincible"] and v < 0.0:
+			if key in ["shield", "invincible"] and v < 0.0:
 				p_bad = true
+		var rc := int(p.get("redContainers", 0))
+		var rh := int(p.get("redHp", 0))
+		var sh := int(p.get("soulHp", 0))
+		if rc < 2 or rc > Config.MAX_RED_HALF or rh < 0 or rh > rc or sh < 0 or sh > Config.SOUL_CAP_HALF:
+			p_bad = true
 		if p_bad:
 			negative += 1
 		for key in ["coins", "bombs", "keys"]:
@@ -598,8 +1049,9 @@ func _suite_boss() -> void:
 		if bool(boss.get("telegraph", false)):
 			saw_telegraph = true
 		ticks += 1
-	_ok("BOSS-01", bool(boss.get("dead", false)), "boss=%s killed ticks=%d kills=%d pdead=%s php=%.1f" % [
-		boss_name, ticks, GameState.kills, str(p.get("dead", false)), float(p["hearts"])])
+	_ok("BOSS-01", bool(boss.get("dead", false)), "boss=%s killed ticks=%d kills=%d pdead=%s pq=%d/%d" % [
+		boss_name, ticks, GameState.kills, str(p.get("dead", false)),
+		int(p.get("redHp", 0)) + int(p.get("soulHp", 0)), int(p.get("redContainers", 0))])
 	_ok("BOSS-02", saw_phase2, "phase2 observed=%s" % str(saw_phase2))
 	_ok("BOSS-03", saw_telegraph, "telegraph observed=%s" % str(saw_telegraph))
 	_ok("BOSS-04", GameState.kills >= kills0 + 1, "kill count incremented: %d -> %d" % [kills0, GameState.kills])

@@ -41,7 +41,7 @@ add('角色显示名与旧 IP 名称清零',
 	/\"name\":\s*\"朵朵\"/.test(chars) && /\"name\":\s*\"蓝豆\"/.test(chars) && /\"name\":\s*\"卷卷\"/.test(chars));
 
 const itemIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)"/g)].map((m) => m[1]);
-add('道具集合 = 18 且 id 唯一', itemIds.length === 18 && new Set(itemIds).size === 18, itemIds.length);
+add('道具集合 = 24 且 id 唯一（P3-S 池道具）', itemIds.length === 24 && new Set(itemIds).size === 24, itemIds.length);
 
 const enemyKeys = [...enemies.matchAll(/^\s*"([a-z0-9]+)":\s*\{/gm)].map((m) => m[1]);
 add('敌人集合 = 16', enemyKeys.length === 16 && new Set(enemyKeys).size === 16, enemyKeys.length);
@@ -56,7 +56,7 @@ add('游戏状态 = 6', missingStates.length === 0, missingStates.join(','));
 
 const baselineConsts = {
 	MAX_FLOOR: 3, RAGE_MAX: 100, DINO_DURATION: 8, BOMB_FUSE: 1.25, BOMB_RADIUS: 52,
-	BOMB_DMG: 6, CHEST_OPEN_DIST: 30, MAX_HEARTS: 12, ROOM_COLS: 17, ROOM_ROWS: 11,
+	BOMB_DMG: 6, CHEST_OPEN_DIST: 30, MAX_HEARTS: 12, MAX_RED_HALF: 24, SOUL_CAP_HALF: 12, ROOM_COLS: 17, ROOM_ROWS: 11,
 };
 const badConsts = [];
 for (const [name, want] of Object.entries(baselineConsts)) {
@@ -73,7 +73,7 @@ const syn = read('data/synergies.gd');
 const aff = read('data/room_affixes.gd');
 const trait = read('data/elite_traits.gd');
 const keysOf = (s) => [...s.matchAll(/\{"key":\s*"([a-z]+)"/g)].map((m) => m[1]);
-add('协同组数 = 8', keysOf(syn).length === 8, keysOf(syn).length);
+add('协同组数 = 16', keysOf(syn).length === 16, keysOf(syn).length);
 add('房间词缀数 = 6', keysOf(aff).length === 6, keysOf(aff).length);
 add('精英词缀数 = 4', keysOf(trait).length === 4, keysOf(trait).length);
 const needs = [...syn.matchAll(/"need":\s*\[([^\]]+)\]/g)]
@@ -82,7 +82,9 @@ const badNeed = [...new Set(needs)].filter((id) => !itemIds.includes(id));
 add('协同引用的道具 id 全部存在', badNeed.length === 0, badNeed.join(',') || `${new Set(needs).size} 个`);
 
 const wires = [
-	['systems/item_effects.gd', 'Depth.on_item_picked(p)'],
+	['systems/item_effects.gd', 'Depth.on_item_picked(p, info)'],
+	['systems/item_effects.gd', 'BuildResolver.resolve(p)'],
+	['systems/combat.gd', 'BuildResolver.dispatch'],
 	['systems/combat.gd', 'Depth.on_kill(e)'],
 	['systems/combat.gd', 'Depth.on_hurt()'],
 	['systems/combat.gd', 'Depth.loot_mult()'],
@@ -195,7 +197,7 @@ const hdMap = JSON.parse(read('assets/sprites_hd/sprites.json'));
 const baseKeys = Object.keys(baseMap);
 const missingHd = baseKeys.filter((k) => !hdMap[k]);
 add('精修覆盖包索引完整', missingHd.length === 0, `基线 ${baseKeys.length} / 覆盖 ${Object.keys(hdMap).length} / 缺失 ${missingHd.length}`);
-add('基线索引 = 197 且键唯一（含角色/敌人 6 帧扩展）', baseKeys.length === 197 && new Set(baseKeys).size === 197, baseKeys.length);
+add('基线索引 = 203 且键唯一（含角色/敌人 6 帧扩展与 6 个新道具图标）', baseKeys.length === 203 && new Set(baseKeys).size === 203, baseKeys.length);
 
 const hdDir = path.join(GAME_DIR, 'assets/sprites_hd');
 const hearts = ['heartFull', 'heartEmpty', 'heartItem'];
@@ -213,8 +215,11 @@ const sizeOK = redraw.rows.every((r) => baseMap[r.key] && hdMap[r.key] && (() =>
 	const target = ART_TARGETS[r.key] || [baseMap[r.key].w, baseMap[r.key].h];
 	return hdMap[r.key].w === target[0] && hdMap[r.key].h === target[1];
 })());
-add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 65 && changed.length === redraw.rows.length && sizeOK,
-	`报告 ${redraw.rows.length} / 实际变更 ${changed.length}`);
+const NEW_ITEM_ICON_KEYS = ['itemIcons_blink', 'itemIcons_purify', 'itemIcons_nova', 'itemIcons_sprout', 'itemIcons_orbit', 'itemIcons_souljar'];
+const oldRedrawRows = redraw.rows.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
+const oldChanged = changed.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
+add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 71 && oldChanged.length === oldRedrawRows.length && sizeOK,
+	`报告 ${redraw.rows.length} / 旧键实际变更 ${oldChanged.length}/${oldRedrawRows.length} / 新图标 6（基线即 PD-16 画法，与 HD 字节相同）`);
 add('重画清单覆盖全部重画键', [...REDRAW_KEYS].every((k) => redraw.rows.some((r) => r.key === k)), REDRAW_KEYS.size);
 
 const heroKeys = Object.keys(ART_TARGETS).filter((k) => k.startsWith('hero'));
@@ -431,8 +436,11 @@ add('P1 开局：显式种子入口 + 每局重置逻辑 ID/计数器',
 	&& stateGd.includes('Rng.reset_run(seed)') && stateGd.includes('func next_id() -> int')
 	&& stateGd.includes('next_id_counter = 0') && stateGd.includes('Depth.reset_run()')
 	&& stateGd.includes('Rng.generate_seed()'));
-add('P1 改牌保真：roll_item 仍保持原型逆序发牌（P3 再改池/权重）',
-	stateGd.includes('func roll_item(_where: String = "") -> Dictionary') && stateGd.includes('avail[avail.size() - 1]'));
+add('P3 改牌：roll_item 走权重池（不放回/池空显式降级，不再逆序发牌）',
+	stateGd.includes('func roll_item(where: String = "") -> Dictionary')
+	&& stateGd.includes('ItemPools.weighted_index(pool_id, candidates, Rng.randf("loot"))')
+	&& stateGd.includes('Items.FALLBACK.duplicate(true)') && stateGd.includes('poolExhausted += 1')
+	&& !stateGd.includes('avail[avail.size() - 1]'));
 
 const inputHits = linesMatching(/Input\.(?:is_action_pressed|is_action_just_pressed|is_action_just_released|is_physical_key_pressed|is_key_pressed)\b/).filter((h) => h.rel !== 'autoload/controls.gd');
 add('P1 输入：玩法代码直接 Input 读取 = 0（仅 Controls 白名单）', inputHits.length === 0, inputHits.slice(0, 4).map((h) => `${h.rel}:${h.line}`).join(','));
@@ -463,9 +471,9 @@ add('P1 tick：Config 版本/时间基线', /const GAME_VERSION := "/.test(cfg) 
 	&& /const CONTENT_VERSION := "/.test(cfg) && /const TICK_RATE := 60/.test(cfg));
 
 const digestGd = gdText.get('systems/digest.gd') || '';
-add('P1 摘要：snapshot-v1 / digest-v1 规范化与字段级 diff',
+add('P3 摘要：snapshot-v2 / digest-v2 规范化与字段级 diff',
 	hasGd('systems/digest.gd')
-	&& digestGd.includes('const SNAPSHOT_VERSION := "snapshot-v1"') && digestGd.includes('const DIGEST_VERSION := "digest-v1"')
+	&& digestGd.includes('const SNAPSHOT_VERSION := "snapshot-v2"') && digestGd.includes('const DIGEST_VERSION := "digest-v2"')
 	&& digestGd.includes('static func canonicalize') && digestGd.includes('sha256_text()')
 	&& digestGd.includes('static func diff_snapshots') && digestGd.includes('"rng": Rng.state_snapshot()'));
 add('P1 摘要：快照排除表现/提示/相机字段', digestGd.includes('for pk in ["deadAt", "flash", "telegraph", "telegraphKind", "telegraphAim"]') && digestGd.includes('e.erase("room")')
@@ -480,19 +488,20 @@ add('P1 事件：进房/清房/Boss/宝箱/商店/结局信号接线',
 
 let replaySchemaOK = false; let replayExampleOK = false; let replayDetail = '';
 try {
-	const schema = JSON.parse(readRepo('qa/replay/replay-v1.schema.json'));
-	const ex = JSON.parse(readRepo('qa/replay/example-replay-v1.json'));
+	const schema = JSON.parse(readRepo('qa/replay/replay-v2.schema.json'));
+	const ex = JSON.parse(readRepo('qa/replay/example-replay-v2.json'));
 	replaySchemaOK = schema.$schema && schema.type === 'object' && Array.isArray(schema.required) && schema.properties?.final?.properties?.result?.enum?.length === 3;
 	const hex64 = /^[0-9a-f]{64}$/;
 	const req = ['schemaVersion', 'gameVersion', 'rulesetVersion', 'contentVersion', 'godotVersion', 'digestVersion', 'snapshotVersion', 'tickRate', 'seed', 'character', 'contracts', 'challenge', 'modifiers', 'unlockSetHash', 'settings', 'inputs', 'initialDigest', 'checkpoints', 'final'];
 	const inputsOK = ex.inputs.every((e) => Number.isInteger(e.tick) && e.tick >= 0 && gameplayActions.includes(e.action) && typeof e.pressed === 'boolean');
 	const cpOK = ex.checkpoints.length >= 1 && ex.checkpoints.every((c, i) => Number.isInteger(c.tick) && hex64.test(c.digest) && (i === 0 || c.tick > ex.checkpoints[i - 1].tick));
-	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v1' && ex.digestVersion === 'digest-v1'
-		&& ex.snapshotVersion === 'snapshot-v1' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
+	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v2' && ex.digestVersion === 'digest-v2'
+		&& ex.snapshotVersion === 'snapshot-v2' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
+		&& ex.rulesetVersion === 'ruleset-p3-1' && ex.contentVersion === 'content-p3-1'
 		&& hex64.test(ex.initialDigest) && hex64.test(ex.final.digest) && inputsOK && cpOK;
 	replayDetail = `${ex.inputs.length} inputs / ${ex.checkpoints.length} checkpoints`;
 } catch (e) { replayDetail = `解析失败: ${e.message}`; }
-add('P1 回放：replay-v1 schema 与示例文件合法', replaySchemaOK && replayExampleOK, replayDetail);
+add('P3 回放：replay-v2 schema 与示例文件合法', replaySchemaOK && replayExampleOK && /"const": "replay-v2"/.test(readRepo('qa/replay/replay-v2.schema.json')), replayDetail);
 
 const cliFiles = ['scripts/cli/sim.mjs', 'scripts/cli/replay.mjs', 'scripts/cli/trace_diff.mjs', 'scripts/cli/verify_p1.mjs',
 	'scripts/cli/common.mjs', 'game/cli/cli_runner.gd', 'game/cli/run_session.gd', 'game/cli/bots.gd',
@@ -528,9 +537,99 @@ add('P1 构建/服务：WebQA 构建入口与可指定目录的本地服务',
 	buildWebJs.includes("QA_MODE = process.argv.includes('--qa')") && buildWebJs.includes("preset: PRESET") && buildWebJs.includes('qaBuild: QA_MODE')
 	&& serveJs.includes('--dir='));
 
-const p1Docs = ['docs/determinism.md', 'qa/replay/replay-v1.schema.json', 'qa/replay/example-replay-v1.json', 'qa/tools/web_bridge_check.mjs'];
+const p1Docs = ['docs/determinism.md', 'qa/replay/replay-v2.schema.json', 'qa/replay/example-replay-v2.json', 'qa/tools/web_bridge_check.mjs'];
 const missingP1Docs = p1Docs.filter((p) => !fs.existsSync(path.join(REPO_ROOT, p)));
 add('P1 文档/规范/示例/浏览器验收脚本存在', missingP1Docs.length === 0, missingP1Docs.join(',') || `${p1Docs.length} 项`);
+
+/* ---------------- 6. P3-S：权重池 / 构筑 / 半心 / 商店 / 挑战 / 交易 ---------------- */
+const itemPools = read('data/item_pools.gd');
+const setsGd = read('data/sets.gd');
+const bossGd = read('data/bosses.gd');
+const roomRulesGd = read('data/room_rules.gd');
+const economyGd = gdText.get('systems/economy.gd') || '';
+const resolverGd = gdText.get('systems/build_resolver.gd') || '';
+const shopGd = gdText.get('systems/shop_system.gd') || '';
+const genGd = gdText.get('systems/dungeon_generator.gd') || '';
+const combatGd = gdText.get('systems/combat.gd') || '';
+const pickupsGd = gdText.get('scenes/entities/pickups.gd') || '';
+const itemFxGd = gdText.get('systems/item_effects.gd') || '';
+const depthGd = gdText.get('systems/depth.gd') || '';
+const enemyGd = gdText.get('scenes/entities/enemy.gd') || '';
+const projGd = gdText.get('scenes/entities/projectiles.gd') || '';
+const playerGd = gdText.get('scenes/entities/player.gd') || '';
+const qaBridgeGd = gdText.get('autoload/qa_bridge.gd') || '';
+
+const poolIds = [...itemPools.matchAll(/^\s*"([a-z_]+)":\s*\{"cn":/gm)].map((m) => m[1]);
+add('P3 池：5 主池（treasure/shop/boss/deal/risk）',
+	JSON.stringify(poolIds) === JSON.stringify(['treasure', 'shop', 'boss', 'deal', 'risk'])
+	&& itemPools.includes('"deal_devil", "deal_angel"') && itemPools.includes('static func weighted_index')
+	&& itemPools.includes('static func pool_for'), poolIds.join(','));
+const activeIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)",\s*"kind":\s*"active"/g)].map((m) => m[1]);
+const poolCount = (poolId) => (items.match(new RegExp('"' + poolId + '"', 'g')) || []).length;
+add('P3 池：24 件池道具/5 主动/6 新道具图标与池成员引用',
+	activeIds.length === 5 && itemIds.length === 24 && ['blink', 'purify', 'nova', 'sprout', 'orbit', 'souljar'].every((id) => itemIds.includes(id))
+	&& itemIds.every((id) => baseMap[`itemIcons_${id}`] && hdMap[`itemIcons_${id}`])
+	&& poolCount('treasure') >= 24 && poolCount('deal_devil') >= 6 && poolCount('deal_angel') >= 6 && poolCount('risk') >= 4,
+	`池道具 ${itemIds.length} / 主动 ${activeIds.length} / devil=${poolCount('deal_devil')} angel=${poolCount('deal_angel')} risk=${poolCount('risk')}`);
+
+const setPiecesMatch = /"pieces":\s*\[([^\]]+)\]/.exec(setsGd);
+const setPieceIds = setPiecesMatch ? [...setPiecesMatch[1].matchAll(/"([a-zA-Z]+)"/g)].map((m) => m[1]) : [];
+add('P3 套装：1 套 3 件且套件均为池道具',
+	(setsGd.match(/"key":\s*"sticky_family"/g) || []).length === 1 && setPieceIds.length === 3
+	&& setPieceIds.every((id) => itemIds.includes(id)) && setsGd.includes('static func active_for')
+	&& resolverGd.includes('Sets.active_for(owned)'), setPieceIds.join(','));
+
+add('P3 BuildResolver：固定顺序派生 + 9 类 hook + 预算/深度封顶 + 旧道具迁移',
+	resolverGd.includes('const MAX_CHAIN_PER_TICK := 24') && resolverGd.includes('const MAX_HOOK_DEPTH := 2')
+	&& resolverGd.includes('class_name BuildResolver') && resolverGd.includes('static func resolve(p: Dictionary)')
+	&& resolverGd.includes('static func dispatch') && resolverGd.includes('_sorted_keys(owned)')
+	&& ['on_run_start', 'on_room_enter', 'on_shoot', 'on_hit_enemy', 'on_kill', 'on_hurt', 'on_pickup', 'on_price'].every((h) => resolverGd.includes('"' + h + '"'))
+	&& ['"dmg"', '"speed"', '"rate"', '"range"', '"homing"', '"triple"', '"pierce"', '"explosive"', '"lifesteal"', '"freeze"', '"lucky"', '"wings"', '"glass"', '"bounce"', '"farsight"'].every((id) => resolverGd.includes(id))
+	&& itemFxGd.includes('BuildResolver.resolve(p)') && itemFxGd.includes('GameState.equip_active(p, def)')
+	&& depthGd.includes('func on_item_picked(p: Dictionary, info: Dictionary = {})'),
+	`hook=${resolverGd.includes('HOOKS')} budget=${resolverGd.includes('MAX_CHAIN_PER_TICK')}`);
+
+add('P3 半心模型：redContainers/redHp/soulHp 整数字段贯穿战斗/拾取/HUD/Bridge',
+	stateGd.includes('"redContainers": whole * 2') && stateGd.includes('"redHp": whole * 2') && stateGd.includes('"soulHp": 0')
+	&& combatGd.includes('Economy.hurt_player_half(p, d)') && combatGd.includes('int(p["redHp"]) <= 0')
+	&& pickupsGd.includes('Economy.consume_red_heart(p)') && pickupsGd.includes('Economy.consume_soul_heart(p)')
+	&& hud.includes('int(p["redHp"])') && hud.includes('int(p["soulHp"])') && qaBridgeGd.includes('redContainersHalf')
+	&& !/p\["hearts"\]|p\["maxHearts"\]/.test(combatGd + pickupsGd + itemFxGd + playerGd + projGd + enemyGd + hud + stateGd + depthGd),
+	`残留 hearts 字面量 = ${(combatGd + pickupsGd + itemFxGd + playerGd + projGd + enemyGd + hud + stateGd).match(/p\["hearts"\]|p\["maxHearts"\]/g)?.length || 0}`);
+
+add('P3 经济：统一价格/支付/消耗品函数与商店 3 格',
+	economyGd.includes('static func shop_price') && economyGd.includes('static func pay_half_heart')
+	&& economyGd.includes('static func pay_containers') && economyGd.includes('static func apply_consumable')
+	&& economyGd.includes('SHOP_DISCOUNT_CAP := 0.35') && shopGd.includes('Config.SHOP_ITEM_SLOTS')
+	&& shopGd.includes('Consumables.SHOP_IDS') && mainGd.includes('ShopSystem.populate_shop(room, GameState.player)')
+	&& pickupsGd.includes('Economy.can_use_consumable(p, item)') && pickupsGd.includes('Economy.pay_containers(p, cost)'),
+	'price/pay/consume 单一路径');
+
+add('P3 房间：安全宝藏/挑战 2 波/交易房 sealed 与 Boss 清场开启',
+	roomRulesGd.includes('const CHALLENGE_WAVES := [') && roomRulesGd.includes('static func init_challenge')
+	&& roomRulesGd.includes('static func tick_between') && roomRulesGd.includes('static func grant_challenge_reward')
+	&& mainGd.includes('RoomRules.init_challenge(room)') && mainGd.includes('RoomRules.tick_between(GameState.room, dt)')
+	&& combatGd.includes('RoomRules.advance_wave_or_finish(r)') && combatGd.includes('dr["sealed"] = false')
+	&& genGd.includes('static func _free_dir') && genGd.includes('deal_room["sealed"] = true')
+	&& !genGd.includes('roll_item') && mainGd.includes('ShopSystem.populate_deal(room, GameState.player)')
+	&& pickupsGd.includes('func try_buy_deal') && mainGd.includes('if type == "treasure":') === false
+	&& mainGd.includes('安全宝藏房'),
+	`treasure-populate=${mainGd.includes('安全宝藏房')}`);
+
+add('P3 Boss：3 Boss 各新增 1 个数据表招式且走权重/冷却/预警',
+	(bossGd.match(/"cdMin":/g) || []).length >= 9 && bossGd.includes('const NEW_MOVES := {"boss": "mire", "boss2": "shards", "boss3": "pulse"}')
+	&& bossGd.includes('Rng.randf("combat")') && enemyGd.includes('BossPatterns.pick(') && enemyGd.includes('BossPatterns.cooldown(')
+	&& enemyGd.includes('state == "mire"') && enemyGd.includes('state == "shards"') && enemyGd.includes('state == "pulse"')
+	&& projGd.includes('"novaHasteT"') && playerGd.includes('func _update_orbit'), `cdMin=${(bossGd.match(/"cdMin":/g) || []).length}`);
+
+add('P3 版本与快照：ruleset-p3-1 / content-p3-1 / snapshot-v2 / digest-v2',
+	/const GAME_VERSION := "0\.3\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p3-1"/.test(cfg) && /const CONTENT_VERSION := "content-p3-1"/.test(cfg)
+	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v2"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v2"')
+	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken'), 'v0.3.0');
+
+const p3Docs = ['docs/adr/0001-p3-s-item-pools-and-build.md', 'docs/adr/0002-p3-s-half-heart-shop-and-deal.md', 'docs/qa/balance-report.md'];
+const missingP3Docs = p3Docs.filter((p) => !fs.existsSync(path.join(REPO_ROOT, p)));
+add('P3 文档：ADR / 汇总报告存在', missingP3Docs.length === 0, missingP3Docs.join(',') || `${p3Docs.length} 项`);
 
 /* ---------------- 输出 ---------------- */
 let failed = 0;

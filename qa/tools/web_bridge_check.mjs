@@ -82,7 +82,7 @@ async function writeFailureBundle(reason) {
 		chrome: CHROME, command: 'node qa/tools/web_bridge_check.mjs', urlProd: prodServer?.url, urlQa: qaServer?.url,
 	}, null, 2) + '\n');
 	fs.writeFileSync(path.join(dir, 'digest.json'), JSON.stringify({
-		schemaVersion: 'digest-v1', kind: 'bridge-assert', expected: 'all checks pass', actual: failed.map((c) => `${c.name}: ${c.detail}`), checks,
+		schemaVersion: 'digest-v2', kind: 'bridge-assert', expected: 'all checks pass', actual: failed.map((c) => `${c.name}: ${c.detail}`), checks,
 	}, null, 2) + '\n');
 	fs.writeFileSync(path.join(dir, 'log.txt'), logs.join('\n') + '\n');
 	fs.writeFileSync(path.join(dir, 'console.log'), logs.join('\n') + '\n');
@@ -146,7 +146,7 @@ try {
 		}));
 		check('Bridge 仅暴露 3 个只读方法且对象冻结', JSON.stringify(api.keys) === JSON.stringify(['getBuildInfo', 'getState', 'isReady']) && api.frozen === true, JSON.stringify(api));
 		const buildInfo = await qa.evaluate(() => window.__TUANZI_QA__.getBuildInfo());
-		check('getBuildInfo 返回 QA 构建与版本标识', buildInfo.qaBuild === true && buildInfo.gameVersion === '0.2.0' && buildInfo.rulesetVersion === 'ruleset-p1-2' && buildInfo.contentVersion === 'content-p1-1', JSON.stringify(buildInfo));
+		check('getBuildInfo 返回 QA 构建与版本标识', buildInfo.qaBuild === true && buildInfo.gameVersion === '0.3.0' && buildInfo.rulesetVersion === 'ruleset-p3-1' && buildInfo.contentVersion === 'content-p3-1', JSON.stringify(buildInfo));
 		const titleState = await qa.evaluate(() => window.__TUANZI_QA__.getState());
 		check('getState 在标题页可读取', titleState.state === 'TITLE' && titleState.runStatus === 'title' && titleState.paused === false, `${titleState.state}/${titleState.runStatus}`);
 		await qa.click('canvas');
