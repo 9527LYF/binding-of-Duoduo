@@ -17,6 +17,14 @@ var _boss_ghost_id := -1
 var _boss_ghost_from := 1.0
 var _boss_ghost_at := -99.0
 var _boss_ghost_frac := 1.0
+## 房间节奏 / Boss 演出计时（纯表现，由 EventBus 更新，不进 digest）。
+var _room_at := -99.0
+var _clear_at := -99.0
+var _clear_center := Vector2.ZERO
+var _boss_intro_at := -99.0
+var _boss_phase_at := -99.0
+var _boss_dead_at := -99.0
+var _boss_fx_pos := Vector2.ZERO
 
 const DOOR_PAD_X := 4.0
 const DOOR_PAD_TOP := 4.0
@@ -33,6 +41,66 @@ func _ready() -> void:
 		Color(0, 0, 0, Config.VIGNETTE_STRENGTH))
 	if not EventBus.floor_enter.is_connected(_on_floor_enter):
 		EventBus.floor_enter.connect(_on_floor_enter)
+	if not EventBus.room_entered.is_connected(_on_room_entered):
+		EventBus.room_entered.connect(_on_room_entered)
+	if not EventBus.room_cleared.is_connected(_on_room_cleared):
+		EventBus.room_cleared.connect(_on_room_cleared)
+	if not EventBus.boss_phase_changed.is_connected(_on_boss_phase_changed):
+		EventBus.boss_phase_changed.connect(_on_boss_phase_changed)
+	if not EventBus.boss_killed.is_connected(_on_boss_killed):
+		EventBus.boss_killed.connect(_on_boss_killed)
+	if not EventBus.state_changed.is_connected(_on_state_changed):
+		EventBus.state_changed.connect(_on_state_changed)
+
+func _on_state_changed(_from: String, to: String) -> void:
+	if to == GameState.ST_TITLE:
+		_room_at = -99.0
+		_clear_at = -99.0
+		_boss_intro_at = -99.0
+		_boss_phase_at = -99.0
+		_boss_dead_at = -99.0
+
+func _on_room_entered(room: Dictionary) -> void:
+	_room_at = GameState.time
+	_clear_at = -99.0
+	_boss_intro_at = -99.0
+	_boss_phase_at = -99.0
+	_boss_dead_at = -99.0
+	var from_dir := String(GameState.doorDir)
+	if GameState.doorPhase == "in" and not from_dir.is_empty() \
+			and bool(room.get("doors", {}).get(from_dir, false)):
+		var cell: Vector2i = DungeonGenerator.door_cell(room, from_dir)
+		Effects.entry_dust(float(cell.x) * Config.TILE + Config.TILE * 0.5,
+			float(cell.y) * Config.TILE + Config.TILE * 0.5)
+	for e in room.get("enemies", []):
+		if bool(e.get("dead", false)):
+			continue
+		if Enemies.is_boss(String(e["name"])):
+			_boss_intro_at = GameState.time
+			_boss_fx_pos = Vector2(float(e["x"]), float(e["y"]))
+			Effects.boss_entrance_burst(_boss_fx_pos.x, _boss_fx_pos.y)
+			AudioDirector.boss_intro()
+			break
+
+func _on_room_cleared(room: Dictionary) -> void:
+	if String(room.get("type", "")) == "boss":
+		return
+	_clear_at = GameState.time
+	_clear_center = Vector2(DungeonGenerator.room_w(room) * 0.5,
+		DungeonGenerator.room_h(room) * 0.5)
+	Effects.room_clear_burst(_clear_center.x, _clear_center.y)
+
+func _on_boss_phase_changed(e: Dictionary) -> void:
+	_boss_phase_at = GameState.time
+	_boss_fx_pos = Vector2(float(e["x"]), float(e["y"]) - 18.0)
+	Effects.boss_phase_burst(float(e["x"]), float(e["y"]))
+	AudioDirector.boss_rage()
+
+func _on_boss_killed(e: Dictionary) -> void:
+	_boss_phase_at = -99.0
+	_boss_dead_at = GameState.time
+	_boss_fx_pos = Vector2(float(e["x"]), float(e["y"]) - 12.0)
+	Effects.boss_death_burst(_boss_fx_pos.x, _boss_fx_pos.y)
 
 func _on_floor_enter(_floor_n: int) -> void:
 	_floor_bgs.clear()
@@ -168,6 +236,36 @@ func _draw() -> void:
 	_draw_floating_texts()
 	_draw_fade()
 	_draw_lights()
+	_draw_fx_overlay()
+
+## 房间清场 / Boss 入场与阶段转换 / 低血受击的屏幕边缘脉冲（纯表现）。
+func _draw_fx_overlay() -> void:
+	var now := GameState.time
+	var red := 0.0
+	var gold := 0.0
+	if _boss_intro_at > 0.0 and now >= _boss_intro_at:
+		red = maxf(red, clampf(1.0 - (now - _boss_intro_at) / 1.1, 0.0, 1.0) * 0.60)
+	if _boss_phase_at > 0.0 and now >= _boss_phase_at:
+		red = maxf(red, clampf(1.0 - (now - _boss_phase_at) / 0.9, 0.0, 1.0) * 0.90)
+	if _boss_dead_at > 0.0 and now >= _boss_dead_at:
+		gold = maxf(gold, clampf(1.0 - (now - _boss_dead_at) / 1.0, 0.0, 1.0) * 0.95)
+	if _clear_at > 0.0 and now >= _clear_at:
+		gold = maxf(gold, clampf(1.0 - (now - _clear_at) / 0.65, 0.0, 1.0) * 0.75)
+	var top := float(Config.HUD_H)
+	if red > 0.0:
+		_edge_glow(Color(0.72, 0.08, 0.10), red * 0.26, top)
+	if gold > 0.0:
+		_edge_glow(Color(1.0, 0.82, 0.42), gold * 0.20, top)
+
+func _edge_glow(c: Color, strength: float, top: float) -> void:
+	for i in range(5):
+		var a := strength * (1.0 - float(i) / 5.0)
+		var w := 3.0 + float(i) * 7.0
+		var col := Color(c.r, c.g, c.b, a)
+		draw_rect(Rect2(0, top, Config.CANVAS_W, w), col)
+		draw_rect(Rect2(0, Config.CANVAS_H - w, Config.CANVAS_W, w), col)
+		draw_rect(Rect2(0, top, w, Config.CANVAS_H - top), col)
+		draw_rect(Rect2(Config.CANVAS_W - w, top, w, Config.CANVAS_H - top), col)
 
 ## 房间地板是静态的：按楼层 + 装饰相位 + 本房尺寸预合成底图。
 func _floor_bg(floor_n: int, dv: int, cols: int, rows: int) -> ImageTexture:
@@ -819,17 +917,40 @@ func _draw_boss_telegraph() -> void:
 		var kind := String(e.get("telegraphKind", ""))
 		var stt := maxf(0.0, float(e.get("stateT", 0.0)))
 		var a := clampf(1.0 - stt / 0.6, 0.28, 0.75)
-		var col := Color(1.0, 0.36, 0.30, a)
+		var pulse := 0.5 + 0.5 * sin(GameState.time * 16.0)
+		var col := Color(1.0, 0.36, 0.30, a + 0.15 * pulse)
 		match kind:
 			"line":
 				var aim := float(e.get("telegraphAim", 0.0))
-				var tip := s + Vector2(cos(aim), sin(aim)) * 150.0
-				draw_line(s, tip, col, 6.0)
-				draw_circle(tip, 10.0, Color(1.0, 0.36, 0.30, a * 0.5))
+				var dir := Vector2(cos(aim), sin(aim))
+				var perp := Vector2(-dir.y, dir.x)
+				var tip := s + dir * 150.0
+				# 深色外描边 + 亮芯 + 行进箭头
+				draw_line(s, tip, Color(0.16, 0.03, 0.04, 0.55), 11.0)
+				draw_line(s, tip, Color(1.0, 0.36, 0.30, col.a * 0.55), 8.0)
+				draw_line(s, tip, Color(1.0, 0.72, 0.52, col.a), 3.0)
+				for k in range(3):
+					var f := fposmod(GameState.time * 1.6 + float(k) / 3.0, 1.0)
+					var c := s + dir * (18.0 + f * 118.0)
+					draw_colored_polygon(PackedVector2Array([
+						c + dir * 7.0, c - dir * 5.0 + perp * 7.0, c - dir * 5.0 - perp * 7.0,
+					]), Color(1.0, 0.86, 0.66, (1.0 - f) * col.a))
+				draw_circle(tip, 12.0, Color(0.16, 0.03, 0.04, 0.55))
+				draw_circle(tip, 8.0, Color(1.0, 0.42, 0.32, 0.55 + 0.35 * pulse))
+				draw_circle(tip, 3.5, Color(1.0, 0.94, 0.80, 0.9))
 			"circle", "slam", "summon":
 				var rad := 96.0 if kind == "slam" else 84.0
+				draw_circle(s, rad, Color(1.0, 0.30, 0.24, 0.07 + 0.05 * pulse))
+				var inner := rad * (0.88 + 0.04 * pulse)
+				draw_arc(s, inner, 0.0, TAU, 32, Color(1.0, 0.42, 0.32, col.a * 0.45), 2.0)
+				draw_arc(s, rad, 0.0, TAU, 32, Color(0.16, 0.03, 0.04, 0.55), 8.0)
 				draw_arc(s, rad, 0.0, TAU, 32, col, 4.0)
-				draw_circle(s, rad * 0.25, Color(1.0, 0.36, 0.30, a * 0.4))
+				for k in range(8):
+					var aa := TAU * float(k) / 8.0 + GameState.time * 0.5
+					var p0 := s + Vector2(cos(aa), sin(aa)) * (rad - 9.0)
+					var p1 := s + Vector2(cos(aa), sin(aa)) * (rad + 9.0)
+					draw_line(p0, p1, Color(1.0, 0.62, 0.42, col.a), 2.0)
+				draw_circle(s, rad * 0.25, Color(1.0, 0.36, 0.30, (0.30 + 0.14 * pulse) * (0.5 + a)))
 
 func _draw_boss_core() -> void:
 	for e in GameState.enemies:
@@ -889,6 +1010,24 @@ func _draw_enemies() -> void:
 			bob = -dead_f * 3.0
 			ox = sin(dead_f * PI) * 2.2
 			col.a *= 1.0 - dead_f
+		# 进房入场：敌人从地面浮现并伴随生成环（只影响绘制）。
+		if dead_f <= 0.0 and _room_at > -50.0 and _room_at <= GameState.time + 0.001:
+			var sdelay := 0.0 if boss else fposmod(float(int(e.get("id", 1))) * 0.137, 0.32)
+			var sdur := 0.9 if boss else 0.42
+			var sspawn := clampf((GameState.time - (_room_at + Config.DOOR_T + 0.05 + sdelay)) / sdur, 0.0, 1.0)
+			if sspawn < 1.0:
+				var se := 1.0 - pow(1.0 - sspawn, 2.0)
+				col.a *= 0.35 + 0.65 * se
+				stretch.x *= 1.10 - 0.10 * se
+				stretch.y *= 0.74 + 0.26 * se
+				bob += (1.0 - se) * 10.0
+				var sg := _screen(e["x"], e["y"])
+				var sr := maxf(8.0, float(e["r"]) * Config.SCALE * 1.5 * (0.45 + 0.55 * se))
+				var sc2 := Color(1.0, 0.42, 0.32, (1.0 - sspawn) * 0.85) if boss \
+					else Color(1.0, 0.86, 0.48, (1.0 - sspawn) * 0.75)
+				draw_set_transform(sg, 0.0, Vector2(1.0, 0.42))
+				draw_arc(Vector2.ZERO, sr, 0.0, TAU, 24, sc2, 3.0)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var wy := float(e["y"]) + bob
 		var tr := String(e.get("trait", ""))
 		if dead_f <= 0.0 and not tr.is_empty():
@@ -1101,6 +1240,12 @@ func _draw_pickups() -> void:
 	var keys := {"coin": "coin", "key": "key", "bomb": "bombPickup"}
 	for pk in GameState.pickups:
 		var bob := sin(GameState.time * 5.0 + float(pk.get("t", 0.0)) * 8.0) * 2.0
+		var s := _screen(pk["x"], pk["y"])
+		if _glow != null:
+			var gp := 0.72 + 0.28 * sin(GameState.time * 6.0 + float(pk["x"]) * 0.23)
+			var gr := 20.0 + 3.0 * gp
+			draw_texture_rect(_glow, Rect2(s.x - gr, s.y - gr - 2.0, gr * 2.0, gr * 2.0),
+				false, Color(1.0, 0.82, 0.42, 0.24 * gp))
 		var tex := SpriteFactory.tex(String(keys.get(String(pk["kind"]), "coin")))
 		_blit(tex, pk["x"], pk["y"] - 5.0 + bob, 12 * Config.SCALE, 12 * Config.SCALE)
 
@@ -1128,6 +1273,11 @@ func _draw_particles() -> void:
 			"ring":
 				var progress := 1.0 - a
 				draw_arc(s, 14.0 + progress * 90.0, 0.0, TAU, 20, c, 3.0)
+			"ring_wide":
+				var progress := 1.0 - a
+				var base := float(pt["size"])
+				draw_arc(s, base + progress * base * 4.6, 0.0, TAU, 40,
+					Color(c.r, c.g, c.b, a * 0.9), 5.0 - 3.0 * progress)
 			"bolt":
 				draw_line(Vector2(s.x, s.y), Vector2(s.x + 4.0, s.y + size), c, 3.0)
 			"muzzle":

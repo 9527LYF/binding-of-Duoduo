@@ -5,9 +5,158 @@ extends Node2D
 var _last_hp := -1.0
 var _last_combo := 0
 var _last_coins := -1
+var _last_bombs := -1
+var _last_keys := -1
+var _last_items := -1
 var _hurt_at := -99.0
 var _combo_at := -99.0
 var _coin_at := -99.0
+## 拾取飞入 HUD 的图标（纯视图状态）与事件横幅。
+var _flyers: Array = []
+var _toast_icon := ""
+var _clear_banner_at := -99.0
+var _boss_intro_at := -99.0
+var _boss_name := ""
+var _boss_phase_at := -99.0
+var _boss_dead_at := -99.0
+## 标题界面背景与灯光贴图（纯表现，首次进入标题时生成）。
+var _title_bg: ImageTexture
+var _title_glow: ImageTexture
+var _title_vignette: ImageTexture
+
+func _radial_tex(n: int, inner: Color, outer: Color) -> ImageTexture:
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
+	var c := float(n - 1) * 0.5
+	for y in range(n):
+		for x in range(n):
+			var u: float = clampf(Vector2(x - c, y - c).length() / c, 0.0, 1.0)
+			img.set_pixel(x, y, inner.lerp(outer, clampf((u - 0.15) / 0.85, 0.0, 1.0)))
+	return ImageTexture.create_from_image(img)
+
+func _build_title_assets() -> void:
+	if _title_glow == null:
+		_title_glow = _radial_tex(64, Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.0))
+	if _title_vignette == null:
+		_title_vignette = _radial_tex(96, Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.62))
+	if _title_bg != null:
+		return
+	var cell := Config.TILE * Config.SCALE
+	var img := Image.create_empty(Config.CANVAS_W, Config.CANVAS_H, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.035, 0.032, 0.055))
+	var wall_tex := SpriteFactory.floor_wall(1)
+	if wall_tex != null:
+		var wi: Image = wall_tex.get_image()
+		if wi != null:
+			if wi.get_format() != Image.FORMAT_RGBA8:
+				wi.convert(Image.FORMAT_RGBA8)
+			wi = wi.duplicate()
+			wi.resize(cell, cell, Image.INTERPOLATE_NEAREST)
+			for gy in range(0, 3):
+				for gx in range(0, 20):
+					img.blit_rect(wi, Rect2i(0, 0, cell, cell), Vector2i(gx * cell, gy * cell))
+	var floor_imgs: Array = []
+	for v in range(4):
+		var ft := SpriteFactory.floor_tile(1, v)
+		if ft == null:
+			continue
+		var fi: Image = ft.get_image()
+		if fi == null:
+			continue
+		if fi.get_format() != Image.FORMAT_RGBA8:
+			fi.convert(Image.FORMAT_RGBA8)
+		fi = fi.duplicate()
+		fi.resize(cell, cell, Image.INTERPOLATE_NEAREST)
+		floor_imgs.append(fi)
+	if not floor_imgs.is_empty():
+		for gy in range(3, 12):
+			for gx in range(0, 20):
+				var ti: Image = floor_imgs[(gx * 7 + gy * 13) % floor_imgs.size()]
+				img.blit_rect(ti, Rect2i(0, 0, cell, cell), Vector2i(gx * cell, gy * cell))
+	_title_bg = ImageTexture.create_from_image(img)
+
+func _draw_torch(x: float, y: float) -> void:
+	var t := GameState.time
+	var fl := 1.0 + 0.06 * sin(t * 11.0 + x * 0.07)
+	if _title_glow != null:
+		var gr := 96.0 * fl
+		draw_texture_rect(_title_glow, Rect2(x - gr, y - 40.0 - gr, gr * 2.0, gr * 2.0),
+			false, Color(1.0, 0.56, 0.24, 0.30))
+	draw_rect(Rect2(x - 10, y + 4, 20, 5), Color(0.15, 0.11, 0.13))
+	draw_rect(Rect2(x - 4, y + 9, 8, 16), Color(0.24, 0.18, 0.16))
+	draw_rect(Rect2(x - 8, y + 25, 16, 4), Color(0.13, 0.09, 0.11))
+	var f1 := sin(t * 9.0 + x) * 2.0
+	var f2 := sin(t * 13.0 + x * 0.3) * 1.5
+	var h := 24.0 + f1
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(x - 8, y + 4), Vector2(x + 8, y + 4),
+		Vector2(x + 4 + f2, y - h * 0.55), Vector2(x + f1, y - h),
+		Vector2(x - 4 + f2 * 0.5, y - h * 0.5),
+	]), Color(1.0, 0.48, 0.18, 0.92))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(x - 4, y + 4), Vector2(x + 4, y + 4),
+		Vector2(x + 2, y - h * 0.45), Vector2(x + f1 * 0.4, y - h * 0.68),
+		Vector2(x - 2, y - h * 0.35),
+	]), Color(1.0, 0.86, 0.46, 0.95))
+
+func _ready() -> void:
+	if not EventBus.item_picked.is_connected(_on_item_picked):
+		EventBus.item_picked.connect(_on_item_picked)
+	if not EventBus.room_entered.is_connected(_on_room_entered):
+		EventBus.room_entered.connect(_on_room_entered)
+	if not EventBus.room_cleared.is_connected(_on_room_cleared):
+		EventBus.room_cleared.connect(_on_room_cleared)
+	if not EventBus.boss_phase_changed.is_connected(_on_boss_phase_changed):
+		EventBus.boss_phase_changed.connect(_on_boss_phase_changed)
+	if not EventBus.boss_killed.is_connected(_on_boss_killed):
+		EventBus.boss_killed.connect(_on_boss_killed)
+	if not EventBus.state_changed.is_connected(_on_state_changed):
+		EventBus.state_changed.connect(_on_state_changed)
+
+func _on_item_picked(id: String) -> void:
+	_toast_icon = id
+
+func _on_room_entered(room: Dictionary) -> void:
+	if String(room.get("type", "")) != "boss":
+		return
+	for e in room.get("enemies", []):
+		if bool(e.get("dead", false)):
+			continue
+		if Enemies.is_boss(String(e["name"])):
+			_boss_name = String(Enemies.BOSS_NAMES.get(String(e["name"]), "Boss"))
+			_boss_intro_at = GameState.time
+			break
+
+func _on_room_cleared(room: Dictionary) -> void:
+	if String(room.get("type", "")) == "boss":
+		return
+	_clear_banner_at = GameState.time
+
+func _on_boss_phase_changed(_e: Dictionary) -> void:
+	_boss_intro_at = -99.0
+	_boss_phase_at = GameState.time
+
+func _on_boss_killed(_e: Dictionary) -> void:
+	_boss_intro_at = -99.0
+	_boss_phase_at = -99.0
+	_boss_dead_at = GameState.time
+
+func _on_state_changed(_from: String, to: String) -> void:
+	if to == GameState.ST_PLAY:
+		return
+	_flyers.clear()
+	_last_hp = -1.0
+	_last_combo = 0
+	_last_coins = -1
+	_last_bombs = -1
+	_last_keys = -1
+	_last_items = -1
+	if to == GameState.ST_TITLE:
+		_toast_icon = ""
+		_clear_banner_at = -99.0
+		_boss_intro_at = -99.0
+		_boss_name = ""
+		_boss_phase_at = -99.0
+		_boss_dead_at = -99.0
 
 func _txt(text: String, x: float, y: float, scale: float,
 		color: Color, center: bool = false) -> void:
@@ -32,10 +181,12 @@ func _draw() -> void:
 			if GameState.room.is_empty():
 				return
 			_draw_hud()
+			_draw_flyers()
 			if GameState.state == GameState.ST_PLAY:
-				_draw_low_hp()
+				_draw_screen_fx()
 			_draw_toast()
 			_draw_room_toast()
+			_draw_banners()
 	if GameState.state == GameState.ST_FLOOR:
 		_draw_floor_banner()
 	elif GameState.state == GameState.ST_PAUSE:
@@ -52,15 +203,36 @@ func _draw_hud() -> void:
 	var now := GameState.time
 	var hp_now := float(p["hearts"])
 	var coins_now := int(p["coins"])
+	var bombs_now := int(p["bombs"])
+	var keys_now := int(p["keys"])
+	var items_now := int(GameState.itemsTaken)
+	var playing := GameState.state == GameState.ST_PLAY
 	if _last_hp >= 0.0 and hp_now < _last_hp - 0.001:
 		_hurt_at = now
 	if _last_combo > 0 and GameState.combo > _last_combo:
 		_combo_at = now
 	if _last_coins >= 0 and coins_now > _last_coins:
 		_coin_at = now
+	if playing and not p.is_empty():
+		var from_pt := GameState.world_to_screen(float(p["x"]), float(p["y"]) - 8.0)
+		if _last_coins >= 0 and coins_now > _last_coins:
+			_spawn_flyers("coin", mini(coins_now - _last_coins, 6), from_pt, Vector2(24, 50))
+		if _last_bombs >= 0 and bombs_now > _last_bombs:
+			_spawn_flyers("bombPickup", mini(bombs_now - _last_bombs, 3), from_pt, Vector2(88, 50))
+		if _last_keys >= 0 and keys_now > _last_keys:
+			_spawn_flyers("key", mini(keys_now - _last_keys, 3), from_pt, Vector2(150, 50))
+		if _last_items >= 0 and items_now > _last_items:
+			_spawn_flyers("itemIcons_" + _toast_icon, mini(items_now - _last_items, 2),
+				from_pt, Vector2(540, 24))
+		if _last_hp >= 0.0 and hp_now > _last_hp + 0.001:
+			var hint := clampi(int(ceilf(hp_now)) - 1, 0, int(p["maxHearts"]) - 1)
+			_spawn_flyers("heartFull", 1, from_pt, Vector2(25.0 + hint * 30.0, 22.0))
 	_last_hp = hp_now
 	_last_combo = GameState.combo
 	_last_coins = coins_now
+	_last_bombs = bombs_now
+	_last_keys = keys_now
+	_last_items = items_now
 	var hurt_pulse := clampf(1.0 - (now - _hurt_at) / 0.35, 0.0, 1.0)
 	var coin_pulse := clampf(1.0 - (now - _coin_at) / 0.30, 0.0, 1.0)
 	var combo_pulse := clampf(1.0 - (now - _combo_at) / 0.22, 0.0, 1.0)
@@ -117,22 +289,132 @@ func _draw_hud() -> void:
 	_draw_active_slot()
 	_draw_minimap()
 
-func _draw_low_hp() -> void:
+func _draw_screen_fx() -> void:
 	var p: Dictionary = GameState.player
 	if p.is_empty() or bool(p.get("dead", false)):
 		return
-	if float(p["hearts"]) > 1.0:
-		return
-	var pulse := 0.55 + 0.45 * sin(GameState.time * 5.0)
+	var now := GameState.time
+	var red := 0.0
+	var gold := 0.0
+	if _hurt_at > 0.0 and now >= _hurt_at:
+		red = maxf(red, clampf(1.0 - (now - _hurt_at) / 0.34, 0.0, 1.0) * 0.95)
+	if float(p["hearts"]) <= 1.0:
+		red = maxf(red, (0.45 + 0.35 * sin(now * 5.0)) * 0.55)
+	if _boss_intro_at > 0.0 and now >= _boss_intro_at:
+		red = maxf(red, clampf(1.0 - (now - _boss_intro_at) / 1.1, 0.0, 1.0) * 0.50)
+	if _boss_phase_at > 0.0 and now >= _boss_phase_at:
+		red = maxf(red, clampf(1.0 - (now - _boss_phase_at) / 0.9, 0.0, 1.0) * 0.80)
+	if _clear_banner_at > 0.0 and now >= _clear_banner_at:
+		gold = maxf(gold, clampf(1.0 - (now - _clear_banner_at) / 0.6, 0.0, 1.0) * 0.65)
+	if _boss_dead_at > 0.0 and now >= _boss_dead_at:
+		gold = maxf(gold, clampf(1.0 - (now - _boss_dead_at) / 1.0, 0.0, 1.0) * 0.9)
+	if gold > 0.0:
+		_hud_edge(Color(1.0, 0.82, 0.42), gold * 0.22)
+	if red > 0.0:
+		_hud_edge(Color(0.72, 0.08, 0.10), red * 0.26)
+
+func _hud_edge(c: Color, strength: float) -> void:
 	var top := float(Config.HUD_H)
 	for i in range(5):
-		var a := 0.075 * pulse * (1.0 - float(i) / 5.0)
+		var a := strength * (1.0 - float(i) / 5.0)
 		var w := 3.0 + float(i) * 7.0
-		var c := Color(0.62, 0.06, 0.10, a)
-		draw_rect(Rect2(0, top, Config.CANVAS_W, w), c)
-		draw_rect(Rect2(0, Config.CANVAS_H - w, Config.CANVAS_W, w), c)
-		draw_rect(Rect2(0, top, w, Config.CANVAS_H - top), c)
-		draw_rect(Rect2(Config.CANVAS_W - w, top, w, Config.CANVAS_H - top), c)
+		var col := Color(c.r, c.g, c.b, a)
+		draw_rect(Rect2(0, top, Config.CANVAS_W, w), col)
+		draw_rect(Rect2(0, Config.CANVAS_H - w, Config.CANVAS_W, w), col)
+		draw_rect(Rect2(0, top, w, Config.CANVAS_H - top), col)
+		draw_rect(Rect2(Config.CANVAS_W - w, top, w, Config.CANVAS_H - top), col)
+
+func _spawn_flyers(key: String, count: int, from_pt: Vector2, to_pt: Vector2) -> void:
+	if key.is_empty() or SpriteFactory.tex(key) == null:
+		return
+	for i in range(count):
+		if _flyers.size() >= 24:
+			return
+		var j := float((_flyers.size() % 5) - 2) * 4.0
+		_flyers.append({
+			"key": key, "from": from_pt + Vector2(j, -absf(j) * 0.4),
+			"to": to_pt + Vector2(j * 0.3, 0.0),
+			"t0": GameState.time, "delay": float(i) * 0.045,
+		})
+
+func _draw_flyers() -> void:
+	if _flyers.is_empty():
+		return
+	var now := GameState.time
+	var keep: Array = []
+	for f in _flyers:
+		var age := now - float(f["t0"]) - float(f["delay"])
+		if age < 0.0:
+			keep.append(f)
+			continue
+		var dur := 0.42
+		if age >= dur:
+			continue
+		keep.append(f)
+		var e := age / dur
+		var es := 1.0 - pow(1.0 - e, 3.0)
+		var from_pt: Vector2 = f["from"]
+		var to_pt: Vector2 = f["to"]
+		var pos := from_pt.lerp(to_pt, es) + Vector2(0.0, -46.0 * sin(PI * e) * (1.0 - e * 0.5))
+		var sc := 1.2 - 0.35 * es
+		var alpha := clampf((1.0 - e) / 0.15, 0.0, 1.0)
+		var tex := SpriteFactory.tex(String(f["key"]))
+		if tex != null:
+			var w := 22.0 * sc
+			var h := 22.0 * sc
+			draw_texture_rect(tex, Rect2(pos.x - w * 0.5, pos.y - h * 0.5, w, h),
+				false, Color(1, 1, 1, alpha))
+	_flyers = keep
+
+func _draw_banners() -> void:
+	var now := GameState.time
+	# 清房横幅
+	if _clear_banner_at > 0.0 and now >= _clear_banner_at:
+		var t := now - _clear_banner_at
+		if t < 1.25:
+			var slide := clampf(t / 0.18, 0.0, 1.0)
+			var fade := clampf((1.25 - t) / 0.35, 0.0, 1.0)
+			var y := 460.0 + (1.0 - slide) * 14.0
+			draw_rect(Rect2(382, y, 196, 34), Color(0.05, 0.05, 0.08, 0.86 * fade))
+			draw_rect(Rect2(382, y, 196, 2), Color(1.0, 0.84, 0.42, 0.9 * fade))
+			draw_rect(Rect2(382, y + 32, 196, 2), Color(1.0, 0.84, 0.42, 0.45 * fade))
+			_outline("房 间 肃 清", 480, y + 6, 1.8 + 0.2 * (1.0 - slide),
+				Color(1.0, 0.90, 0.56, fade), true)
+	# Boss 入场名条
+	if _boss_intro_at > 0.0 and now >= _boss_intro_at:
+		var t := now - _boss_intro_at
+		if t < 2.1:
+			var fade := clampf(t / 0.22, 0.0, 1.0) * clampf((2.1 - t) / 0.45, 0.0, 1.0)
+			var slide := clampf(t / 0.28, 0.0, 1.0)
+			var y := 104.0
+			draw_rect(Rect2(0, y - 6, Config.CANVAS_W, 58), Color(0.04, 0.03, 0.05, 0.62 * fade))
+			draw_rect(Rect2(250, y - 6, 460, 2), Color(0.92, 0.38, 0.32, 0.85 * fade))
+			draw_rect(Rect2(250, y + 46, 460, 2), Color(0.92, 0.38, 0.32, 0.50 * fade))
+			_txt("地 牢 守 卫", 480, y, 1.2, Color(0.92, 0.60, 0.48, fade), true)
+			_outline(_boss_name, 480, y + 13 + (1.0 - slide) * 6.0, 2.7,
+				Color(1.0, 0.86, 0.62, fade), true)
+	# 阶段转换
+	if _boss_phase_at > 0.0 and now >= _boss_phase_at:
+		var t := now - _boss_phase_at
+		if t < 1.3:
+			var fade := clampf(t / 0.15, 0.0, 1.0) * clampf((1.3 - t) / 0.35, 0.0, 1.0)
+			var y := 92.0
+			draw_rect(Rect2(300, y - 4, 360, 40), Color(0.10, 0.02, 0.03, 0.58 * fade))
+			draw_rect(Rect2(300, y - 4, 360, 2), Color(1.0, 0.42, 0.32, 0.9 * fade))
+			draw_rect(Rect2(300, y + 34, 360, 2), Color(1.0, 0.42, 0.32, 0.55 * fade))
+			_outline("狂 怒 阶 段", 480, y + 3, 2.2,
+				Color(1.0, 0.56, 0.42, fade), true)
+	# Boss 击破
+	if _boss_dead_at > 0.0 and now >= _boss_dead_at:
+		var t := now - _boss_dead_at
+		if t < 1.6:
+			var fade := clampf(t / 0.15, 0.0, 1.0) * clampf((1.6 - t) / 0.4, 0.0, 1.0)
+			var y := 92.0
+			draw_rect(Rect2(320, y - 4, 320, 40), Color(0.06, 0.05, 0.04, 0.62 * fade))
+			draw_rect(Rect2(320, y - 4, 320, 2), Color(1.0, 0.86, 0.48, 0.9 * fade))
+			draw_rect(Rect2(320, y + 34, 320, 2), Color(1.0, 0.86, 0.48, 0.55 * fade))
+			_outline("Boss 击 破", 480, y + 3, 2.3,
+				Color(1.0, 0.92, 0.64, fade), true)
 
 func _draw_rage_bar() -> void:
 	var frac := clampf(GameState.rage / Config.RAGE_MAX, 0.0, 1.0)
@@ -218,10 +500,22 @@ func _draw_minimap() -> void:
 func _draw_toast() -> void:
 	if GameState.itemToast.is_empty():
 		return
-	var a := clampf(float(GameState.itemToast["t"]) / 0.5, 0.0, 1.0)
-	draw_rect(Rect2(392, 92, 182, 44), Color(0.06, 0.06, 0.10, 0.9 * a))
-	_txt(String(GameState.itemToast["name"]), 483, 98, 1.8, Color(1, 0.91, 0.55, a), true)
-	_txt(String(GameState.itemToast["desc"]), 483, 118, 1.1, Color(0.9, 0.9, 0.95, a), true)
+	var t := float(GameState.itemToast["t"])
+	var a := clampf(t / 0.4, 0.0, 1.0)
+	var slide := clampf((2.5 - t) / 0.18, 0.0, 1.0)
+	var y := 88.0 - (1.0 - slide) * 12.0
+	var x := 354.0
+	draw_rect(Rect2(x, y, 252, 52), Color(0.055, 0.05, 0.085, 0.92 * a))
+	draw_rect(Rect2(x, y, 252, 2), Color(1.0, 0.82, 0.42, 0.85 * a))
+	draw_rect(Rect2(x, y + 50, 252, 2), Color(1.0, 0.82, 0.42, 0.35 * a))
+	for sx in [x, x + 246.0]:
+		draw_rect(Rect2(sx, y - 2, 6, 4), Color(1.0, 0.90, 0.60, 0.85 * a))
+	var tx := 520.0
+	if not _toast_icon.is_empty() and SpriteFactory.tex("itemIcons_" + _toast_icon) != null:
+		_icon("itemIcons_" + _toast_icon, x + 10, y + 11, 30, 30, Color(1, 1, 1, a))
+		tx = 526.0
+	_txt(String(GameState.itemToast["name"]), tx, y + 7, 1.7, Color(1, 0.91, 0.55, a), true)
+	_txt(String(GameState.itemToast["desc"]), tx, y + 28, 1.05, Color(0.9, 0.9, 0.95, a), true)
 
 func _draw_room_toast() -> void:
 	if GameState.roomToast.is_empty():
@@ -229,6 +523,7 @@ func _draw_room_toast() -> void:
 	var a := clampf(float(GameState.roomToast["t"]) / 0.4, 0.0, 1.0)
 	draw_rect(Rect2(404, 504, 152, 26), Color(0.05, 0.06, 0.10, 0.80 * a))
 	draw_rect(Rect2(404, 504, 152, 2), Color(0.42, 0.72, 1.0, 0.85 * a))
+	draw_rect(Rect2(404, 528, 152, 2), Color(0.42, 0.72, 1.0, 0.35 * a))
 	_outline(String(GameState.roomToast.get("text", "")), 480, 509, 1.4,
 		Color(0.82, 0.92, 1.0, a), true)
 
@@ -280,13 +575,40 @@ func _draw_win() -> void:
 	_txt("C 复制种子 · Q 返回角色选择", 480, 498, 1.5, Color(0.8, 0.8, 0.9), true)
 
 func _draw_title() -> void:
-	# 棋盘背景
-	for y in range(0, Config.CANVAS_H, 48):
-		for x in range(0, Config.CANVAS_W, 48):
-			var c := Color(0.09, 0.09, 0.14) if (int(x / 48) + int(y / 48)) % 2 == 0 else Color(0.07, 0.07, 0.11)
-			draw_rect(Rect2(x, y, 48, 48), c)
-	_outline("朵朵的结合", 480, 58, 7.0, Color(1, 0.62, 0.70), true)
+	if _title_bg == null:
+		_build_title_assets()
+	# 地牢墙面 + 地板背景（用现有楼层砖块预热，不新增资产）
+	if _title_bg != null:
+		draw_texture_rect(_title_bg, Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H),
+			false, Color(0.58, 0.56, 0.66))
+	# 顶部墙面压暗与墙脚阴影
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, 148), Color(0.02, 0.02, 0.045, 0.30))
+	draw_rect(Rect2(0, 144, Config.CANVAS_W, 3), Color(0.02, 0.015, 0.03, 0.90))
+	draw_rect(Rect2(0, 147, Config.CANVAS_W, 7), Color(0.0, 0.0, 0.0, 0.36))
+	# 底部控制说明压暗（分段渐变）
+	for i in range(8):
+		draw_rect(Rect2(0, 372 + i * 21, Config.CANVAS_W, 21),
+			Color(0.03, 0.025, 0.05, 0.06 + float(i) * 0.055))
+	# 中央地面光池 + 两侧壁灯
+	if _title_glow != null:
+		draw_texture_rect(_title_glow, Rect2(480.0 - 210.0, 220.0 - 130.0, 420.0, 260.0),
+			false, Color(1.0, 0.78, 0.50, 0.10))
+	_draw_torch(92.0, 122.0)
+	_draw_torch(868.0, 122.0)
+	# 浮尘
+	for i in range(18):
+		var dx := fposmod(float(i) * 137.0 + GameState.time * (5.0 + float(i % 3) * 2.0), 960.0)
+		var dy := 160.0 + fposmod(float(i) * 83.0, 330.0) \
+			+ sin(GameState.time * 0.8 + float(i)) * 10.0
+		var da := 0.10 + 0.12 * (0.5 + 0.5 * sin(GameState.time * 1.7 + float(i) * 1.3))
+		draw_rect(Rect2(dx, dy, 2, 2), Color(1.0, 0.86, 0.62, da))
+	if _title_vignette != null:
+		draw_texture_rect(_title_vignette, Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), false)
+	_outline("朵朵的结合", 480, 34, 6.2, Color(1, 0.62, 0.70), true)
 	_txt("选择你的角色", 480, 108, 2.0, Color(0.85, 0.85, 0.92), true)
+	draw_rect(Rect2(396, 128, 168, 2), Color(1.0, 0.62, 0.70, 0.50))
+	draw_rect(Rect2(388, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
+	draw_rect(Rect2(566, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
 	# 角色轮播：中心最大，两侧缩小并半透明
 	var center := GameState.selChar
 	var order: Array = []
@@ -306,24 +628,42 @@ func _draw_title() -> void:
 		var tex := SpriteFactory.tex(key + "_0")
 		if tex == null:
 			continue
-		var sc := 3.2 + 1.8 * (1.0 - d)
+		var sc := 2.7 + 1.5 * (1.0 - d)
 		var w := tex.get_width() * sc
 		var h := tex.get_height() * sc
 		var px := 480.0 + float(item["signed"]) * 236.0
 		var alpha := 0.4 + 0.6 * (1.0 - d)
-		draw_texture_rect(tex, Rect2(px - w * 0.5, 226.0 - h, w, h), false,
+		var bob := sin(GameState.time * 2.2) * 2.2 if d < 0.5 else 0.0
+		if d < 0.5 and _title_glow != null:
+			var cc := Color(String(c["color"]))
+			draw_texture_rect(_title_glow, Rect2(px - 100.0, 242.0 - 150.0, 200.0, 190.0),
+				false, Color(cc.r, cc.g, cc.b, 0.18))
+		draw_set_transform(Vector2(px, 242.0 + 2.0), 0.0, Vector2(1.0, 0.28))
+		draw_circle(Vector2.ZERO, 54.0 * (1.0 - 0.22 * d), Color(0.02, 0.015, 0.04, 0.52 * alpha))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_texture_rect(tex, Rect2(px - w * 0.5, 242.0 + bob - h, w, h), false,
 			Color(1, 1, 1, alpha))
-	_outline("<", 34, 216, 4.0, Color(1, 0.84, 0.42), true)
-	_outline(">", 926, 216, 4.0, Color(1, 0.84, 0.42), true)
-	# 详情面板
+	_outline("<", 34, 228, 4.0, Color(1, 0.84, 0.42), true)
+	_outline(">", 926, 228, 4.0, Color(1, 0.84, 0.42), true)
+	# 详情面板（双层描边 + 角装饰）
 	var sel: Dictionary = Characters.by_index(center)
-	draw_rect(Rect2(170, 322, 620, 100), Color(0.05, 0.05, 0.09, 0.85))
+	draw_rect(Rect2(170, 322, 620, 100), Color(0.045, 0.04, 0.075, 0.90))
+	draw_rect(Rect2(170, 322, 620, 100), Color(0.80, 0.60, 0.36, 0.78), false, 2.0)
+	draw_rect(Rect2(175, 327, 610, 90), Color(0.80, 0.60, 0.36, 0.26), false, 1.0)
+	for cx in [170.0, 786.0]:
+		for cy in [322.0, 422.0]:
+			draw_rect(Rect2(cx, cy - 2, 10, 2), Color(1.0, 0.82, 0.52, 0.85))
+			draw_rect(Rect2(cx, cy - 2, 2, 10), Color(1.0, 0.82, 0.52, 0.85))
+	draw_rect(Rect2(170, 322, 620, 2), Color(1.0, 0.82, 0.52, 0.65))
 	_txt(String(sel["name"]), 480, 330, 3.2, Color(String(sel["color"])), true)
 	_txt("大招 · " + String(sel["rageName"]), 480, 366, 1.8, Color(1, 0.84, 0.42), true)
 	_txt("生命 %d  伤害 %.1f  射速 %.2f  移速 %d" % [
 		int(sel["maxHearts"]), float(sel["damage"]), float(sel["fireCd"]), int(sel["moveSpeed"])],
 		480, 394, 1.4, Color(0.85, 0.85, 0.92), true)
 	_txt(String(sel["rageDesc"]), 480, 428, 1.5, Color(0.75, 0.75, 0.85), true)
+	# 操作说明底板
+	draw_rect(Rect2(130, 444, 700, 92), Color(0.025, 0.022, 0.04, 0.55))
+	draw_rect(Rect2(130, 444, 700, 2), Color(0.80, 0.60, 0.36, 0.30))
 	var lines := [
 		"WASD 移动 · 方向键 8 向射击",
 		"R 怒气大招 · 空格 主动道具",

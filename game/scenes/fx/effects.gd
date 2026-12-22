@@ -162,6 +162,88 @@ func step_dust(x: float, y: float, dir_x: float) -> void:
 		})
 
 
+## ---- 房间节奏 / Boss 演出（由 WorldView 在事件回调里触发，仍只走 presentation 流） ----
+
+## 进入房间时门口扬起一圈尘土。
+func entry_dust(x: float, y: float) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	for i in range(6):
+		var a := Rng.frnd("presentation", 0.0, TAU)
+		var s := Rng.frnd("presentation", 10.0, 34.0)
+		_append_fx({
+			"x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s * 0.5 - 6.0,
+			"life": 0.42, "max": 0.42, "color": Color(0.66, 0.62, 0.56),
+			"size": 1.8, "grav": -8.0, "glow": false, "kind": "dust",
+		})
+
+## 清房：两道扩散环 + 金色微粒从房间中央散开。
+func room_clear_burst(cx: float, cy: float) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	_wide_ring(cx, cy, Color(0.96, 0.84, 0.46), 24.0, 0.62)
+	_wide_ring(cx, cy, Color(0.58, 1.0, 0.74), 14.0, 0.48)
+	for i in range(18):
+		var a := Rng.frnd("presentation", 0.0, TAU)
+		var r := Rng.frnd("presentation", 20.0, 150.0)
+		_append_fx({
+			"x": cx + cos(a) * r, "y": cy + sin(a) * r * 0.55,
+			"vx": cos(a) * 10.0, "vy": -Rng.frnd("presentation", 16.0, 46.0),
+			"life": Rng.frnd("presentation", 0.55, 0.95),
+			"max": 0.95, "color": Color(1.0, 0.88, 0.50),
+			"size": 1.6, "grav": -10.0, "glow": true, "kind": "box",
+		})
+
+## Boss 入场：地面震环 + 红金火花。
+func boss_entrance_burst(x: float, y: float) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	_wide_ring(x, y, Color(1.0, 0.42, 0.34), 30.0, 0.78)
+	for i in range(16):
+		var a := Rng.frnd("presentation", 0.0, TAU)
+		var s := Rng.frnd("presentation", 40.0, 120.0)
+		spawn_particle(x, y, cos(a) * s, sin(a) * s * 0.6 - 20.0,
+			0.5, Color(1.0, 0.58, 0.36), 2.0, 80.0)
+
+## Boss 阶段转换：双层红金冲击环 + 更多火花。
+func boss_phase_burst(x: float, y: float) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	_wide_ring(x, y, Color(1.0, 0.36, 0.30), 26.0, 0.7)
+	_wide_ring(x, y, Color(1.0, 0.82, 0.42), 14.0, 0.5)
+	for i in range(20):
+		var a := Rng.frnd("presentation", 0.0, TAU)
+		var s := Rng.frnd("presentation", 50.0, 150.0)
+		spawn_particle(x, y, cos(a) * s, sin(a) * s - 18.0,
+			0.52, Color(1.0, 0.66, 0.34), 2.2, 140.0)
+
+## Boss 击破：多层爆裂 + 金色碎片 + 烟尘。
+func boss_death_burst(x: float, y: float) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	_wide_ring(x, y, Color(1.0, 0.86, 0.44), 34.0, 0.9)
+	_wide_ring(x, y, Color(1.0, 0.44, 0.36), 20.0, 0.7)
+	_wide_ring(x, y, Color(0.62, 0.88, 1.0), 12.0, 0.55)
+	for i in range(28):
+		var a := Rng.frnd("presentation", 0.0, TAU)
+		var s := Rng.frnd("presentation", 50.0, 190.0)
+		var col := Color(1.0, 0.88, 0.52) if i % 3 != 0 else Color(1.0, 0.56, 0.50)
+		spawn_particle(x, y, cos(a) * s, sin(a) * s - 30.0,
+			0.75, col, 2.4, 180.0)
+	for i in range(8):
+		var a := Rng.frnd("presentation", 0.0, TAU)
+		var s := Rng.frnd("presentation", 20.0, 90.0)
+		spawn_particle(x, y, cos(a) * s, sin(a) * s - 10.0,
+			0.9, Color(0.34, 0.28, 0.30), 3.0, -14.0)
+
+func _wide_ring(x: float, y: float, color: Color, size: float, life: float) -> void:
+	_append_fx({
+		"x": x, "y": y, "vx": 0.0, "vy": 0.0,
+		"life": life, "max": life, "color": color,
+		"size": size, "grav": 0.0, "glow": true, "kind": "ring_wide",
+	})
+
+
 func ring_wave(x: float, y: float, color: Color = Color(1.0, 0.83, 0.30)) -> void:
 	GameState.parts.append({
 		"x": x, "y": y, "vx": 0.0, "vy": 0.0,

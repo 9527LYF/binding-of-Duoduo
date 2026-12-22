@@ -49,6 +49,11 @@ const SFX := {
 		{"f": 90.0, "d": 0.50, "w": "saw", "v": 0.24, "s": 0.35, "n": 0.12, "lp": 0.16, "a": 0.002},
 		{"f": 55.0, "d": 0.45, "w": "sine", "v": 0.18, "s": 0.80, "n": 0.0, "lp": 0.10, "a": 0.002},
 	],
+	"boss_intro": [
+		{"f": 55.0, "d": 0.55, "w": "saw", "v": 0.26, "s": 0.75, "n": 0.10, "lp": 0.12, "a": 0.004},
+		{"f": 110.0, "d": 0.36, "w": "sine", "v": 0.16, "s": 1.45, "n": 0.0, "lp": 0.20, "a": 0.012},
+		{"f": 200.0, "d": 0.48, "w": "noise", "v": 0.08, "s": 1.0, "n": 1.0, "lp": 0.32, "a": 0.09},
+	],
 	"charge_up": [
 		{"f": 280.0, "d": 0.26, "w": "sine", "v": 0.12, "s": 2.20, "n": 0.0, "lp": 0.8, "a": 0.020},
 	],
@@ -305,6 +310,7 @@ func pickup() -> void: play("pickup")
 func door() -> void: play("door")
 func clear() -> void: play("clear")
 func boss_dead() -> void: play("boss_dead")
+func boss_intro() -> void: play("boss_intro")
 func charge_up() -> void: play("charge_up")
 func charge() -> void: play("charge")
 func boss_rage() -> void: play("boss_rage")
