@@ -62,6 +62,8 @@ var shake: float = 0.0
 var shake_offset: Vector2 = Vector2.ZERO
 var hitstop: float = 0.0
 var trail_count: int = 0
+## 纯表现计时器（枪口后坐、受击脉冲等）：不进 digest，不影响回放。
+var fx: Dictionary = {}
 
 func set_state(next: String) -> void:
 	if state == next:
@@ -115,6 +117,7 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	rage = 0.0
 	hitstop = 0.0
 	trail_count = 0
+	fx = {}
 	curse = {}
 	bossBarT = 0.0
 	doorT = 0.0

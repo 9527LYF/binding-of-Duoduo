@@ -28,16 +28,16 @@ static func hit_enemy(e: Dictionary, dmg: float, ang: float, pierce: bool) -> vo
 	elif float(e.get("weakT", 0.0)) > 0.0:
 		dmg *= 2.0
 	e["hp"] = float(e["hp"]) - dmg
-	e["flash"] = 0.12
+	e["flash"] = 0.09
 	var kb := 60.0 + (0.0 if pierce else 20.0)
 	e["kbx"] = float(e.get("kbx", 0.0)) + cos(ang) * kb
 	e["kby"] = float(e.get("kby", 0.0)) + sin(ang) * kb
 	GameState.damageDealt += dmg
 	GameState.add_rage(dmg)
 	Effects.blood_splash(float(e["x"]), float(e["y"]))
-	Effects.spark_hit(float(e["x"]), float(e["y"]))
+	Effects.hit_spark(float(e["x"]), float(e["y"]), ang)
 	if Config.QUALITY_ENABLED:
-		GameState.add_shake(2.2)
+		GameState.add_shake(2.4)
 		if Effects.roll_hit_impact():
 			Effects.hit_impact(float(e["x"]), float(e["y"]))
 	var p: Dictionary = GameState.player
@@ -78,7 +78,8 @@ static func kill_enemy(e: Dictionary) -> void:
 		EventBus.boss_killed.emit(e)
 	else:
 		drop_loot(e)
-		Effects.puff(float(e["x"]), float(e["y"]))
+		Effects.death_burst(float(e["x"]), float(e["y"]))
+		AudioDirector.kill()
 	if GameState.room.get("bossId", -1) == int(e["id"]):
 		GameState.room["bossId"] = -1
 	Depth.on_kill(e)

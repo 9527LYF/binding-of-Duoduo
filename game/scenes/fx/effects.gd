@@ -78,6 +78,90 @@ func hit_impact(x: float, y: float, color: Color = Color(1.0, 0.94, 0.72)) -> vo
 	ring_wave(x, y, color)
 	burst(x, y, color, 5, 95.0)
 
+## ---- 手感包：纯表现反馈（只走 presentation 流，不写玩家字典、不进 digest） ----
+
+func _append_fx(part: Dictionary) -> bool:
+	if GameState.parts.size() >= Config.PARTICLE_CAP:
+		return false
+	GameState.parts.append(part)
+	return true
+
+## 射击瞬间：枪口星芒 + 少量烟雾 + 角色后坐。后坐只存在 GameState.fx，由 WorldView 读取。
+func shot_kick(x: float, y: float, ang: float) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	GameState.fx["recoil"] = 1.0
+	GameState.fx["recoilAng"] = ang
+	var mx := x + cos(ang) * 13.0
+	var my := y - 3.0 + sin(ang) * 13.0
+	_append_fx({
+		"x": mx, "y": my, "vx": 0.0, "vy": 0.0,
+		"life": 0.065, "max": 0.065, "color": Color(1.0, 0.94, 0.72),
+		"size": 6.0, "grav": 0.0, "glow": true, "kind": "muzzle", "ang": ang,
+	})
+	for i in range(2):
+		var a := ang + Rng.frnd("presentation", -0.5, 0.5)
+		var s := Rng.frnd("presentation", 12.0, 26.0)
+		spawn_particle(mx, my, cos(a) * s, sin(a) * s - 8.0,
+			0.24, Color(0.72, 0.70, 0.66), 1.4, -18.0)
+
+## 命中：沿弹道反方向喷出方向性火花，替代原先四散的圆点。
+func hit_spark(x: float, y: float, ang: float) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	for i in range(7):
+		var a := ang + PI + Rng.frnd("presentation", -0.85, 0.85)
+		var s := Rng.frnd("presentation", 90.0, 190.0)
+		spawn_particle(x, y, cos(a) * s, sin(a) * s,
+			0.18, Color(1.0, 0.92, 0.62), 1.5, 120.0)
+	for i in range(3):
+		var a := ang + PI + Rng.frnd("presentation", -0.35, 0.35)
+		spawn_particle(x, y, cos(a) * 210.0, sin(a) * 210.0,
+			0.12, Color(1.0, 1.0, 0.95), 1.0, 0.0)
+
+## 击杀：碎片 + 冲击环 + 短促烟尘；死亡动画由 WorldView 按 deadAt 播放。
+func death_burst(x: float, y: float, color: Color = Color(0.95, 0.60, 0.72)) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	ring_wave(x, y, Color(1.0, 0.82, 0.42))
+	for i in range(9):
+		var a := Rng.randf("presentation") * TAU
+		var s := Rng.frnd("presentation", 40.0, 130.0)
+		spawn_particle(x, y, cos(a) * s, sin(a) * s - 20.0,
+			0.34, color, 2.2, 220.0)
+	puff(x, y)
+
+## 泪弹撞墙：留下 2 秒左右的湿痕，并溅出几滴反方向水珠。
+func wall_splat(x: float, y: float, ang: float) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	_append_fx({
+		"x": x, "y": y, "vx": 0.0, "vy": 0.0,
+		"life": 2.4, "max": 2.4, "color": Color(0.52, 0.76, 1.0),
+		"size": Rng.frnd("presentation", 3.0, 5.0), "grav": 0.0,
+		"glow": false, "kind": "decal", "seed": Rng.frnd("presentation", 0.0, 1.0),
+	})
+	for i in range(4):
+		var a := ang + PI + Rng.frnd("presentation", -0.7, 0.7)
+		var s := Rng.frnd("presentation", 30.0, 80.0)
+		spawn_particle(x, y, cos(a) * s, sin(a) * s,
+			0.26, Color(0.60, 0.82, 1.0), 1.4, 160.0)
+
+## 脚步：移动时在脚下扬起很淡的尘土，让位移有“接触感”。
+func step_dust(x: float, y: float, dir_x: float) -> void:
+	if not Config.QUALITY_ENABLED:
+		return
+	for i in range(2):
+		var a := Rng.frnd("presentation", -0.6, 0.6)
+		_append_fx({
+			"x": x - dir_x * 3.0, "y": y + 1.0,
+			"vx": -dir_x * Rng.frnd("presentation", 8.0, 22.0) + cos(a) * 6.0,
+			"vy": -6.0 - Rng.frnd("presentation", 0.0, 8.0),
+			"life": 0.30, "max": 0.30, "color": Color(0.62, 0.58, 0.52),
+			"size": 1.6, "grav": 20.0, "glow": false, "kind": "dust",
+		})
+
+
 func ring_wave(x: float, y: float, color: Color = Color(1.0, 0.83, 0.30)) -> void:
 	GameState.parts.append({
 		"x": x, "y": y, "vx": 0.0, "vy": 0.0,
@@ -101,6 +185,14 @@ func world_text(x: float, y: float, text: String, big: bool = false,
 	})
 
 func update(dt: float) -> void:
+	# 纯表现后坐衰减：不参与玩法，也不写玩家字典。
+	if GameState.fx.has("recoil"):
+		var recoil := maxf(0.0, float(GameState.fx["recoil"]) - dt * 14.0)
+		if recoil <= 0.0:
+			GameState.fx.erase("recoil")
+			GameState.fx.erase("recoilAng")
+		else:
+			GameState.fx["recoil"] = recoil
 	var parts: Array = GameState.parts
 	for i in range(parts.size() - 1, -1, -1):
 		var p: Dictionary = parts[i]

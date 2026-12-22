@@ -1,6 +1,14 @@
 extends Node2D
 ## HUD 与全部界面：标题、角色选择、HUD、暂停、死亡/胜利结算与小地图。
 
+## 纯表现：界面脉冲计时（不参与玩法，不进 digest）。
+var _last_hp := -1.0
+var _last_combo := 0
+var _last_coins := -1
+var _hurt_at := -99.0
+var _combo_at := -99.0
+var _coin_at := -99.0
+
 func _txt(text: String, x: float, y: float, scale: float,
 		color: Color, center: bool = false) -> void:
 	BitmapFont.draw_text(self, text, x, y, scale, color, center)
@@ -24,6 +32,8 @@ func _draw() -> void:
 			if GameState.room.is_empty():
 				return
 			_draw_hud()
+			if GameState.state == GameState.ST_PLAY:
+				_draw_low_hp()
 			_draw_toast()
 			_draw_room_toast()
 	if GameState.state == GameState.ST_FLOOR:
@@ -39,6 +49,21 @@ func _draw_hud() -> void:
 	var p: Dictionary = GameState.player
 	if p.is_empty():
 		return
+	var now := GameState.time
+	var hp_now := float(p["hearts"])
+	var coins_now := int(p["coins"])
+	if _last_hp >= 0.0 and hp_now < _last_hp - 0.001:
+		_hurt_at = now
+	if _last_combo > 0 and GameState.combo > _last_combo:
+		_combo_at = now
+	if _last_coins >= 0 and coins_now > _last_coins:
+		_coin_at = now
+	_last_hp = hp_now
+	_last_combo = GameState.combo
+	_last_coins = coins_now
+	var hurt_pulse := clampf(1.0 - (now - _hurt_at) / 0.35, 0.0, 1.0)
+	var coin_pulse := clampf(1.0 - (now - _coin_at) / 0.30, 0.0, 1.0)
+	var combo_pulse := clampf(1.0 - (now - _combo_at) / 0.22, 0.0, 1.0)
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.HUD_H), Config.HUD_BG)
 	draw_rect(Rect2(0, 62, Config.CANVAS_W, 2), Color(0, 0, 0))
 	# 心
@@ -48,20 +73,29 @@ func _draw_hud() -> void:
 	var hh := roundf(12.0 * 2.3)
 	draw_rect(Rect2(4, 4, minf(8.0 + max_h * 30.0, 372.0), hh + 8),
 		Color(0.04, 0.04, 0.07, 0.75))
+	if hurt_pulse > 0.0:
+		draw_rect(Rect2(4, 4, minf(8.0 + max_h * 30.0, 372.0), hh + 8),
+			Color(1.0, 0.22, 0.28, 0.22 * hurt_pulse))
+	var hs := 1.0 + hurt_pulse * 0.16
 	for i in range(max_h):
 		var x := 10.0 + i * 30.0
-		_icon("heartEmpty", x, 8, hw, hh)
+		var sw := hw * hs
+		var sh := hh * hs
+		var sx := x - (sw - hw) * 0.5
+		var sy := 8.0 - (sh - hh) * 0.5
+		_icon("heartEmpty", sx, sy, sw, sh)
 		if float(i) < hp:
 			var full: bool = float(i) < floorf(hp)
 			var tex := SpriteFactory.tex("heartFull")
 			if tex != null:
 				if full:
-					draw_texture_rect(tex, Rect2(x, 8, hw, hh), false)
+					draw_texture_rect(tex, Rect2(sx, sy, sw, sh), false)
 				else:
 					var src := Rect2(0, 0, tex.get_width() * 0.5, tex.get_height())
-					draw_texture_rect_region(tex, Rect2(x, 8, hw * 0.5, hh), src)
+					draw_texture_rect_region(tex, Rect2(sx, sy, sw * 0.5, sh), src)
 	# 资源：图标收进 64px 条内，与怒气条分区
-	_icon("coin", 12, 38, 24, 24)
+	var cs := 1.0 + coin_pulse * 0.30
+	_icon("coin", 24.0 - 12.0 * cs, 50.0 - 12.0 * cs, 24.0 * cs, 24.0 * cs)
 	_txt(str(p["coins"]), 38, 42, 1.5, Color(1, 0.84, 0.42))
 	_icon("bombPickup", 76, 38, 24, 24)
 	_txt(str(p["bombs"]), 102, 42, 1.5, Color(1, 1, 1))
@@ -76,11 +110,29 @@ func _draw_hud() -> void:
 	_txt("种子 %d" % GameState.seed, 392, 49, 1.15, Color(0.72, 0.84, 1.0))
 	_txt("连击 %d %s · 协同 %d%s" % [GameState.combo, Depth.grade(),
 		Depth.synergy_count(), " · 测试" if bool(GameState.player.get("testMode", false)) else ""],
-		672, 48, 1.2, Color(1.0, 0.84, 0.42))
+		672, 48 - combo_pulse * 2.0, 1.2 + combo_pulse * 0.35,
+		Color(1.0, 0.84, 0.42).lerp(Color.WHITE, combo_pulse * 0.5))
 	_draw_rage_bar()
 	_draw_item_list()
 	_draw_active_slot()
 	_draw_minimap()
+
+func _draw_low_hp() -> void:
+	var p: Dictionary = GameState.player
+	if p.is_empty() or bool(p.get("dead", false)):
+		return
+	if float(p["hearts"]) > 1.0:
+		return
+	var pulse := 0.55 + 0.45 * sin(GameState.time * 5.0)
+	var top := float(Config.HUD_H)
+	for i in range(5):
+		var a := 0.075 * pulse * (1.0 - float(i) / 5.0)
+		var w := 3.0 + float(i) * 7.0
+		var c := Color(0.62, 0.06, 0.10, a)
+		draw_rect(Rect2(0, top, Config.CANVAS_W, w), c)
+		draw_rect(Rect2(0, Config.CANVAS_H - w, Config.CANVAS_W, w), c)
+		draw_rect(Rect2(0, top, w, Config.CANVAS_H - top), c)
+		draw_rect(Rect2(Config.CANVAS_W - w, top, w, Config.CANVAS_H - top), c)
 
 func _draw_rage_bar() -> void:
 	var frac := clampf(GameState.rage / Config.RAGE_MAX, 0.0, 1.0)

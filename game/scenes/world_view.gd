@@ -12,6 +12,11 @@ var _wall_bgs: Dictionary = {}
 var _door_bases: Dictionary = {}
 var _shell_bgs: Dictionary = {}
 var _recess_bgs: Dictionary = {}
+## Boss 血条延迟残影（纯表现，不写玩法状态）。
+var _boss_ghost_id := -1
+var _boss_ghost_from := 1.0
+var _boss_ghost_at := -99.0
+var _boss_ghost_frac := 1.0
 
 const DOOR_PAD_X := 4.0
 const DOOR_PAD_TOP := 4.0
@@ -141,6 +146,7 @@ func _draw() -> void:
 	if GameState.state == GameState.ST_TITLE or GameState.room.is_empty():
 		return
 	_draw_tiles()
+	_draw_decals()
 	_draw_door_hints()
 	_draw_pedestals()
 	_draw_dropped_items()
@@ -763,13 +769,36 @@ func _draw_exit() -> void:
 	_blit(SpriteFactory.tex("exit"), room["exitX"] - Config.TILE * 0.5, room["exitY"],
 		Config.TILE * Config.SCALE, 14 * Config.SCALE, Color(1, 1, 1, a), false)
 
+func _draw_decals() -> void:
+	# 泪弹撞墙留下的湿痕：先于角色/特效绘制，贴在场景层。
+	for pt in GameState.parts:
+		if String(pt.get("kind", "")) != "decal":
+			continue
+		var a := clampf(float(pt["life"]) / maxf(0.001, float(pt["max"])), 0.0, 1.0)
+		var s := _screen(pt["x"], pt["y"])
+		var size := float(pt["size"]) * Config.SCALE
+		var seed := float(pt.get("seed", 0.5))
+		var c: Color = pt["color"]
+		c.a = a * 0.30
+		draw_circle(s, size, c)
+		draw_circle(s + Vector2((seed - 0.5) * size * 1.5, (seed - 0.2) * size),
+			size * 0.55, c)
+		draw_circle(s + Vector2((0.3 - seed) * size * 1.3, (0.7 - seed) * size),
+			size * 0.38, c)
+
 func _draw_tears() -> void:
 	for t in GameState.tears:
 		var s := _screen(t["x"], t["y"])
 		var size := float(t["r"]) * 2.0 * Config.TEAR_SCALE
+		var vel := Vector2(float(t["vx"]), float(t["vy"]))
+		if vel.length() > 1.0:
+			var dir := vel.normalized()
+			var tail := s - dir * size * 1.5
+			draw_line(tail, s, Color(0.60, 0.84, 1.0, 0.22), 3.0)
+			draw_line(tail + dir * size * 0.6, s, Color(0.78, 0.93, 1.0, 0.30), 1.5)
 		if _glow != null:
 			draw_texture_rect(_glow, Rect2(s.x - size * 0.8, s.y - size * 0.8,
-				size * 1.6, size * 1.6), false, Color(0.55, 0.8, 1.0, 0.35))
+				size * 1.6, size * 1.6), false, Color(0.55, 0.8, 1.0, 0.28))
 		_blit(SpriteFactory.tex("tear"), t["x"], t["y"], size, size, Color.WHITE, false, true)
 
 func _draw_bullets() -> void:
@@ -844,9 +873,9 @@ func _draw_enemies() -> void:
 		if bool(e.get("crown", false)):
 			scale *= 1.3
 		var col := Color.WHITE
-		var flash := clampf(float(e["flash"]) / 0.12, 0.0, 1.0)
+		var flash := clampf(float(e["flash"]) / 0.09, 0.0, 1.0)
 		if flash > 0.0:
-			col = Color(1.0, 0.55 + 0.18 * (1.0 - flash), 0.55)
+			col = Color(1.0, 0.82 + 0.14 * (1.0 - flash), 0.78)
 		var seed := float(int(e.get("id", 1))) * 0.371 + float(e["y"]) * 0.013
 		var moving := Vector2(float(e.get("dirX", 0.0)), float(e.get("dirY", 0.0))).length() > 0.15
 		var stretch := _actor_stretch(seed, moving and dead_f <= 0.0)
@@ -904,7 +933,7 @@ func _draw_enemies_plain() -> void:
 			scale *= 1.3
 		var col := Color.WHITE
 		if float(e["flash"]) > 0.0:
-			col = Color(1.0, 0.5, 0.5)
+			col = Color(1.0, 0.85, 0.80)
 		var tr := String(e.get("trait", ""))
 		if not tr.is_empty():
 			var sa := _screen(e["x"], e["y"])
@@ -928,10 +957,39 @@ func _draw_enemies_plain() -> void:
 			_draw_boss_bar(e)
 
 func _draw_boss_bar(e: Dictionary) -> void:
-	draw_rect(Rect2(314, Config.HUD_H + 4, 332, 18), Color(0.05, 0.05, 0.08, 0.85))
+	var id := int(e.get("id", -1))
 	var frac := clampf(float(e["hp"]) / maxf(1.0, float(e["maxHp"])), 0.0, 1.0)
+	var now := GameState.time
+	if id != _boss_ghost_id:
+		_boss_ghost_id = id
+		_boss_ghost_from = frac
+		_boss_ghost_at = now
+		_boss_ghost_frac = frac
+	if frac < _boss_ghost_frac - 0.0001:
+		_boss_ghost_from = _boss_ghost_frac
+		_boss_ghost_at = now
+	_boss_ghost_frac = frac
+	var ghost := lerpf(_boss_ghost_from, frac, clampf((now - _boss_ghost_at) / 0.32, 0.0, 1.0))
+	# 外框 + 内槽
+	draw_rect(Rect2(314, Config.HUD_H + 4, 332, 18), Color(0.04, 0.04, 0.07, 0.90))
+	draw_rect(Rect2(314, Config.HUD_H + 4, 332, 18), Color(0.56, 0.49, 0.38, 0.55), false, 1.0)
+	draw_rect(Rect2(320, Config.HUD_H + 10, 320, 8), Color(0.13, 0.11, 0.13))
+	# 延迟残影：先掉白再掉红，读数更清楚
+	if ghost > frac:
+		draw_rect(Rect2(320, Config.HUD_H + 10, 320 * ghost, 8),
+			Color(0.94, 0.88, 0.72, 0.50))
 	var col := Color(0.624, 0.886, 0.424) if frac > 0.35 else Color(0.910, 0.353, 0.431)
-	draw_rect(Rect2(320, Config.HUD_H + 14, 320 * frac, 6), col)
+	draw_rect(Rect2(320, Config.HUD_H + 10, 320 * frac, 8), col)
+	# 受击瞬间白闪
+	var flash := clampf(1.0 - (now - _boss_ghost_at) / 0.10, 0.0, 1.0)
+	if flash > 0.0 and ghost > frac + 0.0001:
+		draw_rect(Rect2(320, Config.HUD_H + 10, 320 * frac, 8),
+			Color(1.0, 1.0, 1.0, 0.55 * flash))
+	# 阶段刻度
+	for px in [1.0 / 3.0, 2.0 / 3.0]:
+		var nx := 320.0 + 320.0 * float(px)
+		draw_line(Vector2(nx, Config.HUD_H + 9), Vector2(nx, Config.HUD_H + 19),
+			Color(0.04, 0.04, 0.07, 0.95), 2.0)
 	BitmapFont.draw_text(self, Enemies.BOSS_NAMES.get(String(e["name"]), "Boss"),
 		480, Config.HUD_H - 2, 1.5, Color(1, 0.84, 0.42), true)
 	if float(e.get("coreMaxHp", 0.0)) > 0.0:
@@ -967,6 +1025,12 @@ func _draw_player() -> void:
 		stretch.x += hurt * 0.07
 		stretch.y -= hurt * 0.06
 		bob -= hurt * 1.5
+	# 射击后坐：只读取表现计时器，不修改玩家状态。
+	var recoil := float(GameState.fx.get("recoil", 0.0))
+	if recoil > 0.0:
+		var ra := float(GameState.fx.get("recoilAng", 0.0))
+		ox -= cos(ra) * recoil * 2.8
+		bob -= sin(ra) * recoil * 2.0
 	var wy := float(p["y"]) + bob
 	if fly:
 		var wing := SpriteFactory.tex("wingUp" if int(floor(p["anim"])) % 2 == 0 else "wingDn")
@@ -1066,6 +1130,19 @@ func _draw_particles() -> void:
 				draw_arc(s, 14.0 + progress * 90.0, 0.0, TAU, 20, c, 3.0)
 			"bolt":
 				draw_line(Vector2(s.x, s.y), Vector2(s.x + 4.0, s.y + size), c, 3.0)
+			"muzzle":
+				var ang := float(pt.get("ang", 0.0))
+				var dir := Vector2(cos(ang), sin(ang))
+				var perp := Vector2(-dir.y, dir.x)
+				draw_line(s - dir * size * 0.5, s + dir * size * 2.8, c, 3.0)
+				draw_line(s + perp * size * 0.8, s - perp * size * 0.8, c, 2.0)
+				draw_circle(s, size * 0.85, Color(1, 1, 1, a))
+			"dust":
+				var dc := c
+				dc.a = a * 0.42
+				draw_rect(Rect2(s.x - size * 0.5, s.y - size * 0.5, size, size), dc)
+			"decal":
+				pass
 			_:
 				draw_rect(Rect2(s.x - size * 0.5, s.y - size * 0.5, size, size), c)
 

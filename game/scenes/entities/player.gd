@@ -63,7 +63,12 @@ static func _move(p: Dictionary, dt: float) -> void:
 	if absf(dy) > 0.0 and _can_be_at(p["x"], p["y"] + dy, r, fly):
 		p["y"] = float(p["y"]) + dy
 	if v.length() > 0.0:
+		var prev_step := int(floor(float(p["anim"])))
 		p["anim"] = float(p["anim"]) + dt * 8.0
+		var step := int(floor(float(p["anim"])))
+		if step != prev_step and step % 2 == 0:
+			AudioDirector.footstep()
+			Effects.step_dust(float(p["x"]), float(p["y"]), float(p["moveX"]))
 		if absf(v.x) > 0.1:
 			p["facedir"] = 1 if v.x > 0.0 else -1
 	else:

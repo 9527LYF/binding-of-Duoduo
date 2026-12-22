@@ -28,6 +28,8 @@ static func fire_tear(p: Dictionary) -> void:
 			"trailT": 0.0,
 		})
 	p["fireT"] = float(p["fireCd"]) * (0.4 if dino else 1.0)
+	Effects.shot_kick(float(p["x"]), float(p["y"]), base_ang)
+	GameState.add_shake(0.8)
 	AudioDirector.shoot()
 
 static func fire_enemy_bullet(x: float, y: float, ang: float, spd: float, kind: int = 0) -> void:
@@ -110,7 +112,9 @@ static func _update_tears(dt: float) -> void:
 				continue
 			t["dead"] = true
 			t["spark"] = true
-			Effects.spark_hit(t["x"], t["y"])
+			var wall_ang := atan2(float(t["vy"]), float(t["vx"]))
+			Effects.wall_splat(float(t["x"]), float(t["y"]), wall_ang)
+			AudioDirector.wall_splat()
 			continue
 		t["x"] = nx
 		t["y"] = ny
