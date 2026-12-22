@@ -1,6 +1,6 @@
 {
   "description": "P3-D 小矩阵：3 角色 × 5 种子 ExplorerBot 基线 + 6 挑战 + 3 契约 + 2 每日；Bot 只是规则代理，不代表人类通关率",
-  "maxTicks": 2400,
+  "maxTicks": 7200,
   "baseline": {
     "seeds": [1, 42, 777, 20261222, 7],
     "characters": ["duoduo", "landou", "juanjuan"],

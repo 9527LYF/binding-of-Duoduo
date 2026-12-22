@@ -401,6 +401,8 @@ static func _make_result_row(run_index: int, seed: int, character: String, cfg: 
 		"challenge": str(cfg.get("challenge", "")),
 		"modifiers": (cfg.get("modifiers", {}) as Dictionary).duplicate(true),
 		"unlockSetHash": str(cfg.get("unlockSetHash", "fixture:none")),
+		"rulesetVersion": Config.RULESET_VERSION,
+		"contentVersion": Config.CONTENT_VERSION,
 		"bot": bot_name,
 		"result": session.current_result(),
 		"ending": GameState.ending if not GameState.ending.is_empty() else session.current_result(),

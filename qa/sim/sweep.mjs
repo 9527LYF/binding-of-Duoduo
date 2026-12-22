@@ -93,6 +93,7 @@ const groupStats = (list) => {
 	return {
 		runs: list.length, victory: results.victory, death: results.death, timeout: results.timeout,
 		errors: list.filter((r) => !!r.error).length,
+		avgRooms: +avg(list.map((r) => Number(r.roomsSeen || 0))).toFixed(2),
 		avgFloor: +avg(list.map((r) => Number(r.floor || 0))).toFixed(2),
 		avgKills: +avg(list.map((r) => Number(r.kills || 0))).toFixed(2),
 		avgItems: +avg(items).toFixed(2), avgSets: +avg(sets).toFixed(2),
@@ -142,13 +143,16 @@ const csvRows = rows.map((r) => [r.sweepIndex, r.group, r.groupLabel, r.seed, r.
 fs.writeFileSync(path.join(ROOT, 'docs/qa/p3-sweep-runs.csv'), [csvHead, ...csvRows].join('\n') + '\n', 'utf8');
 
 const pct = (n, d) => d ? `${(100 * n / d).toFixed(1)}%` : '0.0%';
-const tableRow = (name, s) => `| ${name} | ${s.runs} | ${s.victory} (${pct(s.victory, s.runs)}) | ${s.death} | ${s.timeout} | ${s.errors} | ${s.avgFloor} | ${s.avgKills} | ${s.avgTicks} / ${s.medianTicks} | ${s.avgItems} | ${s.avgSets} (${pct(Math.round(s.setRate * s.runs), s.runs)}) | ${s.avgSynergies} | ${s.avgDealsTaken} |`;
+const tableRow = (name, s) => `| ${name} | ${s.runs} | ${s.victory} (${pct(s.victory, s.runs)}) | ${s.death} | ${s.timeout} | ${s.errors} | ${s.avgFloor} | ${s.avgRooms} | ${s.avgKills} | ${s.avgTicks} / ${s.medianTicks} | ${s.avgItems} | ${s.avgSets} (${pct(Math.round(s.setRate * s.runs), s.runs)}) | ${s.avgSynergies} | ${s.avgDealsTaken} |`;
+const cfgSrc = fs.readFileSync(path.join(ROOT, 'game/autoload/config.gd'), 'utf8');
+const rulesetFallback = (cfgSrc.match(/const RULESET_VERSION := "([^"]+)"/) || [])[1] || '';
+const contentFallback = (cfgSrc.match(/const CONTENT_VERSION := "([^"]+)"/) || [])[1] || '';
 const report = [];
 report.push('# P3-D 批量仿真报告（小矩阵）');
 report.push('');
 report.push(`- 生成时间（UTC）：${generatedAt}`);
 report.push(`- 代码 commit：\`${commit}\`${dirty ? '（生成时工作区有未提交改动）' : '（工作区干净）'}`);
-report.push(`- 规则：\`${rows[0].rulesetVersion || ''}\` / 内容：\`${rows[0].contentVersion || ''}\` / Godot：\`${godotVersion || 'unknown'}\``);
+report.push(`- 规则：\`${rows[0].rulesetVersion || rulesetFallback}\` / 内容：\`${rows[0].contentVersion || contentFallback}\` / Godot：\`${godotVersion || 'unknown'}\``);
 report.push(`- 环境：Node ${process.version} · ${os.type()} ${os.release()} · ${process.platform}/${process.arch} · 原始 JSONL：\`${path.relative(ROOT, rawPath).replaceAll('\\', '/')}\`（被忽略，不提交）`);
 report.push(`- 原始数据 SHA-256：\`${rawSha}\``);
 report.push(`- 矩阵：\`${path.relative(ROOT, matrixPath).replaceAll('\\', '/')}\`；单局最大 tick=${maxTicks}；总 ${rows.length} 局；\`p3-sweep-v1\`。`);
@@ -157,15 +161,15 @@ report.push('> 解释限制：Bot 是确定性规则代理，**不代表人类�
 report.push('');
 report.push('## 分组指标');
 report.push('');
-report.push('| 组 | 局数 | 通关 | 死亡 | 超时 | 错误 | 平均楼层 | 平均击杀 | 平均/中位 tick | 平均道具 | 平均套装(成形率) | 平均协同 | 平均交易 |');
-report.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+report.push('| 组 | 局数 | 通关 | 死亡 | 超时 | 错误 | 平均楼层 | 平均房间 | 平均击杀 | 平均/中位 tick | 平均道具 | 平均套装(成形率) | 平均协同 | 平均交易 |');
+report.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
 report.push(tableRow('总体', overall));
 for (const key of ['baseline', 'challenge', 'contract', 'daily']) report.push(tableRow(key, groups[key]));
 report.push('');
 report.push('## 子组（按角色/挑战/契约/每日）');
 report.push('');
-report.push('| 子组 | 局数 | 通关 | 死亡 | 超时 | 错误 | 平均楼层 | 平均击杀 | 平均/中位 tick | 平均道具 | 平均套装 | 平均协同 | 平均交易 |');
-report.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+report.push('| 子组 | 局数 | 通关 | 死亡 | 超时 | 错误 | 平均楼层 | 平均房间 | 平均击杀 | 平均/中位 tick | 平均道具 | 平均套装 | 平均协同 | 平均交易 |');
+report.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
 for (const key of Object.keys(labels)) report.push(tableRow(key, labels[key]));
 report.push('');
 report.push('## 结局分布（总体）');
