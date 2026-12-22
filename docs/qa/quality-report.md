@@ -138,14 +138,14 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 
 - 改动范围：`audio_director.gd`（SFX 多层合成 + 音高/音量变体 + 64 步 BGM + 分帧预热缓存；原动态分总线/混响/限幅已在 BUG-0013 中移除，最终为单 Master 总线与重新调整的增益，见 §5.6）、`effects.gd`（枪口闪光、方向性命中火花、死亡碎片、墙面泪渍、脚步尘土、后坐计时器）、`world_view.gd`（泪弹尾迹、泪渍/枪口/尘土绘制、Boss 血条延迟残影与阶段刻度）、`hud.gd`（低血屏边脉冲、受击心形脉冲、金币/连击脉冲）、`projectiles.gd`/`combat.gd`/`player.gd`（仅追加表现调用）。
 - 确定性：新增表现随机全部走 `presentation` 流；后坐/脉冲缓存放在 `GameState.fx` 或视图节点自身变量，不进入 `Digest.state_snapshot()`；`RULESET_VERSION` 保持 `ruleset-p1-2`，未改移动/碰撞/伤害/命中停顿规则。`verify_p1` 关键摘要复跑保持 `P1-DET-01=6437133abd88f976`、`P1-DET-03=20e77f5672777ca6`，与改动前相同。
-- 复跑：`config-guards` 112/112；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；`web_bridge_check` 13/13 与 P0 浏览器四项全过，0 控制台错误。
+- 复跑：`config-guards` 110/110；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；`web_bridge_check` 13/13 与 P0 浏览器四项全过，0 控制台错误。
 - 未做/未验证：真实 GPU 听感与帧率、人工盲测偏好、录屏对比、BGM 听感评估均未执行；本机 `web_perf` 仅为 SwiftShader 烟测。
 
 ### 5.5 房间节奏 / Boss 演出 / 拾取与标题表现层（纯表现层，第二轮）
 
 - 改动范围：`effects.gd`（进房尘土、清房扩散环+金色微粒、Boss 入场/阶段/击破爆发、宽环粒子绘制）；`world_view.gd`（监听 `room_entered/room_cleared/boss_phase_changed/boss_killed` 事件，敌人进房生成环与浮现、Boss 预警强化、拾取物光晕、清房/Boss 屏幕边缘脉冲，计时与绘制均在视图节点内，不写存档/摘要）；`hud.gd`（拾取图标飞入 HUD、受击/清房/Boss 边缘脉冲、清房与 Boss 入场/阶段/击破横幅、物品提示条重做、标题界面地砖墙面背景+壁灯+浮尘+角色底光与带框面板）；`audio_director.gd`（新增 `boss_intro` 合成音）；`qa/tools/web_char_select.mjs`（回标题判据改为标题区粉色像素计数，见 §5.2）。
 - 确定性：`EventBus` 监听只更新视图变量与 `presentation` 流粒子；未改 `GameState` 玩法字段、`digest.gd` 或规则常量；`RULESET_VERSION` 仍为 `ruleset-p1-2`。`verify_p1` 18/18，`P1-DET-01=6437133abd88f976`、`P1-DET-03=20e77f5672777ca6` 与两轮前一致。
-- 复跑：`config-guards` 112/112；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；两套 Web 重建；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` 全过，0 控制台错误；`web_bridge_check` 13/13；`web_perf` 最终复跑见 §5.2。
+- 复跑：`config-guards` 110/110；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；两套 Web 重建；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` 全过，0 控制台错误；`web_bridge_check` 13/13；`web_perf` 最终复跑见 §5.2。
 - 人工走查：用临时窗口化探针场景（已删除，未提交）在 960×540 下截取并目视了标题、拾取飞入、受击、进房生成环、清房横幅、Boss 入场/阶段/击破 8 张截图，确认画面无报错、文字与横幅不重叠（曾发现阶段/击破横幅与旧横幅重叠并已修正）。
 - 未做/未验证：真实 GPU 下的观感/听感、真人盲测与录屏对比、完整 Boss 战实机流程、BGM 听感评估、浏览器端 Boss 房 E2E（P2）均未执行。
 
@@ -162,7 +162,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - 点击后再按 Enter：音乐 3 秒 30 次采样 avg RMS 0.0922、max 0.1797、静音采样 0；按住左方向键射击 1.8 秒 avg RMS 0.1174、max 0.2945、静音采样 0。
   - 纯键盘流程（不点击，直接按 Enter）：AudioContext 由 suspended → running；音乐 avg RMS 0.0873、max 0.1694、静音采样 0；射击 avg RMS 0.1192、max 0.2902、静音采样 0；0 控制台错误。
   - 原生窗口最小测试（Master 单总线循环正弦，`AudioEffectCapture`）：peak=0.169。
-- 回归：`verify_p1` 18/18（摘要不变）；`config-guards` 112/112；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS；浏览器四项 + `web_bridge_check` 13/13 通过。
+- 回归：`verify_p1` 18/18（摘要不变）；`config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS；浏览器四项 + `web_bridge_check` 13/13 通过。
 - 未验证：物理扬声器/耳机的人耳听感与音量平衡（自动化为音频图 RMS 测量，不是听感评审）；真实 GPU/移动端浏览器；引擎侧多总线输出为 0 的根因未继续定位。
 
 ### 5.7 美术样板：HUD 外框 / 地面材质 / 光照与 Boss 房法阵（纯表现层，第三轮）
@@ -173,7 +173,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - **Boss 房**：地面新增双环符文法阵（脉动红环 + 刻度 + 中心微光），绘于地板层、实体之下。
   - **HUD 外框**：顶栏改三层石质渐变底 + 铜色上下边线 + 四角铆钉 + 分区竖线；心形区加铜边底板；金币/炸弹/钥匙各加铜边小底板；怒气条加外框、内槽、25% 刻度与顶部高光；主动道具槽加底板（HUD 布局坐标基本不变，仅资源图标 24→22px、文字 y 42→44）。
 - 确定性：全部改动只在绘制层与地板纹理缓存；地面细节使用局部 LCG 生成，不调用 `Rng` 命名流、不写 `GameState` 玩法字段；`RULESET_VERSION` 仍为 `ruleset-p1-2`，摘要 `P1-DET-01=6437133abd88f976`、`P1-DET-03=20e77f5672777ca6` 不变。
-- 验证：`config-guards` 112/112；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；两套 Web 重建；`verify_p1` 18/18；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` / `web_bridge_check` 13/13 全过、0 控制台错误；`web_perf` 见 §5.2（idle 60.0fps，play/testmode 58.7fps，1–2 个慢帧）。
+- 验证：`config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；两套 Web 重建；`verify_p1` 18/18；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` / `web_bridge_check` 13/13 全过、0 控制台错误；`web_perf` 见 §5.2（idle 60.0fps，play/testmode 58.7fps，1–2 个慢帧）。
 - 人工走查：临时窗口化探针（已删除，未提交）截取并目视 5 张 960×540 截图：泥地起点/战斗/Boss 房、霜地起点、熔岩起点；确认壁灯火焰/光池、墙脚阴影、地面细节、Boss 法阵、HUD 外框均正常渲染且无脚本错误。期间修正壁灯被顶部 HUD 遮挡、水洼高光像“眼睛”、裂纹过长等问题。
 - 后续补全：本节的“4–6 帧角色/敌人序列帧未实现”已在 P2 完成（见 §8.1：22 组 × 6 帧，角色/敌人播放映射接入）；墙体独立贴图重绘与真人观感评审仍未做。
 
@@ -193,7 +193,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - 连接 `EventBus.rage_full` 并在切换标题/楼层时清理横幅计时，避免旧时间戳在新一局误触发。
 - 确定性：全部为绘制层/表现状态（`GameState.fx` 与 HUD 成员变量）；未改 `digest.gd`、未改玩法数值/碰撞/输入；`RULESET_VERSION` 仍为 `ruleset-p1-2`，摘要保持不变。
 - 验证：
-  - `config-guards` 112/112；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18。
+  - `config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18。
   - 临时窗口化探针（已删除，未提交）截取并目视 6 张 960×540 画面：战斗房（准星/怒气/道具格）、倒地、暂停、死亡、通关、楼层横幅；确认面板不重叠、道具格不溢出。另用 Puppeteer 真实按键按住 `ArrowLeft` 截图确认瞄准准星、粉色虚线与泪弹拖尾可见，0 控制台错误。
   - Web 两套构建重建；P0 浏览器四项 + `web_bridge_check` 13/13 + `web_perf` 见 §5.2。
 - 当时的未验证项：真实 GPU/移动端观感、人耳听感与盲测、完整流程实机按键走查；其中真实 GPU 与移动视口在 P2 由 `qa:gpu-mobile` 补测、4–6 帧序列帧由 §8.1 补全；人耳听感/真人盲测/实体手机仍未执行。
