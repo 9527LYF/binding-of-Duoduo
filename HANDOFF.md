@@ -16,7 +16,7 @@
 3. `docs/determinism.md`（§1–§8 确定性契约；§12 为 P3-S 更新；§9 为 `ruleset-p1-2` 历史）
 4. `docs/adr/0001-p3-s-item-pools-and-build.md`、`docs/adr/0002-p3-s-half-heart-shop-and-deal.md`
 5. `docs/qa/bug-report.md`（BUG 状态；BUG-0004/0005 已在 P3-S 关闭）
-6. 仓库根目录下未跟踪的 `朵朵的结合-测开向扩容改造计划.md`：本地规划参考（P3 详细范围见其 P3 章节）。**它含旧 IP 关键词，绝对不要 `git add` / 提交**；守卫会拦公开文本里的旧 IP 词。需要时只读。
+6. 已移至忽略目录的 `qa/reports/朵朵的结合-测开向扩容改造计划.md`：本地规划参考（P3 详细范围见其 P3 章节；`qa/reports/` 被 `.gitignore` 覆盖，守卫扫描跳过）。**它含旧 IP 关键词，绝对不要从 `qa/reports/` 移回根目录或 `git add -f` 提交**，否则 `npm run test:guards` 会因为公开文本去 IP 检查失败。需要时只读。
 
 先跑一遍最小检查（PowerShell）：
 
@@ -178,7 +178,7 @@ $env:QA_OUT_DIR = "qa/reports/custom"
 
 1. **旧 IP 卫生（硬性）**
    - 守卫会扫描公开文本/文件名里的旧 IP 关键词（中文和英文都有），README 仅允许唯一一句 `inspired by …` 致敬句；其它任何文件（含 `HANDOFF.md`、提交信息、文档）都不要写旧 IP 名/关键词。
-   - 根目录未跟踪的 `朵朵的结合-测开向扩容改造计划.md` 含旧 IP 词，**保持未跟踪**，不要 `git add -A`；提交时显式列文件。
+   - 规划文档在忽略目录 `qa/reports/朵朵的结合-测开向扩容改造计划.md`，含旧 IP 词，**保持在忽略目录**，不要移回根目录/不要 `git add -f`；提交时显式列文件，不要盲目 `git add -A` 把报告或临时文件带进去。
 
 2. **确定性契约**
    - 玩法随机只能通过 `Rng` 的显式命名流（`generation/combat/loot/bot`），表现随机只能 `presentation`；业务 `.gd` 禁止直接 `randomize()/randf()/RandomNumberGenerator`。
@@ -229,7 +229,7 @@ $env:QA_OUT_DIR = "qa/reports/custom"
 
 ## 5. 下一步：P3-A～D 建议路线
 
-规划细节见根目录未跟踪计划文档（P3 章节），已实现 P3-S 后，按 A → B → C → D 推进，每片保持“冻结数据→实现→单测/场景/属性→回放/快照/文档→提交”闭环：
+规划细节见 `qa/reports/朵朵的结合-测开向扩容改造计划.md`（P3 章节；忽略目录，不提交），已实现 P3-S 后，按 A → B → C → D 推进，每片保持“冻结数据→实现→单测/场景/属性→回放/快照/文档→提交”闭环：
 
 - **P3-A 章节路线与房间生态**
   - `data/floors.gd`：6 层 = 3 章 × 2 层（1-1～3-2）；`MAX_FLOOR` 从表派生；现有 3 Boss/主题与新遭遇映射；章节切换横幅。
@@ -255,7 +255,7 @@ $env:QA_OUT_DIR = "qa/reports/custom"
 | `No loader found for resource: res://...png` | 新 PNG 未导入：设 `GODOT_BIN` 后 `node scripts/cli/godot_import.mjs`；确认 `.import` 已提交 |
 | 浏览器/Playwright `CHROME_PATH` 缺失退出 1 | 设置 `CHROME_PATH` 为 Chrome 可执行文件 |
 | `node scripts/cli/*` 找不到 Godot / 输出文件异常 | 用 console 版 Godot 设置 `GODOT_BIN`；不要用桌面 GUI 副本 |
-| 守卫失败在 README 致敬句/旧 IP | 仅在 README 保留唯一 `inspired by …` 句子，其它文件删掉旧 IP 中英文词；不要提交未跟踪计划 md |
+| 守卫失败在 README 致敬句/旧 IP | 仅在 README 保留唯一 `inspired by …` 句子，其它文件删掉旧 IP 中英文词；规划文档保持在忽略目录 `qa/reports/` 不要移回根目录 |
 | 守卫失败在精灵数量/重画/精修数字 | 重跑资产流水线后同步 `config-guards.mjs` 计数与 README/docs 的 204/72/189 等 |
 | 回放报版本不匹配（退出码 3） | 规则/内容/Godot 版本变了：用当前构建重录 `example-replay-v2.json` 并同步守卫/文档 |
 | `verify_p1` 某项因未设 CHROME_PATH 失败（P1-WEB-01） | 设置 `CHROME_PATH` 后重跑；或先跑 `npm run qa:bridge` 单独验证 |
@@ -268,6 +268,6 @@ $env:QA_OUT_DIR = "qa/reports/custom"
 ## 7. 接手时的工作区清单（`git status` 应有）
 
 - 已跟踪基线干净（`main == origin/main == 9a40025`）。
-- 唯一未跟踪项：`朵朵的结合-测开向扩容改造计划.md`（本地规划，保留不提交）。
+- 工作区干净；规划文档在忽略目录 `qa/reports/朵朵的结合-测开向扩容改造计划.md`（保留不提交，不要移回根目录或 `git add -f`）。
 - `game/build/`、`qa/reports/`、`node_modules/` 均被忽略。
 - 本地 8080 服务（PID 28400）可能仍在运行；若环境重开则需要重新启动。
