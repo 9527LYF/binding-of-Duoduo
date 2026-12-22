@@ -29,14 +29,14 @@
 | 无头仿真 CLI 与 Bot | 已完成 `sim.mjs` / `replay.mjs` / `trace_diff.mjs`；Bot 支持 `none/scripted/greedy`；`ExplorerBot/random` 仍属 P3-D，CLI 明确报错退出 2 |
 | 失败现场包 | 已完成（`meta.json/replay.json/snapshot.json/digest.json/log.txt/report.md`，一行复现命令） |
 | 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
-| 静态配置守卫 `npm run test:guards` | **132/132 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S/P3-A 契约检查，**不是单元测试**；带 `--perf` 为 133/133） |
+| 静态配置守卫 `npm run test:guards` | **132/132 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S/P3-A 契约检查，**不是单元测试**；`--perf` 追加第 133 项当前环境 web-perf 未通过，见质量报告 §10.3） |
 | 6 帧序列帧（角色/敌人） | 已完成：22 个基础组 × 6 帧 = 132 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 204 张 + HD 204 张（P3-S 新增 6 个道具图标与契约商人 NPC），`qa:hero-art` 36 帧与 `qa:sprites` 22 组全覆盖 |
 | P3-S 玩法系统 | 已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 抽到不消耗、真正获得才标记不放回；小池用完先借用全局未用池，全部 24 件获得后才余烬补偿；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房（新增契约商人 NPC）；靠近基座/脱落主动/商店/交易房道具显示名称/类型/描述/价格或拾取提示浮窗；掉落物落点收拢到可达内圈（不掉墙里/岩石里）；3 Boss 各 1 个新招式；`snapshot-v3`/`digest-v3`/`replay-v3` |
 | P3-A 章节路线与房间生态 | 已完成并本机实测：3 章 6 层 `Floors` 表与 6 个 Boss 遭遇映射；生成器 v2（显式主干+岔路、重试布局、死路优先、挑战不在主干、隐藏房 2 普通锚点+可爆破门候选、统一 finalize、deal 入 finalize）；安全宝藏/挑战沿用，诅咒/牺牲房生成与状态骨架（完整支付留 P3-C）；章节横幅/楼层码/小地图图例；500 种子 × 6 层 = 3000 层生成审计 0 违反；`snapshot-v3`/`digest-v3`/`replay-v3` |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
 | P1 验收 `verify_p1.mjs --web` | 历史轮次 **18/18 通过**（`ruleset-p3-2`）；P3-A 后本轮已复跑 runtime/守卫/smoke/Bridge，`verify_p1` 的 200 局重验收需在最终提交后按需重跑，详见质量报告 |
 | P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
-| 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **已完成（本机实测）**：无头运行时 64 单元 + 11 场景 + 6 Boss 流程 + 5 属性 + 3 性能断言 = **89/89**；500 种子 × 6 层 = 3000 层属性 0 违反（fast-check 500 runs）；Playwright E2E/GPU/音频/性能门禁脚本保留，P3-A 轮已重建 Web 并复验只读 Bridge 13/13；详见质量报告 §10 |
+| 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **P3-A 本机实测**：无头运行时 64 单元 + 11 场景 + 6 Boss 流程 + 5 属性 + 3 性能断言 = **89/89**；500 种子 × 6 层 = 3000 层属性 0 违反（fast-check 500 runs）；P3-A 轮重建 Web、复验只读 Bridge 13/13、E2E 单次 4/4+探针；`ci:quick` 前 16 步 PASS 后 `web-perf` 因 testmode 28.2<50 失败（旧构建同环境 testmode 25.3，非 P3-A 回归；未改阈值），详见质量报告 §10.3 |
 
 > 配置守卫是**静态源码检查**，用来防止配置、接线、资产、命名与确定性契约回退，**不是单元测试**，也不能证明玩法逻辑正确。确定性只在本机 Windows + Godot 4.7.2 + 本机 Chromium 实测范围内声明；未做跨平台一致性验证。
 
@@ -218,7 +218,7 @@ binding-of-Duoduo/
 
 | 命令 | 作用 | 依赖 |
 |---|---|---|
-| `npm run test:guards` | 静态配置/确定性契约守卫（132 项；`--perf <perf.json>` 追加阈值检查共 133 项，非单元测试） | Node |
+| `npm run test:guards` | 静态配置/确定性契约守卫（132 项；`--perf <perf.json>` 追加阈值检查共 133 项，当前环境 web-perf 未通过，见质量报告 §10.3；非单元测试） | Node |
 | `npm run test:runtime` | 无头运行时 unit/scene/prop/boss/perf 套件（64+11+5+6+3=89 断言；写 `qa/reports/p2/`） | Node + Godot 4.7.2 |
 | `npm run test:p3-balance` | 小样本仿真报告（GreedyBot 规则代理，非人类难度结论） | Node + Godot 4.7.2 |
 | `npm run test:prop` / `test:property` | 500 种子属性数据集 + fast-check 500 次抽样 | Node + Godot 4.7.2 |

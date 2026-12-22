@@ -51,7 +51,7 @@ P3-S 已有 3 层、随机游走生成、安全宝藏房、2 波挑战房、固�
 
 ## 验证
 
-- 配置守卫：新增 P3-A 楼层表/生成器 v2/房间骨架/摘要字段/可读性/ADR 检查；基线守卫总数为 132（带 `--perf` 133）。
+- 配置守卫：新增 P3-A 楼层表/生成器 v2/房间骨架/摘要字段/可读性/ADR 检查；基线守卫总数为 132（`--perf` 追加第 133 项；当前环境 web-perf 未过，见质量报告 §10.3）。
 - 运行时 unit：新增 `P3A-FLOORS-01 / P3A-GEN-01 / P3A-SECRET-01 / P3A-ROOM-01 / P3A-DIGEST-01`；`CFG-01/BUILD-01/P3-DIGEST-01` 迁移到新版本。
 - 属性：500 种子 × 6 层 = 3000 层，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全为 true。
 - 场景/Boss：`test:scene 11/11`、`test:boss 6/6`（第 6 层 Boss 3 仍能通关）。

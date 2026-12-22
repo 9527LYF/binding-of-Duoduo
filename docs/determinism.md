@@ -144,7 +144,7 @@
 
 ## 11. 白名单与静态守卫
 
-`qa/tools/config-guards.mjs` 中 P1/P2/P3-S/P3-A 规则（当前全量 132 项；带 `--perf` 为 133 项）：
+`qa/tools/config-guards.mjs` 中 P1/P2/P3-S/P3-A 规则（当前全量 132 项；`--perf` 追加为 133 项，其中 web-perf 追加项当前环境未通过，见质量报告 §10.3）：
 - P2 追加：6 帧角色/敌人序列帧覆盖（22 个基础组 × 6 帧，基线 + HD 文件非空且 6 帧互异）与 `world_view.gd` 播放映射接线（`_enemy_frame`/`_player_frame`、帧 4/5 与 `% 4` 行走循环）；`--perf` 阈值检查。
 - P3-S 追加：5 池/24 件/5 主动/池成员/6 个新图标、1 套 3 件、BuildResolver 固定序+9 类 hook+预算/深度、半心字段贯穿（无残留 hearts/maxHearts 字面量）、经济函数/商店 3 格、安全宝藏/挑战/交易房 sealed 与 Boss 清场开启、3 Boss 各 1 个新招式+权重/冷却。
 - P3-A 追加：6 层表/章节编码/6 个唯一 Boss 遭遇、`MAX_FLOOR` 从 `Floors` 派生、生成器 v2 标记（trunk/branch/secret/retry/finalize/无旧 `_connect`）、约束表与诅咒/牺牲骨架、`snapshot-v3` 的 finalized/world 元数据、章节横幅/楼层码/小地图图例/主题映射、ADR 0004 存在；版本 `ruleset-p3-3`/`content-p3-2`/`snapshot-v3`/`digest-v3`/`replay-v3` 与 schema/示例。
@@ -180,7 +180,7 @@
   3. 新房间骨架：`Rooms` 标签/入口提示、小地图颜色 `curse/sacrifice/elite`、`Rooms.SACRIFICE_TIERS` 4 档表；`cursePaid=false` 与 `sacrifice{tier,maxTier=4,claimed,available}` 进入快照。P3-A **不执行**半心支付、领奖或隐藏门爆破（P3-C）。
   4. 可读性：HUD 楼层码、章节横幅（章首层“新章节”前缀）、暂停页小地图图例；隐藏房初始 `hiddenFromMap=true`，进入相邻房按原逻辑揭示。
 - 确定性专项实测（本机 2026-12-22，`ruleset-p3-3`）：
-  - `npm run test:guards`：**132/132**（带 `--perf` 133/133）；`npm run test:runtime`：unit **64/64**、scene 11/11、prop 5/5、boss 6/6、perf 3/3，共 **89/89**，0 引擎错误；`npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true，fast-check 500 次抽样通过。
+  - `npm run test:guards`：**132/132**（`--perf` 追加第 133 项当前环境 web-perf 未通过，见质量报告 §10.3）；`npm run test:runtime`：unit **64/64**、scene 11/11、prop 5/5、boss 6/6、perf 3/3，共 **89/89**，0 引擎错误；`npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true，fast-check 500 次抽样通过。
   - 回放示例：`node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` 通过（seed 42，360 tick，`ruleset-p3-3`，final `b7e8e88586061e81…`，initial `a0e0840c4cc31af9…`，6 checkpoints）；v3 快照含 `finalized`、`world.mainPath/secretCandidate/generation`。
   - `npm run test:smoke` 通过；50 种子 × 900 tick GreedyBot 快扫 0 错误（50 局均 timeout@900，floor 1；仅健壮性，不代表难度/通关率）。
   - Web：`npm run build:web` 与 `build:web:qa` 通过；`npm run qa:bridge` **13/13**（版本字段 `0.4.0/ruleset-p3-3/content-p3-2`，生产无 Bridge、QA 只读冻结 3 方法、暂停 tick 冻结）。

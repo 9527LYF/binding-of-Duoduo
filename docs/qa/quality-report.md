@@ -22,7 +22,7 @@
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
-| 静态配置守卫（P3-A） | `npm run test:guards` | **132 OK / 0 FAIL**（退出码 0；P1/P2/P3-S + P3-A 楼层/生成器 v2/骨架/摘要/可读性/ADR；带 `--perf` 为 133/133） |
+| 静态配置守卫（P3-A） | `npm run test:guards` | **132 OK / 0 FAIL**（退出码 0；P1/P2/P3-S + P3-A 楼层/生成器 v2/骨架/摘要/可读性/ADR；`--perf` 追加的第 133 项在当前环境未通过，见 §10.3） |
 | 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0；36/36 帧（3 角色 × 2 朝向 × 6 帧），每组 6 帧互异（P3-S 未改角色帧） |
 | 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0；204 张精灵（含 6 个新池道具图标；>32 色 0 张）、22 组 × 6 帧 PASS、HUD 非整数缩放失败 0 |
 | 无头 `--smoke`（P3-A） | `npm run test:smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`；测试模式 24 道具/16 协同/1 套装 |
@@ -377,20 +377,25 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 
 | 检查 | 命令 | 实测 |
 |---|---|---|
-| 静态配置/契约守卫 | `npm run test:guards` | **132/132 OK**（P3-A 新增 7 项：楼层表/生成器 v2/约束骨架/摘要 v3/可读性/ADR 等；带 `--perf` 133/133，静态检查非单元测试） |
+| 静态配置/契约守卫 | `npm run test:guards` | **132/132 OK**（P3-A 新增 7 项：楼层表/生成器 v2/约束骨架/摘要 v3/可读性/ADR 等；`--perf` 追加第 133 项为 web 性能门禁，当前环境未通过，见 §10.3；静态检查非单元测试） |
 | 运行时 unit | `npm run test:unit` | **64/64**（P3-S 59 项保留 + P3-A 5 项：`P3A-FLOORS-01`、`P3A-GEN-01`、`P3A-SECRET-01`、`P3A-ROOM-01`、`P3A-DIGEST-01`；CFG-01/BUILD-01/P3-DIGEST-01 迁移 v3） |
 | 运行时 scene / boss / perf | `npm run test:runtime` | unit **64/64**、scene **11/11**（第 6 层出口→WIN）、prop **5/5**、boss **6/6**（第 6 层 boss3 满配脚本流程击败）、perf **3/3**；合计 **89/89**，0 引擎错误 |
 | 500 种子属性 + 生成审计 | `npm run test:prop` / `sim.mjs --seeds=1-500 --audit=generation` | 500 种子 × 6 层 = **3000 层**：`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true、`branchFloors=1420`；fast-check 5.0.1 500 次抽样 + 全量扫描 PASS（prop 5/5） |
 | 回放示例 | `node scripts/cli/replay.mjs qa/replay/example-replay-v3.json` | PASS（seed 42，360 tick，ruleset-p3-3，final `b7e8e88586061e8108d4a439b42c4a33ab4da3aa4da3caaade88e30e725bca5a`，initial `a0e0840c4cc31af921d6f60c14fe94bbe146de710eacc7b91086262de53a0ae0`，6 checkpoints） |
 | smoke / 50 种子快扫 | `npm run test:smoke`；`sim.mjs --seeds=1-50 --bot=greedy --character=rotate --max-ticks=900` | smoke PASS；50 行 JSONL、0 error、0 崩溃（50 局均 timeout@900，floor 1；仅健壮性，不作难度/通关率结论） |
-| P3-A Web 构建 | `npm run build:web` / `npm run build:web:qa` | 均退出码 0；各 9 个产物；生产 `44,176,530 B`、`bundleSha256=4564525d6157f6f9…`（工作区构建）；QA `44,176,550 B`、`bundleSha256=d0bc11995b9e244b…`（工作区构建）；最终干净构建见 §10.3 回填 |
-| QA Bridge | `npm run qa:bridge` | **13/13 PASS**：生产加载/开局后无 `__TUANZI_QA__`；QA 只读冻结 3 方法；`getBuildInfo` = `0.4.0/ruleset-p3-3/content-p3-2/digest-v3`；真实键盘开局 PLAY、P 暂停 tick 119→119 冻结、恢复 119→127；0 控制台错误 |
+| P3-A Web 构建（最终干净） | `npm run build:web` / `npm run build:web:qa` | 均退出码 0；各 9 个产物；`gitCommit=0454733`、`gitDirty=false`；生产 **44,176,722 B**、`bundleSha256=219eabd2229abe45…`；QA **44,176,742 B**、`bundleSha256=8e793263ca4b66d3…`（详见 §10.3） |
+| QA Bridge（干净构建） | `npm run qa:bridge` | **13/13 PASS**：生产加载/开局后无 `__TUANZI_QA__`；QA 只读冻结 3 方法；`getBuildInfo` = `0.4.0/ruleset-p3-3/content-p3-2/digest-v3`；真实键盘开局 PLAY、P 暂停后 tick 冻结且恢复继续增长；0 控制台错误 |
 | 小样本仿真 | `npm run test:p3-balance` | 见 `docs/qa/balance-report.md`（P3-A 规则版本；GreedyBot 小样本仅健壮性，不代表人类难度/通关率） |
 
-### 10.3 最终干净构建与限制（不得写成已验证）
+### 10.3 最终干净构建、ci:quick 尝试与限制（不得写成已验证）
 
-- P3-A 代码/测试/文档提交后，将在干净工作区重跑两套 Web 构建并把最终 `gitCommit`/`gitDirty=false`/`bundleSha256`/字节数回填到本节；此前 §10.2 的字节数来自工作区构建。
-- 本轮未复跑：`verify_p1 --web` 的 200 局重验收、`ci:quick`/`ci:full`、Playwright E2E 3 连、真实 D3D11 GPU、WebAudio RMS、Web 性能门禁；这些在 P3-S 轮通过（§9.3），不能当作 P3-A 复跑结果。已复跑 runtime/守卫/smoke/回放/Bridge 与两套 Web 构建。
+- 最终干净构建（干净工作区，HEAD `0454733ed116a818bf9afa630a324bf3f8fce4bb`，`gitDirty=false`）：
+  - 生产 `Web`：9 个产物，**44,176,722 B**，`bundleSha256=219eabd2229abe4537815fae34247a628a443fb6bfc92cfb010375456594001f`，`builtAt=2026-12-22T15:05:59.250Z`。
+  - QA `WebQA`：9 个产物，**44,176,742 B**，`bundleSha256=8e793263ca4b66d3a8be382874c68d0d3b2d0d0046047145041dd9aa9e13a50d`，`builtAt=2026-12-22T15:06:14.533Z`。
+- **`npm run ci:quick` 未全绿（16 步 PASS，随后 `web-perf` FAIL，后 3 步未由该次 quick 执行）**：`guards`、`qa-hero-art`、`qa-sprites`、`godot-import`、`runtime-unit/scene/boss/perf`、`build-web`、`build-web-qa`、`smoke`、`web-smoke`、`web-visual-qa`、`web-char-select`、`web-test-x` 均 PASS；`web-perf` 实测 idle 58.3 / play 43.1 / testmode 28.2 fps（阈值 50），`pass=false`。`config-guards.mjs --perf qa/reports/web_perf/perf.json` 因此第 133 项 FAIL。
+- 性能失败的环境归因证据：单独重跑 `qa:perf` 为 idle 61.2 / play 58.4 / testmode 28.0 fps（CPU 采样约 27–53%）；再用 P3-A 之前的提交 `2ba8971` 在临时 worktree 构建旧版 Web，同环境测得 idle 62.3 / play 58.5 / **testmode 25.3**，旧版同样未过 testmode 阈值。故当前 SwiftShader/环境负载下的 testmode 低帧率**不是 P3-A 引入的回归**，但 P3-A 轮也不能宣称 Web 性能门禁已通过；未修改阈值或测试绕过。临时 worktree 已删除。
+- 因 quick 在 web-perf 提前终止，剩余项单独复验：`npm run qa:bridge` **13/13 PASS**；`npm run test:e2e -- --repeat=1` **4/4 + 失败探针 PASS**；`guards --perf` 的失败仅为上述 web-perf 阈值项。
+- 本轮未复跑/未通过：`verify_p1 --web` 的 200 局重验收、`ci:full`、Playwright E2E 3 连、真实 D3D11 GPU、WebAudio RMS、Web 性能门禁；这些在 P3-S 轮通过（§9.3），不能当作 P3-A 复跑结果。已复跑 runtime/守卫/smoke/回放/Bridge、两套 Web 构建、E2E 单次与 Web 分项回归（除性能门禁）。
 - P3-B～D 仍未实现：36 件/5 池/24 协同/3 套装、Boss 完全体独立招式/阶段、天使房与概率状态机、隐藏门爆破、诅咒/牺牲完整支付与奖励、商店 4 格、3 结局、6 挑战、契约/修正器、每日/种子码/历史、档案/解锁、`ExplorerBot` 与批量矩阵报告。
 - 未执行真人试玩、可读性/路线评审、平衡评审、人耳听感、真人盲测、实体手机、GitHub Actions 远端；标题页 headless D3D11 rAF 低帧率（BUG-0014）仍未定位（非门禁）。跨平台确定性未验证。
 - 已知无害观察项：无头退出偶发 `WARNING: N ObjectDB instances were leaked at exit`（BUG-0011，不判失败）。

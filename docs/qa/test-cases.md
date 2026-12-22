@@ -8,7 +8,7 @@
 
 | ID | 检查项 | 入口 | 期望 | 本轮结果 |
 |---|---|---|---|---|
-| TC-GUARD-001 | 配置守卫全量（P0 数据/常量/资产/去 IP/字体/文档 + P1 RNG/Input/tick/摘要/回放/失败包/WebQA + P2 6 帧覆盖与播放接线/--perf + P3-S 池/构筑/半心/房间/Boss/版本/文档 + P3-A 楼层/生成器 v2/骨架/摘要/可读性/ADR） | `npm run test:guards` | 全部 OK，退出码 0 | ✅ 132/132 通过（静态检查，非单元测试）；带 `--perf` 时 133/133 |
+| TC-GUARD-001 | 配置守卫全量（P0 数据/常量/资产/去 IP/字体/文档 + P1 RNG/Input/tick/摘要/回放/失败包/WebQA + P2 6 帧覆盖与播放接线/--perf + P3-S 池/构筑/半心/房间/Boss/版本/文档 + P3-A 楼层/生成器 v2/骨架/摘要/可读性/ADR） | `npm run test:guards` | 全部 OK，退出码 0 | ✅ 132/132 通过（静态检查，非单元测试）；`--perf` 追加第 133 项当前环境 web-perf 未通过（见质量报告 §10.3） |
 | TC-GUARD-002 | `--perf` 指向不存在文件时失败 | `node qa/tools/config-guards.mjs --perf <missing>` | 报「文件不存在」并退出 1 | ✅ 退出 1，输出 `文件不存在` |
 | TC-GUARD-003 | 去 IP 负向校验 | 临时注入黑名单词后运行守卫 | 旧 IP 命中检查 FAIL | ✅ 临时探针文件使公开文本去 IP 检查 FAIL、退出 1；探针已删除，未提交 |
 | TC-GUARD-004 | `math_random`/`seed_run` 清零与业务直接随机调用清零 | `npm run test:guards` | 命中 0；仅 `rng.gd` 可用 `RandomNumberGenerator` | ✅ 0 / 0 |
@@ -114,8 +114,9 @@
 | TC-P3A-ROOM-001 | 诅咒/牺牲房骨架：标签、小地图色、4 档牺牲表、`cursePaid`/`sacrifice` 状态容器；seed1 两类均生成 | `test:unit` P3A-ROOM-01 | ✅ `Rooms.DEFS` 12 类；`curse/sacrifice/elite` 有颜色；`SACRIFICE_TIERS` 4 档；seed1 六层两类均出现并写入状态；A 阶段不扣血/不领奖 |
 | TC-P3A-DIGEST-001 | `snapshot-v3` 含房间 `finalized` 与 `world.floorIndex/chapter/code/bossKey/bossEncounter/mainPath/secretCandidate/secretFallback/generation` | `test:unit` P3A-DIGEST-01、P3-DIGEST-01 | ✅ 字段齐全；旧 v2 回放退出码 3；v3 示例 seed 42/360 tick 回放 PASS |
 | TC-P3A-AUDIT-001 | 500 种子 × 6 层生成审计（3000 层） | `node scripts/cli/sim.mjs --seeds=1-500 --audit=generation --out=...`；`npm run test:prop` | ✅ `violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true、`branchFloors=1420`；fast-check 500 runs PASS |
-| TC-P3A-WEB-001 | P3-A 重新构建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 生产 9 文件 44,176,530 B、QA 9 文件 44,176,550 B；`qa:bridge` 13/13；版本 `0.4.0/ruleset-p3-3/content-p3-2`、`digest-v3`；生产无 Bridge、QA 冻结 3 方法 |
+| TC-P3A-WEB-001 | P3-A 重新构建生产/QA Web；只读 Bridge 版本字段与暂停冻结 | `npm run build:web` / `build:web:qa` / `qa:bridge` | ✅ 最终干净构建 `0454733`、`gitDirty=false`：生产 9 文件 **44,176,722 B**、`bundleSha256=219eabd2…`；QA 9 文件 **44,176,742 B**、`bundleSha256=8e793263…`；`qa:bridge` 13/13；版本 `0.4.0/ruleset-p3-3/content-p3-2`、`digest-v3` |
 | TC-P3A-SMOKE-001 | P3-A 后 smoke 与 50 种子快扫 | `npm run test:smoke`；`sim.mjs --seeds=1-50 --bot=greedy --max-ticks=900` | ✅ smoke PASS；50 局 0 error（均 timeout@900、floor 1；仅健壮性，不代表难度） |
+| TC-P3A-CI-001 | `ci:quick` 全量本地尝试（构建/浏览器回归/性能/Bridge/E2E） | `npm run ci:quick`；失败后分项复验 `qa:bridge`、`test:e2e --repeat=1` | ⚠️ 前 16 步 PASS，`web-perf` FAIL（testmode 28.2<50）；旧提交同环境 testmode 25.3 也失败，非 P3-A 回归（质量报告 §10.3）；`qa:bridge` 13/13、E2E 单次 4/4+探针 PASS；性能门禁未通过，`--perf` 第133项 FAIL |
 
 ## F. 未执行 / 需人工确认（不得写成已验证）
 

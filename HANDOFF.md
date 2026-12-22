@@ -34,7 +34,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 - 如果新增了带 `class_name` 的 `.gd` 文件，先运行 `npm run assets:import`（或 `godot --headless --path game --import`）刷新 `.godot/global_script_class_cache.cfg`；否则会出现 `Identifier "Floors" not declared in the current scope` 的假性解析错误。
 - 当前 P3-A 实测基线：
-  - `npm run test:guards`：**132/132**（带 `--perf` 为 133/133；静态检查，非单元测试）。
+  - `npm run test:guards`：**132/132**（静态检查，非单元测试；`--perf` 追加第 133 项当前环境 web-perf 未通过，见质量报告 §10.3）。
   - `npm run test:runtime`：**89/89**（unit 64、scene 11、prop 5、boss 6、perf 3），0 引擎错误。
   - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true、`branchFloors=1420`；fast-check 500 runs PASS。
   - `npm run test:smoke`：PASS；50 种子 × 900 tick GreedyBot 快扫 0 error（50 局 timeout@900、floor 1，仅健壮性）。
@@ -127,7 +127,7 @@ node scripts/cli/replay.mjs qa/replay/example-replay-v3.json --out=qa/reports/p2
    - 隐藏房锚点必须保持 `combat` 且被保护，不能分配给 item/treasure/shop/challenge/elite/curse/sacrifice；`secretCandidate` 两侧门格/方向/锚点要同步。
    - Boss 最远比较必须排除 `deal` 旁挂房；`challenge` 必须在 mainPath 之外；`treasure/shop` 必须是死路；概率房未命中回落 combat、命中≤1/层。
    - 增加新房间/状态字段时同步 `Digest.ROOM_KEYS`/world 字段、`_audit_floor`、`property_tests.mjs`、`qa_test_runner.gd` 与文档。
-6. **测试口径**：守卫是静态检查，不能代替运行时。当前权威：guards 132/132（--perf 133/133）、runtime 89/89、prop 3000 层 0 违反、Bridge 13/13。P1 的 `verify_p1` 200 局重验收、`ci:quick`/`ci:full`、E2E 3 连、GPU/音频/Web 性能门禁在 P3-A 轮**尚未复跑**，不要写成已通过。
+6. **测试口径**：守卫是静态检查，不能代替运行时。当前权威：guards 132/132（`--perf` 第 133 项当前环境 web-perf 未过）、runtime 89/89、prop 3000 层 0 违反、Bridge 13/13、E2E 单次 4/4+探针。`ci:quick` 已尝试：前 16 步 PASS，随后 web-perf FAIL（testmode 28.2<50；旧提交同环境 testmode 25.3 也失败，非 P3-A 回归，见质量报告 §10.3）；P1 `verify_p1` 200 局重验收、`ci:full`、E2E 3 连、GPU/音频未在 P3-A 轮复跑，不要写成已通过。
 7. **已知观察项**：无头退出偶发 `WARNING: N ObjectDB instances were leaked at exit`（BUG-0011，不判失败）；标题页 headless D3D11 rAF 低帧率 BUG-0014 未定位（非门禁）；BUG-0010 心形基线半透明像素待确认。
 
 ---
