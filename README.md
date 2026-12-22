@@ -2,7 +2,7 @@
 
 原创像素 Roguelike 地牢射击游戏，Godot 4.7.2 工程，可导出为 Web 版；仓库同时包含静态配置守卫、像素资产 QA、浏览器回归、确定性回放/无头仿真 CLI 与失败现场包。
 
-> 当前阶段：**P1 确定性核心**——命名流随机与显式种子、Controls 输入抽象、固定 60Hz tick、规范化快照/摘要、replay-v1 录制与回放运行器、无头仿真 CLI 与基础 Bot、失败现场包、只读 QA Bridge。P2 测试金字塔/CI/性能门禁与 P3 玩法扩容尚未开始，未实测项均在文档中明确标注。
+> 当前阶段：**P2 完成**——在 P1 确定性核心之上补齐运行时单元/场景/Boss 流程测试、500 种子属性测试、Playwright E2E、真实 GPU/移动视口与 WebAudio RMS 自动化、性能基线与门禁、CI 工作流；同时完成 6 帧角色/敌人序列帧（行走 0..3 / 攻击 4 / 受击 5）与界面表现收尾。P3 玩法扩容尚未开始，未实测项均在文档中明确标注。
 
 ## 游戏是什么
 
@@ -28,11 +28,12 @@
 | 无头仿真 CLI 与 Bot | 已完成 `sim.mjs` / `replay.mjs` / `trace_diff.mjs`；Bot 支持 `none/scripted/greedy`；`ExplorerBot/random` 属 P3，P1 明确报错 |
 | 失败现场包 | 已完成（`meta.json/replay.json/snapshot.json/digest.json/log.txt/report.md`，一行复现命令） |
 | 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
-| 静态配置守卫 `npm run test:guards` | **110/110 通过**（静态源码/配置/资产/去 IP 检查，**不是单元测试**） |
+| 静态配置守卫 `npm run test:guards` | **112/112 通过**（静态源码/配置/资产/去 IP 检查，**不是单元测试**；带 `--perf` 为 113/113） |
+| 6 帧序列帧（角色/敌人） | 已完成：22 个基础组 × 6 帧 = 132 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 197 张 + HD 197 张，`qa:hero-art` 36 帧与 `qa:sprites` 22 组全覆盖 |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
 | P1 验收 `verify_p1.mjs --web` | **18/18 通过**（本机 2026-12-22，`scripts/cli/verify_p1.mjs --web`；覆盖同种子重复、表现流隔离、录制回放 3 次、变异/版本拒绝、trace 字段定位、单进程 200 局 + 200 次独立新进程初始快照对照、失败包复现、Boss 贴墙回归与 Web QA Bridge） |
 | P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
-| 运行时单元测试、属性测试、E2E 用例化、CI、性能门禁 | **尚未实现 / 待测**（P2 计划） |
+| 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **已完成（本机实测）**：无头运行时 37 单元 + 11 场景 + 6 Boss 流程 + 3 性能断言；500 种子 × 3 层属性 0 违反（fast-check 500 runs）；Playwright E2E 4 用例 × 3 连 + 失败四件套；真实 D3D11 GPU（RTX 4060）游玩 60.4fps；CI 工作流已配置（远端未实际执行）；详见质量报告 §8 |
 
 > 配置守卫是**静态源码检查**，用来防止配置、接线、资产、命名与确定性契约回退，**不是单元测试**，也不能证明玩法逻辑正确。确定性只在本机 Windows + Godot 4.7.2 + 本机 Chromium 实测范围内声明；未做跨平台一致性验证。
 
@@ -57,7 +58,7 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.7.2-stable_win64_console.exe"
 npm ci
 ```
 
-`npm ci` 只安装 `devDependencies`（`puppeteer-core 25.6.0`），供浏览器 QA 脚本使用；仓库本身没有前端打包依赖。
+`npm ci` 只安装 `devDependencies`（`puppeteer-core 25.6.0`、`playwright-core 1.66.1`、`fast-check 5.0.1`），供自动化 QA 脚本使用；仓库本身没有前端打包依赖。
 
 ### 1. 打开 Godot 工程
 
@@ -66,9 +67,9 @@ npm ci
 ### 2. 静态守卫与资产 QA
 
 ```powershell
-npm run test:guards     # 110 项静态检查（RNG/Input/tick/摘要/回放/WebQA/去IP/资产等）
-npm run qa:hero-art     # 角色 HD 像素 QA
-npm run qa:sprites      # 精灵与 HUD 像素 QA
+npm run test:guards     # 112 项静态检查（RNG/Input/tick/摘要/回放/WebQA/6 帧资产接线/去IP 等）
+npm run qa:hero-art     # 角色 HD 36 帧 QA（尺寸/色数/剪影/6 帧互异）
+npm run qa:sprites      # 197 张精灵、22 组 6 帧与 HUD 缩放 QA
 ```
 
 ### 3. 无头 `--smoke`（断言冒烟）
@@ -145,6 +146,40 @@ $env:QA_OUT_DIR = "qa/reports/custom"
 - `CHROME_PATH` 必填：未设置或文件不存在时清晰报错并退出 1。
 - `web_bridge_check.mjs` 不需要手动开服务；前提是 `game/build/web` 与 `game/build/web-qa` 均已构建。失败时在 `qa/reports/failures/` 写 `screenshot.png / console.log / log.txt / meta.json / digest.json / report.md`。
 
+### 8. P2 自动化测试（运行时 / 属性 / E2E / 性能 / CI）
+
+```powershell
+# 无头运行时套件（unit/scene/prop/boss/perf；任一失败或引擎 ERROR 退出 1；报告写 qa/reports/p2/）
+npm run test:runtime
+npm run test:unit; npm run test:scene; npm run test:boss; npm run test:perf-logic
+
+# 500 种子属性（Godot 生成数据集 -> fast-check 500 次抽样 + 全量扫描）
+npm run test:prop
+
+# Playwright 关键路径 E2E（需 build:web:qa；默认关键用例连续 3 次 + 失败四件套探针）
+npm run test:e2e
+
+# 浏览器：真实 GPU + 手机视口 / WebAudio 输出端 RMS / Web 性能基线 + 门禁
+npm run serve:web    # 另开终端
+npm run qa:gpu-mobile
+npm run qa:audio
+npm run qa:perf      # 写 qa/reports/web_perf/perf.json（三模式阈值 50fps）
+node qa/tools/config-guards.mjs --perf qa/reports/web_perf/perf.json
+
+# 资源重建（6 帧扩展 -> 重画 -> HD 精修 -> Godot 导入；改资产后运行）
+npm run assets:rebuild
+
+# CI 同源套件（PR 快套件 18 步 / Nightly 全量含 P1 验收与 E2E 3 连）
+npm run ci:quick
+npm run ci:full
+```
+
+- 测试运行器为项目内轻量 GDScript 断言框架（未引入 GdUnit4/GUT 外部插件）；属性测试用 Node fast-check 驱动 Godot 生成的数据集（Python+Hypothesis 因本机 pip 构建失败未采用）。
+- 真实 GPU QA 使用本机 Chrome D3D11 硬件渲染（实测 NVIDIA RTX 4060 Laptop，游玩帧率采样通过）；手机端为 375×667 触屏视口模拟，不是实体手机。
+- 音频 QA 用 WebAudio 输出端 Analyser 测音乐/射击 RMS（点击与纯键盘两条路径），**不是人耳听感评审或真人盲测**。
+- Playwright 失败现场写在 `qa/reports/p2/e2e-failures/<case>-<时间>/`（`screenshot.png + console.log + meta.json + trace.zip`，已忽略）。
+- 已知未执行/待人工：GitHub Actions 远端运行、实体手机真机、人耳听感与真人盲测、录屏/演示视频、跨平台确定性。
+
 ## 目录结构
 
 ```text
@@ -155,18 +190,21 @@ binding-of-Duoduo/
 │  ├─ systems/                    战斗、道具效果、地牢生成、深潜协议、digest（快照/摘要）、replay、failure_bundle、位图字体
 │  ├─ scenes/                     主场景、世界绘制、HUD、实体（player/enemy/pickups/projectiles）与特效
 │  ├─ cli/                        cli_main.tscn（轻量无头场景）、cli_runner.gd、run_session.gd、bots.gd
-│  ├─ assets/sprites/             109 张基线像素精灵 + sprites.json
-│  ├─ assets/sprites_hd/          109 张高分辨率/精修精灵 + 报告
+│  ├─ qa_tests/                   P2 运行时测试场景与断言（unit/scene/prop/boss/perf）
+│  ├─ assets/sprites/             197 张基线像素精灵（含 6 帧序列）+ sprites.json
+│  ├─ assets/sprites_hd/          197 张高分辨率/精修精灵 + 报告
 │  ├─ assets/font/                Fusion Pixel 12px TTF + OFL 许可 + ASCII 5x7 位图字模
 │  ├─ web/serve.mjs               零依赖本地静态服务器（支持端口与 --dir）
 │  └─ build/                      导出产物（gitignore）：web/ 与 web-qa/
 ├─ qa/
-│  ├─ tools/                      配置守卫、像素 QA、素材脚本、浏览器 QA（含 web_bridge_check.mjs）
+│  ├─ tools/                      配置守卫、资产/6 帧脚本、像素 QA、浏览器/GPU/音频/性能 QA（含 web_bridge_check.mjs）
 │  ├─ replay/                     replay-v1.schema.json、example-replay-v1.json
 │  └─ reports/                    生成报告/截图/失败包/验收产物（gitignore）
 ├─ scripts/
 │  ├─ build_web.mjs               生产/QA Web 构建入口
-│  └─ cli/                        common.mjs、sim.mjs、replay.mjs、trace_diff.mjs、verify_p1.mjs
+│  ├─ cli/                        common、sim、replay、trace_diff、verify_p1、p2_runtime_tests、property_tests、e2e_playwright、smoke_run、godot_import
+│  └─ ci/                         lib.mjs、quick.mjs、full.mjs（本地与 GitHub Actions 同源）
+├─ .github/workflows/ci.yml       PR 快套件 + Nightly 全量（已配置，远端未实际执行）
 ├─ docs/                          架构、确定性规格与实测、素材来源、AI 声明、QA 文档（test-plan/test-cases/bug-report/quality-report）
 ├─ package.json / package-lock.json
 ├─ .gitignore / .gitattributes
@@ -177,7 +215,15 @@ binding-of-Duoduo/
 
 | 命令 | 作用 | 依赖 |
 |---|---|---|
-| `npm run test:guards` | 静态配置/确定性契约守卫（110 项，非单元测试） | Node |
+| `npm run test:guards` | 静态配置/确定性契约守卫（112 项；`--perf <perf.json>` 追加阈值检查共 113 项，非单元测试） | Node |
+| `npm run test:runtime` | 无头运行时 unit/scene/prop/boss/perf 套件（37+11+5+6+3 断言；写 `qa/reports/p2/`） | Node + Godot 4.7.2 |
+| `npm run test:prop` / `test:property` | 500 种子属性数据集 + fast-check 500 次抽样 | Node + Godot 4.7.2 |
+| `npm run test:e2e` | Playwright 关键路径（开局换角色/暂停冻结/过门/X 模式，3 连）+ 失败四件套探针 | Node + Chrome + QA Web 构建 |
+| `npm run qa:gpu-mobile` | 真实 D3D11 GPU 渲染器/游玩帧率 + 375×667 触屏视口截图 | Node + Chrome + `serve:web` |
+| `npm run qa:audio` | WebAudio 输出端音乐/射击 RMS 自动化（点击与纯键盘两条路径） | Node + Chrome + `serve:web` |
+| `npm run qa:perf` | Web 性能基线 JSON（环境指纹 + 三模式 50fps 阈值） | Node + Chrome + `serve:web` |
+| `npm run assets:rebuild` | 6 帧扩展 → 重画 → HD 精修 → Godot 导入 | Node + Godot 4.7.2 |
+| `npm run ci:quick` / `ci:full` | PR 快套件（18 步）/ Nightly 全量（含 P1 验收、E2E 3 连）；与 GitHub Actions 同源 | Node + Godot + Chrome |
 | `npm run build:web` / `npm run build:web:qa` | 校验版本/模板并导出生产 Web / QA Web，写 `build-info.json` | Godot 4.7.2 + 模板 |
 | `npm run serve:web` | 本地静态服务 `game/build/web`（`node game/web/serve.mjs [端口] [--dir=...]`） | Node |
 | `npm run qa:bridge` | 生产/QA 两套构建的只读 QA Bridge + 暂停冻结 tick 浏览器验收 | Node + Chrome + 两套 Web 构建 |
@@ -202,7 +248,7 @@ binding-of-Duoduo/
 ## 字体、素材与 AI 声明
 
 - **字体**：中文使用 TakWolf 的 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font) `12px proportional zh_Hans`（release `2026.11.10`），许可为 **SIL OFL 1.1**。字体文件与原始许可文本随包放在 `game/assets/font/`（`fusion-pixel-12px-proportional-zh_hans.ttf`、`FusionPixel-OFL.txt`、`FusionPixel-LICENSES/` 下的第三方 OFL/Galmuri 许可、`NOTICE.md`）。旧的中文黑体 `SimHei.ttf` 已移除。ASCII 使用仓库内 5x7 位图字模 `bitmap5x7.json`。
-- **像素素材**：`game/assets/sprites/` 与 `game/assets/sprites_hd/` 下 109 × 2 张 PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修；P0 用新的原创角色设计（朵朵：粉脸 + 头顶金色小花 + 青绿背带裤；蓝豆：蓝色豆子 + 双叶嫩芽 + 橙围巾；卷卷：淡紫云朵羊 + 金色弯角 + 绿背带裤）重绘了三角色 12 张 HD 与对应基线图。
+- **像素素材**：`game/assets/sprites/` 与 `game/assets/sprites_hd/` 下各 197 张 PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修；含 22 个角色/敌人基础组 × 6 帧（行走 0..3 / 攻击 4 / 受击 5）。P0 用新的原创角色设计（朵朵：粉脸 + 头顶金色小花 + 青绿背带裤；蓝豆：蓝色豆子 + 双叶嫩芽 + 橙围巾；卷卷：淡紫云朵羊 + 金色弯角 + 绿背带裤）重绘三角色 HD 帧与对应基线图。
 - **音频**：仓库不含任何外部音频文件，音效/BGM 由 `game/autoload/audio_director.gd` 运行时合成。
 - **AI 使用**：代码、像素绘制算法、工具脚本与文档在 AI 编程助手辅助下生成/改写，由用户给出需求、视觉取舍与验收结论；未使用文生图/图生视频模型。详见 [`docs/ai-usage.md`](docs/ai-usage.md) 与 [`docs/asset-sources.md`](docs/asset-sources.md)。
 - **授权说明**：仓库目前未附整体开源许可证（`package.json` 标为 `UNLICENSED`），代码与原创美术的授权方式待作者确认；字体按 OFL 1.1 随附许可。公开前请自行完成名称查重与商标/著作权风险评估。
@@ -213,10 +259,10 @@ binding-of-Duoduo/
 - [docs/asset-sources.md](docs/asset-sources.md) — 逐项素材来源、字体许可与复核方式
 - [docs/architecture.md](docs/architecture.md) — 工程结构、autoload、固定 tick/输入/确定性数据流、CLI 与 QA 工具链
 - [docs/determinism.md](docs/determinism.md) — P1 确定性规格、随机流/输入/tick/快照/回放/失败包、白名单与实测表
-- [docs/qa/test-plan.md](docs/qa/test-plan.md) — 测试计划（P1 现状与 P2/P3 计划）
-- [docs/qa/test-cases.md](docs/qa/test-cases.md) — 自动化检查与用例结果清单（P0/P1 实测 + P2/P3 计划）
-- [docs/qa/bug-report.md](docs/qa/bug-report.md) — 缺陷记录、P1 修复闭环与排查结论
-- [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 实测质量报告（本机 2026-12-22）
+- [docs/qa/test-plan.md](docs/qa/test-plan.md) — 测试计划（P1 + P2 已实现分层、P3 计划）
+- [docs/qa/test-cases.md](docs/qa/test-cases.md) — 自动化检查与用例结果清单（P0/P1/P2 实测 + P3/P2 人工未执行项）
+- [docs/qa/bug-report.md](docs/qa/bug-report.md) — 缺陷记录、P1/P2 修复闭环与排查结论
+- [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 + P2 实测质量报告（本机 2026-12-22）
 - [qa/replay/replay-v1.schema.json](qa/replay/replay-v1.schema.json) — 回放 JSON Schema；示例 [example-replay-v1.json](qa/replay/example-replay-v1.json)
 
 ## 致谢

@@ -112,7 +112,7 @@
 - 状态：Open（观察项；P1 已排查但未定位根因，不影响退出码）
 - 级别：S4
 - 证据：P0 `--smoke` 偶见 `WARNING: 2 ObjectDB instances were leaked at exit`；P1 无头 sim/replay 部分运行偶见同类警告（实测 2–10 个实例不等，次数不稳定）。`--verbose` 下未稳定复现 `Leaked instance` 明细；进程退出码 0，stdout/stderr 无 `SCRIPT ERROR/ERROR`；`verify_p1.mjs` 包装器只把 `ERROR/SCRIPT ERROR/Parse Error/USER ERROR/Failed to load script` 判为未预期引擎错误，因此不把该 WARNING 计为失败。
-- 影响：仅进程退出阶段警告，未见影响局内逻辑或 Web 运行；具体泄漏对象待 P2 用 `--verbose`/最小复现脚本定位。
+- 影响：仅进程退出阶段警告，未见影响局内逻辑或 Web 运行；P2 实测 `--qa-suite` 偶发 12/18/21/25/27/42 个实例 WARNING，原因仍未定位，作为观察项保留；不影响退出码（无 `ERROR/SCRIPT ERROR`）与验收结论。
 
 ### BUG-0012 Boss 被击退推入墙体后永久卡死，泪弹无法命中
 
@@ -165,6 +165,15 @@
   - `verify_p1.mjs` 18/18（摘要 `6437133abd88f976` / `20e77f5672777ca6` 不变）；`config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；P0 浏览器四项与 `web_bridge_check` 13/13 通过。
   - 未验证：物理扬声器/耳机的人耳听感（自动化为浏览器音频图输出端 RMS 测量，不是听感评审）；真实 GPU/移动端与 iOS/Android 浏览器未测；Web 端音量平衡仍建议由真人试听后微调。
 - 关联：`docs/qa/quality-report.md` §5.4/§5.5/§5.6/§6。
+
+### BUG-0014 真实 GPU headless 下标题页 rAF 采样偶发低帧率（观察项，未定位）
+
+- 状态：Open（观察项；不影响游玩帧率与自动验收门禁）
+- 级别：S4
+- 发现日期：2026-12-22（P2 真实 GPU QA）
+- 证据：Chrome headless + D3D11（ANGLE，NVIDIA GeForce RTX 4060 Laptop GPU）下 `qa/tools/web_gpu_mobile_qa.mjs` 的标题页 1.5s rAF 采样 `idleFps` 多次实测为 20.6–34.7fps（p90 长帧约 100ms+）；同一页面点击后进入游戏（`playFps=60.4`，121 帧/2006ms）恢复 60fps；SwiftShader 下无此现象。`gpu_mobile.json` 将标题页采样记为仅供参考，不作为门禁。
+- 影响：可能仅影响 headless 真实 GPU 的标题首屏采样或 GPU 预热阶段；真人有头浏览器观感未确认，未定为已确认缺陷。
+- 后续：P3 前在可见 Chrome 窗口重复采样并做帧时间分布定位。
 
 ## 3. P1 排查结论（不构成已确认缺陷）
 

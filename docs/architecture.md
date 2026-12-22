@@ -1,6 +1,6 @@
 # 工程架构说明
 
-> 适用版本：P1 确定性核心（2026-12-22）。本文描述当前仓库实际结构与数据流；P2（测试金字塔/CI/性能门禁）与 P3（玩法扩容）尚未实现，详见 `docs/determinism.md` 与 `docs/qa/quality-report.md`。
+> 适用版本：P2 完成（2026-12-22）。本文描述当前仓库实际结构与数据流；P2 测试金字塔/CI/性能门禁已实现，P3（玩法扩容）尚未实现，详见 `docs/determinism.md` 与 `docs/qa/quality-report.md`。
 
 ## 1. 总览
 
@@ -60,7 +60,7 @@ Main (Node2D, scenes/main.gd)
 - **逻辑 ID**：敌人/泪弹/敌弹/拾取/宝箱/炸弹/心/基座/商店条目通过 `GameState.next_id()` 分配，每局从 1 开始；快照列表按 ID 排序，表现字段（`deadAt/flash/telegraph*`）不进快照。
 - **快照/摘要**：`Digest.state_snapshot()` 只收集玩法状态（不含粒子/飘字/提示/相机/表现流/Bot 流/构建信息），规范化为排序键 JSON 后 SHA-256；检查点每 60 tick + 终局 tick，另有 `--trace-digest` 每 tick 摘要与 `--snapshots-dir` 全快照用于跨构建字段级 diff。
 - **事件**：`EventBus` 信号由 `RunSession` 订阅并写入 `events`（`floor_enter/room_entered/room_cleared/boss_killed/boss_phase_changed/chest_opened/shop_purchased/item_picked/run_win/run_death`），不参与摘要。
-- **绘制**：`world_view.gd` / `hud.gd` 只读 `GameState` 与 `Controls`；绘制缓存不进入模拟。
+- **绘制**：`world_view.gd` / `hud.gd` 只读 `GameState` 与 `Controls`；绘制缓存不进入模拟。角色与敌人使用 6 帧序列 `0..3` 行走循环 / `4` 攻击 / `5` 受击（`_player_frame` / `_enemy_frame`，纯表现；帧选择只读运行状态与 `GameState.fx`）。
 
 ## 5. 字体与文本
 
@@ -81,6 +81,12 @@ node scripts/cli/trace_diff.mjs <traceA> <traceB> [snapsA] [snapsB]        （�
 node scripts/cli/verify_p1.mjs [--web]                                     （P1 验收汇总，输出 qa/reports/p1/）
 godot --headless --path game -- --smoke                                    （900 tick 脚本冒烟 + 断言）
 godot --headless --path game -- --audit=generation --seeds=1-40            （生成审计 JSONL）
+
+node scripts/cli/p2_runtime_tests.mjs --suite=all                           （P2 运行时 unit/scene/prop/boss/perf 套件）
+node scripts/cli/property_tests.mjs                                         （fast-check 500 种子属性检查）
+node scripts/cli/e2e_playwright.mjs [--repeat=3]                            （Playwright 关键路径 E2E + 失败四件套）
+node scripts/cli/godot_import.mjs                                           （新 PNG 后触发 Godot 资源导入）
+node scripts/ci/quick.mjs / node scripts/ci/full.mjs                        （PR 快套件 / Nightly 全量；GitHub Actions 同源）
 ```
 
 - 两个 Web 构建产物均为 9 个文件，`build-info.json` 记录 `preset/qaBuild/gitCommit/gitDirty/builtAt/artifacts/bundleSha256`（不参与玩法摘要）。
@@ -92,25 +98,34 @@ godot --headless --path game -- --audit=generation --seeds=1-40            （�
 ```text
 qa/tools/
 ├─ env.mjs                 统一路径（REPO_ROOT/GAME_DIR/REPORTS_DIR）、outDir、browserEnv（CHROME_PATH 必填校验）
-├─ config-guards.mjs       静态配置守卫（110 项：P0 数据/接线/资产/去 IP/字体 + P1 RNG/Controls/tick/快照/回放/WebQA 规则）
+├─ config-guards.mjs       静态配置守卫（112 项：P0/P1 + P2 6 帧序列帧覆盖与播放接线、--perf 阈值 113 项）
+├─ extend_actor_frames.mjs 角色 2..5 帧（经 icon_art 重绘）与敌人/Boss 2..5 帧（基线 0/1 确定性位移/倾斜/镜像）
 ├─ icon_art.mjs / redraw_icons.mjs / refine_sprites.mjs / art_qa.mjs / hero_art_qa.mjs   像素资产脚本与 QA
 ├─ hero_seed.mjs / seed_preview.mjs / fetch_web_template.mjs / record_demo.mjs
-├─ web_smoke.mjs / web_test_x.mjs / web_char_select.mjs / web_visual_qa.mjs / web_perf.mjs   P0 浏览器回归
-└─ web_bridge_check.mjs    P1：自起两个静态服务（生产 Web 与 WebQA），校验生产无 Bridge / QA 只读 Bridge / 暂停 tick 冻结
+├─ web_smoke.mjs / web_test_x.mjs / web_char_select.mjs / web_visual_qa.mjs / web_perf.mjs   P0 浏览器回归 + 性能基线/门禁
+├─ web_bridge_check.mjs    P1：生产无 Bridge / QA 只读 Bridge / 暂停 tick 冻结
+├─ web_gpu_mobile_qa.mjs   P2：D3D11 真实 GPU 检查、桌面/375×667 触屏视口截图与帧率
+└─ audio_qa.mjs            P2：WebAudio 输出端 Analyser 采样（音乐/射击 RMS；点击与纯键盘两条路径）
+game/qa_tests/
+├─ qa_test_runner.tscn / qa_test_runner.gd   运行时 unit/scene/prop/boss/perf 套件（无头 Godot）
 qa/replay/
 ├─ replay-v1.schema.json   replay-v1 JSON Schema
 └─ example-replay-v1.json  可回放示例（seed 42，朵朵，ScriptedBot，360 tick）
 scripts/cli/
 ├─ common.mjs / sim.mjs / replay.mjs / trace_diff.mjs / verify_p1.mjs
+├─ p2_runtime_tests.mjs / property_tests.mjs / e2e_playwright.mjs / smoke_run.mjs / godot_import.mjs
+scripts/ci/
+├─ lib.mjs / quick.mjs / full.mjs
+.github/workflows/ci.yml    PR quick + nightly 全量（已配置，远端未实际执行）
 ```
 
 - 浏览器脚本统一通过 `CHROME_PATH` 指定浏览器（缺失清晰报错 `exit 1`），`GAME_URL` 或位置参数指定 URL，`QA_OUT_DIR` 覆盖输出目录。
-- `web_bridge_check.mjs` 失败时在 `qa/reports/failures/` 写 `meta.json/digest.json/log.txt/console.log/report.md/screenshot.png`（无 `trace.zip`，Playwright 属 P2）。
+- `web_bridge_check.mjs` 失败时在 `qa/reports/failures/` 写平台失败包；Playwright E2E 失败/探针包写 `qa/reports/p2/e2e-failures/<case>-<时间>/`（`screenshot.png/console.log/meta.json/trace.zip`）。
 
 ## 8. 已知限制与后续阶段
 
-1. P2 未开始：GdUnit/GUT 单测、属性测试、Playwright E2E、CI、性能门禁、ADR 均未落地。
+1. P2 已落地：无头运行时 unit/scene/boss/perf 套件、500 种子属性（fast-check 数据驱动）、Playwright E2E 3 连与失败四件套、真实 GPU/移动视口、WebAudio RMS 自动化、性能基线与门禁、CI 工作流（远端未实际运行）。实现选择：未引入 GdUnit4/GUT 外部插件，改用项目内轻量 GDScript 断言运行器；未采用 Python+Hypothesis（本机 pip 构建依赖失败），改用 Node fast-check。
 2. P3 玩法未开始：道具池/权重发牌、契约/挑战/每日、3 结局与章节、恶魔/天使交易、诅咒/牺牲房、`ExplorerBot` 等。
-3. 回放/摘要当前只在本机 Windows + Godot 4.7.2 实测；跨平台一致性未验证。GitHub Actions/CI 未配置。
+3. 回放/摘要当前只在本机 Windows + Godot 4.7.2 实测；跨平台一致性与远端 CI 执行未验证。
 4. GreedyBot 只作确定性/健壮性冒烟，不代表人类难度或通关率；`roll_item` 逆序固定发牌仍为已知原型缺陷（P3-B 修复）。
-5. 仓库暂无整体开源许可证（`package.json` 标为 `UNLICENSED`）；名称与商标未完成公开查重。
+5. 真实手机、人耳听感评审与真人盲测未执行；仓库暂无整体开源许可证（`package.json` 标为 `UNLICENSED`）；名称与商标未完成公开查重。

@@ -136,13 +136,14 @@
 - 回放/契约/解锁相关：契约与挑战系统、修正器、每日挑战、种子码输入、局外解锁/档案/图鉴、3 结局与章节均为 P3（CLI 非空参数明确报错，不假装支持）。
 - Bot：`ExplorerBot`/`--bot=random|explorer` 未实现；GreedyBot 仅作确定性与健壮性冒烟，未做通关率或难度评估。
 - 游戏内手存最近一局回放的热键/入口未实现；录制仅在 CLI `--record-dir` 下提供，发布构建不自动写回放。
-- Web E2E 失败包目前只包含 `screenshot.png`、`console.log`、`log.txt`、`meta.json`、`digest.json`、`report.md`，**未包含** `trace.zip`（Playwright/CI fixture 属 P2）；`perf.json` 不属 P1。
-- 持久化/用户配置、跨进程浮点一致性、Linux/macOS 构建、真实 GPU 性能未测。
-- 无头退出时个别场景仍可能打印 `WARNING: N ObjectDB instances were leaked at exit`（非 `ERROR/SCRIPT ERROR`，包装器不判失败；见 BUG-0011，待 P2 排查）。`verify_p1.mjs` 将其视为引擎警告而非未预期错误。
+- Web 平台验收失败包（`web_bridge_check.mjs`）包含 `screenshot.png`、`console.log`、`log.txt`、`meta.json`、`digest.json`、`report.md`；P2 新增 Playwright E2E 失败/探针包包含 `screenshot.png + console.log + meta.json + trace.zip`（写入 `qa/reports/p2/e2e-failures/`）。
+- 持久化/用户配置、跨进程浮点一致性、Linux/macOS 构建未测。真实 GPU 已在 P2 做本机 D3D11 烟测（质量报告 §8），实体手机、人耳听感与真人盲测未执行。
+- 无头退出时个别场景仍可能打印 `WARNING: N ObjectDB instances were leaked at exit`（非 `ERROR/SCRIPT ERROR`，包装器不判失败；见 BUG-0011，P2 未定位根因，保留为观察项）。`verify_p1.mjs` 将其视为引擎警告而非未预期错误。
 
 ## 11. 白名单与静态守卫
 
-`qa/tools/config-guards.mjs` 中 P1 新增规则（当前全量 110 项）：
+`qa/tools/config-guards.mjs` 中 P1 新增规则（当前全量 112 项；带 `--perf` 为 113 项）：
+- P2 追加：6 帧角色/敌人序列帧覆盖（22 个基础组 × 6 帧，基线 + HD 文件非空且 6 帧互异）与 `world_view.gd` 播放映射接线（`_enemy_frame`/`_player_frame`、帧 4/5 与 `% 4` 行走循环）；`--perf` 阈值检查。
 - `math_random|seed_run` 命中 = 0；业务 `.gd` 无直接引擎随机调用（仅 `autoload/rng.gd` 可 `RandomNumberGenerator.new()`）；所有 `Rng.<随机函数>` 首参为显式流字面量；`"presentation"` 仅出现在 §2 白名单文件。
 - `Input.is_action_* / is_key_pressed` 仅允许在 `autoload/controls.gd`；`project.godot` 的 Input Map 必须覆盖 `Controls` 的 21 个动作。
 - `main.gd` 必须保留固定 tick 累积器、每帧一次输入采样、`GameState.tick += 1`；`Config` 必须含版本/时间常量；`Digest` 必须含 `snapshot-v1/digest-v1`、规范化/摘要/diff 函数与 `rng` 状态字段。

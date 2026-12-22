@@ -1,16 +1,17 @@
 # 素材来源与授权清单
 
-> 核查日期：2026-12-21（P0）。本清单逐项说明公开仓库内全部素材/字体的来源与授权依据；未列出的第三方素材即不存在于本仓库。
+> 核查日期：2026-12-22（P0 初始清单；P2 补充 6 帧角色/敌人序列帧）。本清单逐项说明公开仓库内全部素材/字体的来源与授权依据；未列出的第三方素材即不存在于本仓库。
 
 ## 1. 像素精灵（角色、敌人、Boss、道具、房间与门）
 
 | 项 | 内容 |
 |---|---|
-| 位置 | `game/assets/sprites/*.png`（基线 109 张）+ `game/assets/sprites_hd/*.png`（高清/精修 109 张），索引分别见两目录 `sprites.json` |
+| 位置 | `game/assets/sprites/*.png`（基线 197 张）+ `game/assets/sprites_hd/*.png`（高清/精修 197 张），索引分别见两目录 `sprites.json` |
 | 来源 | **项目脚本程序化原创绘制**，逐像素生成，不是 AI 图片模型产出，未使用第三方图库或官方素材 |
-| 生成/重绘脚本 | `qa/tools/icon_art.mjs`（绘制函数 + `ART_TARGETS` / `REDRAW_KEYS`）、`qa/tools/redraw_icons.mjs`（重画 41 个关键键：关键图标、12 张角色、2 张门等）、`qa/tools/refine_sprites.mjs`（对 109 个键生成 HD 精修与 `refine_report.json`） |
-| P0 角色重绘 | 三角色 12 张 HD 角色图（`heroDuoduo*` / `heroLandou*` / `heroJuanjuan*`，每角色 4 帧）及对应基线图按新原创设计重绘：朵朵 = 粉脸圆鼻 + 头顶金色小花 + 青绿背带裤；蓝豆 = 蓝色椭豆 + 双叶嫩芽 + 橙围巾；卷卷 = 淡紫云朵羊 + 金色弯角 + 绿背带裤 |
-| 复核证据 | `qa/tools/hero_art_qa.mjs`：12 张 HD 均 24×26、色数 10–13、semi=0、四角透明，两两剪影差异 0.192 / 0.268 / 0.296（阈值 > 0.10）；`qa/tools/art_qa.mjs`：精灵与 HUD 缩放 QA；`redraw_report.json` / `refine_report.json` |
+| 生成/重绘脚本 | `qa/tools/icon_art.mjs`（绘制函数 + `ART_TARGETS` / `REDRAW_KEYS`）、`qa/tools/extend_actor_frames.mjs`（新增角色帧 2..5 与敌人/Boss 帧 2..5，共 +88 键）、`qa/tools/redraw_icons.mjs`（重画 65 个关键键：关键图标、36 张角色帧、2 张门等）、`qa/tools/refine_sprites.mjs`（对 197 个键生成 HD 精修与 `refine_report.json`）、`scripts/cli/godot_import.mjs`（触发 Godot 资源导入生成 `.import`） |
+| 角色/敌人 6 帧序列 | 22 个基础组（6 个角色朝向组 + 13 小怪 + 3 Boss）× 6 帧 = 132 帧：帧 0..3 为四帧行走循环、帧 4 攻击/蓄力、帧 5 受击/倒地；角色帧由 `icon_art.mjs` 绘制（24×26 HD；基线 16×21 由最近邻下采样），敌人/Boss 帧 2..5 由基线 0/1 帧确定性整体位移 / 上半身倾斜 / 水平镜像得到（不引入新颜色）。播放映射在 `game/scenes/world_view.gd` `_enemy_frame` / `_player_frame`。 |
+| P0 角色重绘 | 三角色 36 张 HD 角色图（`heroDuoduo*` / `heroLandou*` / `heroJuanjuan*`，每角色 2 朝向 × 6 帧）及对应基线图按新原创设计重绘：朵朵 = 粉脸圆鼻 + 头顶金色小花 + 青绿背带裤；蓝豆 = 蓝色椭豆 + 双叶嫩芽 + 橙围巾；卷卷 = 淡紫云朵羊 + 金色弯角 + 绿背带裤 |
+| 复核证据 | `qa/tools/hero_art_qa.mjs`：36 张 HD 均 24×26、色数 ≤14、semi=0、四角透明，两两剪影差异 0.192 / 0.268 / 0.296（阈值 > 0.10），6 个角色朝向组各自 6 帧互异；`qa/tools/art_qa.mjs`：197 张精灵尺寸/色数（>32 色 0 张）/半透明/HUD 缩放 QA + 22 组 × 6 帧覆盖与互异 PASS；`redraw_report.json` / `refine_report.json` |
 | 许可状态 | 项目原创生成；整体授权方式待作者确认（仓库暂未附整体许可证）。旧 IP 外观素材已全部替换并从仓库清除 |
 
 ## 2. 中文像素字体
@@ -39,7 +40,7 @@
 | 项 | 内容 |
 |---|---|
 | 文件 | **仓库无任何 `.wav` / `.ogg` / `.mp3` / `.m4a` / `.flac` 音频文件** |
-| 来源 | `game/autoload/audio_director.gd` 运行时合成：`AudioStreamWAV` 波形（square / triangle / sine / saw / noise）与 16 路 `AudioStreamPlayer` 池，混音采样率 22050Hz；BGM 由 `BASS` / `LEAD` 音符表驱动 |
+| 来源 | `game/autoload/audio_director.gd` 运行时合成：`AudioStreamWAV` 多层波形（sine / triangle / saw / square / noise），24 路 SFX + 12 路音乐 `AudioStreamPlayer` 池，采样率 22050Hz，统一走默认 `Master` 单总线（Web 单线程导出在额外总线/效果下输出为 0 的问题见质量报告 §5.6）；BGM 为 64 步分层循环（约 20.5 秒） |
 | 许可状态 | 项目原创合成，无第三方采样/音乐 |
 
 ## 5. 界面、图标与房间视觉
@@ -69,9 +70,10 @@
 ## 8. 复核方式
 
 ```powershell
-npm run qa:hero-art        # 角色 HD 尺寸/色数/半透明/剪影差异
-npm run qa:sprites         # 精灵与 HUD 缩放 QA
-npm run test:guards        # 含去 IP / 字体许可 / 资产索引静态检查
+npm run qa:hero-art        # 角色 HD 36 帧（尺寸/色数/二值 alpha/剪影/6 帧互异）
+npm run qa:sprites         # 197 张精灵 + 22 组 × 6 帧 + HUD 缩放 QA
+npm run test:guards        # 含去 IP / 字体许可 / 资产索引 / 6 帧覆盖与播放接线静态检查（112 项）
+npm run assets:rebuild     # 6 帧扩展 → 重画 → HD 精修 → Godot --import（可重复生成）
 ```
 
 > 说明：`hero_art_qa.mjs` 与 `art_qa.mjs` 会在被忽略的 `qa/reports/` 下生成检查图与摘要，不随仓库提交。公开前如需再次确认权利状态，请结合 `docs/ai-usage.md` 与本清单人工复核。

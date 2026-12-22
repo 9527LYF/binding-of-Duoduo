@@ -1,6 +1,6 @@
-# 质量报告（P1 确定性核心 / 回放 / 无头仿真 / QA Bridge）
+# 质量报告（P1 确定性核心 + P2 测试金字塔/CI/性能门禁）
 
-> 报告日期：2026-12-22 ｜ 阶段：P1 ｜ 结论：**P1 确定性核心、回放、无头仿真、失败现场包与只读 QA Bridge 已实现并在本机实测；P0 静态守卫/资产/Web 回归复跑通过；单元测试、属性测试、CI 与性能门禁属 P2，尚未实现，性能未测。**
+> 报告日期：2026-12-22 ｜ 阶段：P1 验收完成 + P2 实现并本机实测 ｜ 结论：**P1 确定性核心/回放/无头仿真/失败包/只读 QA Bridge 与 P2 运行时测试（unit/scene/boss/perf）、500 种子属性（fast-check）、Playwright E2E（3 连+失败四件套）、真实 D3D11 GPU/移动视口、WebAudio RMS 自动化、性能基线/门禁、CI 工作流均已实现并本机实测；6 帧角色/敌人序列帧与界面表现收尾完成。实体手机、人耳听感、真人盲测、GitHub 远端 Actions 未执行，明确列为未验证；P3 玩法扩容未开始。**
 
 ## 1. 被测对象与环境
 
@@ -13,8 +13,8 @@
 | Node.js / npm | v24.13.0 / 11.6.2（`engines: >=24 <25`） |
 | Godot | `4.7.2.stable.official.ed1daf0bf` |
 | 导出模板 | `4.7.2.stable`，`web_nothreads_release.zip` |
-| 浏览器 | Chrome `156.0.8078.80`（puppeteer-core `25.6.0`，`headless: true`，`--use-gl=angle --use-angle=swiftshader --enable-webgl`） |
-| 视口 | 桌面 960×540；`web_visual_qa` 另有 375×667 手机视口 |
+| 浏览器 | Chrome `156.0.8078.80`：P0/P1 回归用 puppeteer-core `25.6.0`（headless SwiftShader）；P2 E2E/GPU/音频/性能用 playwright-core `1.66.1`（SwiftShader 或 D3D11 NVIDIA GeForce RTX 4060 Laptop GPU） |
+| 视口 | 桌面 960×540；`web_visual_qa` 与 GPU QA 另有 375×667 触屏视口（模拟，非实体手机） |
 
 > 说明：`verify_p1 --web` 本轮 **18/18** 通过（`buildId=cf4dc83-dirty`，复核于 2026-12-22），覆盖新增 `P1-REG-01` Boss 贴墙回归。P1 验收期间发现并修复 BUG-0012（Boss 击退进墙后卡死、无法命中），规则版本升至 `ruleset-p1-2`，示例回放已重录；本表两套 Web 构建均为修复后产物。随后完成四轮纯表现打磨：手感包 P0（音频分层重做 + 射击/命中/死亡/墙面反馈 + Boss 血条残影与 HUD 脉冲）、房间节奏/Boss 演出/标题重做（进房生成环、清房横幅、Boss 入场/阶段/击破、拾取飞入 HUD、标题场景背景与壁灯）、美术样板（HUD 石质/铜边外框与资源底板、按楼层主题烘焙的地面裂纹/苔藓/水洼、墙脚软阴影、顶墙壁灯与火焰光池、Boss 房地面法阵）、以及界面与角色体验收尾（暂停/死亡/通关/楼层面板统一外框、紧凑道具栏、小地图底板、怒气满提示与光晕、角色主色准星/弹道/枪口光、受击/倒地动画、主动道具就绪脉冲）。用户试玩反馈 Web 端无声后定位并修复 BUG-0013：原增益过低，且 Godot 4.7.2 单线程 Web 导出在存在额外总线/总线效果时 AudioWorklet 输出恒为 0；现改为单 Master 总线、整体重新增益并让 BGM 音符交叠（见 §5.6）。全部不改规则，`RULESET_VERSION` 仍为 `ruleset-p1-2`，核心摘要 `6437133abd88f976` / `20e77f5672777ca6` 与改动前一致，详见 §5.4/§5.6/§5.7/§5.8。本机 Godot 编辑器版无头进程启动/退出单次约 4–9 秒（空工程 0.15 秒，原因未定位），因此 P1 验收的 200 局同进程仿真与 200 次独立新进程基线耗时较长；这是测试环境启动开销，不是游戏逻辑耗时，未据此给出性能结论。
 
@@ -22,17 +22,18 @@
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
-| 静态配置守卫 | `npm run test:guards` | **110 OK / 0 FAIL**（`配置守卫通过：110/110`，退出码 0；其中 P1 新增 24 项） |
-| 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0（P1 未改资产，复跑通过） |
-| 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0（P1 未改资产，复跑通过） |
+| 静态配置守卫 | `npm run test:guards` | **112 OK / 0 FAIL**（`配置守卫通过：112/112`，退出码 0；P2 新增 6 帧覆盖/播放接线 2 项；带 `--perf` 为 113/113） |
+| 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0；36/36 帧（3 角色 × 2 朝向 × 6 帧），每组 6 帧互异（§8.1） |
+| 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0；197 张精灵（>32 色 0 张）、22 组 × 6 帧 PASS、HUD 非整数缩放失败 0（§8.1） |
 | 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`（输出见 §3.1） |
 | 生产 Web 构建 | `GODOT_BIN=... npm run build:web` | 退出码 0；9 个产物，43,618,230 字节；`bundleSha256=1d18643f07845baa82073307243da4532a840faf1175de595516e4fe09685be4`；`qaBuild=false`（`builtAt=2026-12-22T06:50:26.254Z`，含全部表现层改动） |
 | QA Web 构建 | `GODOT_BIN=... npm run build:web:qa` | 退出码 0；9 个产物，43,618,234 字节；`bundleSha256=3d40d188a13e5829812820e33115409a4cd01f492bd874c6dc17c025b8498266`；`qaBuild=true`（`builtAt=2026-12-22T06:50:45.094Z`，含全部表现层改动） |
 | P1 验收汇总 | `node scripts/cli/verify_p1.mjs --web` | **18/18 通过**，退出码 0；结果见 `qa/reports/p1/verify-summary.json`、§3.2 与 §3.5；新增 `P1-REG-01` Boss 贴墙回归（§3.7） |
 | QA Bridge 浏览器验收 | `npm run qa:bridge`（或 verify 内执行） | **PASS（13/13）**：生产构建无 `__TUANZI_QA__`（加载后与开始游戏后）、QA 构建本地启用只读冻结 Bridge、`getBuildInfo`/`getState` 字段正确、真实键盘 Enter 进入 PLAY、P 暂停后 tick 冻结（123→123）且恢复后继续增长（123→131）、0 控制台错误；`verify_p1 --web` 与最终构建上的 `npm run qa:bridge` 均通过 |
 | P0 浏览器回归（Web 冒烟/五态视觉/角色选择/X 模式） | `web_smoke.mjs` / `web_visual_qa.mjs` / `web_char_select.mjs` / `web_test_x.mjs` | 全部通过（4 个脚本退出码 0，0 控制台/页面/请求错误；详见 §5.2） |
-| 生成审计 | `node scripts/cli/sim.mjs --audit=generation --seeds=1-40` | 40 种子 / 120 层；分支追加 49 层，未 finalize 追加房 83 个；15×9 房间 16 间；`violations=0` |
-| 单元/属性/场景测试、CI、性能门禁 | — | **未实现 / 未测**（P2，见 §6） |
+| 生成审计 | `node scripts/cli/sim.mjs --audit=generation --seeds=1-40`；P2 属性 1–500 | P1 40 种子/120 层 `violations=0`；P2 500 种子 × 3 层 = 1500 层 `violations=0`（含新增连通性检查），fast-check 500 runs PASS（§8.2） |
+| P2 运行时套件 | `npm run test:runtime` | unit 37/37、scene 11/11、prop 5/5、boss 6/6、perf 3/3，共 62 断言，0 引擎错误（§8.2/§8.3） |
+| P2 E2E / GPU / 音频 / 性能 / CI | `npm run test:e2e` / `qa:gpu-mobile` / `qa:audio` / `qa:perf` / `ci:quick` | **本机实测通过**（E2E 4 用例 × 3 连 + 失败四件套；真实 D3D11 GPU；音频双路径 RMS；性能门禁；quick/full 套件），GitHub 远端 CI 未实际运行（§8.3/§8.5） |
 
 ## 3. P1 实测明细
 
@@ -109,11 +110,11 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - 修复：`EnemySystem._tick` 的击退改为复用 `_move` 的逐轴碰撞检查；新增 `_unstick` / `_nearest_open_tile` 安全网，中心已在实心格时 BFS 找最近可行走格并脱困；未扩大 Boss 碰撞半径，未改泪弹销毁距离。
 - 回归：同一探针输出 `boss_x=17.07 min_x=16.00 solid_max_run=0 hits=15 damage=28.13 escaped_tick=10`，`boss-wall: PASS`；人为把中心置入 `x=-6.0` 后 10 tick 内回到可行走区域。`verify_p1.mjs` 的 `P1-REG-01` 在最终构建上通过，`stderr` 无 `ERROR/SCRIPT ERROR`。
 
-## 4. 静态守卫明细（110 项）
+## 4. 静态守卫明细（112 项；带 `--perf` 为 113 项）
 
-- P0 组（86 项）：数据集合与常量、深潜系统接线、玩法机制静态断言、资产覆盖包与重画、去 IP 文本/文件名/索引键、README 致敬句唯一、Fusion Pixel 字体与许可、必需文档/入口。
-- P1 新增 24 项（见 `docs/determinism.md` §11）：随机流命名/清零/白名单、显式种子开局与逻辑 ID、`roll_item` 保真、Controls 三模式与 Input Map 21 动作、固定 60Hz tick 累积器、Config 版本常量、Digest 规范化/排除字段、关键事件信号、replay-v1 schema 与示例合法性、CLI/回放/失败包/Bot 文件、失败包六文件、Bot 实现与未实现声明、版本退出码 3/首错定位、Web/WebQA 预设隔离、QA Bridge 双保险与只读冻结、构建/服务入口、P1 文档与脚本存在。
-- 重要口径：静态守卫只是源码/契约检查，**不是单元测试**，不能证明玩法规则正确；玩法正确性证据来自运行时验收、回放与生成审计。
+- P0/P1 组 110 项：数据集合与常量、深潜系统接线、玩法机制静态断言、资产覆盖包与重画、去 IP 文本/文件名/索引键、README 致敬句唯一、Fusion Pixel 字体与许可、必需文档/入口；P1 随机流/显式种子/`roll_item`/Controls 三模式/固定 60Hz tick/Config 版本/Digest 排除字段/关键事件/replay-v1/CLI 与失败包/QA Bridge 双保险/Web 预设隔离等。
+- P2 新增 2 项：22 个角色/敌人基础组 × 6 帧序列帧资产覆盖与 HD 互异；`world_view.gd` 的 `_enemy_frame`/`_player_frame` 行走 0..3 / 攻击 4 / 受击 5 播放接线；`--perf` 时新增帧率阈值检查共 113 项。
+- 重要口径：静态守卫只是源码/契约检查，**不是单元测试**，不能证明玩法规则正确；玩法正确性证据来自运行时验收、回放、运行时测试、属性测试与生成审计。
 
 ## 5. P0 回归（P1 代码改动后复跑）
 
@@ -137,14 +138,14 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 
 - 改动范围：`audio_director.gd`（SFX 多层合成 + 音高/音量变体 + 64 步 BGM + 分帧预热缓存；原动态分总线/混响/限幅已在 BUG-0013 中移除，最终为单 Master 总线与重新调整的增益，见 §5.6）、`effects.gd`（枪口闪光、方向性命中火花、死亡碎片、墙面泪渍、脚步尘土、后坐计时器）、`world_view.gd`（泪弹尾迹、泪渍/枪口/尘土绘制、Boss 血条延迟残影与阶段刻度）、`hud.gd`（低血屏边脉冲、受击心形脉冲、金币/连击脉冲）、`projectiles.gd`/`combat.gd`/`player.gd`（仅追加表现调用）。
 - 确定性：新增表现随机全部走 `presentation` 流；后坐/脉冲缓存放在 `GameState.fx` 或视图节点自身变量，不进入 `Digest.state_snapshot()`；`RULESET_VERSION` 保持 `ruleset-p1-2`，未改移动/碰撞/伤害/命中停顿规则。`verify_p1` 关键摘要复跑保持 `P1-DET-01=6437133abd88f976`、`P1-DET-03=20e77f5672777ca6`，与改动前相同。
-- 复跑：`config-guards` 110/110；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；`web_bridge_check` 13/13 与 P0 浏览器四项全过，0 控制台错误。
+- 复跑：`config-guards` 112/112；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；`web_bridge_check` 13/13 与 P0 浏览器四项全过，0 控制台错误。
 - 未做/未验证：真实 GPU 听感与帧率、人工盲测偏好、录屏对比、BGM 听感评估均未执行；本机 `web_perf` 仅为 SwiftShader 烟测。
 
 ### 5.5 房间节奏 / Boss 演出 / 拾取与标题表现层（纯表现层，第二轮）
 
 - 改动范围：`effects.gd`（进房尘土、清房扩散环+金色微粒、Boss 入场/阶段/击破爆发、宽环粒子绘制）；`world_view.gd`（监听 `room_entered/room_cleared/boss_phase_changed/boss_killed` 事件，敌人进房生成环与浮现、Boss 预警强化、拾取物光晕、清房/Boss 屏幕边缘脉冲，计时与绘制均在视图节点内，不写存档/摘要）；`hud.gd`（拾取图标飞入 HUD、受击/清房/Boss 边缘脉冲、清房与 Boss 入场/阶段/击破横幅、物品提示条重做、标题界面地砖墙面背景+壁灯+浮尘+角色底光与带框面板）；`audio_director.gd`（新增 `boss_intro` 合成音）；`qa/tools/web_char_select.mjs`（回标题判据改为标题区粉色像素计数，见 §5.2）。
 - 确定性：`EventBus` 监听只更新视图变量与 `presentation` 流粒子；未改 `GameState` 玩法字段、`digest.gd` 或规则常量；`RULESET_VERSION` 仍为 `ruleset-p1-2`。`verify_p1` 18/18，`P1-DET-01=6437133abd88f976`、`P1-DET-03=20e77f5672777ca6` 与两轮前一致。
-- 复跑：`config-guards` 110/110；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；两套 Web 重建；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` 全过，0 控制台错误；`web_bridge_check` 13/13；`web_perf` 最终复跑见 §5.2。
+- 复跑：`config-guards` 112/112；`qa:hero-art` / `qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18；两套 Web 重建；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` 全过，0 控制台错误；`web_bridge_check` 13/13；`web_perf` 最终复跑见 §5.2。
 - 人工走查：用临时窗口化探针场景（已删除，未提交）在 960×540 下截取并目视了标题、拾取飞入、受击、进房生成环、清房横幅、Boss 入场/阶段/击破 8 张截图，确认画面无报错、文字与横幅不重叠（曾发现阶段/击破横幅与旧横幅重叠并已修正）。
 - 未做/未验证：真实 GPU 下的观感/听感、真人盲测与录屏对比、完整 Boss 战实机流程、BGM 听感评估、浏览器端 Boss 房 E2E（P2）均未执行。
 
@@ -161,7 +162,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - 点击后再按 Enter：音乐 3 秒 30 次采样 avg RMS 0.0922、max 0.1797、静音采样 0；按住左方向键射击 1.8 秒 avg RMS 0.1174、max 0.2945、静音采样 0。
   - 纯键盘流程（不点击，直接按 Enter）：AudioContext 由 suspended → running；音乐 avg RMS 0.0873、max 0.1694、静音采样 0；射击 avg RMS 0.1192、max 0.2902、静音采样 0；0 控制台错误。
   - 原生窗口最小测试（Master 单总线循环正弦，`AudioEffectCapture`）：peak=0.169。
-- 回归：`verify_p1` 18/18（摘要不变）；`config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS；浏览器四项 + `web_bridge_check` 13/13 通过。
+- 回归：`verify_p1` 18/18（摘要不变）；`config-guards` 112/112；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS；浏览器四项 + `web_bridge_check` 13/13 通过。
 - 未验证：物理扬声器/耳机的人耳听感与音量平衡（自动化为音频图 RMS 测量，不是听感评审）；真实 GPU/移动端浏览器；引擎侧多总线输出为 0 的根因未继续定位。
 
 ### 5.7 美术样板：HUD 外框 / 地面材质 / 光照与 Boss 房法阵（纯表现层，第三轮）
@@ -172,9 +173,9 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - **Boss 房**：地面新增双环符文法阵（脉动红环 + 刻度 + 中心微光），绘于地板层、实体之下。
   - **HUD 外框**：顶栏改三层石质渐变底 + 铜色上下边线 + 四角铆钉 + 分区竖线；心形区加铜边底板；金币/炸弹/钥匙各加铜边小底板；怒气条加外框、内槽、25% 刻度与顶部高光；主动道具槽加底板（HUD 布局坐标基本不变，仅资源图标 24→22px、文字 y 42→44）。
 - 确定性：全部改动只在绘制层与地板纹理缓存；地面细节使用局部 LCG 生成，不调用 `Rng` 命名流、不写 `GameState` 玩法字段；`RULESET_VERSION` 仍为 `ruleset-p1-2`，摘要 `P1-DET-01=6437133abd88f976`、`P1-DET-03=20e77f5672777ca6` 不变。
-- 验证：`config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；两套 Web 重建；`verify_p1` 18/18；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` / `web_bridge_check` 13/13 全过、0 控制台错误；`web_perf` 见 §5.2（idle 60.0fps，play/testmode 58.7fps，1–2 个慢帧）。
+- 验证：`config-guards` 112/112；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；两套 Web 重建；`verify_p1` 18/18；`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x` / `web_bridge_check` 13/13 全过、0 控制台错误；`web_perf` 见 §5.2（idle 60.0fps，play/testmode 58.7fps，1–2 个慢帧）。
 - 人工走查：临时窗口化探针（已删除，未提交）截取并目视 5 张 960×540 截图：泥地起点/战斗/Boss 房、霜地起点、熔岩起点；确认壁灯火焰/光池、墙脚阴影、地面细节、Boss 法阵、HUD 外框均正常渲染且无脚本错误。期间修正壁灯被顶部 HUD 遮挡、水洼高光像“眼睛”、裂纹过长等问题。
-- 未做/未验证：**4–6 帧角色/敌人行走与攻击序列帧精灵未实现**（仍需 2 帧精灵 + 程序化挤压/后坐/脚步尘土）；道具/宝箱/敌人独立高光贴图、墙体材质重绘、真实 GPU 观感与移动端表现未验证。
+- 后续补全：本节的“4–6 帧角色/敌人序列帧未实现”已在 P2 完成（见 §8.1：22 组 × 6 帧，角色/敌人播放映射接入）；墙体独立贴图重绘与真人观感评审仍未做。
 
 ### 5.8 界面与角色体验收尾（纯表现层，第四轮）
 
@@ -192,35 +193,112 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - 连接 `EventBus.rage_full` 并在切换标题/楼层时清理横幅计时，避免旧时间戳在新一局误触发。
 - 确定性：全部为绘制层/表现状态（`GameState.fx` 与 HUD 成员变量）；未改 `digest.gd`、未改玩法数值/碰撞/输入；`RULESET_VERSION` 仍为 `ruleset-p1-2`，摘要保持不变。
 - 验证：
-  - `config-guards` 110/110；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18。
+  - `config-guards` 112/112；`qa:hero-art`/`qa:sprites` PASS；`--smoke` PASS（`parts=320`）；`verify_p1` 18/18。
   - 临时窗口化探针（已删除，未提交）截取并目视 6 张 960×540 画面：战斗房（准星/怒气/道具格）、倒地、暂停、死亡、通关、楼层横幅；确认面板不重叠、道具格不溢出。另用 Puppeteer 真实按键按住 `ArrowLeft` 截图确认瞄准准星、粉色虚线与泪弹拖尾可见，0 控制台错误。
   - Web 两套构建重建；P0 浏览器四项 + `web_bridge_check` 13/13 + `web_perf` 见 §5.2。
-- 未验证：真实 GPU/移动端观感、人耳听感与盲测、完整流程的暂停/死亡/通关实机按键走查（页面由探针直接置状态截图，键位路径由现有脚本覆盖 Enter/P 暂停/Q 返回与 X 测试模式）；4–6 帧序列帧动画仍未实现。
+- 当时的未验证项：真实 GPU/移动端观感、人耳听感与盲测、完整流程实机按键走查；其中真实 GPU 与移动视口在 P2 由 `qa:gpu-mobile` 补测、4–6 帧序列帧由 §8.1 补全；人耳听感/真人盲测/实体手机仍未执行。
 
 ## 6. 未测 / 未实现 / 已知限制（不得写成已验证）
 
 | 项 | 状态 |
 |---|---|
-| 运行时单元测试（GdUnit4/GUT） | 尚未引入，0 条（P2） |
-| 属性测试（500 种子）、场景测试 | 尚未实现（P2）；P1 仅有 40 种子生成审计与 P1 验收脚本 |
-| Playwright E2E、关键路径用例化、失败 trace.zip | 未实现（P2）；当前为 P0 浏览器脚本 + `web_bridge_check.mjs` |
-| GitHub Actions CI / Nightly | 未配置（P2） |
-| 性能基线（逻辑/Web）与门禁 | 未采集/未实现（P2）；§5.2 的 `web_perf.mjs` 仅为本机 SwiftShader 烟测，不是性能基线或门禁 |
+| 运行时单元/场景/Boss 测试 | 已实现项目内轻量 GDScript 断言运行器（**GdUnit4/GUT 外部插件未引入**）：unit 37 / scene 11 / boss 6 / perf 3 项断言，本机全部通过（§8.2） |
+| 属性测试（500 种子） | 已实现：Godot 生成 500 种子数据 + Node fast-check 500 次抽样与全量扫描，0 违反（§8.2）；Python+Hypothesis 因本机 pip 构建依赖失败未采用 |
+| Playwright E2E | 已实现 4 条关键路径 + 连续 3 次 + 失败四件套（§8.3）；拾取/结算由运行时 PICK/SCENE/BOSS 套件覆盖，未做浏览器全流程 E2E |
+| GitHub Actions CI / Nightly | 工作流 `.github/workflows/ci.yml` 已配置（PR quick / nightly full + artifact 上传）；本地同源 `ci:quick` 18 步通过、`ci:full` 见 §8.3；**远端 GitHub 未实际运行** |
+| 性能基线（逻辑/Web）与门禁 | 已采集并设门禁：逻辑三指标阈值 <8000ms；Web `perf.json` 三模式阈值 ≥50fps + 环境指纹；均为本机数据，不是跨机/真实 GPU 性能保证 |
+| 真实 GPU / 移动端 | 真实 GPU 在本机 D3D11（RTX 4060）验证渲染器/截图/游玩 60.4fps（§8.3）；标题 headless GPU rAF 采样 20.6–34.7fps 为观察项；移动端仅 375×667 触屏视口模拟，**实体手机未测** |
+| 人耳听感 / 真人盲测 | **未执行**：`audio_qa.mjs` 仅测 WebAudio 输出端音乐/射击 RMS 与静音空洞，不能替代人耳听感评审；无真人盲测数据 |
 | 契约/挑战/每日/种子码输入/局外解锁/3 结局/交易/商店 3 格/`ExplorerBot` | P3 范围，未实现；CLI 非空参数明确退出 2 |
 | 游戏内手存最近一局回放入口/热键 | 未实现；仅 CLI `--record-dir` 录制（发布构建不自动写回放） |
 | 跨机器/跨平台（Linux/macOS）确定性 | 未验证；回放版本头部绑定 `godotVersion` 并以退出码 3 拒绝不同版本 |
 | 非 localhost 的 QA Web 部署禁用 Bridge | 代码路径存在（`location.hostname` 检查）但本轮只实测 localhost；生产构建无 Bridge 已实测 |
-| Web E2E 失败包 `trace.zip`、`perf.json` | 未实现（P1 仅 CLI 完整六件 + Web Bridge 截图/日志包） |
+| Web E2E 失败包 | 已实现：Playwright 失败/探针包含 `screenshot.png + console.log + meta.json + trace.zip`（§8.3）；`web_bridge_check` 平台包仍无 trace |
 | `record_demo.mjs` 录屏、`fetch_web_template.mjs` 下载模板 | 本轮未执行 |
-| `web_perf.mjs` | 本机 headless Chrome + SwiftShader 烟测已执行（§5.2），非真实 GPU 性能基线；未纳入门禁 |
-| 手感包人工听感/盲测/录屏对比 | 未执行；Web 端仅用浏览器输出端 analyser 测到非零音乐/射击 RMS（§5.6），未经人耳听感评审；临时探针截图人工目视仅覆盖画面 |
-| 4–6 帧角色/敌人序列帧动画 | 未实现；当前仍为 2 帧精灵 + 程序化挤压/后坐/脚步尘土（§5.7） |
-| ObjectDB 退出警告 BUG-0011 | 观察项，偶发 WARNING（本轮无头 CLI 实测出现 12/18/21/25/27 个 `AudioStreamWAV`/`AudioStreamPlaybackWAV` 实例；`--smoke` 本轮也出现 18 个）；退出码仍 0，未影响验收；原因未定位 |
-| Godot 编辑器版无头进程启动偏慢 | 观察项：本机单次 4–9 秒；已改用轻量 `cli/cli_main.tscn` 跳过 WorldView/HUD，但基础启动仍慢；原因未定位，不影响逻辑计时 |
-| Boss 贴墙回归覆盖范围 | 仅覆盖 Boss 房左墙 + 人为异常进墙的定向场景；未覆盖全部 Boss、全部地形与完整 Boss 战 E2E（P2 场景测试） |
+| 4–6 帧角色/敌人序列帧 | 已实现 22 组 × 6 帧并接入播放（§8.1）：角色 0..3 行走 / 4 攻击 / 5 受击；敌人 2..5 帧由 0/1 帧确定性位移/倾斜/镜像算法合成（非逐帧手绘），真人观感未评审 |
+| ObjectDB 退出警告 BUG-0011 | 观察项，偶发 WARNING（无头 CLI 实测出现 12/18/21/25/27/42 个实例）；退出码仍 0，未影响验收；根因未定位 |
+| Godot 编辑器版无头进程启动偏慢 | 观察项：本机单次 4–9 秒；轻量 CLI 场景已跳过绘制层但基础启动仍慢；原因未定位，不影响逻辑计时 |
+| Boss 战与贴墙覆盖 | 贴墙回归 `P1-REG-01`（定向）；完整 Boss 流程 `BOSS-001`（第 3 层 boss3，无头真实逻辑 108 tick 击杀 + 阶段/预警/出口/WIN，满配脚本输入）；**真人实机完整 Boss 战未由人试玩确认** |
 
 ## 7. 结论与下一步
 
-- P1 目标「同一构建 + 同种子 + 同初始配置 + 同输入脚本 → 同一逻辑状态」已在本机通过可重复实测：命名流 RNG + Controls 输入抽象 + 固定 60Hz tick + 规范化快照/摘要 + 回放/变异/失败包 + 无头仿真 + 只读 QA Bridge 全部落地，并有 `verify_p1.mjs --web` 统一验收入口与真实输出记录。P1 验收期间发现并修复 BUG-0012（Boss 击退进墙后卡死、无法命中），新增 `P1-REG-01` 定向回归；规则版本升至 `ruleset-p1-2`，旧回放按版本检查退出 3。
-- **未完成/不得宣称**：P2 的单元/属性/场景/E2E/CI/性能门禁全部未做；P3 的玩法扩容未做；跨平台确定性、真实 GPU 性能、通关率/难度结论均未测。
-- 下一步：按规划进入 P2-1（先验证 GdUnit4/GUT 与 Godot 4.7.2 兼容性）并补齐 `docs/qa/test-cases.md` 中 P2 用例；P3 前先修 BUG-0005 生成器管线与 BUG-0004 发牌池（作为规则单测/属性测试的首批目标）。
+- P1 目标「同一构建 + 同种子 + 同初始配置 + 同输入脚本 → 同一逻辑状态」已在本机通过可重复实测：命名流 RNG + Controls 输入抽象 + 固定 60Hz tick + 规范化快照/摘要 + 回放/变异/失败包 + 无头仿真 + 只读 QA Bridge 全部落地，并有 `verify_p1.mjs --web` 统一验收入口与真实输出记录。P1 期间修复 BUG-0012（Boss 击退进墙卡死），规则版本升至 `ruleset-p1-2`；P2 复跑核心摘要保持 `6437133abd88f976` / `20e77f5672777ca6`。
+- P2 已落地：6 帧角色/敌人序列帧与资产 QA、无头运行时 unit/scene/boss/perf 套件、500 种子属性（fast-check）、Playwright E2E 3 连与失败四件套、真实 D3D11 GPU 与触屏视口 QA、WebAudio RMS 自动化、Web/逻辑性能基线与 50fps 门禁、PR/Nightly CI 工作流（远端未运行）。详见 §8。
+- **未完成/不得宣称**：P3 玩法扩容未做；跨平台确定性、实体手机、人耳听感评审、真人盲测、GitHub 远端 Actions 实际执行、真人完整 Boss 战试玩仍未验证；标题页 headless 真实 GPU rAF 采样低帧率原因未定位。`roll_item` 逆序固定发牌与 BUG-0005 分支房未 finalize 仍为 P3 修复项。
+- 下一步：进入 P3 内容扩容前，建议先确定 P3-A 的生成器管线修复（BUG-0005）与 BUG-0004 发牌池重做范围；并将 P2 属性/场景测试扩展为新规则的首批回归。
+
+## 8. P2 实现与实测（测试金字塔 / 6 帧序列帧 / 真实 GPU / 音频 / CI）
+
+### 8.1 6 帧角色与敌人序列帧（行走 0..3 / 攻击 4 / 受击 5）
+
+- 资产规模：基线 109 → 197 张 PNG，HD 109 → 197 张（`.import` 已生成并随资产提交）。
+  - 角色：6 个朝向基础组（3 角色 × 正/反）× 新增 4 帧 = +24 基线与 +24 HD 帧；`icon_art.mjs` 绘制 24×26 HD（帧 0..3 四帧行走含抬脚/摆臂/前倾与不同眼神，帧 4 攻击前伸+张口，帧 5 受击闭眼/张口/压低），基线 16×21 由最近邻下采样。共 36 张 HD 帧。
+  - 敌人/Boss：16 个基础组（13 小怪 + 3 Boss；piglet/ducky/bird/wolf/snail/frog/spider/bat/wraith/golem/cinder/imp/magma/boss/boss2/boss3）× 4 帧 = +64 帧；`extend_actor_frames.mjs` 由基线 0/1 帧做确定性整体位移（bob）、上半身倾斜（attack/hurt）或水平镜像，不使用新颜色、不改既有 0/1 帧，6 帧保证互异（`art_qa.mjs` 断言）。
+  - 管线：`qa/tools/extend_actor_frames.mjs` → `redraw_icons.mjs`（65 键）→ `refine_sprites.mjs`（197 键，182 精修）→ `scripts/cli/godot_import.mjs`（Godot `--headless --import` 生成 `.import`）。
+- QA：
+  - `qa:hero-art`：36/36 通过（24×26、颜色 10–14、semi=0、四角透明、剪影差异 0.192/0.268/0.296、6 个角色朝向组各 6 帧互异）。
+  - `qa:sprites`：197 张样本（与前 P1 的 109 张相比新增 88 张）、元数据不匹配 0、>32 色 0/197、半透明仍仅 2 张心形（112 像素，与 BUG-0010 同）、HUD 整数/等比缩放失败 0、22 组 × 6 帧 PASS，退出码 0。
+  - 配置守卫：112/112（含 6 帧资产覆盖与 HD 互异、`world_view.gd` `_enemy_frame/_player_frame` 接入 0..3/4/5 的静态检查）。
+- 运行时播放映射（纯表现）：
+  - 玩家 `_player_frame`：死亡或受击 `flashHit` 高 → 帧 5；后坐 `GameState.fx["recoil"]>0.35` → 帧 4；移动时 `anim % 4` → 帧 0..3；否则帧 0。`_draw_player` 保留 2 帧精灵之外的后坐/受击/倒地/怒气光效。
+  - 敌人 `_enemy_frame`：死亡或 flash>0.35 → 帧 5；state 为 charge/wind/leap/lunge/burst/windup/summon 或 boss2 蓄力 cd≤0.45 → 帧 4；移动时 `t*8+id*0.37 % 4` → 帧 0..3；否则帧 0（boss2 二阶段空闲在 0/2 间交替）。
+  - 枚举验证：UI/角色表现收尾时临时探针截图了英雄 6 帧 contact sheet、`qa/reports/actor-frames/` 的 heroes/enemies 预览（被忽略），并由 `tests` 与浏览器运行时加载验证（新增 PNG 最初缺少 `.import` 导致 `No loader found`，导入后 boss 套件 6/6 通过）。
+- **限制（不得夸大）**：敌人/Boss 的 2..5 帧是算法位移/倾斜/镜像，不是逐帧手绘重画；角色 4/5 帧为同一造型的姿态变体，不是骨骼/逐帧动画。未做真人观感评分。
+
+### 8.2 运行时单元/场景/Boss 测试与属性测试
+
+- 运行器选型：未引入 GdUnit4/GUT 外部插件，采用项目内轻量 `game/qa_tests/qa_test_runner.gd`（继承 Node，真实自动加载 + `main.tscn` + `RunSession`，不 mock 核心逻辑），Node 包装 `scripts/cli/p2_runtime_tests.mjs` 逐套件运行并写 `qa/reports/p2/runtime-*.json`；任一断言 FAIL 或引擎 `ERROR/SCRIPT ERROR` 退出 1。
+- `unit` 37/37（`--qa-suite=unit`）：
+  - RNG 4：同种子同流一致、流间独立、presentation 不改变摘要、state_snapshot 仅 3 个玩法流；
+  - GEN 5：同种子楼层签名一致、异种子不同、每层含 start+boss、审计（连通/边界/门/位置）0 违反、3 层均有 Boss 房；
+  - CMB 8：伤害/击退/闪色、护甲 ward 减半、死亡忽略、hit_enemy 触发击杀、玩家受伤 iframe、无敌帧免疫、护盾格挡、致死置 dead；
+  - HP/ITEM 5：加最大心、上限 12、药水治疗消耗、满血不消耗、主动道具蓄满；
+  - PICK 8：金币/钥匙+炸弹/心拾取、基座道具、锁定箱需钥匙/用钥匙、商店金币不足/购买扣费；
+  - CFG/CHAR/BUILD/FLOW 7：版本常量（`ruleset-p1-2`/60Hz）、3 角色、规范化舍入稳定、`roll_item` 逆序发牌与池空回退 `dmg`、`new_run` 清理、`goto_next_floor`。
+- `scene` 11/11：进房入座、战斗房 locks、`unlock_room` 解锁+door timer、连击评级（4 连 → grade ≠ D）、Boss 核心激活、破核（weakT=3.0/respawnT=8.0）、虚弱双倍伤害（4.0）、核心重建满血、过门两段 159 tick 到邻房、死亡后确认重开清空、第 3 层 Boss 房出口→WIN。
+- `boss` 6/6（`--qa-suite=boss`）：以 `test_mode` 满配角色（真实道具/协同数值）在 20261222 种子的第 3 层实际 `main.step` 驱动，按 Boss 坐标逐 tick 发送 8 向瞄准与走位键；结果：`boss=boss3 killed ticks=108 kills=3 pdead=false php=6.0`；`phase2 observed=true`、`telegraph observed=true`、`kills` 增加、`exit=true cleared=true`、踏上出口 4 tick 后 `state=WIN ticks=112`。**说明**：这是无头真实逻辑流程 + 脚本输入（满配测试模式），不是真人手玩或浏览器完整 Boss 战。
+- `perf` 3/3（`--qa-suite=perf`）：见 §8.4。
+- 属性测试（500 种子）：
+  - `--qa-suite=prop` 对 seed 1..500 每种子生成 1..3 层（共 1500 层），逐层跑增强版 `CliRunner._audit_floor`（含新增“从起始房沿门 BFS 是否覆盖全部房间”连通性断言），并检查玩家数值 finite/非负、资源非负、`Digest` 快照 JSON 无 `__nonfinite__/nan/inf`、道具池数量=18 且 id 合法不重复；结果 `seeds=500 floors=1500 violations=0 nonfinite=0 negative=0 poolBad=0`（约 35.7 秒含启动）。
+  - `scripts/cli/property_tests.mjs`（fast-check 5.0.1）：读 `qa/reports/p2/property-seeds.jsonl`，对随机种子索引做 500 次属性运行 + 全量 500 行扫描 + 聚合不变量（1500 层；分支层 627）；结果 `PASS seeds=500 floors=1500 branchFloors=627 fast-check-runs=500`，报告 `qa/reports/p2/property.json`。
+  - 选型偏差：原计划 Python + Hypothesis；本机 Python 3.12 受 PEP 668 / pip 构建依赖失败无法安装 hypothesis，改用 Node fast-check 实现同等属性抽样；实际 500 种子生成与检查由 Godot 运行时完成。
+
+### 8.3 E2E / ?? GPU / ???? / ?? / CI????????????buildId 3d9bf93-dirty?
+
+- Playwright E2E?`scripts/cli/e2e_playwright.mjs`?playwright-core 1.66.1 + ?? Chrome 156.0.8078.80?headless SwiftShader?QA Web ????
+  - 4 ????? ? 3 ??? = **12/12 PASS**?`repeat=3`??????`start_and_character_switch`?????????Enter?PLAY?3 ? 9.2?9.4s??`pause_resume_tick_freeze`?P ?? tick ??????????3 ? 10.1?10.3s??`door_transition`?X ????????? WASD ????????room.key ???? PLAY?3 ? 8.4?10.6s??`test_mode_shoot_move`?X ?? testMode=true?[test] ????????? PLAY?0 ???3 ? 8.1?8.3s??
+  - ???????????????? `expected_failure_bundle-*`??? `screenshot.png / console.log / meta.json / trace.zip` ???????????? `qa/reports/p2/e2e-failures/`??
+  - ???????????/??/?? Boss ? E2E????? PICK/SCENE/BOSS ??????
+- ?? GPU + ?????`qa/tools/web_gpu_mobile_qa.mjs`?Chrome headless + `--use-angle=d3d11 --enable-gpu`??
+  - WebGL renderer = `ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)`?`hardwareGpu=true`?? SwiftShader???? 960?540 ?? `gpu_title.png` 90,307 B?`gpu_play.png` 90,468 B?
+  - 375?667 ?????isMobile+hasTouch ????? `gpu_mobile.png` 49,139 B?`gpu_mobile_tap.png` 49,132 B?`errors=[]`?`ok=true`?
+  - ?????`playFps=60.4`?121 ?/2005ms??? ?50 ????
+  - ??????? rAF ?? `idleFps=24.6`?37 ?/1505ms????? 20.6?34.7??p90 ???????/???? 60fps?????? headless D3D11 ?????????BUG-0014??
+  - ?????????/???Safari/Firefox????????????????
+- ??????`qa/tools/audio_qa.mjs`?WebAudio ??? Analyser ???48kHz / FFT 2048??
+  - `click_then_enter`?ctx=running??? avg RMS 0.1037 / max 0.1729 / zeros 0??? avg 0.1033 / max 0.2453 / zeros 0?
+  - `keyboard_only_enter`?????? Enter??ctx=running??? avg 0.1014 / max 0.1654 / zeros 0??? avg 0.1109 / max 0.2194 / zeros 0????? 0 ???`audio QA: PASS`?
+  - ??????????????**????????**????????/???
+- ?????`--qa-suite=perf`????? `Time.get_ticks_usec` ????? Godot ????
+  - `generate_100_ms=645.1`?`sim_600_ms=370.8`?`newrun_50_ms=275.6`???? <8000ms?????????????`qa/reports/p2/logic-perf.json`??
+- Web ???`qa/tools/web_perf.mjs` ? `qa/reports/web_perf/perf.json`?`config-guards --perf` ????
+  - ?????win32 x64?Node v24.13.0?Chrome/156.0.8078.80?headless SwiftShader???? GPU??
+  - ?? idle/play/testmode ?50fps?????????idle 60.0fps?181 ??slowFrames 0??play 59.7fps?180 ??slowFrames 1??testmode 59.3fps?178 ??slowFrames 2??errors=0??? PASS?
+  - ???SwiftShader ????? GPU ?????? GPU ?? 60.4fps ???????????????
+- CI?`.github/workflows/ci.yml` + `scripts/ci/`??
+  - ?? `npm run ci:quick`?18 ??? PASS?guards?hero-art?sprites?unit?scene?boss?perf-logic?build?2?smoke?web_smoke?web_visual_qa?web_char_select?web_test_x?web_perf?guards --perf?web_bridge?E2E repeat=1 + ???????? `qa/reports/p2/ci-quick.json`?
+  - ?? `npm run ci:full`?**19/19 ??? PASS**?guards 703ms?hero-art 441ms?sprites 624ms?build-web 20.1s?build-web-qa 21.6s?smoke 17.0s?verify-p1 587.5s?runtime-all 106.4s?property 0.3s?web_smoke 20.6s?web_visual_qa 26.7s?web_char_select 23.7s?web_test_x 19.2s?web_perf 27.1s?gpu-mobile-qa 21.3s?audio-qa 29.5s?guards-perf 0.7s?web-bridge 26.8s?e2e-critical-x3 127.8s???? `qa/reports/p2/ci-full.json`?
+  - GitHub workflow?`quick`?push/PR?? `nightly`?schedule/workflow_dispatch?????? `scripts/ci/quick.mjs` / `full.mjs`??? setup-node 24?setup-godot 4.7.2 + templates??? Chrome??? `qa/reports/p2` ? artifact?**?? GitHub ??????**????????? Node ???
+- ???????? Web ????????????? P2 ???`gitDirty=true`?`gitCommit=3d9bf93?`???? `Web` 9 ??? 43,846,042 B?`bundleSha256=b3723c43?`?20.0s??QA `WebQA` 9 ??? 43,846,046 B?`bundleSha256=fa759f83?`?21.2s??
+
+### 8.4 本阶段交付物与未执行清单
+
+- 代码/资产：`game/qa_tests/*`、`qa/tools/extend_actor_frames.mjs`、`qa/tools/web_gpu_mobile_qa.mjs`、`qa/tools/audio_qa.mjs`、`qa/tools/icon_art.mjs` 6 帧扩展、`qa/tools/hero_art_qa.mjs`/`art_qa.mjs`/`config-guards.mjs`、`scripts/cli/{p2_runtime_tests,property_tests,e2e_playwright,smoke_run,godot_import}.mjs`、`scripts/ci/*`、`.github/workflows/ci.yml`、197×2 PNG 与索引/.import、`world_view.gd` 帧映射、`hud.gd` 资源图标 24px 回归等。
+- 未执行/需人工：
+  1. 实体手机真机、Safari/Firefox 兼容性；
+  2. 人耳听感评审、BGM 音量/情绪偏好、真人盲测（无受试者）；
+  3. 真人完整 Boss 战试玩与完整浏览器实机流程（仅无头 108 tick 满配脚本流程 + E2E 4 条关键路径）；
+  4. GitHub Actions 远端实际运行；
+  5. 录屏/演示视频（`record_demo.mjs`）；
+  6. 真实 GPU 标题页 headless rAF 低帧率（20.6–34.7fps）根因；
+  7. P3 玩法扩容全部内容。
