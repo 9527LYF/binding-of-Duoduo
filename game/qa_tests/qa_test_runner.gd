@@ -275,17 +275,19 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION == "0.5.0" and Config.RULESET_VERSION == "ruleset-p3-5"
-		and Config.CONTENT_VERSION == "content-p3-4" and Config.TICK_RATE == 60,
+	_ok("CFG-01", Config.GAME_VERSION == "0.6.0" and Config.RULESET_VERSION == "ruleset-p3-6"
+		and Config.CONTENT_VERSION == "content-p3-5" and Config.TICK_RATE == 60,
 		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
-	_ok("CHAR-01", Characters.count() == 3 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
+	_ok("CHAR-01", Characters.count() == 4 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
 		and String(Characters.by_id("landou")["id"]) == "landou"
-		and String(Characters.by_id("juanjuan")["id"]) == "juanjuan", "3 characters")
+		and String(Characters.by_id("juanjuan")["id"]) == "juanjuan"
+		and String(Characters.by_id("tangtang")["id"]) == "tangtang"
+		and Characters.is_hidden("tangtang") and Characters.base_ids().size() == 3, "4 characters (3 base + hidden)")
 	var snap := {"a": 1.23456, "b": 0.00002, "z": [3.14159]}
 	var cj1 := Digest.canonical_json(snap)
 	var cj2 := Digest.canonical_json(snap)
-	var snap_gd := Digest.SNAPSHOT_VERSION == "snapshot-v4" and Digest.DIGEST_VERSION == "digest-v4"
-	_ok("BUILD-01", cj1 == cj2 and cj1.contains("\"a\":1.2346") and cj1.contains("\"b\":0") and snap_gd, "canonical rounding stable; snapshot-v4/digest-v4")
+	var snap_gd := Digest.SNAPSHOT_VERSION == "snapshot-v5" and Digest.DIGEST_VERSION == "digest-v5"
+	_ok("BUILD-01", cj1 == cj2 and cj1.contains("\"a\":1.2346") and cj1.contains("\"b\":0") and snap_gd, "canonical rounding stable; snapshot-v5/digest-v5")
 	GameState.new_run("duoduo", 111, {})
 	var pool_seen := {}
 	var pool_ok := true
@@ -414,8 +416,8 @@ func _suite_unit() -> void:
 	p3["owned"].erase("sprout")
 	BuildResolver.resolve(p3)
 	var set_off: bool = (p3["sets"] as Dictionary).is_empty() and not bool(p3["setSticky"])
-	_ok("P3-SET-01", Sets.DEFS.size() == 3 and Sets.pieces_of("sticky_family").size() == 3 and set_before and set_after and set_idem and set_off,
-		"3 套装；黏黏家族 3 件：未齐不触发/集齐幂等/移件关闭，newSets=%s" % str(si2["newSets"]))
+	_ok("P3-SET-01", Sets.DEFS.size() == 4 and Sets.pieces_of("sticky_family").size() == 3 and set_before and set_after and set_idem and set_off,
+		"4 套装；黏黏家族 3 件：未齐不触发/集齐幂等/移件关闭，newSets=%s" % str(si2["newSets"]))
 
 	# ---- 构筑顺序无关 + 应用道具（容器收益）
 	var s4 := _new_session(7002)
@@ -749,13 +751,13 @@ func _suite_unit() -> void:
 	# ---- 快照 v2 字段
 	GameState.new_run("duoduo", 7012, {})
 	var snap_v2 := Digest.state_snapshot()
-	var v2_ok: bool = String(snap_v2["digestVersion"]) == "digest-v4" \
+	var v2_ok: bool = String(snap_v2["digestVersion"]) == "digest-v5" \
 		and (snap_v2["run"] as Dictionary).has("devilDealsTaken") and (snap_v2["run"] as Dictionary).has("poolExhausted") \
 		and (snap_v2["player"] as Dictionary).has("redContainers") and (snap_v2["player"] as Dictionary).has("soulHp") \
 		and (snap_v2["player"] as Dictionary).has("sets")
 	var start_room_snap: Dictionary = (snap_v2["world"]["rooms"] as Dictionary).get("0,0", {})
 	v2_ok = v2_ok and start_room_snap.has("sealed") and start_room_snap.has("challenge") and start_room_snap.has("dealOffers")
-	_ok("P3-DIGEST-01", v2_ok, "snapshot-v4 含半心字段、sets、devilDealsTaken/poolExhausted 与房间新字段")
+	_ok("P3-DIGEST-01", v2_ok, "snapshot-v5 含半心字段、sets、devilDealsTaken/poolExhausted 与房间新字段")
 
 	# ---- 掉落物落点收拢（不再掉到墙里/岩石里捡不到）
 	var s14 := _new_session(7014)
@@ -865,8 +867,9 @@ func _suite_unit() -> void:
 	_ok("P3A-SECRET-01", hidden_ok,
 		"隐藏房开局不可见；进入相邻普通锚点 %s 后揭示（A 不执行爆破）" % hfrom_key)
 
-	var p3a_skel_ok: bool = Rooms.DEFS.size() == 12 and Rooms.label("curse") == "诅咒房" \
-		and Rooms.label("sacrifice") == "牺牲房" and Rooms.SACRIFICE_TIERS.size() == 4 \
+	var p3a_skel_ok: bool = Rooms.DEFS.size() == 13 and Rooms.label("curse") == "诅咒房" \
+		and Rooms.label("sacrifice") == "牺牲房" and Rooms.label("vault") == "宝库房" \
+		and Config.MINIMAP_COLORS.has("vault") and Rooms.SACRIFICE_TIERS.size() == 4 \
 		and Rooms.SACRIFICE_MAX_TIER == 4 \
 		and Config.MINIMAP_COLORS.has("curse") and Config.MINIMAP_COLORS.has("sacrifice") \
 		and Config.MINIMAP_COLORS.has("elite")
@@ -900,29 +903,29 @@ func _suite_unit() -> void:
 	for p3a_rk in (p3a_world["rooms"] as Dictionary).keys():
 		if String((p3a_world["rooms"] as Dictionary)[p3a_rk].get("type", "")) == "secret":
 			p3a_secret_snap = (p3a_world["rooms"] as Dictionary)[p3a_rk]
-	var p3a_digest_ok: bool = String(p3a_snap["schemaVersion"]) == "snapshot-v4" \
-		and String(p3a_snap["digestVersion"]) == "digest-v4" \
+	var p3a_digest_ok: bool = String(p3a_snap["schemaVersion"]) == "snapshot-v5" \
+		and String(p3a_snap["digestVersion"]) == "digest-v5" \
 		and p3a_world.has("floorIndex") and p3a_world.has("chapter") and p3a_world.has("code") \
 		and p3a_world.has("bossKey") and p3a_world.has("bossEncounter") \
 		and p3a_world.has("mainPath") and p3a_world.has("secretCandidate") and p3a_world.has("generation") \
 		and bool(p3a_s0.get("finalized", false)) and bool(p3a_secret_snap.get("finalized", false)) \
 		and p3a_secret_snap.has("hiddenFromMap")
 	_ok("P3A-DIGEST-01", p3a_digest_ok,
-		"snapshot-v4 包含 finalized 与 world.floorIndex/code/bossKey/mainPath/secretCandidate/generation")
+		"snapshot-v5 包含 finalized 与 world.floorIndex/code/bossKey/mainPath/secretCandidate/generation")
 
 	# ================= P3-B/C/D 完整内容回归 =================
 	# ---- P3-B：36 道具 / 24 协同 / 3 套装 / 角色初始被动
 	GameState.new_run("duoduo", 8801, {})
 	var p3b: Dictionary = GameState.player
 	var p3b_ok: bool = Items.DEFS.size() == 36 and Items.active_ids().size() == 8 \
-		and Synergies.DEFS.size() == 24 and Sets.DEFS.size() == 3
+		and Synergies.DEFS.size() == 24 and Sets.DEFS.size() == 4
 	var all_pieces: Dictionary = {}
 	for sd in Sets.DEFS:
 		if (sd["pieces"] as Array).size() != 3:
 			p3b_ok = false
 		for pid in sd["pieces"]:
 			all_pieces[String(pid)] = true
-	p3b_ok = p3b_ok and all_pieces.size() == 9
+	p3b_ok = p3b_ok and all_pieces.size() == 12
 	p3b_ok = p3b_ok and (p3b["owned"] as Dictionary).has("bond_flower") and int(p3b.get("startBounces", 0)) == 1
 	p3b["owned"] = {"lullaby": true, "snowbloom": true, "freeze": true}
 	BuildResolver.resolve(p3b)
@@ -941,7 +944,7 @@ func _suite_unit() -> void:
 	p3b["shield"] = 0.0
 	BuildResolver.dispatch(p3b, "on_room_enter", {})
 	p3b_ok = p3b_ok and float(p3b["shield"]) >= 1.2
-	_ok("P3B-ITEMS-01", p3b_ok, "36 件池道具/8 主动/24 协同/3 套装（9 个唯一套件）；霜星/贪吃鬼/护身符与角色专属初始被动")
+	_ok("P3B-ITEMS-01", p3b_ok, "36 件池道具/8 主动/24 协同/4 套装（12 个唯一套件）；霜星/贪吃鬼/护身符与角色专属初始被动")
 
 	# ---- P3-B：3 个新主动道具真实执行
 	p3b["owned"] = {"mint": true, "battery": true}
@@ -964,6 +967,134 @@ func _suite_unit() -> void:
 	var lullaby_ok: bool = float(dummy["slow"]) >= 2.0 and float(dummy["frozen"]) >= 1.0
 	_ok("P3B-ACTIVE-01", mint_ok and turret_ok and lullaby_ok,
 		"聚宝盆+发条电池 4+2 金币；泡塔 turretT>=6；安眠铃冻结/减速全场")
+
+	# ---- P3-B：新道具独立行为（P3 质量缺口）
+	GameState.new_run("duoduo", 8810, {})
+	var q2: Dictionary = GameState.player
+	q2["owned"] = {"luckycat": true, "magnet": true, "snowbloom": true, "knockback": true, "battery": true}
+	BuildResolver.resolve(q2)
+	var items2_ok: bool = float(q2["luck"]) >= 0.5 and float(q2["coinDropBonus"]) >= 0.08 \
+		and float(q2["pickupRadiusMul"]) > 1.5 and float(q2["freezeChance"]) > 0.07 \
+		and float(q2["kbMul"]) > 1.4 and float(q2["activeCdMul"]) <= 0.75
+	q2["owned"] = {"guard": true}
+	BuildResolver.resolve(q2)
+	q2["shield"] = 0.0
+	BuildResolver.dispatch(q2, "on_room_enter", {})
+	items2_ok = items2_ok and float(q2["shield"]) >= 1.2
+	q2["owned"] = {"soulshard": true}
+	BuildResolver.resolve(q2)
+	q2["shield"] = 0.0
+	BuildResolver.dispatch(q2, "on_hurt", {})
+	items2_ok = items2_ok and float(q2["shield"]) >= 0.6
+	q2["owned"] = {"spike": true}
+	BuildResolver.resolve(q2)
+	var spd: Dictionary = EnemySystem.make_enemy("piglet", float(q2["x"]) + 12.0, float(q2["y"]))
+	spd["id"] = 9101
+	spd["hp"] = 100.0; spd["maxHp"] = 100.0
+	GameState.enemies = [spd]
+	var spd_hp := float(spd["hp"])
+	BuildResolver.dispatch(q2, "on_hurt", {})
+	items2_ok = items2_ok and float(spd["hp"]) < spd_hp
+	q2["owned"] = {"coil": true}
+	BuildResolver.resolve(q2)
+	var csrc: Dictionary = EnemySystem.make_enemy("piglet", float(q2["x"]) + 40.0, float(q2["y"]))
+	var ctgt: Dictionary = EnemySystem.make_enemy("piglet", float(q2["x"]) + 70.0, float(q2["y"]))
+	csrc["id"] = 9102
+	ctgt["id"] = 9103
+	ctgt["hp"] = 100.0; ctgt["maxHp"] = 100.0
+	GameState.enemies = [csrc, ctgt]
+	var ctgt_hp := float(ctgt["hp"])
+	BuildResolver.dispatch(q2, "on_kill", {"enemy": csrc})
+	items2_ok = items2_ok and float(ctgt["hp"]) < ctgt_hp
+	_ok("P3B-ITEMS-02", items2_ok,
+		"幸运猫/磁石/霜花/弹簧拳套/发条电池派生；护身符/魂片/尖刺甲/连锁线圈逐项独立触发")
+
+	# ---- P3-B：新协同独立行为 + 霜爆去重回归
+	GameState.new_run("duoduo", 8811, {})
+	var q3: Dictionary = GameState.player
+	q3["owned"] = {"luckycat": true, "magnet": true}
+	BuildResolver.resolve(q3)
+	var syn2_ok: bool = Synergies.has_syn(q3, "goldrush") and float(q3["pickupRadiusMul"]) > 1.5
+	GameState.pickups.clear()
+	q3["coins"] = 0
+	Combat.spawn_pickup("coin", float(q3["x"]), float(q3["y"]))
+	PickupSystem.collect_nearby(q3, 1.0 / 60.0)
+	syn2_ok = syn2_ok and int(q3["coins"]) == 2
+	q3["owned"] = {"guard": true, "knockback": true}
+	BuildResolver.resolve(q3)
+	q3["shield"] = 0.0
+	BuildResolver.dispatch(q3, "on_room_enter", {})
+	syn2_ok = syn2_ok and Synergies.has_syn(q3, "bulwark") and float(q3["shield"]) >= 2.2 \
+		and float(q3["kbMul"]) >= 2.2
+	q3["owned"] = {"spike": true, "heartup": true}
+	BuildResolver.resolve(q3)
+	var tb: Dictionary = EnemySystem.make_enemy("piglet", float(q3["x"]) + 10.0, float(q3["y"]))
+	tb["id"] = 9201
+	tb["hp"] = 100.0
+	tb["maxHp"] = 100.0
+	GameState.enemies = [tb]
+	var tb_hp := float(tb["hp"])
+	BuildResolver.dispatch(q3, "on_hurt", {})
+	syn2_ok = syn2_ok and Synergies.has_syn(q3, "thornburst") and float(tb["hp"]) <= tb_hp - 7.5
+	q3["owned"] = {"turret": true, "sprout": true}
+	BuildResolver.resolve(q3)
+	q3["active"] = {"def": Items.by_id("turret")}
+	q3["activeReady"] = true
+	ItemEffects.use_active(q3)
+	syn2_ok = syn2_ok and Synergies.has_syn(q3, "turretlink") and float(q3.get("turretT", 0.0)) >= 8.0
+	q3["owned"] = {"mint": true, "battery": true}
+	BuildResolver.resolve(q3)
+	q3["active"] = {"def": Items.by_id("mint")}
+	q3["activeReady"] = true
+	q3["coins"] = 0
+	ItemEffects.use_active(q3)
+	syn2_ok = syn2_ok and Synergies.has_syn(q3, "mint_charge") and int(q3["coins"]) == 6 \
+		and float(q3["activeCdMul"]) <= 0.8
+	q3["owned"] = {"snowbloom": true, "freeze": true}
+	BuildResolver.resolve(q3)
+	var ss_src: Dictionary = EnemySystem.make_enemy("piglet", float(q3["x"]) + 20.0, float(q3["y"]))
+	var ss_tgt: Dictionary = EnemySystem.make_enemy("piglet", float(q3["x"]) + 30.0, float(q3["y"]))
+	ss_src["id"] = 9202; ss_tgt["id"] = 9203
+	ss_src["frozen"] = 1.0
+	ss_tgt["hp"] = 100.0; ss_tgt["maxHp"] = 100.0
+	GameState.enemies = [ss_src, ss_tgt]
+	var ss_hp := float(ss_tgt["hp"])
+	BuildResolver.dispatch(q3, "on_kill", {"enemy": ss_src})
+	syn2_ok = syn2_ok and Synergies.has_syn(q3, "snowstorm") and float(q3["freezeChance"]) > 0.3 \
+		and float(ss_tgt["hp"]) < ss_hp
+	q3["owned"] = {"snowbloom": true, "soulshard": true}
+	BuildResolver.resolve(q3)
+	q3["soulHp"] = 0
+	var fs_src: Dictionary = EnemySystem.make_enemy("piglet", float(q3["x"]) + 20.0, float(q3["y"]))
+	fs_src["id"] = 9204
+	fs_src["frozen"] = 1.0
+	GameState.enemies = [fs_src]
+	BuildResolver.dispatch(q3, "on_kill", {"enemy": fs_src})
+	syn2_ok = syn2_ok and Synergies.has_syn(q3, "frostsoul") and int(q3["soulHp"]) >= 1
+	q3["owned"] = {"coil": true, "battery": true}
+	BuildResolver.resolve(q3)
+	var sc_src: Dictionary = EnemySystem.make_enemy("piglet", float(q3["x"]) + 20.0, float(q3["y"]))
+	var sc1: Dictionary = EnemySystem.make_enemy("piglet", float(q3["x"]) + 40.0, float(q3["y"]))
+	var sc2: Dictionary = EnemySystem.make_enemy("piglet", float(q3["x"]) + 60.0, float(q3["y"]))
+	sc_src["id"] = 9205; sc1["id"] = 9206; sc2["id"] = 9207
+	sc1["hp"] = 100.0; sc1["maxHp"] = 100.0; sc2["hp"] = 100.0; sc2["maxHp"] = 100.0
+	GameState.enemies = [sc_src, sc1, sc2]
+	var sc1_hp := float(sc1["hp"]); var sc2_hp := float(sc2["hp"])
+	BuildResolver._chain_lightning(q3, sc_src, 2, 5.0)
+	syn2_ok = syn2_ok and Synergies.has_syn(q3, "stormchain") and float(sc1["hp"]) < sc1_hp and float(sc2["hp"]) < sc2_hp
+	q3["owned"] = {"lullaby": true, "snowbloom": true, "freeze": true}
+	BuildResolver.resolve(q3)
+	var fb_src: Dictionary = EnemySystem.make_enemy("piglet", float(q3["x"]) + 20.0, float(q3["y"]))
+	var fb_tgt: Dictionary = EnemySystem.make_enemy("piglet", float(q3["x"]) + 30.0, float(q3["y"]))
+	fb_src["id"] = 9208; fb_tgt["id"] = 9209
+	fb_src["frozen"] = 1.0
+	fb_tgt["hp"] = 100.0; fb_tgt["maxHp"] = 100.0
+	GameState.enemies = [fb_src, fb_tgt]
+	var fb_hp := float(fb_tgt["hp"])
+	BuildResolver.dispatch(q3, "on_kill", {"enemy": fb_src})
+	syn2_ok = syn2_ok and absf((fb_hp - float(fb_tgt["hp"])) - 5.0) < 0.01
+	_ok("P3B-SYNERGY-02", syn2_ok,
+		"淘金热/壁垒/尖刺爆裂/双联炮塔/聚财充能/暴风雪/霜魂/雷链独立断言；霜星+暴风雪同杀只触发一次霜爆")
 
 	# ---- P3-C：天使/恶魔交易概率、二选一、跳过计数
 	GameState.new_run("duoduo", 8802, {})
@@ -1061,6 +1192,8 @@ func _suite_unit() -> void:
 	var mod_r2: Dictionary = Modifiers.resolve(["CT-01", "CT-05"], "")
 	var mod_ok: bool = bool(mod_r1["valid"]) and is_equal_approx(float(mod_r1["enemyHpMul"]), 1.25) \
 		and int(mod_r1["enemyDmgAdd"]) == 1 and not bool(mod_r2["valid"])
+	mod_ok = mod_ok and Contracts.total_points(["CT-01", "CT-02"]) == 3 \
+		and Contracts.points("CT-05") == 2
 	GameState.new_run("duoduo", 8806, {"contracts": ["CT-02"], "challenge": ""})
 	mod_ok = mod_ok and int(GameState.player["bombs"]) == 0 \
 		and int((GameState.run_config["modifiers"] as Dictionary).get("startBombsDelta", 0)) == -1
@@ -1109,7 +1242,8 @@ func _suite_unit() -> void:
 	var prof1: Dictionary = MetaStore.load_profile()
 	meta_ok = meta_ok and int(prof1["runs"]) == 1 and int(prof1["wins"]) == 1 \
 		and (prof1["endings"] as Array).has("归一") and (prof1["discoveredItems"] as Array).has("dmg") \
-		and (prof1["unlockedItems"] as Array).has("turret")
+		and (prof1["unlockedItems"] as Array).has("turret") \
+		and (prof1["unlockedCharacters"] as Array).has("tangtang")
 	var pf := FileAccess.open("user://qa_meta_test/profile.json", FileAccess.WRITE)
 	pf.store_string("not json")
 	pf.close()
@@ -1121,6 +1255,189 @@ func _suite_unit() -> void:
 	_ok("P3D-META-01", meta_ok, "档案默认 33/36 解锁；历史 55→50 裁剪；记录胜利/发现/解锁；损坏备份回空；清空历史")
 	_ok("P3D-BOT-01", Bots.create("explorer") != null and Bots.create("greedy") != null,
 		"ExplorerBot 与 GreedyBot 均可创建")
+
+	# ================= P3-L：糖糖 / 雷暴 / 凶暴 / 宝库 =================
+	var cdef: Dictionary = Characters.by_id("tangtang")
+	var cprof: Dictionary = MetaStore.default_profile()
+	var c_ok: bool = String(cdef["name"]) == "糖糖" and bool(cdef.get("hidden", false)) \
+		and String(cdef["startPassive"]["id"]) == "bond_candy" \
+		and not MetaStore.unlocked_characters(cprof).has("tangtang") \
+		and Characters.selectable_indices(MetaStore.unlocked_characters(cprof)) == [0, 1, 2]
+	cprof["wins"] = 1
+	cprof = MetaStore.evaluate_unlocks(cprof)
+	c_ok = c_ok and MetaStore.unlocked_characters(cprof).has("tangtang") \
+		and Characters.selectable_ids(MetaStore.unlocked_characters(cprof)).has("tangtang")
+	for di in range(1, 40):
+		var dstr := "2026-12-%02d" % di if di <= 31 else "2027-01-%02d" % (di - 31)
+		if Daily.character_for(dstr) == "tangtang":
+			c_ok = false
+	GameState.new_run("tangtang", 8812, {})
+	var cp: Dictionary = GameState.player
+	c_ok = c_ok and cp["owned"].has("bond_candy") and float(cp["moveSpeed"]) >= 173.0
+	cp["shield"] = 0.0
+	BuildResolver.dispatch(cp, "on_room_enter", {})
+	c_ok = c_ok and float(cp["shield"]) >= 0.8
+	_ok("P3L-CHARACTER-01", c_ok, "糖糖：隐藏小男孩/2 红心/糖纸护符/通关解锁/选角门控/每日不选隐藏")
+
+	GameState.new_run("tangtang", 8813, {})
+	var cr: Dictionary = GameState.player
+	var re: Dictionary = EnemySystem.make_enemy("piglet", float(cr["x"]) + 20.0, float(cr["y"]))
+	re["id"] = 9301
+	re["hp"] = 100.0; re["maxHp"] = 100.0
+	GameState.enemies = [re]
+	GameState.bullets = [{"x": 0.0, "y": 0.0, "vx": 0.0, "vy": 0.0}]
+	GameState.rage = Config.RAGE_MAX
+	GameState.unleash_rage()
+	var cr_ok: bool = GameState.rage < Config.RAGE_MAX and float(re["slow"]) >= 3.0 \
+		and float(cr["invincible"]) >= 1.0 and float(re["hp"]) < 100.0 and GameState.bullets.is_empty()
+	_ok("P3L-CHARACTER-02", cr_ok, "糖糖怒气：清弹/短暂无敌/伤害/减速，怒气清零")
+
+	GameState.new_run("duoduo", 8814, {})
+	var st: Dictionary = GameState.player
+	st["owned"] = {"thunder": true, "coil": true, "battery": true}
+	BuildResolver.resolve(st)
+	var set1_ok: bool = bool(st["setStorm"]) and Sets.has_set(st, "storm") \
+		and Synergies.has_syn(st, "stormchain")
+	st["active"] = {"def": Items.by_id("thunder")}
+	st["activeReady"] = true
+	var td: Array = []
+	for i in range(3):
+		var de: Dictionary = EnemySystem.make_enemy("piglet", float(st["x"]) + 30.0 + i * 20.0, float(st["y"]))
+		de["id"] = 9400 + i
+		de["hp"] = 100.0; de["maxHp"] = 100.0
+		td.append(de)
+	GameState.enemies = td
+	ItemEffects.use_active(st)
+	var hit_count := 0
+	for de in td:
+		if float(de["hp"]) < 100.0:
+			hit_count += 1
+	set1_ok = set1_ok and hit_count == 2
+	var lsrc: Dictionary = EnemySystem.make_enemy("piglet", float(st["x"]) + 10.0, float(st["y"]))
+	var l1: Dictionary = EnemySystem.make_enemy("piglet", float(st["x"]) + 30.0, float(st["y"]))
+	var l2: Dictionary = EnemySystem.make_enemy("piglet", float(st["x"]) + 50.0, float(st["y"]))
+	lsrc["id"] = 9410; l1["id"] = 9411; l2["id"] = 9412
+	l1["hp"] = 100.0; l1["maxHp"] = 100.0; l2["hp"] = 100.0; l2["maxHp"] = 100.0
+	GameState.enemies = [lsrc, l1, l2]
+	BuildResolver._chain_lightning(st, lsrc, 1, 5.0)
+	var hit2 := 0
+	if float(l1["hp"]) < 100.0:
+		hit2 += 1
+	if float(l2["hp"]) < 100.0:
+		hit2 += 1
+	set1_ok = set1_ok and hit2 == 2
+	_ok("P3L-SET-01", set1_ok, "雷暴：thunder/coil/battery；雷击 2 目标；线圈链 1+1 目标")
+
+	var aff_ok: bool = RoomAffixes.DEFS.size() == 7 and int(RoomAffixes.def("fierce").get("min_floor", 0)) == 2
+	var ad: Dictionary = {"dmg": 1, "speed": 1.0}
+	RoomAffixes.apply_spawn({"affix": "fierce"}, ad)
+	aff_ok = aff_ok and int(ad["dmg"]) == 2
+	_ok("P3L-AFFIX-01", aff_ok, "凶暴词缀：min_floor=2，敌人伤害 +1")
+
+	# 宝库：搜索含宝库的确定性种子，校验生成约束
+	var vault_seed := 0
+	var vault_floor := 0
+	var vault_ok := true
+	var vault_found := false
+	for vs in range(1, 21):
+		GameState.new_run("duoduo", vs, {})
+		for vf in range(1, 7):
+			var vcount := 0
+			var vroom: Dictionary = {}
+			for rr in GameState.world["rooms"].values():
+				if String(rr.get("type", "")) == "vault":
+					vcount += 1
+					vroom = rr
+			if vcount > 1:
+				vault_ok = false
+			if vf < RoomRules.VAULT_MIN_FLOOR and vcount > 0:
+				vault_ok = false
+			if vcount == 1:
+				var vkey := DungeonGenerator.key(int(vroom["gx"]), int(vroom["gy"]))
+				if DungeonGenerator._degree(vroom) != 1 or (GameState.world.get("mainPath", []) as Array).has(vkey) \
+						or bool(vroom.get("vaultPaid", false)) or not bool(vroom.get("finalized", false)):
+					vault_ok = false
+				if not bool((GameState.world.get("generation", {}) as Dictionary).get("rolls", {}).get("vault", false)):
+					vault_ok = false
+				if not vault_found:
+					vault_found = true
+					vault_seed = vs
+					vault_floor = vf
+			if vf < 6:
+				GameState.goto_next_floor()
+		if vault_found:
+			break
+	_ok("P3L-VAULT-01", vault_ok and vault_found,
+		"宝库生成：每层≤1、1-1 不生成、死路且不占 Boss 主干、rolls.vault 一致（seed=%d floor=%d）" % [vault_seed, vault_floor])
+
+	var vault_ok2 := false
+	if vault_seed > 0:
+		GameState.new_run("duoduo", vault_seed, {})
+		for vi in range(1, vault_floor):
+			GameState.goto_next_floor()
+		var vroom2: Dictionary = _find_room("vault")
+		var vkey2 := DungeonGenerator.key(int(vroom2["gx"]), int(vroom2["gy"]))
+		var vneighbor: Dictionary = {}
+		var vdir := ""
+		for rk in (GameState.world["rooms"] as Dictionary).keys():
+			var rr2: Dictionary = GameState.world["rooms"][rk]
+			for dname in DungeonGenerator.DIRS.keys():
+				if not bool((rr2["doors"] as Dictionary).get(dname, false)):
+					continue
+				var np2: Vector2i = Vector2i(int(rr2["gx"]), int(rr2["gy"])) + DungeonGenerator.DIRS[dname]
+				if DungeonGenerator.key(np2.x, np2.y) == vkey2:
+					vneighbor = rr2
+					vdir = String(dname)
+					break
+			if not vneighbor.is_empty():
+				break
+		if not vneighbor.is_empty() and not vroom2.is_empty():
+			GameState.room = vneighbor
+			GameState.doorT = 0.0
+			GameState.doorPhase = ""
+			GameState.nextRoomEnter = {}
+			vneighbor["locked"] = false
+			vneighbor["sealed"] = false
+			var vp: Dictionary = GameState.player
+			var vrw := DungeonGenerator.room_w(vneighbor)
+			var vrh := DungeonGenerator.room_h(vneighbor)
+			var act := "move_left"
+			match vdir:
+				"e": act = "move_right"
+				"n": act = "move_up"
+				"s": act = "move_down"
+			var cst := {"move_left": false, "move_right": false, "move_up": false, "move_down": false}
+			cst[act] = true
+			Controls.set_script_state(cst)
+			vp["keys"] = 0
+			match vdir:
+				"w": vp["x"] = 0.0; vp["y"] = vrh * 0.5
+				"e": vp["x"] = vrw; vp["y"] = vrh * 0.5
+				"n": vp["x"] = vrw * 0.5; vp["y"] = 0.0
+				"s": vp["x"] = vrw * 0.5; vp["y"] = vrh
+			Controls.begin_tick(GameState.tick + 100)
+			main._check_room_transition()
+			var blocked_ok := GameState.nextRoomEnter.is_empty() and int(vp["keys"]) == 0
+			vp["keys"] = 1
+			match vdir:
+				"w": vp["x"] = 0.0; vp["y"] = vrh * 0.5
+				"e": vp["x"] = vrw; vp["y"] = vrh * 0.5
+				"n": vp["x"] = vrw * 0.5; vp["y"] = 0.0
+				"s": vp["x"] = vrw * 0.5; vp["y"] = vrh
+			Controls.begin_tick(GameState.tick + 101)
+			main._check_room_transition()
+			var gate_ok := not GameState.nextRoomEnter.is_empty() and int(vp["keys"]) == 1
+			Controls.clear_script_state()
+			GameState.nextRoomEnter = {}
+			GameState.doorPhase = ""
+			GameState.doorT = 0.0
+			main._enter_room(vroom2, "w")
+			var paid_ok := int(vp["keys"]) == 0 and bool(vroom2["vaultPaid"]) \
+				and (vroom2["pedestals"] as Array).size() == 2
+			main._enter_room(vroom2, "w")
+			var reenter_ok := int(vp["keys"]) == 0 and (vroom2["pedestals"] as Array).size() == 2
+			vault_ok2 = blocked_ok and gate_ok and paid_ok and reenter_ok
+	_ok("P3L-VAULT-02", vault_ok2, "宝库支付：无钥匙拒绝、有钥匙扣 1 把、首次发 2 基座、重入不再收费")
 
 # ---------------------------------------------------------------- scene
 func _suite_scene() -> void:
@@ -1241,6 +1558,88 @@ func _suite_scene() -> void:
 			"victory exit on floor %d -> state=%s" % [Config.MAX_FLOOR, GameState.state])
 	else:
 		_ok("SCENE-11", false, "no final floor boss room")
+
+	# 诅咒房进入支付：无半心阻止、足够时扣 1 半心、奖励只发一次
+	var sc2 := _new_session(1)
+	var croom: Dictionary = {}
+	for cf in range(1, 7):
+		croom = _find_room("curse")
+		if not croom.is_empty():
+			break
+		if cf < 6:
+			GameState.goto_next_floor()
+	if not croom.is_empty():
+		var ckey := DungeonGenerator.key(int(croom["gx"]), int(croom["gy"]))
+		var cneigh: Dictionary = {}
+		var cdir := ""
+		for rk in (GameState.world["rooms"] as Dictionary).keys():
+			var rr3: Dictionary = GameState.world["rooms"][rk]
+			for dname in DungeonGenerator.DIRS.keys():
+				if not bool((rr3["doors"] as Dictionary).get(dname, false)):
+					continue
+				var np3: Vector2i = Vector2i(int(rr3["gx"]), int(rr3["gy"])) + DungeonGenerator.DIRS[dname]
+				if DungeonGenerator.key(np3.x, np3.y) == ckey:
+					cneigh = rr3
+					cdir = String(dname)
+					break
+			if not cneigh.is_empty():
+				break
+		var cgate_ok := false
+		var cpay_ok := false
+		if not cneigh.is_empty():
+			GameState.room = cneigh
+			GameState.doorT = 0.0
+			GameState.doorPhase = ""
+			GameState.nextRoomEnter = {}
+			cneigh["locked"] = false
+			cneigh["sealed"] = false
+			var cp2: Dictionary = GameState.player
+			var crw := DungeonGenerator.room_w(cneigh)
+			var crh := DungeonGenerator.room_h(cneigh)
+			var cact := "move_left"
+			match cdir:
+				"e": cact = "move_right"
+				"n": cact = "move_up"
+				"s": cact = "move_down"
+			var cst2 := {"move_left": false, "move_right": false, "move_up": false, "move_down": false}
+			cst2[cact] = true
+			Controls.set_script_state(cst2)
+			cp2["soulHp"] = 0
+			cp2["redHp"] = 0
+			match cdir:
+				"w": cp2["x"] = 0.0; cp2["y"] = crh * 0.5
+				"e": cp2["x"] = crw; cp2["y"] = crh * 0.5
+				"n": cp2["x"] = crw * 0.5; cp2["y"] = 0.0
+				"s": cp2["x"] = crw * 0.5; cp2["y"] = crh
+			Controls.begin_tick(GameState.tick + 200)
+			main._check_room_transition()
+			var cblocked := GameState.nextRoomEnter.is_empty() and int(cp2["redHp"]) == 0 \
+				and int(cp2["soulHp"]) == 0
+			cp2["redHp"] = 4
+			match cdir:
+				"w": cp2["x"] = 0.0; cp2["y"] = crh * 0.5
+				"e": cp2["x"] = crw; cp2["y"] = crh * 0.5
+				"n": cp2["x"] = crw * 0.5; cp2["y"] = 0.0
+				"s": cp2["x"] = crw * 0.5; cp2["y"] = crh
+			Controls.begin_tick(GameState.tick + 201)
+			main._check_room_transition()
+			var copen := not GameState.nextRoomEnter.is_empty() and int(cp2["redHp"]) == 4
+			Controls.clear_script_state()
+			GameState.nextRoomEnter = {}
+			GameState.doorPhase = ""
+			GameState.doorT = 0.0
+			main._enter_room(croom, "w")
+			var pay1 := bool(croom.get("cursePaid", false)) and int(cp2["redHp"]) == 3 \
+				and (croom["pedestals"] as Array).size() == 1 and (croom["chests"] as Array).size() == 1
+			main._enter_room(croom, "w")
+			var pay2 := int(cp2["redHp"]) == 3 and (croom["pedestals"] as Array).size() == 1 \
+				and (croom["chests"] as Array).size() == 1
+			cgate_ok = cblocked and copen
+			cpay_ok = pay1 and pay2
+		_ok("SCENE-12", cgate_ok and cpay_ok,
+			"诅咒房：无半心阻止进入；足够半心进入扣 1 半心并只发一次奖励；重入不重复")
+	else:
+		_ok("SCENE-12", false, "no curse room generated")
 
 # ---------------------------------------------------------------- prop (500 seeds)
 func _suite_prop() -> void:

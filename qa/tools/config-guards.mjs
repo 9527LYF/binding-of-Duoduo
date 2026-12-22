@@ -39,12 +39,12 @@ const project = read('project.godot');
 const quickCi = readRepo('scripts/ci/quick.mjs');
 
 const charIds = [...chars.matchAll(/"id":\s*"([a-z]+)",\s*"name"/g)].map((m) => m[1]);
-add('角色集合 = 朵朵/蓝豆/卷卷', JSON.stringify(charIds) === JSON.stringify(['duoduo', 'landou', 'juanjuan']), charIds.join(','));
+add('角色集合 = 朵朵/蓝豆/卷卷/糖糖（隐藏）', JSON.stringify(charIds) === JSON.stringify(['duoduo', 'landou', 'juanjuan', 'tangtang']), charIds.join(','));
 const godotImportStep = quickCi.indexOf("push(runStep('godot-import', 'scripts/cli/godot_import.mjs'));");
 const runtimeSuites = quickCi.indexOf("for (const suite of ['unit', 'scene', 'boss', 'perf'])");
 add('quick CI imports Godot before runtime suites', godotImportStep >= 0 && runtimeSuites > godotImportStep);
 add('角色显示名与旧 IP 名称清零',
-	/\"name\":\s*\"朵朵\"/.test(chars) && /\"name\":\s*\"蓝豆\"/.test(chars) && /\"name\":\s*\"卷卷\"/.test(chars));
+	/\"name\":\s*\"朵朵\"/.test(chars) && /\"name\":\s*\"蓝豆\"/.test(chars) && /\"name\":\s*\"卷卷\"/.test(chars) && /\"name\":\s*\"糖糖\"/.test(chars));
 
 const itemIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)"/g)].map((m) => m[1]);
 add('道具集合 = 36 且 id 唯一（P3 完整池道具）', itemIds.length === 36 && new Set(itemIds).size === 36, itemIds.length);
@@ -83,7 +83,7 @@ const aff = read('data/room_affixes.gd');
 const trait = read('data/elite_traits.gd');
 const keysOf = (s) => [...s.matchAll(/\{"key":\s*"([a-z_]+)"/g)].map((m) => m[1]);
 add('协同组数 = 24', keysOf(syn).length === 24, keysOf(syn).length);
-add('房间词缀数 = 6', keysOf(aff).length === 6, keysOf(aff).length);
+add('房间词缀数 = 7', keysOf(aff).length === 7, keysOf(aff).length);
 add('精英词缀数 = 4', keysOf(trait).length === 4, keysOf(trait).length);
 const needs = [...syn.matchAll(/"need":\s*\[([^\]]+)\]/g)]
 	.flatMap((m) => [...m[1].matchAll(/"([a-zA-Z]+)"/g)].map((x) => x[1]));
@@ -189,8 +189,9 @@ add('生存倒计时已移除', !hud.includes('生存挑战') && !hud.includes('
 add('进房房型提示接线', hud.includes('func _draw_room_toast') && hud.includes('_draw_room_toast()'));
 add('标题画面使用新名《朵朵的结合》', hud.includes('_outline("朵朵的结合"'));
 add('玩家精灵键随角色 id 切换',
-	world.includes('key = "heroLandou"') && world.includes('key = "heroJuanjuan"')
-	&& hud.includes('key = "heroLandou"') && hud.includes('key = "heroJuanjuan"'));
+	chars.includes('"heroLandou"') && chars.includes('"heroJuanjuan"') && chars.includes('"heroTangtang"')
+	&& world.includes('Characters.hero_key(String(p["id"]))')
+	&& hud.includes('Characters.hero_key(String(c["id"]))'));
 
 /* ---------------- 4. 画质资产与接线（原 quality） ---------------- */
 add('Web canvas 像素锐化注入', /head_include=.*image-rendering:pixelated/.test(preset));
@@ -206,7 +207,7 @@ const hdMap = JSON.parse(read('assets/sprites_hd/sprites.json'));
 const baseKeys = Object.keys(baseMap);
 const missingHd = baseKeys.filter((k) => !hdMap[k]);
 add('精修覆盖包索引完整', missingHd.length === 0, `基线 ${baseKeys.length} / 覆盖 ${Object.keys(hdMap).length} / 缺失 ${missingHd.length}`);
-add('基线索引 = 234 且键唯一（含 25 组角色/敌人 6 帧、36 个池道具图标与契约商人 NPC）', baseKeys.length === 234 && new Set(baseKeys).size === 234, baseKeys.length);
+add('基线索引 = 246 且键唯一（含 27 组角色/敌人 6 帧、36 个池道具图标与契约商人 NPC）', baseKeys.length === 246 && new Set(baseKeys).size === 246, baseKeys.length);
 
 const hdDir = path.join(GAME_DIR, 'assets/sprites_hd');
 const hearts = ['heartFull', 'heartEmpty', 'heartItem'];
@@ -234,13 +235,13 @@ add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 72
 add('重画清单覆盖全部重画键', [...REDRAW_KEYS].every((k) => redraw.rows.some((r) => r.key === k)), REDRAW_KEYS.size);
 
 const heroKeys = Object.keys(ART_TARGETS).filter((k) => k.startsWith('hero'));
-const heroOK = heroKeys.length === 36 && heroKeys.every((k) => redraw.rows.some((r) => r.key === k)
+const heroOK = heroKeys.length === 48 && heroKeys.every((k) => redraw.rows.some((r) => r.key === k)
 	&& hdMap[k] && hdMap[k].w === 24 && hdMap[k].h === 26);
 const doorOK = ['doorClosed', 'doorOpen'].every((k) => redraw.rows.some((r) => r.key === k)
 	&& hdMap[k] && hdMap[k].w === 28 && hdMap[k].h === 60);
 add('角色 24x26 与门 28x60 高分辨率资产', heroOK && doorOK, `角色 ${heroKeys.length} / 门 2`);
 add('角色/敌人 6 帧序列帧资产（行走 0..3 / 攻击 4 / 受击 5）', (() => {
-	const bases = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF',
+	const bases = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF', 'heroTangtang', 'heroTangtangF',
 		'piglet', 'ducky', 'bird', 'wolf', 'snail', 'frog', 'spider', 'bat', 'wraith', 'golem',
 		'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'];
 	const missing = [];
@@ -269,14 +270,15 @@ const alphaMask = (key) => {
 	// 直接按 PNG 解析太重，这里读取覆盖包文件的 IHDR + 索引记录，剪影对比由 hero_art_qa.mjs 实测。
 	return buf.length;
 };
-const heroMasks = ['heroDuoduo_0', 'heroLandou_0', 'heroJuanjuan_0'].map(alphaMask);
-add('三角色覆盖包文件存在且非空', heroMasks.every((n) => n > 80), heroMasks.join('/'));
+const heroMasks = ['heroDuoduo_0', 'heroLandou_0', 'heroJuanjuan_0', 'heroTangtang_0'].map(alphaMask);
+add('四角色覆盖包文件存在且非空', heroMasks.every((n) => n > 80), heroMasks.join('/'));
 
 const iconArt = readTool('icon_art.mjs');
 const redrawTool = readTool('redraw_icons.mjs');
 const refine = readTool('refine_sprites.mjs');
 add('重画资产可复现', iconArt.includes('export function drawIcon')
 	&& iconArt.includes('heroDuoduo') && iconArt.includes('heroLandou') && iconArt.includes('heroJuanjuan')
+	&& iconArt.includes('heroTangtang')
 	&& redrawTool.includes('REDRAW_KEYS') && refine.includes('./icon_art.mjs'));
 
 const factory = read('autoload/sprite_factory.gd');
@@ -495,9 +497,9 @@ add('P1 tick：Config 版本/时间基线', /const GAME_VERSION := "/.test(cfg) 
 	&& /const CONTENT_VERSION := "/.test(cfg) && /const TICK_RATE := 60/.test(cfg));
 
 const digestGd = gdText.get('systems/digest.gd') || '';
-add('P3 摘要：snapshot-v4 / digest-v4 规范化与字段级 diff',
+add('P3 摘要：snapshot-v5 / digest-v5 规范化与字段级 diff',
 	hasGd('systems/digest.gd')
-	&& digestGd.includes('const SNAPSHOT_VERSION := "snapshot-v4"') && digestGd.includes('const DIGEST_VERSION := "digest-v4"')
+	&& digestGd.includes('const SNAPSHOT_VERSION := "snapshot-v5"') && digestGd.includes('const DIGEST_VERSION := "digest-v5"')
 	&& digestGd.includes('static func canonicalize') && digestGd.includes('sha256_text()')
 	&& digestGd.includes('static func diff_snapshots') && digestGd.includes('"rng": Rng.state_snapshot()'));
 add('P1 摘要：快照排除表现/提示/相机字段', digestGd.includes('for pk in ["deadAt", "flash", "telegraph", "telegraphKind", "telegraphAim"]') && digestGd.includes('e.erase("room")')
@@ -512,20 +514,20 @@ add('P1 事件：进房/清房/Boss/宝箱/商店/结局信号接线',
 
 let replaySchemaOK = false; let replayExampleOK = false; let replayDetail = '';
 try {
-	const schema = JSON.parse(readRepo('qa/replay/replay-v4.schema.json'));
-	const ex = JSON.parse(readRepo('qa/replay/example-replay-v4.json'));
+	const schema = JSON.parse(readRepo('qa/replay/replay-v5.schema.json'));
+	const ex = JSON.parse(readRepo('qa/replay/example-replay-v5.json'));
 	replaySchemaOK = schema.$schema && schema.type === 'object' && Array.isArray(schema.required) && schema.properties?.final?.properties?.result?.enum?.length === 3;
 	const hex64 = /^[0-9a-f]{64}$/;
 	const req = ['schemaVersion', 'gameVersion', 'rulesetVersion', 'contentVersion', 'godotVersion', 'digestVersion', 'snapshotVersion', 'tickRate', 'seed', 'character', 'contracts', 'challenge', 'modifiers', 'unlockSetHash', 'settings', 'inputs', 'initialDigest', 'checkpoints', 'final'];
 	const inputsOK = ex.inputs.every((e) => Number.isInteger(e.tick) && e.tick >= 0 && gameplayActions.includes(e.action) && typeof e.pressed === 'boolean');
 	const cpOK = ex.checkpoints.length >= 1 && ex.checkpoints.every((c, i) => Number.isInteger(c.tick) && hex64.test(c.digest) && (i === 0 || c.tick > ex.checkpoints[i - 1].tick));
-	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v4' && ex.digestVersion === 'digest-v4'
-		&& ex.snapshotVersion === 'snapshot-v4' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
-		&& ex.rulesetVersion === 'ruleset-p3-5' && ex.contentVersion === 'content-p3-4'
+	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v5' && ex.digestVersion === 'digest-v5'
+		&& ex.snapshotVersion === 'snapshot-v5' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
+		&& ex.rulesetVersion === 'ruleset-p3-6' && ex.contentVersion === 'content-p3-5'
 		&& hex64.test(ex.initialDigest) && hex64.test(ex.final.digest) && inputsOK && cpOK;
 	replayDetail = `${ex.inputs.length} inputs / ${ex.checkpoints.length} checkpoints`;
 } catch (e) { replayDetail = `解析失败: ${e.message}`; }
-add('P3 回放：replay-v4 schema 与示例文件合法', replaySchemaOK && replayExampleOK && /"const": "replay-v4"/.test(readRepo('qa/replay/replay-v4.schema.json')), replayDetail);
+add('P3 回放：replay-v5 schema 与示例文件合法', replaySchemaOK && replayExampleOK && /"const": "replay-v5"/.test(readRepo('qa/replay/replay-v5.schema.json')), replayDetail);
 
 const cliFiles = ['scripts/cli/sim.mjs', 'scripts/cli/replay.mjs', 'scripts/cli/trace_diff.mjs', 'scripts/cli/verify_p1.mjs',
 	'scripts/cli/common.mjs', 'game/cli/cli_runner.gd', 'game/cli/run_session.gd', 'game/cli/bots.gd',
@@ -561,7 +563,7 @@ add('P1 构建/服务：WebQA 构建入口与可指定目录的本地服务',
 	buildWebJs.includes("QA_MODE = process.argv.includes('--qa')") && buildWebJs.includes("preset: PRESET") && buildWebJs.includes('qaBuild: QA_MODE')
 	&& serveJs.includes('--dir='));
 
-const p1Docs = ['docs/determinism.md', 'qa/replay/replay-v4.schema.json', 'qa/replay/example-replay-v4.json', 'qa/tools/web_bridge_check.mjs'];
+const p1Docs = ['docs/determinism.md', 'qa/replay/replay-v5.schema.json', 'qa/replay/example-replay-v5.json', 'qa/tools/web_bridge_check.mjs'];
 const missingP1Docs = p1Docs.filter((p) => !fs.existsSync(path.join(REPO_ROOT, p)));
 add('P1 文档/规范/示例/浏览器验收脚本存在', missingP1Docs.length === 0, missingP1Docs.join(',') || `${p1Docs.length} 项`);
 
@@ -608,9 +610,9 @@ add('P3 池：36 件池道具/8 主动/6 新道具图标与池成员引用',
 const setKeys = [...setsGd.matchAll(/"key":\s*"([a-z_]+)"/g)].map((m) => m[1]);
 const setPieceIds = [...setsGd.matchAll(/"pieces":\s*\[([^\]]+)\]/g)]
 	.flatMap((m) => [...m[1].matchAll(/"([a-zA-Z]+)"/g)].map((x) => x[1]));
-add('P3 套装：3 套各 3 件且套件均为池道具',
-	setKeys.length === 3 && ['sticky_family', 'froststar', 'glutton'].every((k) => setKeys.includes(k))
-	&& setPieceIds.length === 9 && new Set(setPieceIds).size === 9
+add('P3 套装：4 套各 3 件且套件均为池道具',
+	setKeys.length === 4 && ['sticky_family', 'froststar', 'glutton', 'storm'].every((k) => setKeys.includes(k))
+	&& setPieceIds.length === 12 && new Set(setPieceIds).size === 12
 	&& setPieceIds.every((id) => itemIds.includes(id)) && setsGd.includes('static func active_for')
 	&& resolverGd.includes('Sets.active_for(owned)'), setPieceIds.join(','));
 
@@ -668,11 +670,12 @@ add('P3 Boss：6 Boss（3 原 + 3 新）各 3 个数据表招式且走权重/冷
 	&& enemyGd.includes('static func _update_boss4') && enemyGd.includes('static func _update_boss5') && enemyGd.includes('static func _update_boss6')
 	&& projGd.includes('"novaHasteT"') && playerGd.includes('func _update_orbit'), `cdMin=${(bossGd.match(/"cdMin":/g) || []).length}`);
 
-add('P3 版本与快照：ruleset-p3-5 / content-p3-4 / snapshot-v4 / digest-v4',
-	/const GAME_VERSION := "0\.5\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p3-5"/.test(cfg) && /const CONTENT_VERSION := "content-p3-4"/.test(cfg)
-	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v4"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v4"')
+add('P3 版本与快照：ruleset-p3-6 / content-p3-5 / snapshot-v5 / digest-v5',
+	/const GAME_VERSION := "0\.6\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p3-6"/.test(cfg) && /const CONTENT_VERSION := "content-p3-5"/.test(cfg)
+	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v5"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v5"')
 	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken')
-	&& digestGd.includes('"dealsSkipped": GameState.dealsSkipped') && digestGd.includes('"ending": GameState.ending'), 'v0.5.0');
+	&& digestGd.includes('"dealsSkipped": GameState.dealsSkipped') && digestGd.includes('"ending": GameState.ending')
+	&& digestGd.includes('"vaultPaid"'), 'v0.6.0');
 
 /* ---------------- 7. P3-A：3 章 6 层 / 生成器 v2 / 房间生态 ---------------- */
 const floorsCount = (floorsGd.match(/"floorIndex":/g) || []).length;

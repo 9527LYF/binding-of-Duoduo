@@ -35,6 +35,8 @@ func _ready() -> void:
 		world_view = get_node_or_null("WorldView")
 		hud_view = get_node_or_null("HUD/HUDView")
 		Controls.set_live_mode()
+		GameState.unlocked_characters = MetaStore.unlocked_characters(
+			MetaStore.evaluate_unlocks(MetaStore.load_profile()))
 
 func _run_cli_entry() -> void:
 	var code: int = CliRunner.run(self, OS.get_cmdline_user_args())
@@ -180,6 +182,7 @@ func _start_run(test_mode: bool = false, run_seed: int = -1, cfg: Dictionary = {
 		var prof := MetaStore.load_profile()
 		prof = MetaStore.evaluate_unlocks(prof)
 		use_cfg["unlockedItems"] = MetaStore.unlocked_items(prof)
+		use_cfg["unlockedCharacters"] = MetaStore.unlocked_characters(prof)
 	start_run_explicit(char_id, use_seed, use_cfg, test_mode)
 
 ## 显式开局入口（LIVE 默认种子 / 仿真 / 回放 / 重开都走这里）。
@@ -234,7 +237,8 @@ func _record_meta_run() -> void:
 		"rulesetVersion": Config.RULESET_VERSION, "finalDigest": Digest.state_digest(),
 		"items": items, "rooms": rooms, "enemies": enemies, "time": GameState.runTimer,
 	}
-	MetaStore.record_run(entry)
+	var prof_after: Dictionary = MetaStore.record_run(entry)
+	GameState.unlocked_characters = MetaStore.unlocked_characters(prof_after)
 
 func _update_title(dt: float) -> void:
 	if Controls.text_mode:
@@ -251,12 +255,25 @@ func _update_title(dt: float) -> void:
 			GameState.titleSeedError = ""
 		return
 	if GameState.titleArchiveOpen:
+		if GameState.titleClearHistoryConfirm:
+			if Controls.is_action_just_pressed("confirm"):
+				MetaStore.clear_history()
+				GameState.titleClearHistoryConfirm = false
+			elif Controls.is_action_just_pressed("back_to_title") or Controls.is_action_just_pressed("pause") \
+					or Controls.is_action_just_pressed("meta_archive"):
+				GameState.titleClearHistoryConfirm = false
+			return
+		if Controls.is_action_just_pressed("copy_seed"):
+			GameState.titleClearHistoryConfirm = true
+			return
 		if Controls.is_action_just_pressed("meta_archive") or Controls.is_action_just_pressed("confirm") \
 				or Controls.is_action_just_pressed("pause"):
 			GameState.titleArchiveOpen = false
+			GameState.titleClearHistoryConfirm = false
 		return
 	if Controls.is_action_just_pressed("meta_archive"):
 		GameState.titleArchiveOpen = true
+		GameState.titleClearHistoryConfirm = false
 		return
 	if Controls.is_action_just_pressed("meta_contract"):
 		GameState.titleChallenge = ""
@@ -282,7 +299,10 @@ func _update_title(dt: float) -> void:
 		GameState.titleContracts = []
 		GameState.titleChallenge = ""
 		if GameState.titleDaily.is_empty():
-			GameState.titleDaily = Time.get_date_string_from_system(true)
+			var daily_date := Time.get_date_string_from_system(true)
+			if not QaBridge.date_override.is_empty():
+				daily_date = QaBridge.date_override
+			GameState.titleDaily = daily_date
 		else:
 			GameState.titleDaily = ""
 	if Controls.is_action_just_pressed("meta_seed"):
@@ -290,17 +310,24 @@ func _update_title(dt: float) -> void:
 		var initial := SeedCodec.encode(GameState.titleSeedOverride if GameState.titleSeedOverride >= 0 else GameState.seed)
 		Controls.start_text_input(initial)
 		return
+	var sel_indices := Characters.selectable_indices(GameState.unlocked_characters)
+	if sel_indices.is_empty():
+		sel_indices = [0]
+	if not sel_indices.has(GameState.selChar):
+		GameState.selChar = int(sel_indices[0])
+	var sel_pos := sel_indices.find(GameState.selChar)
 	if Controls.is_action_just_pressed("select_left"):
-		GameState.selChar = int(posmod(GameState.selChar + 2, Characters.count()))
+		GameState.selChar = int(sel_indices[int(posmod(sel_pos - 1, sel_indices.size()))])
 	if Controls.is_action_just_pressed("select_right"):
-		GameState.selChar = int(posmod(GameState.selChar + 1, Characters.count()))
+		GameState.selChar = int(sel_indices[int(posmod(sel_pos + 1, sel_indices.size()))])
 	if Controls.is_action_just_pressed("confirm"):
 		_start_run(false)
+	var sel_count := sel_indices.size()
 	var diff := float(GameState.selChar) - GameState.selCharAnim
-	if diff > float(Characters.count()) * 0.5:
-		diff -= float(Characters.count())
-	if diff < -float(Characters.count()) * 0.5:
-		diff += float(Characters.count())
+	if diff > float(sel_count) * 0.5:
+		diff -= float(sel_count)
+	if diff < -float(sel_count) * 0.5:
+		diff += float(sel_count)
 	GameState.selCharAnim += diff * minf(1.0, dt * 9.0)
 	if absf(diff) < 0.02:
 		GameState.selCharAnim = float(GameState.selChar)
@@ -358,6 +385,8 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 		room["sealed"] = false
 	if not room.has("challenge"):
 		room["challenge"] = {}
+	if not room.has("vaultPaid"):
+		room["vaultPaid"] = false
 	GameState.tears.clear()
 	GameState.bullets.clear()
 	GameState.parts.clear()
@@ -385,7 +414,14 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 			p["x"] = cx
 			p["y"] = cy
 	p["moving"] = false
-	if not bool(room.get("visited", false)):
+	var vault_ready := true
+	if String(room.get("type", "")) == "vault" and not bool(room.get("vaultPaid", false)):
+		if int(p.get("keys", 0)) > 0:
+			p["keys"] = int(p.get("keys", 0)) - 1
+			room["vaultPaid"] = true
+		else:
+			vault_ready = false
+	if not bool(room.get("visited", false)) and vault_ready:
 		room["visited"] = true
 		GameState.roomsSeen += 1
 		_populate_room(room)
@@ -437,6 +473,11 @@ func _populate_room(room: Dictionary) -> void:
 				"x": cx - 40.0, "y": cy, "open": false, "locked": true,
 				"item": GameState.roll_item("chest"), "room": room,
 			})
+		"vault":
+			var vault_boss: Dictionary = GameState.roll_item("boss")
+			var vault_risk: Dictionary = GameState.roll_item("risk", [String(vault_boss.get("id", ""))])
+			room["pedestals"].append({"id": GameState.next_id(), "x": cx - 36.0, "y": cy, "item": vault_boss})
+			room["pedestals"].append({"id": GameState.next_id(), "x": cx + 36.0, "y": cy, "item": vault_risk})
 		"shop":
 			ShopSystem.populate_shop(room, GameState.player)
 		"deal":
@@ -555,6 +596,14 @@ func _check_room_transition() -> void:
 		if GameState.doorDenyT <= 0.0:
 			GameState.doorDenyT = 0.45
 			Effects.world_text(float(p["x"]), float(p["y"]) - 18.0, "需要半心才能进入诅咒房")
+			AudioDirector.denied()
+		return
+	if String(nb.get("type", "")) == "vault" and not bool(nb.get("vaultPaid", false)) \
+			and int(p.get("keys", 0)) <= 0:
+		_push_back(p, dir)
+		if GameState.doorDenyT <= 0.0:
+			GameState.doorDenyT = 0.45
+			Effects.world_text(float(p["x"]), float(p["y"]) - 18.0, "需要 1 把钥匙开启宝库房")
 			AudioDirector.denied()
 		return
 	if bool(room.get("locked", false)) or bool(nb.get("locked", false)) or bool(nb.get("sealed", false)):

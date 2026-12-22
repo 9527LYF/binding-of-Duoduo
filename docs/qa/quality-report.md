@@ -1,6 +1,6 @@
-# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D 完整版）
+# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L 与质量缺口）
 
-> 报告日期：2026-12-23 ｜ 阶段：P1/P2 + P3-S + P3-A + Boss 阵容扩展 + **P3-B/C/D 完整版实现并本机实测** ｜ 当前版本 `0.5.0` / `ruleset-p3-5` / `content-p3-4` / `snapshot-v4` / `digest-v4` / `replay-v4`。**当前权威实测见 §13；§12 为 GitHub Actions 远端 CI 修复记录，§11 为 Boss 阵容扩展历史（`ruleset-p3-4`），§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3 完整版新增 36 道具/24 协同/3 套装、天使/隐藏门爆破/完整支付、结局/挑战/契约/每日/种子码/历史档案解锁/`ExplorerBot` 与批量仿真；本轮 guards 135/135、runtime 101/101、sprites 234 张/25 组、干净 Web 构建与只读 Bridge 13/13。实体手机、人耳听感、真人盲测、P3 新系统真人试玩、浏览器 E2E-09～13 未执行，明确列为未验证。
+> 报告日期：2026-12-23 ｜ 阶段：P1/P2 + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + **P3-L 与 P3 质量缺口** ｜ 当前版本 `0.6.0` / `ruleset-p3-6` / `content-p3-5` / `snapshot-v5` / `digest-v5` / `replay-v5`。**当前权威实测见 §14；§13 为 P3 完整版历史（`ruleset-p3-5`），§12 为 GitHub Actions 远端 CI 修复记录，§11 为 Boss 阵容扩展历史（`ruleset-p3-4`），§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3-L 新增隐藏角色糖糖、宝库房、雷暴套装、凶暴房间词缀，并补齐 E2E-09～13、独立协同/被动断言与诅咒房进入支付场景；本轮 guards 135/135、runtime 110/110、sprites 246 张/27 组、hero-art 48/48、只读 Bridge 13/13。深层模式、AI 失败分诊、真人试玩/平衡与批量仿真重跑本轮未做，明确列为未验证。
 
 ## 1. 被测对象与环境
 
@@ -482,3 +482,29 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - 部分新协同/被动（stormchain、thornburst、turretlink、frostsoul 等）只有组合断言或静态接线，未逐件独立场景；诅咒房进入支付未做独立场景断言（奖励 unit 覆盖）。
   - 小矩阵/平衡报告均为 Bot 规则代理，小样本且 0 通关；不能得出人类难度、通关率或平衡结论。`ExplorerBot` 未优化复杂 Boss 躲避/资源规划。
   - `nightly` 远端未验证；跨平台确定性未验证；真人试玩/听感/盲测/实体手机未执行。
+
+---
+
+## 14. P3-L 与 P3 质量缺口实测（v0.6.0 / ruleset-p3-6 / content-p3-5，2026-12-23）
+
+> 本节是 P3-L 加厚与 P3 质量缺口的当前权威记录；§13 及以前为历史版本。深层模式、AI 失败分诊、真人试玩/平衡与批量仿真重跑本轮明确未做；v0.5.0 的 sweep/balance 报告保留为历史样本。
+
+- **范围**：
+  - **糖糖**：隐藏角色（小男孩，2 红心容器，伤害 2.0，射速 0.50s，移速 162）；专属被动 `bond_candy`「糖纸护符」（进新房间 0.8 秒护盾、移速 +12）；怒气「糖潮回响」；通关任意结局（`wins >= 1`）解锁；标题选角门控，每日/rotate 仍只用 3 个基础角色；新增 12 帧 24×26 像素资产。
+  - **宝库房**：`vault` 房型，`VAULT_MIN_FLOOR=2`、`VAULT_CHANCE=0.25`，每层至多 1 间，优先死路且不占 Boss 主干；进入扣 1 钥匙、`vaultPaid` 快照字段，首次发 `boss`+`risk` 池各 1 个基座，重入不再收费/发奖。
+  - **雷暴套装**：`storm` = `thunder` + `coil` + `battery`；雷击额外命中 1 个敌人、连锁线圈额外电击 1 个目标；共 4 套装、12 个唯一套件。
+  - **凶暴词缀**：`fierce`，min_floor=2、weight=0.8，敌人伤害 +1；房间词缀共 7 种。
+  - **质量缺口**：E2E-09～13（每日日期注入/历史、种子码合法/非法、契约/6 常规挑战、档案解锁与刷新持久化、二次确认清空历史、HUD 字段）；独立协同/被动断言；诅咒房进入支付场景；修复 `setFroststar + syn:snowstorm` 同次击杀重复触发霜爆。
+- **版本与格式**：`0.6.0 / ruleset-p3-6 / content-p3-5`；`snapshot-v5 / digest-v5 / replay-v5`；`qa/replay/example-replay-v5.json` 已重录并通过（seed 42/朵朵/ScriptedBot/360 tick，final `e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f`，6 checkpoints）；旧 v4 回放退出码 3。
+- **本机实测**：
+  - `npm run test:guards`：**135/135**（静态检查，非运行时）。
+  - `npm run test:runtime`：**110/110**（unit 83、scene 12、prop 5、boss 7、perf 3），0 引擎错误。新增 `P3B-ITEMS-02`、`P3B-SYNERGY-02`、`SCENE-12`、`P3L-CHARACTER-01/02`、`P3L-SET-01`、`P3L-AFFIX-01`、`P3L-VAULT-01/02`；`P3B-ITEMS-01`/`P3-SET-01` 更新为 4 套装/12 套件。
+  - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true；fast-check 500 runs PASS（审计新增宝库死路/每层≤1/不占主干约束）。
+  - `npm run test:smoke`：PASS（测试模式 36 道具/24 协同/4 套装；900 tick）。
+  - `npm run qa:sprites`：**246 张 / 27 组 × 6 帧 PASS**；`npm run qa:hero-art`：**48/48 PASS**（糖糖剪影与 6 帧互异通过）。
+  - `npm run qa:bridge`：**13/13 PASS**（`0.6.0/ruleset-p3-6/content-p3-5/digest-v5/snapshot-v5`；生产无 `__TUANZI_QA__`、QA 只读 3 方法冻结、真实键盘/暂停 tick 冻结、控制台错误 0）。
+  - P3-D 专项浏览器 E2E：**5/5 PASS**（`p3d_daily_history`、`p3d_seed_code`、`p3d_contracts_challenges`、`p3d_meta_persistence`、`p3d_hud_readability`；P3-D 用例 repeat=1，关键路径仍默认 3 连）。
+- **已知限制（不得写成通过）**：
+  - 深层/无尽模式、AI 失败分诊、真人试玩、平衡评审、`p3-sweep`/`p3-balance` 重跑本轮未做；现有 v0.5.0 报告只代表历史 Bot 小样本。
+  - nightly 远端 CI、跨平台确定性、GPU/音频/实体手机仍未验证；P3-L 后的新规则没有新的平衡结论。
+  - E2E 的 P3-D 用例 repeat=1（关键路径仍 3 连）；历史 `example-replay-v4.json` 保留为旧版本拒绝样本。

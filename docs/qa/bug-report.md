@@ -1,6 +1,6 @@
 # 缺陷记录
 
-> 更新：2026-12-22（P3-A + Boss 阵容扩展完成后；Boss 扩展轮未新增已确认缺陷）。状态：Open / 待验证 / Closed。级别：S1 阻塞 / S2 严重 / S3 一般 / S4 轻微。
+> 更新：2026-12-23（P3-L + 质量缺口后；新增 BUG-0016 已修复）。状态：Open / 待验证 / Closed。级别：S1 阻塞 / S2 严重 / S3 一般 / S4 轻微。
 > P3-S 已关闭 BUG-0004（权重池/不放回/池空降级）与 BUG-0005（分支房漏 finalize）；P3-A 新增 BUG-0015（生成器 v2 早期死路/候选不足，已在提交前关闭）；BUG-0008/0009 为 P2 已修复项在本表的补记。
 > 本表只列有源码或实测证据的条目；未复现的推断标注「待验证」，不写成已确认缺陷。
 
@@ -187,6 +187,15 @@
 - 根因：岔路数量不足以同时容纳 item/treasure/shop/challenge/elite/可选 curse/sacrifice 与隐藏房 2 锚点；早期版本无布局重试。
 - 修复：每层基础 9 条岔路、目标 13–16 房；隐藏房优先选非叶锚点，找不到可满足约束的布局时最多重排 64 次；统一 finalize 并对所有房间审计。`secretFallback`/`generationFallbacks` 保留为回退记录而非静默吞掉。
 - 回归：`P3A-GEN-01`、`P3A-SECRET-01`、`P3A-ROOM-01`、`PROP-02`；500 种子 × 6 层 = 3000 层 `violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true。`npm run test:guards` 132/132、`npm run test:runtime` 89/89 通过。
+
+### BUG-0016 霜星套装 + 暴风雪同次击杀重复触发霜爆（P3 质量缺口修复）
+
+- 状态：**Closed**（2026-12-23，P3 质量缺口轮修复）
+- 级别：S3
+- 发现：代码复核 `BuildResolver._run_handler("on_kill")` 时发现 `set:froststar` 与 `syn:snowstorm` 两个键都调用 `_frost_explosion`；同时集齐霜星套装（lullaby/snowbloom/freeze）与暴风雪协同（snowbloom+freeze）时，同一次冻结击杀会触发两次范围伤害。
+- 根因：套装与协同两条 hook 分支未去重。
+- 修复：`syn:snowstorm` 分支仅在 `not p.setFroststar` 时触发；霜星套装仍触发一次。新增回归断言：同次击杀目标只受一次 5.0 基础霜爆伤害（`P3B-SYNERGY-02`）。
+- 回归：`npm run test:unit` 83/83、`npm run test:runtime` 110/110；见质量报告 §14。
 
 ## 3. P1 排查结论（不构成已确认缺陷；P3-S 复核）
 

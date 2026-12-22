@@ -1,5 +1,7 @@
 # P3-D 批量仿真报告（小矩阵）
 
+> **状态：v0.5.0 / ruleset-p3-5 历史样本。** P3-L（ruleset-p3-6）后本轮明确未重跑；不能当作当前版本的平衡/通关率结论。
+
 - 生成时间（UTC）：2026-12-22T17:05:18.519Z
 - 代码 commit：`c497319`（工作区干净）
 - 规则：`ruleset-p3-5` / 内容：`content-p3-4` / Godot：`4.7.2.stable.official.ed1daf0bf`
@@ -51,4 +53,3 @@
 - 契约仅覆盖 CT-01/02/03，每日覆盖两个日期；未包含全部 24 协同/3 套装的逐项触发验证（由 unit/scene 断言覆盖）。
 - 原始逐局行见 `docs/qa/p3-sweep-runs.csv` 与未提交的原始 JSONL；汇总 JSON 见 `docs/qa/p3-sweep-summary.json`。
 - 复跑：`npm run test:p3-sweep`（或 `node qa/sim/sweep.mjs`）。
-

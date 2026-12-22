@@ -1,6 +1,6 @@
 # 道具目录（P3 完整版，v0.5.0）
 
-> 冻结数量：**36 件池道具**（8 主动 + 28 被动）、**24 组协同**、**3 套套装（9 个唯一套件）**、3 个角色专属初始物（不在池、不可抽）。  
+> 冻结数量：**36 件池道具**（8 主动 + 28 被动）、**24 组协同**、**4 套套装（12 个唯一套件）**、4 个角色专属初始物（不在池、不可抽）。  
 > 对应版本：`ruleset-p3-5` / `content-p3-4` / `snapshot-v4`。数据源：`game/data/items.gd`、`sets.gd`、`synergies.gd`、`characters.gd`、`item_pools.gd`。  
 > 池缩写：**T**=treasure，**S**=shop，**B**=boss，**DD**=deal_devil，**DA**=deal_angel，**R**=risk。`deal` 是 DD/DA 的上位池。
 
@@ -21,7 +21,7 @@
 | lifesteal | 吸血酱 | 被动 | rare | T,S,B,DD,R | — | 击杀回复半格红心 | on_kill；P3-HOOK-01 |
 | freeze | 冰棒 | 被动 | rare | T,S,B | — | 概率冰冻敌人 | BuildResolver freeze；P3-POOL-01 |
 | lucky | 黄金四叶草 | 被动 | rare | T,S | — | 幸运 +1 | BuildResolver luck；P3-POOL-01 |
-| thunder | 雷击 | 主动 | rare | T,S,B | — | 主动：闪电劈最近敌人（CD 3s） | ItemEffects.use_active；P3B-ACTIVE-01 邻接 |
+| thunder | 雷击 | 主动 | rare | T,S,B | storm | 主动：闪电劈最近敌人（CD 3s） | ItemEffects.use_active；P3B-ACTIVE-01 邻接 |
 | wings | 羽翼 | 被动 | rare | T,S,DA | — | 飞越泥沼、移速 +22 | BuildResolver fly；P3-POOL-01 |
 | glass | 玻璃心 | 被动 | rare | T,S,DD,R | — | 红心容器 +2 颗；每次受伤额外 +半格 | Economy/Combat；P3-HP-02 |
 | bounce | 弹弹泪 | 被动 | rare | T,S,B | sticky_family | 泪弹可在墙面弹射 3 次 | BuildResolver bounces；P3-SET-01 |
@@ -40,12 +40,12 @@
 | magnet | 磁石 | 被动 | common | T,S | glutton | 拾取范围 ×1.6 | BuildResolver pickupRadiusMul；P3B-ITEMS-01 |
 | soulshard | 魂片 | 被动 | rare | T,S,DA,R | glutton | 受伤时获得 0.6 秒护盾 | on_hurt；P3B-ITEMS-01 |
 | knockback | 弹簧拳套 | 被动 | rare | T,S,B | — | 泪弹击退 +50% | BuildResolver kbMul；P3B-ITEMS-01 |
-| battery | 发条电池 | 被动 | rare | T,S,B,DA | — | 主动冷却时间 ×0.75 | BuildResolver activeCdMul；P3B-ITEMS-01 |
+| battery | 发条电池 | 被动 | rare | T,S,B,DA | storm | 主动冷却时间 ×0.75 | BuildResolver activeCdMul；P3B-ITEMS-01 |
 | guard | 护身符 | 被动 | rare | T,S,DA,R | — | 进入新房间获得 1.2 秒护盾 | on_room_enter；P3B-ITEMS-01 |
 | spike | 尖刺甲 | 被动 | rare | T,S,DD,R | — | 受伤时反击周围敌人 | on_hurt / _spike_burst；P3B-ITEMS-01 邻接 |
-| coil | 连锁线圈 | 被动 | rare | T,S,B,DD,R | — | 击杀时电击最近的一个敌人 | on_kill / _chain_lightning；P3B-ITEMS-01 邻接 |
+| coil | 连锁线圈 | 被动 | rare | T,S,B,DD,R | storm | 击杀时电击最近的一个敌人 | on_kill / _chain_lightning；P3B-ITEMS-01 邻接 |
 
-> 说明：`potion`（药瓶）是卷卷的专属初始主动，`bond_flower` / `bond_horn` 是朵朵/蓝豆的专属初始被动；三者都不计入 36 件池道具，不可从池中抽到。`fallback`（余烬）是池空补偿，也不是第 37 件道具。
+> 说明：`potion`（药瓶）是卷卷的专属初始主动，`bond_flower` / `bond_horn` / `bond_candy` 是朵朵/蓝豆/糖糖的专属初始被动；四者都不计入 36 件池道具，不可从池中抽到。`fallback`（余烬）是池空补偿，也不是第 37 件道具。
 
 ## 2. 角色专属初始物（不进池）
 
@@ -54,6 +54,7 @@
 | 朵朵 | bond_flower | 花种护符 | 泪弹弹射 +1、移速 +8 | Characters.DEFS.startPassive → GameState.make_player | P3B-ITEMS-01 |
 | 蓝豆 | bond_horn | 牛角护符 | 击退 +50%、伤害 +0.2 | Characters.DEFS.startPassive → GameState.make_player | P3B-ITEMS-01 |
 | 卷卷 | potion | 药瓶 | 主动：立刻回复 1 颗红心（CD 6s） | Characters.DEFS.startActive | P3-SKILL / P3B-ACTIVE-01 邻接 |
+| 糖糖 | bond_candy | 糖纸护符 | 进入新房间获得 0.8 秒护盾，移速 +12 | Characters.DEFS.startPassive → GameState.make_player | P3L-CHARACTER-01 |
 
 ## 3. 24 组协同
 
@@ -84,17 +85,18 @@
 | mint_charge | 聚财充能 | mint + battery | 使用主动额外 +2 金币，主动 CD -20% | P3B-ACTIVE-01 |
 | frostsoul | 霜魂 | snowbloom + soulshard | 击杀冻结敌人回半格魂心 | P3B-ITEMS-01 邻接 |
 
-## 4. 3 套套装
+## 4. 4 套套装
 
 | key | 中文名 | 套件（3 件） | 集齐效果 | 测试点 |
 |---|---|---|---|---|
 | sticky_family | 黏黏家族 | mudspray + bounce + sprout | 泪弹弹射 +1、伤害 +15%，击杀时溅出减速泥浆 | P3-SET-01、P3-SYN-01 |
 | froststar | 霜星 | lullaby + snowbloom + freeze | 冻结敌人死亡时触发霜爆，范围伤害并减速 | P3B-ITEMS-01、P3-SET-01 |
 | glutton | 贪吃鬼 | luckycat + magnet + soulshard | 拾取红心/魂心后 3s 内伤害 +20%、射速 +20%（可刷新不叠加） | P3B-ITEMS-01、P3-SET-01 |
+| storm | 雷暴 | thunder + coil + battery | 雷击额外命中 1 个敌人；连锁线圈额外电击 1 个目标 | P3L-SET-01 |
 
 ## 5. 池与测试覆盖
 
 - 5 个主池：`treasure`、`shop`、`boss`、`deal`、`risk`；`deal` 含 `deal_devil` / `deal_angel` 两个子池。权重与成员见 `game/data/item_pools.gd`。
-- 静态守卫：`P3 池：36 件池道具/8 主动`、`P3 套装：3 套各 3 件`、`协同组数 = 24`、`P3 BuildResolver`、`P3 半心模型`。
-- 运行时：`P3-POOL-01/02/03`（池成员/权重/不放回/借用/余烬）、`P3-SYN-01/02`（24 组逐组激活、旧行为对照）、`P3-SET-01`（未齐/集齐/幂等/移件关闭）、`P3-BUILD-01`、`P3-HOOK-01`、`P3-HP-*`、`P3-SHOP-*`、`P3B-ITEMS-01`、`P3B-ACTIVE-01`。
-- 未覆盖的边界：当前自动测试没有逐件验证全部 24 组协同的**每个行为分支**（激活与关键旧/新对照已覆盖）；部分新协同（stormchain/thornburst/turretlink/frostsoul 等）由 P3B-ITEMS-01 的组合条件覆盖，未为每个 hook 写独立场景断言。完整描述与限制见 `docs/qa/quality-report.md`。
+- 静态守卫：`P3 池：36 件池道具/8 主动`、`P3 套装：4 套各 3 件`、`协同组数 = 24`、`P3 BuildResolver`、`P3 半心模型`。
+- 运行时：`P3-POOL-01/02/03`（池成员/权重/不放回/借用/余烬）、`P3-SYN-01/02`（24 组逐组激活、旧行为对照）、`P3-SET-01`、`P3L-SET-01`、`P3-BUILD-01`、`P3-HOOK-01`、`P3-HP-*`、`P3-SHOP-*`、`P3B-ITEMS-01/02`、`P3B-ACTIVE-01`、`P3B-SYNERGY-02`。
+- 未覆盖的边界：当前自动测试没有逐件验证全部 24 组协同的**每个行为分支**（激活与关键旧/新对照已覆盖）；本轮新增的 8 组新协同已补独立行为断言（`P3B-SYNERGY-02`），但仍未覆盖所有旧协同的每个边界分支。完整描述与限制见 `docs/qa/quality-report.md`。

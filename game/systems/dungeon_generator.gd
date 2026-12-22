@@ -88,7 +88,7 @@ static func make_room(gx: int, gy: int, type: String) -> Dictionary:
 		"bossId": -1, "shopkeep": {}, "unlockT": 0.0,
 		"decorVariant": Rng.irnd("generation", 0, 99), "affix": "",
 		"sealed": false, "challenge": {}, "dealOffers": [], "dealType": "",
-		"cursePaid": false, "sacrifice": {}, "finalized": false,
+		"cursePaid": false, "sacrifice": {}, "vaultPaid": false, "finalized": false,
 	}
 
 ## 空闲相邻格方向（优先随机一个可用方向）；用于 Boss 房旁挂恶魔交易房。
@@ -410,7 +410,7 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 			"bossKey": "", "bossEncounter": Floors.encounter_for(floor_n), "mainPath": [],
 			"secretCandidate": {}, "secretFallback": secret_fallback,
 			"generation": {"baseTarget": base_target, "target": target, "extraBranches": extra_branches,
-				"rolls": {"curse": false, "sacrifice": false}, "fallbacks": ["generation_failed"]}}
+				"rolls": {"curse": false, "sacrifice": false, "vault": false}, "fallbacks": ["generation_failed"]}}
 
 	var boss_key := String(boss_info["key"])
 	var farthest: Dictionary = rooms[boss_key]
@@ -452,7 +452,16 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 			_shuffle(ch_cands)
 			rooms[ch_cands[0]]["type"] = "challenge"
 
-	var rolls := {"curse": false, "sacrifice": false}
+	var vault_roll := RoomRules.should_spawn_vault(floor_n)
+	var vault_placed := false
+	if vault_roll:
+		var vc: Array = _combat_candidates(rooms, protected, main_path, true, true)
+		if not vc.is_empty():
+			_shuffle(vc)
+			rooms[vc[0]]["type"] = "vault"
+			vault_placed = true
+
+	var rolls := {"curse": false, "sacrifice": false, "vault": vault_placed}
 	for special in ["curse", "sacrifice"]:
 		var hit := false
 		if special == "curse":
@@ -486,7 +495,7 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 	# 新房间骨架状态先写入（P3-C 再执行支付/领奖）。
 	for rk2 in _sorted_keys(rooms):
 		var r2: Dictionary = rooms[rk2]
-		if String(r2["type"]) == "curse" or String(r2["type"]) == "sacrifice":
+		if String(r2["type"]) == "curse" or String(r2["type"]) == "sacrifice" or String(r2["type"]) == "vault":
 			Rooms.init_state(r2)
 
 	# Boss 房旁挂恶魔交易房：初始 sealed，Boss 清场后开启（Combat.activate_boss_exit）。

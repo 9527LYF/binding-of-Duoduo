@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/binding-of-duoduo/qa/replay/replay-v5.schema.json",
+  "title": "朵朵的结合 replay-v5 回放格式",
+  "description": "确定性回放：固化开局配置 + 仅记录变化的输入事件 + 初始/周期/最终 SHA-256 摘要。回放器不读取实时档案或系统日期。",
+  "type": "object",
+  "required": [
+    "schemaVersion", "gameVersion", "rulesetVersion", "contentVersion", "godotVersion",
+    "digestVersion", "snapshotVersion", "tickRate", "seed", "character", "contracts",
+    "challenge", "modifiers", "unlockSetHash", "settings", "inputs", "initialDigest",
+    "checkpoints", "final"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "replay-v5" },
+    "gameVersion": { "type": "string", "minLength": 1 },
+    "rulesetVersion": { "type": "string", "minLength": 1, "description": "规则版本不一致时回放器以退出码 3 拒绝执行" },
+    "contentVersion": { "type": "string", "minLength": 1, "description": "数据内容版本不一致时以退出码 3 拒绝执行" },
+    "godotVersion": { "type": "string", "minLength": 1, "description": "例如 4.7.2.stable.official.ed1daf0bf；不一致时以退出码 3 拒绝执行" },
+    "digestVersion": { "const": "digest-v5" },
+    "snapshotVersion": { "const": "snapshot-v5" },
+    "tickRate": { "const": 60 },
+    "seed": { "type": "integer", "minimum": 0 },
+    "character": { "enum": ["duoduo", "landou", "juanjuan"] },
+    "contracts": { "type": "array", "items": { "type": "string" }, "description": "契约 ID 列表（CT-01..CT-05，可空）" },
+    "challenge": { "type": "string", "description": "挑战 ID（barehand/glasscannon/chainreaction/notrade/timed/eliterush，可空）" },
+    "modifiers": { "type": "object", "description": "修正器快照（Modifiers.resolve 结果）" },
+    "unlockSetHash": { "type": "string", "minLength": 1, "description": "开局时固化的解锁集合哈希，如 fixture:none" },
+    "dailyDate": { "type": "string", "description": "每日挑战日期 YYYY-MM-DD（UTC）；普通/挑战局可省略或空串" },
+    "settings": { "type": "object", "description": "影响玩法的设置；P1 为空对象" },
+    "inputs": {
+      "type": "array",
+      "description": "按 tick 升序的输入变化事件；同一 tick 同一动作只能出现一次。tick 为 0 起的逻辑 tick 序号。",
+      "items": {
+        "type": "object",
+        "required": ["tick", "action", "pressed"],
+        "additionalProperties": false,
+        "properties": {
+          "tick": { "type": "integer", "minimum": 0 },
+          "action": {
+            "enum": [
+              "move_left", "move_right", "move_up", "move_down",
+              "aim_left", "aim_right", "aim_up", "aim_down",
+              "rage", "use_active", "place_bomb", "interact"
+            ]
+          },
+          "pressed": { "type": "boolean" }
+        }
+      }
+    },
+    "initialDigest": { "$ref": "#/$defs/digest", "description": "tick=0 初始快照摘要" },
+    "checkpoints": {
+      "type": "array",
+      "description": "每 60 tick 与终局 tick 的摘要，tick 严格递增",
+      "items": {
+        "type": "object",
+        "required": ["tick", "digest"],
+        "additionalProperties": false,
+        "properties": {
+          "tick": { "type": "integer", "minimum": 0 },
+          "digest": { "$ref": "#/$defs/digest" }
+        }
+      }
+    },
+    "final": {
+      "type": "object",
+      "required": ["tick", "digest", "result", "floor", "ending"],
+      "additionalProperties": false,
+      "properties": {
+        "tick": { "type": "integer", "minimum": 0 },
+        "digest": { "$ref": "#/$defs/digest" },
+        "result": { "enum": ["victory", "death", "timeout"] },
+        "floor": { "type": "integer", "minimum": 1 },
+        "ending": { "type": "string" }
+      }
+    },
+    "annotations": {
+      "type": "object",
+      "description": "只读说明，不参与摘要；inputTraceSha256 用于校验回放重建的逐 tick 动作快照"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

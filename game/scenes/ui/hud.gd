@@ -329,6 +329,16 @@ func _draw_hud() -> void:
 		Depth.synergy_count(), " · 测试" if bool(GameState.player.get("testMode", false)) else ""],
 		672, 48 - combo_pulse * 2.0, 1.2 + combo_pulse * 0.35,
 		Color(1.0, 0.84, 0.42).lerp(Color.WHITE, combo_pulse * 0.5))
+	var best_set: Dictionary = {}
+	for sp in Sets.progress(p):
+		if bool(sp.get("active", false)) or int(sp.get("have", 0)) <= 0:
+			continue
+		if best_set.is_empty() or int(sp["have"]) > int(best_set["have"]):
+			best_set = sp
+	var set_text := "套装 %d/%d" % [Sets.count(p), Sets.DEFS.size()]
+	if not best_set.is_empty():
+		set_text += " · %s %d/%d" % [String(best_set["cn"]), int(best_set["have"]), int(best_set["need"])]
+	_txt(set_text, 672, 60, 1.0, Color(0.72, 0.84, 1.0))
 	_draw_rage_bar()
 	_draw_item_list()
 	_draw_active_slot()
@@ -681,7 +691,7 @@ func _draw_pause() -> void:
 func _draw_minimap_legend(x0: float, y0: float) -> void:
 	var entries := [
 		["start", "起点"], ["boss", "Boss"], ["item", "道具"], ["treasure", "宝藏"], ["shop", "商店"],
-		["secret", "隐藏"], ["challenge", "挑战"], ["curse", "诅咒"], ["sacrifice", "牺牲"], ["deal", "交易"],
+		["secret", "隐藏"], ["challenge", "挑战"], ["curse", "诅咒"], ["sacrifice", "牺牲"], ["deal", "交易"], ["vault", "宝库"],
 		["elite", "精英"],
 	]
 	for i in range(entries.size()):
@@ -768,21 +778,24 @@ func _draw_title() -> void:
 	draw_rect(Rect2(388, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
 	draw_rect(Rect2(566, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
 	# 角色轮播：中心最大，两侧缩小并半透明
+	var sel_indices: Array = Characters.selectable_indices(GameState.unlocked_characters)
+	if sel_indices.is_empty():
+		sel_indices = [0]
 	var center := GameState.selChar
+	var center_pos := sel_indices.find(center)
+	if center_pos < 0:
+		center_pos = 0
+		center = int(sel_indices[0])
 	var order: Array = []
 	for k in range(-1, 2):
-		var idx := int(posmod(center + k, Characters.count()))
+		var idx := int(sel_indices[int(posmod(center_pos + k, sel_indices.size()))])
 		order.append({"idx": idx, "d": absf(float(k)), "signed": k})
 	order.sort_custom(func(a, b): return a["d"] > b["d"])
 	for item in order:
 		var idx: int = item["idx"]
 		var d: float = item["d"]
 		var c: Dictionary = Characters.by_index(idx)
-		var key := "heroDuoduo"
-		if String(c["id"]) == "landou":
-			key = "heroLandou"
-		elif String(c["id"]) == "juanjuan":
-			key = "heroJuanjuan"
+		var key := Characters.hero_key(String(c["id"]))
 		var tex := SpriteFactory.tex(key + "_0")
 		if tex == null:
 			continue
@@ -834,10 +847,33 @@ func _draw_title() -> void:
 			Color(0.65, 0.65, 0.75), true)
 	# P3-D 标题页元信息：契约/挑战/每日/种子码 + 档案入口
 	var meta_parts: Array = []
+	var contract_detail := ""
 	if not GameState.titleChallenge.is_empty():
 		meta_parts.append("挑战 · " + String(Challenges.def(GameState.titleChallenge).get("cn", GameState.titleChallenge)))
 	elif not GameState.titleContracts.is_empty():
 		meta_parts.append("契约 · " + ",".join(GameState.titleContracts))
+		meta_parts.append("契约点 %d" % Contracts.total_points(GameState.titleContracts))
+		var cm: Dictionary = Modifiers.resolve(GameState.titleContracts, GameState.titleChallenge)
+		var cbits: Array = []
+		if not is_equal_approx(float(cm.get("enemyHpMul", 1.0)), 1.0):
+			cbits.append("敌HP×%.2f" % float(cm["enemyHpMul"]))
+		if int(cm.get("enemyDmgAdd", 0)) != 0:
+			cbits.append("敌伤+%d" % int(cm["enemyDmgAdd"]))
+		if not is_equal_approx(float(cm.get("coinDropMul", 1.0)), 1.0):
+			cbits.append("金币×%.2f" % float(cm["coinDropMul"]))
+		if int(cm.get("startBombsDelta", 0)) != 0:
+			cbits.append("炸弹%+d" % int(cm["startBombsDelta"]))
+		if int(cm.get("redContainersDelta", 0)) != 0:
+			cbits.append("红心容器%+d" % int(cm["redContainersDelta"]))
+		if not is_equal_approx(float(cm.get("damageMul", 1.0)), 1.0):
+			cbits.append("伤害×%.2f" % float(cm["damageMul"]))
+		if bool(cm.get("curseFromFloor1", false)):
+			cbits.append("首层诅咒")
+		if int(cm.get("eliteExtra", 0)) != 0:
+			cbits.append("精英+%d" % int(cm["eliteExtra"]))
+		if not is_equal_approx(float(cm.get("eliteHpMul", 1.0)), 1.0):
+			cbits.append("精英HP×%.2f" % float(cm["eliteHpMul"]))
+		contract_detail = "  ".join(cbits)
 	if not GameState.titleDaily.is_empty():
 		meta_parts.append("每日 · " + GameState.titleDaily)
 	if GameState.titleSeedOverride >= 0:
@@ -846,6 +882,8 @@ func _draw_title() -> void:
 	if not meta_parts.is_empty():
 		meta_line = "  ".join(meta_parts)
 	_txt(meta_line, 480, 436, 1.15, Color(1, 0.84, 0.42), true)
+	if not contract_detail.is_empty():
+		_txt(contract_detail, 480, 424, 0.95, Color(0.78, 0.86, 1.0), true)
 	_txt("1 契约 · 2 挑战 · 3 每日 · 4 档案 · 5 种子码", 480, 448, 1.0, Color(0.72, 0.76, 0.9), true)
 	if GameState.titleArchiveOpen:
 		_draw_meta_archive()
@@ -879,6 +917,10 @@ func _draw_meta_archive() -> void:
 		_txt(line, 480, 194 + i * 24, 1.05, Color(0.82, 0.86, 0.96), true)
 	_txt("契约: %s" % " ".join(Contracts.ids()), 480, 356, 1.0, Color(0.72, 0.76, 0.9), true)
 	_txt("挑战: %s" % " ".join(Challenges.ids()), 480, 376, 1.0, Color(0.72, 0.76, 0.9), true)
+	if GameState.titleClearHistoryConfirm:
+		_txt("确认清空历史？再次按 Enter 确认 · ESC 取消", 480, 414, 1.25, Color(1.0, 0.55, 0.55), true)
+	else:
+		_txt("C 清空历史（需二次确认）", 480, 414, 1.0, Color(0.78, 0.82, 0.94), true)
 	_txt("1 契约 · 2 挑战 · 3 每日 · 5 种子码 · Enter/4/ESC 关闭", 480, 444, 1.15, Color(1, 0.84, 0.42), true)
 
 func _draw_seed_input() -> void:

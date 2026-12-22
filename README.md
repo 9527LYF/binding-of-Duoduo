@@ -1,19 +1,19 @@
 # 朵朵的结合（binding-of-Duoduo）
 
-原创像素 Roguelike 地牢射击游戏，Godot 4.7.2 工程，可导出为 Web 版；仓库同时包含静态配置守卫、像素资产 QA、浏览器回归、确定性回放/无头仿真 CLI、失败现场包，以及 P3 完整版：3 章 6 层、36 件池道具/24 协同/3 套装、天使/恶魔交易、炸弹破岩与隐藏门、诅咒/牺牲完整支付、5 契约/6 挑战/3 结局、种子码/每日/历史/档案/解锁、`ExplorerBot` 与小矩阵批量仿真报告。
+原创像素 Roguelike 地牢射击游戏，Godot 4.7.2 工程，可导出为 Web 版；仓库同时包含静态配置守卫、像素资产 QA、浏览器回归、确定性回放/无头仿真 CLI、失败现场包，以及 P3 完整版：3 章 6 层、36 件池道具/24 协同/4 套装、天使/恶魔交易、炸弹破岩与隐藏门、诅咒/牺牲完整支付、5 契约/6 挑战/3 结局、种子码/每日/历史/档案/解锁、`ExplorerBot` 与小矩阵批量仿真报告；P3-L 加厚已加入隐藏角色糖糖、宝库房、雷暴套装与凶暴房间词缀。
 
-> 当前阶段：**P3-B/C/D 完成（本机实测）**——在 P3-A 的 3 章 6 层与 6 Boss 之上，扩到 36 件池道具（8 主动）、24 组协同、3 套装与角色专属初始被动；天使/恶魔交易、炸弹破岩/隐藏门、诅咒/牺牲完整支付；`Modifiers` 统一管线、5 契约、6 挑战、3 结局、种子码、每日、历史/档案/解锁；`ExplorerBot` 与批量仿真小矩阵。规则 `ruleset-p3-5`、内容 `content-p3-4`、快照/摘要/回放 `snapshot-v4`/`digest-v4`/`replay-v4`。浏览器 E2E-09～13 与部分新协同的独立行为场景未在本轮执行，限制见质量报告。
+> 当前阶段：**P3-L + P3 质量缺口已补齐（本机实测）**——在 P3-B/C/D 的 36 件池道具（8 主动）、24 组协同、3 套装基础上，新增隐藏角色 **糖糖**、**宝库房**、**雷暴**套装（thunder/coil/battery）与 **凶暴** 房间词缀；补齐 E2E-09～13、新协同/被动独立行为断言、诅咒房进入支付场景，并修复霜星+暴风雪霜爆重复触发。规则 `ruleset-p3-6`、内容 `content-p3-5`、快照/摘要/回放 `snapshot-v5`/`digest-v5`/`replay-v5`。深层模式、AI 失败分诊、真人试玩/平衡与批量仿真本轮明确不做；历史 v0.5.0 报告保留为样本。
 
 ## 游戏是什么
 
-俯视角像素地牢射击：WASD 移动、方向键射击，清光当前房间的敌人后房门解锁，逐层深入；3 章 6 层、规则化房间图、6 个各不相同的 Boss、36 件池道具（8 主动 + 28 被动）、24 组协同、3 个三件套、楼层诅咒、房间词缀与精英词缀、交易/爆破/诅咒/牺牲房组成每局变化。
+俯视角像素地牢射击：WASD 移动、方向键射击，清光当前房间的敌人后房门解锁，逐层深入；3 章 6 层、规则化房间图、6 个各不相同的 Boss、36 件池道具（8 主动 + 28 被动）、24 组协同、4 个三件套、楼层诅咒、房间词缀与精英词缀、交易/爆破/诅咒/牺牲/宝库房组成每局变化。
 
-- 3 名原创角色：**朵朵**（均衡，怒气「泥团震击」）、**蓝豆**（重击/高容器，怒气「蛮牛冲撞」）、**卷卷**（高射速/低基础伤害，怒气「云绒屏障」）。
+- 3 名基础原创角色：**朵朵**（均衡，怒气「泥团震击」）、**蓝豆**（重击/高容器，怒气「蛮牛冲撞」）、**卷卷**（高射速/低基础伤害，怒气「云绒屏障」）；隐藏角色 **糖糖**（小男孩，通关任意结局解锁，怒气「糖潮回响」）。
 - 3 章 6 层（`1-1`～`3-2`）、6 个独立 Boss：**泥沼巨像**（`boss`，1-1）、**腐沼巨蟾**（`boss4`，1-2）、**霜铃守卫**（`boss2`，2-1）、**霜羽雪鸮**（`boss5`，2-2）、**熔核暴君**（`boss3`，3-1）、**熔心炎兽**（`boss6`，3-2）。
-- 19 个敌人定义（13 小怪 + 6 Boss）、36 件池道具（8 个主动 + 28 个被动）、5 个权重池（含 `deal_devil`/`deal_angel`）、24 组协同、3 个三件套（黏黏家族/霜星/贪吃鬼，9 个唯一套件）、4 种楼层诅咒、6 种房间词缀、4 种精英词缀；朵朵/蓝豆各有专属初始被动，卷卷保留药瓶。
+- 19 个敌人定义（13 小怪 + 6 Boss）、36 件池道具（8 个主动 + 28 个被动）、5 个权重池（含 `deal_devil`/`deal_angel`）、24 组协同、4 个三件套（黏黏家族/霜星/贪吃鬼/雷暴，12 个唯一套件）、4 种楼层诅咒、7 种房间词缀、4 种精英词缀；朵朵/蓝豆/糖糖各有专属初始被动，卷卷保留药瓶。
 - 半心整数生命（红心容器/魂心，1 整心 = 2 半格）；商店 3 格（2 道具 + 1 消耗品）与幸运折扣；安全宝藏房、2 波挑战房、Boss 清场后按概率开启天使/恶魔交易房（天使免费 2 选 1，恶魔红心容器支付且至少保留 1 颗）、炸弹破岩与隐藏门爆破、诅咒房半心支付+风险奖励、牺牲房 4 档支付/奖励。
 
-操作：`WASD` 移动 ｜ 方向键 瞄准/射击 ｜ `R` 怒气大招 ｜ `空格` 主动道具 ｜ `B` 放炸弹 ｜ `E` 交互/开箱/购买 ｜ `P` / `Esc` 暂停 ｜ `Q` 返回标题/角色选择 ｜ `C` 暂停/结算页复制种子 ｜ `X` 测试模式（标题页直接开局并满配）｜ `M` 静音 ｜ `T` 音乐开关 ｜ `回车` 开始游戏 / 标题页 `A`/`D` 或方向键切换角色 ｜ 标题页 `1` 契约 ｜ `2` 挑战 ｜ `3` 每日 ｜ `4` 档案/历史 ｜ `5` 种子码输入。
+操作：`WASD` 移动 ｜ 方向键 瞄准/射击 ｜ `R` 怒气大招 ｜ `空格` 主动道具 ｜ `B` 放炸弹 ｜ `E` 交互/开箱/购买 ｜ `P` / `Esc` 暂停 ｜ `Q` 返回标题/角色选择 ｜ `C` 暂停/结算页复制种子（档案内清空历史需二次确认）｜ `X` 测试模式（标题页直接开局并满配）｜ `M` 静音 ｜ `T` 音乐开关 ｜ `回车` 开始游戏 / 标题页 `A`/`D` 或方向键切换角色 ｜ 标题页 `1` 契约 ｜ `2` 挑战 ｜ `3` 每日 ｜ `4` 档案/历史 ｜ `5` 种子码输入。
 
 ## 当前状态（如实说明）
 
@@ -24,23 +24,24 @@
 | HUD/暂停/结算显示种子；`C` 复制种子文本 | 已完成（HUD 统计列 `种子 <seed>`；暂停/死亡/胜利页显示；复制内容为纯数字） |
 | `Controls` 输入抽象（LIVE/SCRIPT/REPLAY） | 已完成；玩法代码直接 `Input.is_action_*` 计数 0（仅 `controls.gd` 白名单，含极短按键事件缓冲） |
 | 固定 60Hz tick 累积器与统一 `step()` | 已完成；LIVE 每帧采样一次输入、固定步进；无头/回放逐 tick 驱动同一 `step()` |
-| `snapshot-v4` / `digest-v4` 与检查点 | 已完成；规范化 SHA-256、已生成房间图与 RNG 状态；新增交易/诅咒/隐藏门/结局/修正器/发现字段（`dealPicked`、`curseRewardGranted`、`secretOpened`、`dealsSkipped`、`angelDealsTaken`、`ending`、`seenEnemies` 等）；每 60 tick + 终局检查点；`--trace-digest` 每 tick |
-| `replay-v4` 格式、录制、回放运行器 | 已完成；`qa/replay/replay-v4.schema.json` 与重录示例（seed 42/360 tick）；头部固化 `dailyDate` 等；版本不匹配退出码 3 |
+| `snapshot-v5` / `digest-v5` 与检查点 | 已完成；规范化 SHA-256、已生成房间图与 RNG 状态；新增交易/诅咒/隐藏门/结局/修正器/发现字段（`dealPicked`、`curseRewardGranted`、`secretOpened`、`dealsSkipped`、`angelDealsTaken`、`ending`、`seenEnemies` 等）与宝库 `vaultPaid`；每 60 tick + 终局检查点；`--trace-digest` 每 tick |
+| `replay-v5` 格式、录制、回放运行器 | 已完成；`qa/replay/replay-v5.schema.json` 与重录示例（seed 42/360 tick）；头部固化 `dailyDate` 等；版本不匹配退出码 3 |
 | 无头仿真 CLI 与 Bot | 已完成 `sim.mjs` / `replay.mjs` / `trace_diff.mjs`；Bot 支持 `none/scripted/greedy/explorer`；`--contracts/--challenge/--daily/--seed-code` 已接入；`random` 仍明确报错退出 2 |
 | 失败现场包 | 已完成（`meta.json/replay.json/snapshot.json/digest.json/log.txt/report.md`，一行复现命令） |
 | 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
-| 静态配置守卫 `npm run test:guards` | **135/135 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S/P3-A/P3-B/C/D 契约检查，**不是单元测试**；`--perf` 环境项见质量报告） |
-| 6 帧序列帧（角色/敌人） | 已完成：25 个基础组 × 6 帧 = 150 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 **234 张 + HD 234 张**（含 36 个池道具图标、6 个新道具图标、契约商人 NPC 与 boss4/5/6 各 6 帧），`qa:hero-art` 36 帧与 `qa:sprites` 25 组全覆盖 |
+| 静态配置守卫 `npm run test:guards` | **135/135 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S/P3-A/P3-B/C/D/P3-L 契约检查，**不是单元测试**；`--perf` 环境项见质量报告） |
+| 6 帧序列帧（角色/敌人） | 已完成：27 个基础组 × 6 帧 = 162 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 **246 张 + HD 246 张**（含 36 个池道具图标、6 个新道具图标、契约商人 NPC、boss4/5/6 各 6 帧与糖糖 12 帧），`qa:hero-art` 48 帧与 `qa:sprites` 27 组全覆盖 |
 | P3-S 玩法系统（历史） | 当时已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 抽到不消耗、真正获得才标记不放回；小池用完先借用全局未用池，全部 24 件获得后才余烬补偿；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房（新增契约商人 NPC）；靠近基座/脱落主动/商店/交易房道具显示名称/类型/描述/价格或拾取提示浮窗；掉落物落点收拢到可达内圈（不掉墙里/岩石里）；3 Boss 各 1 个新招式；`snapshot-v3`/`digest-v3`/`replay-v3` |
 | P3-A 章节路线与房间生态（历史） | 当时已完成并本机实测：3 章 6 层 `Floors` 表与 6 个 Boss 遭遇映射；生成器 v2（显式主干+岔路、重试布局、死路优先、挑战不在主干、隐藏房 2 普通锚点+可爆破门候选、统一 finalize、deal 入 finalize）；安全宝藏/挑战沿用，诅咒/牺牲房生成与状态骨架（完整支付留 P3-C）；章节横幅/楼层码/小地图图例；500 种子 × 6 层 = 3000 层生成审计 0 违反；`snapshot-v3`/`digest-v3`/`replay-v3` |
 | P3-A+ Boss 阵容扩展（历史） | 当时已完成并本机实测：新增 **腐沼巨蟾**（1-2）、**霜羽雪鸮**（2-2）、**熔心炎兽**（3-2），6 层 Boss 各不相同；每只 3 个数据表招式/阶段 2/line-circle-summon 预警；3 套 32×32 原创 6 帧像素资产；敌人 19（6 Boss）、资产 222/25 组；`ruleset-p3-4`/`content-p3-3`；Boss 7/7、runtime 90/90、`qa:sprites` 222 张/25 组 PASS、示例回放重录；最终干净 Web 构建 `8598ec4`、`qa:bridge` 13/13 |
 | P3-B 完整构筑 | 已完成并本机实测：36 件池道具（8 主动）、24 组协同、3 套装（9 个唯一套件）、角色专属初始被动；新道具 14×14 基线图标 + HD；`P3B-ITEMS-01`、`P3B-ACTIVE-01`、`P3-POOL-*`、`P3-SYN-*`、`P3-SET-01`；目录见 `docs/item-catalog.md` |
 | P3-C 完整经济 | 已完成并本机实测：天使/恶魔概率与二选一、跳过计数、炸弹清岩/隐藏门幂等、诅咒房支付+风险奖励、牺牲房 4 档；`P3C-DEAL-01`、`P3C-BOMB-01`、`P3C-SACRIFICE-01`、`P3C-CURSE-01` |
 | P3-D 重玩与批量仿真 | 已完成并本机实测：5 契约/6 挑战、3 结局、种子码、每日、档案/历史/解锁（LIVE 写入）、ExplorerBot、`npm run test:p3-sweep` 小矩阵；标题页 `1`–`5` 元信息入口与种子码输入；`P3D-MOD-01`、`P3D-ENDING-01`、`P3D-SEED-01`、`P3D-META-01`、`P3D-BOT-01`；26 局小矩阵 0 通关 / 16 死亡 / 10 超时 / 0 错误（4 局到第 2 层，Bot 代理）；报告 `docs/qa/p3-sweep-report.md` |
+| P3-L 加厚（当前） | 已完成并本机实测：隐藏角色糖糖（通关解锁）、宝库房（钥匙支付/boss+risk 基座/死路生成）、雷暴套装、凶暴词缀；`P3L-CHARACTER-*`、`P3L-VAULT-*`、`P3L-SET-01`、`P3L-AFFIX-01`；E2E-09～13 与独立协同/被动断言补齐；深层模式与 AI 失败分诊明确不做 |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
 | P1 验收 `verify_p1.mjs --web` | 历史轮次 **18/18 通过**（`ruleset-p3-2`）；P3-A 后本轮已复跑 runtime/守卫/smoke/Bridge，`verify_p1` 的 200 局重验收需在最终提交后按需重跑，详见质量报告 |
 | P0 Web 冒烟 / 五态视觉 / 角色选择 / X 模式 | 全部通过，0 控制台错误（`web_smoke` / `web_visual_qa` / `web_char_select` / `web_test_x`，详见质量报告 §5.2） |
-| 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **P3 完整版本机实测**：无头运行时 75 单元 + 11 场景 + 7 Boss 流程 + 5 属性 + 3 性能断言 = **101/101**；500 种子 × 6 层 = 3000 层属性 0 违反（fast-check 500 runs）；P3-D 小矩阵 26 局与报告已生成；浏览器 E2E-09～13 本轮未执行（见质量报告限制） |
+| 运行时单元/场景/Boss/属性/E2E/CI/性能门禁 | **P3-L 本机实测**：无头运行时 83 单元 + 12 场景 + 7 Boss 流程 + 5 属性 + 3 性能断言 = **110/110**；500 种子 × 6 层 = 3000 层属性 0 违反（fast-check 500 runs）；浏览器 E2E-09～13 已执行；P3-D 小矩阵 26 局为 v0.5.0 历史样本，本轮未重跑 |
 
 > 配置守卫是**静态源码检查**，用来防止配置、接线、资产、命名与确定性契约回退，**不是单元测试**，也不能证明玩法逻辑正确。确定性只在本机 Windows + Godot 4.7.2 + 本机 Chromium 实测范围内声明；未做跨平台一致性验证。
 
@@ -74,9 +75,9 @@ npm ci
 ### 2. 静态守卫与资产 QA
 
 ```powershell
-npm run test:guards     # 135 项静态检查（RNG/Input/tick/摘要/回放/WebQA/6 帧资产/P3-B/C/D/去IP 等）
-npm run qa:hero-art     # 角色 HD 36 帧 QA（尺寸/色数/剪影/6 帧互异）
-npm run qa:sprites      # 234 张精灵、25 组 6 帧、36 个池道具图标与 HUD 缩放 QA
+npm run test:guards     # 135 项静态检查（RNG/Input/tick/摘要/回放/WebQA/6 帧资产/P3-B/C/D/P3-L/去IP 等）
+npm run qa:hero-art     # 角色 HD 48 帧 QA（尺寸/色数/剪影/6 帧互异）
+npm run qa:sprites      # 246 张精灵、27 组 6 帧、36 个池道具图标与 HUD 缩放 QA
 ```
 
 ### 3. 无头 `--smoke`（断言冒烟）
@@ -116,11 +117,11 @@ node game/web/serve.mjs 8081 --dir=build/web-qa   # 指定端口与目录（相�
 # 单进程批量仿真（JSONL；--out 缺省写 stdout）
 npm run sim -- --seeds=1-10 --character=rotate --bots=none,greedy --max-ticks=1000 --out=qa/reports/sim/run.jsonl
 
-# 录制一局（产出 replay-v4 文件）
+# 录制一局（产出 replay-v5 文件）
 npm run sim -- --seed=777 --character=landou --bot=scripted --max-ticks=480 --record-dir=qa/reports/replays --out=qa/reports/sim/rec.jsonl
 
 # 回放（退出码 0 通过 / 1 不一致并写失败包 / 2 结构或参数错误 / 3 版本不匹配）
-npm run replay -- qa/replay/example-replay-v4.json --out=qa/reports/replays/result.json
+npm run replay -- qa/replay/example-replay-v5.json --out=qa/reports/replays/result.json
 
 # 一次录制 + 每 tick trace + 快照（用于跨构建/跨输入首个差异 tick 与字段级 diff）
 npm run replay -- <replay.json> --trace-digest=qa/reports/traces/a.jsonl --snapshots-dir=qa/reports/traces/snapsA
@@ -193,19 +194,19 @@ npm run ci:full
 binding-of-Duoduo/
 ├─ game/                          Godot 4.7.2 工程（project.godot 含 Input Map / export_presets.cfg 含 Web + WebQA）
 │  ├─ autoload/                   Config / Rng / Controls / EventBus / GameState / SpriteFactory / AudioDirector / QaBridge
-│  ├─ data/                       角色、36 件道具、5 池（item_pools）、3 套装（sets）、消耗品、敌人、Boss 招式表（bosses）、诅咒、24 组协同、房间词缀、精英词缀、房间规则（room_rules）、楼层表（floors）、房间类型表（rooms）、契约（contracts）、挑战（challenges）、交易（deals）
+│  ├─ data/                       角色（4，含隐藏糖糖）、36 件道具、5 池（item_pools）、4 套装（sets）、消耗品、敌人、Boss 招式表（bosses）、诅咒、24 组协同、房间词缀（7）、精英词缀、房间规则（room_rules）、楼层表（floors）、房间类型表（rooms）、契约（contracts）、挑战（challenges）、交易（deals）
 │  ├─ systems/                    战斗、道具效果、构筑解析（build_resolver）、经济/半心（economy）、商店/交易（shop_system）、地牢生成器 v2、深潜协议、modifiers、endings、seed_codec、daily、meta_store、digest（快照/摘要 v4）、replay（v4）、failure_bundle、位图字体
 │  ├─ scenes/                     主场景、世界绘制、HUD、实体（player/enemy/pickups/projectiles）与特效
 │  ├─ cli/                        cli_main.tscn（轻量无头场景）、cli_runner.gd、run_session.gd、bots.gd
 │  ├─ qa_tests/                   P2 运行时测试场景与断言（unit/scene/prop/boss/perf）
-│  ├─ assets/sprites/             234 张基线像素精灵（含 25 组 6 帧与 36 个池道具图标）+ sprites.json
-│  ├─ assets/sprites_hd/          234 张高分辨率/精修精灵 + 报告
+│  ├─ assets/sprites/             246 张基线像素精灵（含 27 组 6 帧与 36 个池道具图标）+ sprites.json
+│  ├─ assets/sprites_hd/          246 张高分辨率/精修精灵 + 报告
 │  ├─ assets/font/                Fusion Pixel 12px TTF + OFL 许可 + ASCII 5x7 位图字模
 │  ├─ web/serve.mjs               零依赖本地静态服务器（支持端口与 --dir）
 │  └─ build/                      导出产物（gitignore）：web/ 与 web-qa/
 ├─ qa/
 │  ├─ tools/                      配置守卫、资产/6 帧/池道具图标脚本、像素 QA、浏览器/GPU/音频/性能 QA（含 web_bridge_check.mjs）
-│  ├─ replay/                     replay-v4.schema.json、example-replay-v4.json
+│  ├─ replay/                     replay-v5.schema.json、example-replay-v5.json
 │  ├─ sim/                        matrix.json、sweep.mjs（P3-D 批量仿真入口）
 │  └─ reports/                    生成报告/截图/失败包/验收产物（gitignore）
 ├─ scripts/
@@ -251,14 +252,14 @@ binding-of-Duoduo/
 
 ## 确定性边界（摘要）
 
-- 保证（同一构建/本机）：同种子 + 同角色/配置 + 同初始配置 + 同逐 tick 输入脚本 → 同 `snapshot-v4` 摘要（检查点每 60 tick + 终局）。`runConfig` 固化契约/挑战/修正器/解锁哈希/每日日期；`run` 含交易/结局/发现等 P3-C/D 状态；玩法随机流 `generation/combat/loot` 进摘要；`bot`（输入已录制固化）与 `presentation`（纯表现）不进摘要；构建信息/时间/绝对路径/实时档案不进摘要。
+- 保证（同一构建/本机）：同种子 + 同角色/配置 + 同初始配置 + 同逐 tick 输入脚本 → 同 `snapshot-v5` 摘要（检查点每 60 tick + 终局）。`runConfig` 固化契约/挑战/修正器/解锁哈希/每日日期；`run` 含交易/结局/发现等 P3-C/D 状态；玩法随机流 `generation/combat/loot` 进摘要；`bot`（输入已录制固化）与 `presentation`（纯表现）不进摘要；构建信息/时间/绝对路径/实时档案不进摘要。
 - 明确未覆盖：渲染帧率、粒子、相机、音效、HUD 动画；浏览器 E2E-09～13 未执行；部分新协同/被动只有组合断言或静态接线；跨平台/跨机器浮点一致性（未实测，回放拒绝不同 Godot 版本）。平衡报告仅为 GreedyBot/ExplorerBot 规则代理小样本，不代表人类难度。
 - 完整规格、白名单、回放/失败包字段、重开清理清单、BUG-0005 分支房实测与 15×9 边界审计结论见 [`docs/determinism.md`](docs/determinism.md)；实测数字见 [`docs/qa/quality-report.md`](docs/qa/quality-report.md)。
 
 ## 字体、素材与 AI 声明
 
 - **字体**：中文使用 TakWolf 的 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font) `12px proportional zh_Hans`（release `2026.11.10`），许可为 **SIL OFL 1.1**。字体文件与原始许可文本随包放在 `game/assets/font/`（`fusion-pixel-12px-proportional-zh_hans.ttf`、`FusionPixel-OFL.txt`、`FusionPixel-LICENSES/` 下的第三方 OFL/Galmuri 许可、`NOTICE.md`）。旧的中文黑体 `SimHei.ttf` 已移除。ASCII 使用仓库内 5x7 位图字模 `bitmap5x7.json`。
-- **像素素材**：`game/assets/sprites/` 与 `game/assets/sprites_hd/` 下各 **234 张** PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修（含 36 个池道具图标与契约商人 NPC、P3-B 新增 12 个图标、Boss 扩展新增 boss4/5/6 各 6 帧）；含 25 个角色/敌人基础组 × 6 帧（行走 0..3 / 攻击 4 / 受击 5）。P0 用新的原创角色设计（朵朵：粉脸 + 头顶金色小花 + 青绿背带裤；蓝豆：蓝色豆子 + 双叶嫩芽 + 橙围巾；卷卷：淡紫云朵羊 + 金色弯角 + 绿背带裤）重绘三角色 HD 帧与对应基线图。
+- **像素素材**：`game/assets/sprites/` 与 `game/assets/sprites_hd/` 下各 **246 张** PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修（含 36 个池道具图标与契约商人 NPC、P3-B 新增 12 个图标、Boss 扩展新增 boss4/5/6 各 6 帧、糖糖 12 帧）；含 27 个角色/敌人基础组 × 6 帧（行走 0..3 / 攻击 4 / 受击 5）。P0 用新的原创角色设计（朵朵：粉脸 + 头顶金色小花 + 青绿背带裤；蓝豆：蓝色豆子 + 双叶嫩芽 + 橙围巾；卷卷：淡紫云朵羊 + 金色弯角 + 绿背带裤）重绘三角色 HD 帧与对应基线图；P3-L 新增糖糖（棕发小男孩、黄色雨衣、糖纸小包）。
 - **音频**：仓库不含任何外部音频文件，音效/BGM 由 `game/autoload/audio_director.gd` 运行时合成。
 - **AI 使用**：代码、像素绘制算法、工具脚本与文档在 AI 编程助手辅助下生成/改写，由用户给出需求、视觉取舍与验收结论；未使用文生图/图生视频模型。详见 [`docs/ai-usage.md`](docs/ai-usage.md) 与 [`docs/asset-sources.md`](docs/asset-sources.md)。
 - **授权说明**：仓库目前未附整体开源许可证（`package.json` 标为 `UNLICENSED`），代码与原创美术的授权方式待作者确认；字体按 OFL 1.1 随附许可。公开前请自行完成名称查重与商标/著作权风险评估。
@@ -270,19 +271,21 @@ binding-of-Duoduo/
 - [docs/architecture.md](docs/architecture.md) — 工程结构、autoload、固定 tick/输入/确定性数据流、CLI 与 QA 工具链
 - [docs/determinism.md](docs/determinism.md) — P1 确定性规格、随机流/输入/tick/快照/回放/失败包、白名单与实测表
 - [docs/qa/test-plan.md](docs/qa/test-plan.md) — 测试计划（P1 + P2 + P3-S + P3-A 实测、P3-B～D 当前实现与限制）
-- [docs/qa/test-cases.md](docs/qa/test-cases.md) — 自动化检查与用例结果清单（P0/P1/P2/P3-S/P3-A/P3-B～D 实测 + 人工未执行项）
+- [docs/qa/test-cases.md](docs/qa/test-cases.md) — 自动化检查与用例结果清单（P0/P1/P2/P3-S/P3-A/P3-B～D/P3-L 实测 + 人工未执行项）
 - [docs/qa/bug-report.md](docs/qa/bug-report.md) — 缺陷记录、P1/P2 修复闭环与排查结论
-- [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 + P2 + P3-S + P3-A + P3-B/C/D 实测质量报告（含限制）
-- [docs/qa/balance-report.md](docs/qa/balance-report.md) — P3 小样本健壮性/平衡冒烟报告（GreedyBot 规则代理）
-- [docs/qa/p3-sweep-report.md](docs/qa/p3-sweep-report.md) — P3-D 小矩阵批量仿真报告（ExplorerBot；26 局，0 通关 / 16 死亡 / 10 超时 / 0 错误）
-- [docs/item-catalog.md](docs/item-catalog.md) — 36 件池道具、24 协同、3 套装与角色初始物目录
+- [docs/qa/quality-report.md](docs/qa/quality-report.md) — P1 + P2 + P3-S + P3-A + P3-B/C/D + P3-L/质量缺口实测质量报告（含限制）
+- [docs/qa/balance-report.md](docs/qa/balance-report.md) — P3 小样本健壮性/平衡冒烟报告（GreedyBot 规则代理；v0.5.0 历史）
+- [docs/qa/p3-sweep-report.md](docs/qa/p3-sweep-report.md) — P3-D 小矩阵批量仿真报告（ExplorerBot；v0.5.0 历史；26 局，0 通关 / 16 死亡 / 10 超时 / 0 错误）
+- [docs/item-catalog.md](docs/item-catalog.md) — 36 件池道具、24 协同、4 套装与角色初始物目录
 - [docs/adr/0001-p3-s-item-pools-and-build.md](docs/adr/0001-p3-s-item-pools-and-build.md) / [0002-p3-s-half-heart-shop-and-deal.md](docs/adr/0002-p3-s-half-heart-shop-and-deal.md) — P3-S 设计与取舍
 - [docs/adr/0004-map-generation-rules.md](docs/adr/0004-map-generation-rules.md) — P3-A 楼层表、生成器 v2 与房间生态骨架
 - [docs/adr/0005-p3-a-extra-bosses.md](docs/adr/0005-p3-a-extra-bosses.md) — P3-A+ 额外 Boss 阵容
 - [docs/adr/0006-health-economy-and-deals.md](docs/adr/0006-health-economy-and-deals.md) — P3-C 天使/恶魔、炸弹破岩/隐藏门、诅咒/牺牲
 - [docs/adr/0007-modifiers-meta-progression.md](docs/adr/0007-modifiers-meta-progression.md) — P3-D 修正器/契约/挑战/结局/种子码/每日/档案/批量仿真
 - [docs/adr/0008-p3-b-items-synergies-sets.md](docs/adr/0008-p3-b-items-synergies-sets.md) — P3-B 36 道具/24 协同/3 套装
-- [qa/replay/replay-v4.schema.json](qa/replay/replay-v4.schema.json) — 回放 JSON Schema；示例 [example-replay-v4.json](qa/replay/example-replay-v4.json)（`ruleset-p3-5`）
+- [docs/adr/0009-p3-l-expansion.md](docs/adr/0009-p3-l-expansion.md) — P3-L 糖糖/宝库/雷暴/凶暴
+- [docs/adr/0010-p3-quality-gaps.md](docs/adr/0010-p3-quality-gaps.md) — E2E-09～13/独立断言/诅咒支付/霜爆修复
+- [qa/replay/replay-v5.schema.json](qa/replay/replay-v5.schema.json) — 回放 JSON Schema；示例 [example-replay-v5.json](qa/replay/example-replay-v5.json)（`ruleset-p3-6`）
 
 ## 致谢
 

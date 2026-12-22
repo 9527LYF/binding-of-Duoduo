@@ -19,9 +19,11 @@ const CHALLENGE_MIN_FLOOR := 2
 const SACRIFICE_MIN_FLOOR := 2
 const SACRIFICE_CHANCE := 0.35
 const ELITE_MIN_FLOOR := 2
+const VAULT_MIN_FLOOR := 2
+const VAULT_CHANCE := 0.25
 const SECRET_MIN_NORMAL_NEIGHBORS := 2
 const REQUIRED_ONCE := ["start", "boss", "item", "treasure", "shop", "secret"]
-const AT_MOST_ONCE := ["challenge", "curse", "sacrifice", "elite", "deal"]
+const AT_MOST_ONCE := ["challenge", "curse", "sacrifice", "elite", "deal", "vault"]
 
 static func is_challenge(room: Dictionary) -> bool:
 	return String(room.get("type", "")) == "challenge"
@@ -35,6 +37,11 @@ static func should_spawn_sacrifice(floor_n: int) -> bool:
 	if floor_n < SACRIFICE_MIN_FLOOR:
 		return false
 	return Rng.chance("generation", SACRIFICE_CHANCE)
+
+static func should_spawn_vault(floor_n: int) -> bool:
+	if floor_n < VAULT_MIN_FLOOR:
+		return false
+	return Rng.chance("generation", VAULT_CHANCE)
 
 ## P3-A 骨架：只初始化房间状态容器；半心支付与领奖在 P3-C 实现（复用 Economy.pay_half_heart）。
 static func init_curse_room(room: Dictionary) -> void:

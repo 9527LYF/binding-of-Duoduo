@@ -1432,11 +1432,7 @@ func _draw_player() -> void:
 	var p: Dictionary = GameState.player
 	if p.is_empty():
 		return
-	var key := "heroDuoduo"
-	if String(p["id"]) == "landou":
-		key = "heroLandou"
-	elif String(p["id"]) == "juanjuan":
-		key = "heroJuanjuan"
+	var key := Characters.hero_key(String(p["id"]))
 	if int(p["facedir"]) < 0:
 		key += "F"
 	var fly := bool(p.get("fly", false))
@@ -1678,11 +1674,7 @@ func _draw_player_plain() -> void:
 	var p: Dictionary = GameState.player
 	if p.is_empty():
 		return
-	var key := "heroDuoduo"
-	if String(p["id"]) == "landou":
-		key = "heroLandou"
-	elif String(p["id"]) == "juanjuan":
-		key = "heroJuanjuan"
+	var key := Characters.hero_key(String(p["id"]))
 	if int(p["facedir"]) < 0:
 		key += "F"
 	if bool(p.get("fly", false)):

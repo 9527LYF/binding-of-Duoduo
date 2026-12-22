@@ -2,7 +2,7 @@ extends RefCounted
 ## 无头仿真 / 回放 / 冒烟 CLI 驱动（在 Godot 主场景加载、autoload 就绪后由 main.gd 调用）。
 ## 用法（通常经 scripts/cli/*.mjs 包装器调用以捕获引擎 stderr 并扫描未预期错误）：
 ##   godot --headless --path game -- --sim --seeds=1-10 --character=rotate --bot=greedy --max-ticks=18000 --out=qa/reports/sim.jsonl
-##   godot --headless --path game -- --replay=qa/replay/example-replay-v4.json --out=qa/reports/replay-result.json
+##   godot --headless --path game -- --replay=qa/replay/example-replay-v5.json --out=qa/reports/replay-result.json
 ##   godot --headless --path game -- --smoke
 ## 退出码：0 成功；1 运行失败/摘要不一致；2 参数或回放结构错误；3 回放版本不匹配。
 
@@ -624,7 +624,7 @@ static func _run_sim(main: Node, opts: Dictionary) -> int:
 					need_bundle = true
 			if need_bundle:
 				var digest_info := {
-					"schemaVersion": "digest-v4",
+					"schemaVersion": "digest-v5",
 					"kind": "digest_mismatch" if not expect_digest.is_empty() else "replay_write_failed",
 					"expectedDigest": expect_digest,
 					"actualDigest": session.last_digest,
@@ -1002,7 +1002,7 @@ static func _run_replay(main: Node, opts: Dictionary) -> int:
 					if parsed is Dictionary:
 						field_diff = Digest.diff_snapshots(parsed, failure_snapshot, 80)
 		var digest_info := {
-			"schemaVersion": "digest-v4",
+			"schemaVersion": "digest-v5",
 			"kind": str(first.get("kind", "")),
 			"firstMismatch": first,
 			"mismatches": mismatches,
@@ -1274,6 +1274,16 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 		violations.append("第二章前不应生成诅咒房")
 	if floor_n < RoomRules.SACRIFICE_MIN_FLOOR and int(types.get("sacrifice", 0)) > 0:
 		violations.append("1-1 不应生成牺牲房")
+	if floor_n < RoomRules.VAULT_MIN_FLOOR and int(types.get("vault", 0)) > 0:
+		violations.append("1-1 不应生成宝库房")
+	var main_path_keys: Array = GameState.world.get("mainPath", [])
+	for rk_v in keys_in_order:
+		var rv: Dictionary = rooms[rk_v]
+		if String(rv.get("type", "")) == "vault":
+			if DungeonGenerator._degree(rv) != 1:
+				violations.append("%s 宝库房不是死路" % rk_v)
+			if main_path_keys.has(rk_v):
+				violations.append("%s 宝库房占用了 Boss 主干" % rk_v)
 	if floor_n >= RoomRules.ELITE_MIN_FLOOR and int(types.get("elite", 0)) != 1:
 		violations.append("精英房缺失（1-2 起每层 1 间）: %d" % int(types.get("elite", 0)))
 	var deal_count := int(types.get("deal", 0))

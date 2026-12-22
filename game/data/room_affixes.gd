@@ -8,6 +8,7 @@ const DEFS := [
 	{"key": "swarm", "cn": "蜂拥", "desc": "敌人数量 +2", "weight": 0.9, "min_floor": 1},
 	{"key": "volatile", "cn": "易怒", "desc": "敌人残血时移速 +45%", "weight": 0.9, "min_floor": 2},
 	{"key": "pitch", "cn": "晦暗", "desc": "视野收缩，小心暗处", "weight": 0.8, "min_floor": 2},
+	{"key": "fierce", "cn": "凶暴", "desc": "敌人伤害 +1", "weight": 0.8, "min_floor": 2},
 ]
 
 const CHANCE := 0.65
@@ -46,3 +47,5 @@ static func apply_spawn(room: Dictionary, e: Dictionary) -> void:
 			e["ward"] = int(e.get("ward", 0)) + 2
 		"volatile":
 			e["volatile"] = true
+		"fierce":
+			e["dmg"] = int(e.get("dmg", 1)) + 1

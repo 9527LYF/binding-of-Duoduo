@@ -18,6 +18,11 @@ const DEFS := [
 		"pieces": ["luckycat", "magnet", "soulshard"],
 		"desc": "3 件：拾取红心/魂心后 3 秒内伤害 +20%、射速 +20%（可刷新不叠加）",
 	},
+	{
+		"key": "storm", "cn": "雷暴",
+		"pieces": ["thunder", "coil", "battery"],
+		"desc": "3 件：雷击额外命中 1 个敌人；连锁线圈额外电击 1 个目标",
+	},
 ]
 
 static func pieces_of(key: String) -> Array:
@@ -56,3 +61,19 @@ static func has_set(p: Dictionary, key: String) -> bool:
 
 static func count(p: Dictionary) -> int:
 	return (p.get("sets", {}) as Dictionary).size()
+
+## 每套的 0/3 进度，供 HUD 与 QA Bridge 只读展示。
+static func progress(p: Dictionary) -> Array:
+	var owned: Dictionary = p.get("owned", {}) as Dictionary
+	var out: Array = []
+	for d in DEFS:
+		var have := 0
+		var pieces: Array = d["pieces"]
+		for piece in pieces:
+			if owned.has(String(piece)):
+				have += 1
+		out.append({
+			"key": String(d["key"]), "cn": String(d["cn"]),
+			"have": have, "need": pieces.size(), "active": have == pieces.size(),
+		})
+	return out

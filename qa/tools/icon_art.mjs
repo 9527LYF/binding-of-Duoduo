@@ -515,9 +515,75 @@ function drawJuanjuan(c, w, h, frame, flip) {
   blitHero(c, t, w, h, flip);
 }
 
+// 糖糖：棕发小男孩——黄色雨衣 + 斜挎糖纸小包，行走时脚步与围巾摆动。
+// 6 帧：0..3 四帧行走，4 攻击，5 受击。
+function drawTangtang(c, w, h, frame, flip) {
+  const t = canvas(w, h);
+  const atk = frame === 4;
+  const hurt = frame === 5;
+  const b = (frame === 1 || frame === 3 || hurt) ? 1 : 0;
+  const lf = frame === 2 ? 1 : 0;
+  const rf = frame === 3 ? 1 : 0;
+  const coat = [255, 206, 92], coatHi = [255, 234, 164], coatDk = [198, 138, 48];
+  const hair = [112, 74, 48], hairHi = [158, 108, 68], hairDk = [74, 46, 34];
+  const skin = [255, 226, 198], skinDk = [220, 160, 142];
+  const pants = [70, 82, 118], boot = [74, 52, 46];
+  const bag = [156, 96, 54], bagHi = [206, 144, 78];
+  // 小靴与裤腿（行走交替抬脚，受击并拢）
+  box(t, 8, 22 + b - lf, 3, 3, boot);
+  box(t, 13, 22 + b - rf, 3, 3, boot);
+  box(t, 8, 20 + b, 3, 2, pants);
+  box(t, 13, 20 + b, 3, 2, pants);
+  // 黄色雨衣
+  box(t, 6, 15 + b, 12, 5, coat);
+  box(t, 5, 19 + b, 14, 3, coat);
+  box(t, 5, 22 + b, 14, 1, coatDk);
+  box(t, 12, 15 + b, 1, 5, coatDk);
+  put(t, 12, 18 + b, coatHi);
+  // 手臂：行走摆臂 / 攻击前伸 / 受击上抬
+  if (atk) {
+    box(t, 3, 17 + b, 4, 3, coat); put(t, 2, 17 + b, coatHi);
+    box(t, 18, 15 + b, 4, 3, coat); put(t, 22, 15 + b, coatHi);
+  } else if (hurt) {
+    box(t, 3, 15 + b, 3, 3, coat); box(t, 18, 15 + b, 3, 3, coat);
+    put(t, 3, 15 + b, coatHi); put(t, 20, 15 + b, coatHi);
+  } else {
+    const sw = frame === 2 ? 1 : (frame === 3 ? -1 : 0);
+    box(t, 3, 17 + b + sw, 3, 3, coat);
+    box(t, 18, 17 + b - sw, 3, 3, coat);
+    put(t, 3, 19 + b + sw, coatDk); put(t, 20, 19 + b - sw, coatDk);
+  }
+  // 斜挎糖纸小包与肩带
+  line(t, 15, 15 + b, 18, 19 + b, bagHi, 1);
+  box(t, 17, 18 + b, 5, 5, bag);
+  box(t, 18, 19 + b, 3, 2, bagHi);
+  put(t, 17, 22 + b, bagHi); put(t, 19, 20 + b, coatHi);
+  // 棕色短发、脸与刘海
+  disc(t, 12, 8 + b, 6, hair);
+  disc(t, 8, 5 + b, 2, hairHi); disc(t, 13, 4 + b, 2, hairHi); disc(t, 16, 6 + b, 2, hairDk);
+  ellipse(t, 12, 11 + b, 5, 4, skin);
+  box(t, 7, 7 + b, 2, 2, hairHi); box(t, 11, 6 + b, 3, 2, hair); box(t, 15, 7 + b, 2, 2, hairDk);
+  box(t, 5, 10 + b, 2, 2, skin); box(t, 17, 10 + b, 2, 2, skin);
+  // 眼睛与表情
+  if (hurt) {
+    line(t, 8, 11 + b, 10, 11 + b, P.K);
+    line(t, 14, 11 + b, 16, 11 + b, P.K);
+    box(t, 11, 14 + b, 2, 2, skinDk);
+  } else if (atk) {
+    box(t, 8, 10 + b, 2, 1, P.K); box(t, 14, 10 + b, 2, 1, P.K);
+    put(t, 9, 10 + b, P.W); put(t, 15, 10 + b, P.W);
+    box(t, 11, 13 + b, 3, 2, skinDk); put(t, 12, 13 + b, [110, 60, 64]);
+  } else {
+    box(t, 8, 10 + b, 2, 2, P.K); box(t, 14, 10 + b, 2, 2, P.K);
+    if (frame === 1 || frame === 3) { put(t, 9, 10 + b, P.W); put(t, 15, 10 + b, P.W); }
+    box(t, 11, 13 + b, 2, 1, skinDk);
+  }
+  blitHero(c, t, w, h, flip);
+}
+
 const HERO = {};
 for (const [base, painter] of Object.entries({
-  heroDuoduo: drawDuoduo, heroLandou: drawLandou, heroJuanjuan: drawJuanjuan,
+  heroDuoduo: drawDuoduo, heroLandou: drawLandou, heroJuanjuan: drawJuanjuan, heroTangtang: drawTangtang,
 })) {
   for (const frame of [0, 1, 2, 3, 4, 5]) {
     HERO[`${base}_${frame}`] = (c, w, h) => painter(c, w, h, frame, false);
@@ -667,7 +733,7 @@ const ROOM = {
 };
 
 export const ART_TARGETS = {};
-for (const base of ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF']) {
+for (const base of ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF', 'heroTangtang', 'heroTangtangF']) {
   for (const frame of [0, 1, 2, 3, 4, 5]) ART_TARGETS[`${base}_${frame}`] = [24, 26];
 }
 ART_TARGETS.doorClosed = [28, 60];
@@ -693,7 +759,7 @@ export function drawIcon(key, w, h) {
   return c;
 }
 
-export { canvas, ink, drawDuoduo, drawLandou, drawJuanjuan };
+export { canvas, ink, drawDuoduo, drawLandou, drawJuanjuan, drawTangtang };
 
 /* ---------------- PNG（RGBA8 / filter 0，零依赖） ---------------- */
 const CRC = (() => {

@@ -1168,5 +1168,65 @@
     "file": "itemIcons_coil.png",
     "w": 14,
     "h": 14
+  },
+  "heroTangtang_0": {
+    "file": "heroTangtang_0.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtang_1": {
+    "file": "heroTangtang_1.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtang_2": {
+    "file": "heroTangtang_2.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtang_3": {
+    "file": "heroTangtang_3.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtang_4": {
+    "file": "heroTangtang_4.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtang_5": {
+    "file": "heroTangtang_5.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtangF_0": {
+    "file": "heroTangtangF_0.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtangF_1": {
+    "file": "heroTangtangF_1.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtangF_2": {
+    "file": "heroTangtangF_2.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtangF_3": {
+    "file": "heroTangtangF_3.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtangF_4": {
+    "file": "heroTangtangF_4.png",
+    "w": 16,
+    "h": 21
+  },
+  "heroTangtangF_5": {
+    "file": "heroTangtangF_5.png",
+    "w": 16,
+    "h": 21
   }
 }

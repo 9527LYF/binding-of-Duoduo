@@ -9,8 +9,9 @@ static func seed_for(date_utc: String) -> int:
 
 static func character_for(date_utc: String) -> String:
 	var h := (SALT + "character:" + Config.RULESET_VERSION + ":" + date_utc).sha256_text()
-	var idx := h.substr(0, 2).hex_to_int() % Characters.count()
-	return String(Characters.by_index(idx)["id"])
+	var base := Characters.base_ids()
+	var idx := h.substr(0, 2).hex_to_int() % base.size()
+	return String(base[idx])
 
 static func config_for(date_utc: String) -> Dictionary:
 	return {

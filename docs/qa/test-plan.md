@@ -118,7 +118,7 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 | P3-S 模拟平衡不代表真人体验 | 误把 GreedyBot 数据当难度结论 | `docs/qa/balance-report.md` 明确标注 12 局小样本与 Bot 局限；P3-D 才做批量矩阵；未宣称人类通关率 |
 | AI 生成代码与资产 | 公开合规追问 | `docs/ai-usage.md` 如实声明；用户确认授权与查重 |
 
-## 8. P3-B/C/D 当前实现与实测（v0.5.0 / ruleset-p3-5，2026-12-23）
+## 8. P3-B/C/D 历史实现与实测（v0.5.0 / ruleset-p3-5，2026-12-23）
 
 - 范围：36 件池道具（8 主动）/24 协同/3 套装/角色初始物；天使/恶魔交易、炸弹破岩/隐藏门、诅咒/牺牲支付；`Modifiers`/5 契约/6 挑战/3 结局/种子码/每日/档案/历史/解锁/`ExplorerBot`/标题 UI/批量仿真。
 - 设计文档：`docs/item-catalog.md`、`docs/adr/0006-health-economy-and-deals.md`、`0007-modifiers-meta-progression.md`、`0008-p3-b-items-synergies-sets.md`；规格/实测 `docs/determinism.md` §15；质量报告 §13。
@@ -128,3 +128,14 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
   - `npm run test:p3-sweep`：26 局小矩阵（3 角色 × 5 种子 ExplorerBot 基线 + 6 挑战 + 3 契约 + 2 每日，maxTicks 7200）→ **0 通关 / 16 死亡 / 10 超时 / 0 错误**，4 局到第 2 层；报告 `docs/qa/p3-sweep-report.md`、`p3-sweep-summary.json`、`p3-sweep-runs.csv`；原始 JSONL 在 `qa/reports/p3/`（忽略）。Bot 是规则代理，不代表人类通关率。
   - `npm run test:p3-balance`：重跑 GreedyBot 12 局报告（见 `docs/qa/balance-report.md`）。
 - 未执行/限制：浏览器 E2E-09～13（标题元信息/种子码输入、档案刷新持久化、清空历史）、`ci:quick`/`ci:full`、GPU/音频、`verify_p1` 200 局重验收；部分新协同/被动仅有组合断言；诅咒房进入支付未做独立场景；`ExplorerBot` 未优化复杂 Boss 躲避。以上不得写成已验证。
+
+## 9. P3-L 与 P3 质量缺口当前实现（v0.6.0 / ruleset-p3-6，2026-12-23）
+
+- 范围：糖糖（隐藏角色）、宝库房、雷暴套装、凶暴词缀；E2E-09～13、新协同/被动独立行为断言、诅咒房进入支付场景；修复霜星+暴风雪霜爆重复触发。
+- 设计：`docs/adr/0009-p3-l-expansion.md`、`docs/adr/0010-p3-quality-gaps.md`；确定性规格 `docs/determinism.md` §16；质量报告 §14。
+- 实测：
+  - `npm run test:guards` **135/135**（静态，非运行时）；`npm run test:runtime` **110/110**（unit 83、scene 12、prop 5、boss 7、perf 3），0 引擎错误。
+  - `npm run test:prop` 500 种子×6 层 = 3000 层 0 违反；`npm run test:smoke` PASS；`npm run qa:sprites` **246 张/27 组**；`npm run qa:hero-art` **48/48**；`npm run qa:bridge` **13/13**。
+  - `node scripts/cli/replay.mjs qa/replay/example-replay-v5.json` PASS（seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p3-6`；final `e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f`，6 checkpoints）。
+  - `node scripts/cli/e2e_playwright.mjs --suite=p3d`：**5/5 PASS**（每日/历史、种子码、契约/6 挑战、档案持久化/清空确认、HUD 字段；P3-D 用例 repeat=1，关键路径仍默认 3 连）。
+- 明确未做：深层模式、AI 失败分诊、真人试玩、平衡评审、`test:p3-sweep`/`test:p3-balance` 重跑、nightly/跨平台/GPU/音频/实体手机。v0.5.0 的 sweep/balance 报告只作历史样本。

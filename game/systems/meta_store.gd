@@ -6,6 +6,7 @@ const PROFILE_SCHEMA := 1
 const HISTORY_SCHEMA := 1
 const HISTORY_LIMIT := 50
 const LOCKED := {"turret": "unlock_win", "lullaby": "unlock_runs", "coil": "unlock_items"}
+const BASE_CHARACTERS := ["duoduo", "landou", "juanjuan"]
 
 static var base_dir: String = "user://"
 
@@ -50,6 +51,7 @@ static func default_profile() -> Dictionary:
 		"schema": PROFILE_SCHEMA,
 		"discoveredItems": [], "discoveredEnemies": [], "discoveredRooms": [],
 		"endings": [], "bestChallenges": {}, "unlockedItems": default_unlocked_items(),
+		"unlockedCharacters": BASE_CHARACTERS.duplicate(),
 		"runs": 0, "wins": 0,
 	}
 
@@ -67,6 +69,13 @@ static func _normalize_profile(raw: Dictionary) -> Dictionary:
 				unlocked.append(String(id))
 		unlocked.sort()
 		p["unlockedItems"] = unlocked
+	if raw.get("unlockedCharacters") is Array:
+		var chars := _str_array(raw["unlockedCharacters"])
+		for cid in BASE_CHARACTERS:
+			if not chars.has(String(cid)):
+				chars.append(String(cid))
+		chars.sort()
+		p["unlockedCharacters"] = chars
 	p["runs"] = int(raw.get("runs", 0))
 	p["wins"] = int(raw.get("wins", 0))
 	return p
@@ -85,6 +94,14 @@ static func evaluate_unlocks(profile: Dictionary) -> Dictionary:
 		unlocked.append("coil")
 	unlocked.sort()
 	profile["unlockedItems"] = unlocked
+	var chars := _str_array(profile.get("unlockedCharacters", BASE_CHARACTERS))
+	for cid in BASE_CHARACTERS:
+		if not chars.has(String(cid)):
+			chars.append(String(cid))
+	if int(profile.get("wins", 0)) >= 1 and not chars.has("tangtang"):
+		chars.append("tangtang")
+	chars.sort()
+	profile["unlockedCharacters"] = chars
 	return profile
 
 static func _backup_corrupt(path: String) -> void:
@@ -139,6 +156,14 @@ static func hash_for(ids: Array) -> String:
 
 static func unlocked_items(profile: Dictionary) -> Array:
 	return _str_array(profile.get("unlockedItems", default_unlocked_items()))
+
+static func unlocked_characters(profile: Dictionary) -> Array:
+	var out := _str_array(profile.get("unlockedCharacters", BASE_CHARACTERS))
+	for cid in BASE_CHARACTERS:
+		if not out.has(String(cid)):
+			out.append(String(cid))
+	out.sort()
+	return out
 
 static func default_history() -> Dictionary:
 	return {"schema": HISTORY_SCHEMA, "runs": []}

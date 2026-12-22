@@ -12,7 +12,7 @@ const SPR = path.join(GAME_DIR, 'assets', 'sprites');
 const mapPath = path.join(SPR, 'sprites.json');
 const map = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
 
-const HERO_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF'];
+const HERO_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF', 'heroTangtang', 'heroTangtangF'];
 const ENEMY_BASES = ['piglet', 'ducky', 'bird', 'wolf', 'snail', 'frog', 'spider', 'bat',
   'wraith', 'golem', 'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'];
 
@@ -119,15 +119,18 @@ function saveSprite(key, img) {
 
 let heroAdded = 0;
 let enemyAdded = 0;
+const heroRef = map['heroDuoduo_0'];
+if (!heroRef) throw new Error('缺少角色参考尺寸 heroDuoduo_0');
 
 for (const base of HERO_BASES) {
-  if (!map[`${base}_0`] || !map[`${base}_1`]) throw new Error(`缺少角色基础帧: ${base}`);
-  for (const frame of [2, 3, 4, 5]) {
+  for (const frame of [0, 1, 2, 3, 4, 5]) {
     const key = `${base}_${frame}`;
     if (!ART_TARGETS[key]) throw new Error(`ART_TARGETS 缺少 ${key}`);
+    if (frame < 2 && map[key]) continue;
     const hd = drawIcon(key, ART_TARGETS[key][0], ART_TARGETS[key][1]);
     if (!hd) throw new Error(`drawIcon 无输出: ${key}`);
-    const baseImg = downsampleNearest(hd, map[`${base}_0`].w, map[`${base}_0`].h);
+    const ref = map[`${base}_0`] || heroRef;
+    const baseImg = downsampleNearest(hd, ref.w, ref.h);
     saveSprite(key, baseImg);
     heroAdded++;
   }

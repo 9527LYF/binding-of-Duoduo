@@ -1,8 +1,8 @@
 extends RefCounted
-## replay-v4 读写与校验（无第三方依赖；完整 JSON Schema 见 qa/replay/replay-v4.schema.json）。
+## replay-v5 读写与校验（无第三方依赖；完整 JSON Schema 见 qa/replay/replay-v5.schema.json）。
 ## 回放只认文件内固化配置，不读取实时档案/系统日期；版本不匹配返回 code=3，结构错误返回 code=2。
 
-const Schema := "replay-v4"
+const Schema := "replay-v5"
 
 static func godot_version() -> String:
 	var v := Engine.get_version_info()
@@ -47,8 +47,8 @@ static func validate(data: Variant) -> Dictionary:
 		"schemaVersion": Schema,
 		"rulesetVersion": Config.RULESET_VERSION,
 		"contentVersion": Config.CONTENT_VERSION,
-		"digestVersion": "digest-v4",
-		"snapshotVersion": "snapshot-v4",
+		"digestVersion": "digest-v5",
+		"snapshotVersion": "snapshot-v5",
 		"godotVersion": godot_version(),
 	}
 	for k in expect_versions.keys():

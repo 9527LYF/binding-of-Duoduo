@@ -18,10 +18,10 @@ const PLAY_ROWS := 9
 const ROOM_W := 272
 const ROOM_H := 176
 const DT := 1.0 / 60.0
-## 版本与时间基线（P3 完整版：6 层独立 Boss + 36 道具/24 协同/3 套装 + 天使/爆破/结局/挑战/契约/每日；历史见 docs/determinism.md）
-const GAME_VERSION := "0.5.0"
-const RULESET_VERSION := "ruleset-p3-5"
-const CONTENT_VERSION := "content-p3-4"
+## 版本与时间基线（P3-L：隐藏角色糖糖 + 宝库房 + 雷暴套装/凶暴词缀；历史见 docs/determinism.md）
+const GAME_VERSION := "0.6.0"
+const RULESET_VERSION := "ruleset-p3-6"
+const CONTENT_VERSION := "content-p3-5"
 const TICK_RATE := 60
 const MAX_HEARTS := 12          # 整心上限（显示/兼容口径）；半心模型上限见 MAX_RED_HALF
 const MAX_RED_HALF := 24        # 红心容器上限（半心单位 = 12 整心）
@@ -121,6 +121,7 @@ const HERO_ACCENTS := {
 	"duoduo": Color(1.0, 0.62, 0.70),
 	"landou": Color(1.0, 0.84, 0.42),
 	"juanjuan": Color(0.58, 0.82, 1.0),
+	"tangtang": Color(1.0, 0.79, 0.36),
 }
 const MINIMAP_COLORS := {
 	"start": Color(0.318, 0.647, 0.247),
@@ -134,6 +135,7 @@ const MINIMAP_COLORS := {
 	"elite": Color(0.95, 0.55, 0.22),
 	"curse": Color(0.68, 0.38, 0.88),
 	"sacrifice": Color(0.88, 0.25, 0.35),
+	"vault": Color(0.98, 0.76, 0.30),
 	"combat": Color(0.471, 0.471, 0.604),
 }
 const HUD_BG := Color(0.078, 0.078, 0.118)

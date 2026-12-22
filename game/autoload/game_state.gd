@@ -39,8 +39,10 @@ var titleChallenge: String = ""
 var titleDaily: String = ""
 var titleSeedOverride: int = -1
 var titleArchiveOpen: bool = false
+var titleClearHistoryConfirm: bool = false
 var titleSeedError: String = ""
 var unlocked_items: Array = []
+var unlocked_characters: Array = ["duoduo", "landou", "juanjuan"]
 var seenEnemies: Dictionary = {}
 var poolExhausted: int = 0
 var chainBudgetHits: int = 0
@@ -142,6 +144,9 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	floorDealBought = false
 	ending = ""
 	unlocked_items = (cfg.get("unlockedItems", []) as Array).duplicate()
+	unlocked_characters = (cfg.get("unlockedCharacters", Characters.base_ids()) as Array).duplicate()
+	if Characters.is_hidden(char_id) and not unlocked_characters.has(char_id):
+		unlocked_characters.append(char_id)
 	seenEnemies = {}
 	poolExhausted = 0
 	chainBudgetHits = 0
@@ -159,6 +164,7 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	doorDenyT = 0.0
 	roomToast = {}
 	nextRoomEnter = {}
+	titleClearHistoryConfirm = false
 	world = {}
 	room = {}
 	enemies = []
@@ -455,6 +461,18 @@ func unleash_rage() -> void:
 		for e in enemies:
 			Combat.hit_enemy(e, 14.0 + float(player["plusDmg"]), 0.0, false)
 			e["slow"] = maxf(float(e.get("slow", 0.0)), 2.0)
+	elif id == "tangtang":
+		player["invincible"] = maxf(float(player["invincible"]), 1.0)
+		add_shake(12.0)
+		AudioDirector.charge_up()
+		Effects.ring_wave(player["x"], player["y"])
+		Effects.ring_wave(player["x"], player["y"])
+		bullets.clear()
+		for e in enemies:
+			Combat.hit_enemy(e, 10.0 + float(player["plusDmg"]), 0.0, false)
+			if not bool(e.get("dead", false)):
+				e["slow"] = maxf(float(e.get("slow", 0.0)), 3.0)
+		Effects.world_text(player["x"], player["y"] - 26.0, "糖潮回响！")
 	else:
 		player["shield"] = 5.0
 		player["invincible"] = maxf(float(player["invincible"]), 0.8)

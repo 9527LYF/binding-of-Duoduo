@@ -1,0 +1,239 @@
+{
+  "schemaVersion": "replay-v5",
+  "gameVersion": "0.6.0",
+  "rulesetVersion": "ruleset-p3-6",
+  "contentVersion": "content-p3-5",
+  "godotVersion": "4.7.2.stable.official.ed1daf0bf",
+  "digestVersion": "digest-v5",
+  "snapshotVersion": "snapshot-v5",
+  "tickRate": 60,
+  "seed": 42,
+  "character": "duoduo",
+  "contracts": [],
+  "challenge": "",
+  "modifiers": {
+    "contracts": [],
+    "challenge": "",
+    "valid": true,
+    "errors": [],
+    "enemyHpMul": 1.0,
+    "enemyDmgAdd": 0,
+    "coinDropMul": 1.0,
+    "startBombsDelta": 0,
+    "redContainersDelta": 0,
+    "damageMul": 1.0,
+    "curseFromFloor1": false,
+    "eliteExtra": 0,
+    "eliteHpMul": 1.0,
+    "itemDrawDisabled": false,
+    "startRedHalf": 0,
+    "startItems": [],
+    "dealsDisabled": false,
+    "tickLimit": 0
+  },
+  "unlockSetHash": "fixture:none",
+  "dailyDate": "",
+  "settings": {},
+  "inputs": [
+    {
+      "tick": 120,
+      "action": "move_right",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "aim_right",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "rage",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "use_active",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "place_bomb",
+      "pressed": true
+    },
+    {
+      "tick": 120,
+      "action": "interact",
+      "pressed": true
+    },
+    {
+      "tick": 121,
+      "action": "rage",
+      "pressed": false
+    },
+    {
+      "tick": 121,
+      "action": "use_active",
+      "pressed": false
+    },
+    {
+      "tick": 121,
+      "action": "place_bomb",
+      "pressed": false
+    },
+    {
+      "tick": 121,
+      "action": "interact",
+      "pressed": false
+    },
+    {
+      "tick": 165,
+      "action": "aim_right",
+      "pressed": false
+    },
+    {
+      "tick": 165,
+      "action": "aim_down",
+      "pressed": true
+    },
+    {
+      "tick": 180,
+      "action": "move_right",
+      "pressed": false
+    },
+    {
+      "tick": 180,
+      "action": "move_down",
+      "pressed": true
+    },
+    {
+      "tick": 210,
+      "action": "aim_left",
+      "pressed": true
+    },
+    {
+      "tick": 210,
+      "action": "aim_down",
+      "pressed": false
+    },
+    {
+      "tick": 210,
+      "action": "interact",
+      "pressed": true
+    },
+    {
+      "tick": 211,
+      "action": "interact",
+      "pressed": false
+    },
+    {
+      "tick": 240,
+      "action": "move_left",
+      "pressed": true
+    },
+    {
+      "tick": 240,
+      "action": "move_down",
+      "pressed": false
+    },
+    {
+      "tick": 255,
+      "action": "aim_left",
+      "pressed": false
+    },
+    {
+      "tick": 255,
+      "action": "aim_up",
+      "pressed": true
+    },
+    {
+      "tick": 300,
+      "action": "move_left",
+      "pressed": false
+    },
+    {
+      "tick": 300,
+      "action": "move_up",
+      "pressed": true
+    },
+    {
+      "tick": 300,
+      "action": "aim_right",
+      "pressed": true
+    },
+    {
+      "tick": 300,
+      "action": "aim_up",
+      "pressed": false
+    },
+    {
+      "tick": 300,
+      "action": "interact",
+      "pressed": true
+    },
+    {
+      "tick": 301,
+      "action": "interact",
+      "pressed": false
+    },
+    {
+      "tick": 330,
+      "action": "use_active",
+      "pressed": true
+    },
+    {
+      "tick": 331,
+      "action": "use_active",
+      "pressed": false
+    },
+    {
+      "tick": 345,
+      "action": "aim_right",
+      "pressed": false
+    },
+    {
+      "tick": 345,
+      "action": "aim_down",
+      "pressed": true
+    }
+  ],
+  "initialDigest": "7f9d4c27bf86d75334b7cf4a55cc9fe246a5e68a71d9778cb12041cb9748bd7e",
+  "checkpoints": [
+    {
+      "tick": 60,
+      "digest": "140f0c9ad0edcc8dd3d7ed2c3f4ea1924d1ae01fbd4a283cce9b8f95c8c069ff"
+    },
+    {
+      "tick": 120,
+      "digest": "cfc84772123942b3fdfa2ea7199947569c42ab000bd8b88450f950ad85ba69a2"
+    },
+    {
+      "tick": 180,
+      "digest": "29ee56319b80613773a99b17d55aa050d9e2a6d1b5eaeeaa2a71c5fd12a9e3e0"
+    },
+    {
+      "tick": 240,
+      "digest": "dc09ebe6ec223270d75099f5177eb7e6c6f1d55054e7ec812a37af205cce83c8"
+    },
+    {
+      "tick": 300,
+      "digest": "d7434233ad3144ed1b9c30754fdbc4d1aff2b466274aeaffec236ec4ed4127ba"
+    },
+    {
+      "tick": 360,
+      "digest": "e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f"
+    }
+  ],
+  "final": {
+    "tick": 360,
+    "digest": "e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f",
+    "result": "timeout",
+    "floor": 1,
+    "ending": "timeout"
+  },
+  "annotations": {
+    "bot": "scripted",
+    "maxTicks": 360,
+    "inputTraceSha256": "e70519e11bca7cfcb9cf63dcc4ea040b4f2c077c66aa551833a2928ab6d345da",
+    "eventCount": 2
+  }
+}

@@ -15,6 +15,7 @@ const DEFS := {
 	"boss": {"label": "Boss 房"},
 	"curse": {"label": "诅咒房", "desc": "半心支付入口（P3-C 开放结算）"},
 	"sacrifice": {"label": "牺牲房", "desc": "中央祭坛入口（P3-C 开放结算）"},
+	"vault": {"label": "宝库房", "desc": "消耗 1 把钥匙开启，高价值奖励"},
 }
 
 ## 牺牲房 4 档奖励表（P3-C 结算使用；A 阶段只进状态容器与测试）。
@@ -44,6 +45,8 @@ static func init_state(room: Dictionary) -> void:
 	match String(room.get("type", "")):
 		"curse":
 			room["cursePaid"] = false
+		"vault":
+			room["vaultPaid"] = false
 		"sacrifice":
 			room["sacrifice"] = {
 				"tier": 0, "maxTier": SACRIFICE_MAX_TIER,

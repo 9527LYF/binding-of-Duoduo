@@ -1,20 +1,26 @@
 # 接手文档（HANDOFF）
 
 > 更新时间：2026-12-23 ｜ 当前分支：`main`（以 `git log -1` 为准）
-> 当前版本：`GAME_VERSION=0.5.0`、`RULESET_VERSION=ruleset-p3-5`、`CONTENT_VERSION=content-p3-4`
-> 确定性格式：`snapshot-v4` / `digest-v4` / `replay-v4`
-> 阶段：**P0 + P1 + P2 + P3 完整版（P3-S + P3-A + P3-A+ + P3-B/C/D）已完成并本机实测**；P5 发布包装未做；浏览器 E2E-09～13 与部分新协同的独立行为场景未在本轮执行（见质量报告 §13）。
+> 当前版本：`GAME_VERSION=0.6.0`、`RULESET_VERSION=ruleset-p3-6`、`CONTENT_VERSION=content-p3-5`
+> 确定性格式：`snapshot-v5` / `digest-v5` / `replay-v5`
+> 阶段：**P0 + P1 + P2 + P3 完整版 + P3-L（糖糖 / 宝库房 / 雷暴套装 / 凶暴词缀）+ P3 质量缺口已完成并本机实测**；深层模式、AI 失败分诊、P5 发布包装本轮未做；E2E-09～13 已补齐并执行，见质量报告 §14。
 
 ---
 
 ## 0. 接手先看什么
 
 1. `README.md`（当前状态、操作、命令、目录结构）。
-2. `docs/adr/0006-health-economy-and-deals.md`（P3-C）、`0007-modifiers-meta-progression.md`（P3-D）、`0008-p3-b-items-synergies-sets.md`（P3-B）与 `docs/item-catalog.md`。
-3. `docs/qa/quality-report.md` 的 **§12**（当前 `ruleset-p3-5` 的 P3 完整版实测；§11 是 Boss 扩展历史，§10 是 P3-A 历史，§9 是 P3-S 历史，§3–§8 是 P1/P2 历史）。
-4. `docs/determinism.md` 的 **§15**（当前 v4 确定性规格与实测；§14 为 Boss 扩展历史，§13 为 P3-A 历史，§12 为 P3-S 历史，§9 为 P1 历史）。
+2. `docs/adr/0006-health-economy-and-deals.md`（P3-C）、`0007-modifiers-meta-progression.md`（P3-D）、`0008-p3-b-items-synergies-sets.md`（P3-B）、`0009-p3-l-expansion.md`（P3-L）、`0010-p3-quality-gaps.md` 与 `docs/item-catalog.md`。
+3. `docs/qa/quality-report.md` 的 **§14**（当前 `ruleset-p3-6` 的 P3-L 实测；§13 是 P3 完整版历史，§12 是远端 CI 修复记录）。
+4. `docs/determinism.md` 的 **§16**（当前 v5 确定性规格与实测；§15 为 P3-B/C/D 历史，§14 为 Boss 扩展历史）。
 5. `docs/qa/test-plan.md` / `test-cases.md` / `bug-report.md`、`docs/qa/p3-sweep-report.md`。
 6. 规划参考在忽略目录 `qa/reports/朵朵的结合-测开向扩容改造计划.md`（**含旧 IP 关键词，绝不要移回根目录或 `git add -f` 提交**；`npm run test:guards` 会扫描公开文本）。只读即可。
+
+### 0.1 P3-L 当前权威（2026-12-23）
+
+- **范围**：糖糖（隐藏角色，通关任意结局解锁）、宝库房（1 钥匙开启，boss+risk 基座）、雷暴套装（thunder/coil/battery）、凶暴房间词缀；E2E-09～13、新协同/被动独立行为断言、诅咒房进入支付场景；修复霜星+暴风雪重复霜爆。
+- **本机实测**：guards **135/135**；runtime **110/110**（unit 83、scene 12、prop 5、boss 7、perf 3）；prop 500 种子×6 层=3000 层 0 违反；smoke PASS（sets=4）；qa:sprites **246 张 / 27 组**；qa:hero-art **48/48**；QA Bridge **13/13**；P3-D E2E-09～13 **5/5**；example replay-v5 PASS（seed 42/360 tick，final `e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f`）。
+- **不做**：深层模式、AI 失败分诊、真人试玩/平衡、p3-sweep/p3-balance 重跑（v0.5.0 报告保留历史）。
 
 ---
 
@@ -33,7 +39,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```
 
 - 如果新增了带 `class_name` 的 `.gd` 文件，先运行 `npm run assets:import`（或 `godot --headless --path game --import`）刷新 `.godot/global_script_class_cache.cfg`；否则会出现 `Identifier "Floors" not declared in the current scope` 的假性解析错误。
-- 当前 P3 完整版（`ruleset-p3-5`）实测基线：
+- P3 完整版历史基线（v0.5.0 / `ruleset-p3-5`）：
   - `npm run test:guards`：**135/135**（静态检查，非单元测试；`--perf` 环境项见质量报告 §13）。
   - `npm run test:runtime`：**101/101**（unit 75、scene 11、prop 5、boss 7、perf 3），0 引擎错误。
   - `npm run test:prop`：500 种子 × 6 层 = **3000 层**，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true；fast-check 500 runs PASS。
@@ -45,7 +51,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 ---
 
-## 1.1 P3-B/C/D 完成（当前权威）
+## 1.1 P3-B/C/D 完成（历史）
 
 - **P3-B**：36 件池道具（8 主动）、24 协同、3 套装（9 个唯一套件）、朵朵 `bond_flower` / 蓝豆 `bond_horn` 专属初始被动；12 个新道具图标（基线+HD）；`BuildResolver` 新派生字段与 `guard/spike/coil/snowbloom/...` 行为；`P3B-ITEMS-01`、`P3B-ACTIVE-01`。目录见 `docs/item-catalog.md`，决策见 ADR 0008。
 - **P3-C**：`Deals.angel_chance`（0.5 + 0.2×skipped，封顶 0.9，恶魔后 0）、`dealType` 入房、天使免费 2 选 1、离层跳过计数；炸弹半径 `G_ROCK→G_FLOOR` 与 `open_secret_if_bomb` 双向门/揭示/幂等；诅咒房首次支付半心 + 风险基座/上锁箱；牺牲房 4 档支付/奖励。`P3C-DEAL-01`、`P3C-BOMB-01`、`P3C-SACRIFICE-01`、`P3C-CURSE-01`，决策见 ADR 0006。
@@ -123,7 +129,7 @@ npm run test:guards
 npm run test:runtime
 npm run test:prop
 node scripts/cli/sim.mjs --seeds=1-500 --audit=generation --out=qa/reports/p3a-audit-500.jsonl
-node scripts/cli/replay.mjs qa/replay/example-replay-v4.json --out=qa/reports/replays/result-v4.json
+node scripts/cli/replay.mjs qa/replay/example-replay-v5.json --out=qa/reports/replays/result-v5.json
 npm run test:smoke
 npm run test:p3-balance
 npm run test:p3-sweep
@@ -137,8 +143,8 @@ npm run qa:bridge
 ```powershell
 New-Item -ItemType Directory -Force qa/reports/p2/_ex | Out-Null
 node scripts/cli/sim.mjs --seed=42 --character=duoduo --bot=scripted --max-ticks=360 --record-dir=qa/reports/p2/_ex --out=qa/reports/p2/_ex/out.jsonl --quiet
-Copy-Item qa/reports/p2/_ex/run0000-seed42-duoduo-scripted.json qa/replay/example-replay-v4.json -Force
-node scripts/cli/replay.mjs qa/replay/example-replay-v4.json --out=qa/reports/p2/_ex/check.json
+Copy-Item qa/reports/p2/_ex/run0000-seed42-duoduo-scripted.json qa/replay/example-replay-v5.json -Force
+node scripts/cli/replay.mjs qa/replay/example-replay-v5.json --out=qa/reports/p2/_ex/check.json
 ```
 
 ---
@@ -147,14 +153,14 @@ node scripts/cli/replay.mjs qa/replay/example-replay-v4.json --out=qa/reports/p2
 
 1. **旧 IP 卫生**：守卫扫描公开文本/文件名；规划文档在忽略目录，绝不移回根目录或 `git add -f`。提交时显式列文件，避免带入 `qa/reports/`。
 2. **确定性**：玩法随机只走 `Rng` 命名流（`generation/combat/loot/bot`）；表现随机只走 `presentation`。表现字段（toast、相机、粒子、章节横幅动画）不进快照。P3-A 生成全部只消费 `generation`。
-3. **版本联动**：任何规则/内容/字段改动必须升 `RULESET_VERSION`/`CONTENT_VERSION`/快照摘要回放版本，重录示例回放，更新 `config-guards.mjs`、`web_bridge_check.mjs`、`qa_test_runner.gd` 与文档。当前为 `ruleset-p3-5` / `content-p3-4` / v4。
+3. **版本联动**：任何规则/内容/字段改动必须升 `RULESET_VERSION`/`CONTENT_VERSION`/快照摘要回放版本，重录示例回放，更新 `config-guards.mjs`、`web_bridge_check.mjs`、`qa_test_runner.gd` 与文档。当前为 `ruleset-p3-6` / `content-p3-5` / v5。
 4. **新 `class_name` 文件**：先 `npm run assets:import` 刷新全局类缓存，否则 Godot 解析不到新类名。
 5. **生成器不变量**（P3-A 起）：
    - 所有房间必须统一 finalize（含隐藏/交易/分支），`finalized=true`；新增房型要补 `_audit_floor` 约束。
    - 隐藏房锚点必须保持 `combat` 且被保护，不能分配给 item/treasure/shop/challenge/elite/curse/sacrifice；`secretCandidate` 两侧门格/方向/锚点要同步。
    - Boss 最远比较必须排除 `deal` 旁挂房；`challenge` 必须在 mainPath 之外；`treasure/shop` 必须是死路；概率房未命中回落 combat、命中≤1/层。
    - 增加新房间/状态字段时同步 `Digest.ROOM_KEYS`/world 字段、`_audit_floor`、`property_tests.mjs`、`qa_test_runner.gd` 与文档。
-6. **测试口径**：守卫是静态检查，不能代替运行时。当前权威：guards **135/135**、runtime **101/101**（unit 75、scene 11、prop 5、boss 7、perf 3）、prop 3000 层 0 违反、sprites 234 张/25 组、hero-art PASS、smoke PASS、example replay-v4 PASS、小矩阵 26 局报告。**P3 完整版本轮未重跑**浏览器 E2E-09～13、`ci:quick`/`ci:full`、GPU/音频、`verify_p1` 200 局；Web 构建/只读 Bridge 复验见质量报告 §13，不要写成旧版数字或全部通过。
+6. **测试口径**：守卫是静态检查，不能代替运行时。当前权威：guards **135/135**、runtime **110/110**（unit 83、scene 12、prop 5、boss 7、perf 3）、prop 3000 层 0 违反、sprites 246 张/27 组、hero-art 48/48、smoke PASS、example replay-v5 PASS、P3-D E2E-09～13 5/5。**本轮未重跑** p3-sweep/p3-balance、`ci:quick`/`ci:full`、GPU/音频、`verify_p1` 200 局；Web 构建/只读 Bridge 见质量报告 §14，不要写成旧版数字或全部通过。
 7. **已知观察项**：无头退出偶发 `WARNING: N ObjectDB instances were leaked at exit`（BUG-0011，不判失败）；标题页 headless D3D11 rAF 低帧率 BUG-0014 未定位（非门禁）；BUG-0010 心形基线半透明像素待确认。
 
 ---

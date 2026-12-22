@@ -1,7 +1,7 @@
 {
   "strategy": "alpha-preserving luminance shading + actor edge lift + heart palette restore",
-  "total": 234,
-  "refined": 219,
+  "total": 246,
+  "refined": 231,
   "rows": [
     {
       "key": "heroDuoduo_0",
@@ -1640,6 +1640,90 @@
       "refined": true,
       "colorsBefore": 5,
       "colorsAfter": 5
+    },
+    {
+      "key": "heroTangtang_0",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 12,
+      "colorsAfter": 12
+    },
+    {
+      "key": "heroTangtang_1",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 13,
+      "colorsAfter": 13
+    },
+    {
+      "key": "heroTangtang_2",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 11,
+      "colorsAfter": 12
+    },
+    {
+      "key": "heroTangtang_3",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 13,
+      "colorsAfter": 13
+    },
+    {
+      "key": "heroTangtang_4",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 13,
+      "colorsAfter": 14
+    },
+    {
+      "key": "heroTangtang_5",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 12,
+      "colorsAfter": 12
+    },
+    {
+      "key": "heroTangtangF_0",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 11,
+      "colorsAfter": 12
+    },
+    {
+      "key": "heroTangtangF_1",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 12,
+      "colorsAfter": 13
+    },
+    {
+      "key": "heroTangtangF_2",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 11,
+      "colorsAfter": 12
+    },
+    {
+      "key": "heroTangtangF_3",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 11,
+      "colorsAfter": 13
+    },
+    {
+      "key": "heroTangtangF_4",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 11,
+      "colorsAfter": 14
+    },
+    {
+      "key": "heroTangtangF_5",
+      "size": "16x21",
+      "refined": true,
+      "colorsBefore": 12,
+      "colorsAfter": 12
     }
   ]
 }

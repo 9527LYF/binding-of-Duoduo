@@ -48,10 +48,13 @@ const pairs = [
   ['heroDuoduo_0', 'heroLandou_0'],
   ['heroDuoduo_0', 'heroJuanjuan_0'],
   ['heroLandou_0', 'heroJuanjuan_0'],
+  ['heroTangtang_0', 'heroDuoduo_0'],
+  ['heroTangtang_0', 'heroLandou_0'],
+  ['heroTangtang_0', 'heroJuanjuan_0'],
 ].map(([a, b]) => ({ pair: `${a} vs ${b}`, ratio: +diff(masks[a], masks[b]).toFixed(3) }));
 const silhouettesOK = pairs.every((p) => p.ratio > 0.10);
 // 6 帧互异：每个角色朝向的 0..5 帧剪影都必须不同（行走 4 帧 + 攻击 + 受击）。
-const FRAME_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF'];
+const FRAME_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF', 'heroTangtang', 'heroTangtangF'];
 const frameDiversity = {};
 let framesOK = true;
 for (const base of FRAME_BASES) {
@@ -64,7 +67,7 @@ for (const base of FRAME_BASES) {
   frameDiversity[base] = set.size;
   if (set.size !== 6 || !masks[`${base}_0`]) framesOK = false;
 }
-const pass = rows.every((r) => r.ok) && silhouettesOK && framesOK && rows.length === 36;
+const pass = rows.every((r) => r.ok) && silhouettesOK && framesOK && rows.length === 48;
 
 // 实际 PNG 放大对照图（不是 painter 重画），用于游戏外实看
 const S = 6, CW = 24 * S + 16, CH = 26 * S + 16;

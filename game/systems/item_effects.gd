@@ -63,10 +63,13 @@ static func use_active(p: Dictionary) -> void:
 			AudioDirector.charge()
 		"thunder":
 			var targets: Array = []
+			var count := 3 if Synergies.has_syn(p, "gale") else 1
+			if bool(p.get("setStorm", false)):
+				count += 1
 			if Synergies.has_syn(p, "gale"):
-				targets = _nearest_enemies(p, 3)
+				targets = _nearest_enemies(p, count)
 			else:
-				var one := _nearest_enemies(p, 1)
+				var one := _nearest_enemies(p, count)
 				targets = one
 			for best in targets:
 				Effects.lightning_strike(float(best["x"]), float(best["y"]))

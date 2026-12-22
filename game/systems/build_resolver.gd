@@ -122,6 +122,8 @@ static func resolve(p: Dictionary) -> Dictionary:
 				kb_mult *= 1.5
 				damage += 0.2
 				plus_dmg += 0.2
+			"bond_candy":
+				move_speed += 12.0
 			_:
 				pass
 
@@ -174,6 +176,7 @@ static func resolve(p: Dictionary) -> Dictionary:
 	var sticky_set := sets.has("sticky_family")
 	var froststar_set := sets.has("froststar")
 	var glutton_set := sets.has("glutton")
+	var storm_set := sets.has("storm")
 	if sticky_set:
 		syn_dmg_mult *= 1.15
 
@@ -202,6 +205,7 @@ static func resolve(p: Dictionary) -> Dictionary:
 	p["setSticky"] = sticky_set
 	p["setFroststar"] = froststar_set
 	p["setGlutton"] = glutton_set
+	p["setStorm"] = storm_set
 	p["kbMul"] = kb_mult
 	p["activeCdMul"] = active_cd_mult
 	p["pickupRadiusMul"] = pickup_radius_mult
@@ -293,6 +297,9 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 			if key == "syn:bulwark":
 				p["shield"] = maxf(float(p.get("shield", 0.0)), 2.2)
 				return true
+			if key == "bond_candy":
+				p["shield"] = maxf(float(p.get("shield", 0.0)), 0.8)
+				return true
 		"on_kill":
 			if key == "lifesteal":
 				Economy.heal_red_half(p, 1 + int(p.get("synHeal", 0)))
@@ -309,7 +316,7 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 				if float(fe.get("frozen", 0.0)) > 0.0:
 					Economy.heal_soul_half(p, 1)
 					return true
-			if key == "set:froststar" or key == "syn:snowstorm":
+			if key == "set:froststar" or (key == "syn:snowstorm" and not bool(p.get("setFroststar", false))):
 				var we: Dictionary = ctx.get("enemy", {})
 				if float(we.get("frozen", 0.0)) > 0.0:
 					_frost_explosion(p, we)
@@ -381,7 +388,8 @@ static func _chain_lightning(p: Dictionary, source: Dictionary, max_targets: int
 			return float(a["d"]) < float(b["d"])
 		return int(a["id"]) < int(b["id"]))
 	var hit_any := false
-	for i in range(mini(max_targets, candidates.size())):
+	var limit := max_targets + (1 if bool(p.get("setStorm", false)) else 0)
+	for i in range(mini(limit, candidates.size())):
 		var o2: Dictionary = candidates[i]["e"]
 		var ang := Rng.ang_to(float(source.get("x", 0.0)), float(source.get("y", 0.0)), float(o2["x"]), float(o2["y"]))
 		Effects.lightning_strike(float(o2["x"]), float(o2["y"]))

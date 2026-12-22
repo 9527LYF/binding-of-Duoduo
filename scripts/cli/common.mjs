@@ -187,7 +187,7 @@ export function writeWrapperBundle({ mode, rawArgs, seed = 0, stdout, stderr, re
 	};
 	fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8');
 	fs.writeFileSync(path.join(dir, 'log.txt'), truncateLog(`--- stdout ---\n${stdout || ''}\n--- stderr ---\n${stderr || ''}\n`), 'utf8');
-	fs.writeFileSync(path.join(dir, 'digest.json'), JSON.stringify({ schemaVersion: 'digest-v4', kind: reason, expected: null, actual: null, mismatches: [], diff: [] }, null, 2) + '\n', 'utf8');
+	fs.writeFileSync(path.join(dir, 'digest.json'), JSON.stringify({ schemaVersion: 'digest-v5', kind: reason, expected: null, actual: null, mismatches: [], diff: [] }, null, 2) + '\n', 'utf8');
 	const replayArg = getOpt(rawArgs, 'replay');
 	if (replayArg) {
 		const rp = absFromCwd(replayArg);

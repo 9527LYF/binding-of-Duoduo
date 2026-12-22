@@ -238,3 +238,22 @@
   - `npm run test:p3-balance`：重跑小样本 GreedyBot 报告（结果见 `docs/qa/balance-report.md`，仅健壮性）。
 - 本轮未复跑：浏览器 E2E-09～13、`ci:quick`/`ci:full`、`verify_p1` 200 局重验收、真实 D3D11 GPU、WebAudio RMS、稳定 Web 性能门禁；Web 构建与只读 Bridge 复验见质量报告 §13。未做真人试玩/平衡评审，不声明人类难度/通关率。
 - 已知限制：部分新协同/被动（stormchain/thornburst/turretlink/frostsoul 等）只有组合断言或静态接线，未逐件独立场景；诅咒房进入支付由 `_enter_room` 代码路径 + 奖励 unit 覆盖，未新增完整浏览器场景；标题/档案/种子码 UI 只做静态守卫与单元级路径检查，未做真实浏览器点击回归。
+
+---
+
+## 16. P3-L 与 P3 质量缺口（v0.6.0 / ruleset-p3-6 / content-p3-5，2026-12-23）
+
+- **版本**：`GAME_VERSION=0.6.0`、`RULESET_VERSION=ruleset-p3-6`、`CONTENT_VERSION=content-p3-5`；`snapshot-v5` / `digest-v5` / `replay-v5`。旧 `ruleset-p3-5` / v4 回放由 `Replay.validate` 退出码 3 拒绝；`qa/replay/example-replay-v5.json` 重录。
+- **新增确定性内容**：
+  - 隐藏角色 `tangtang`（糖糖，2 红心容器，伤害 2.0，射速 0.50s，移速 162）；`bond_candy` 进房 0.8 秒护盾、移速 +12；`GameState.unleash_rage` 糖糖分支清弹、无敌、伤害并减速 3 秒。
+  - `MetaStore` profile 新增 `unlockedCharacters`（默认三基础角色）；`wins >= 1` 解锁糖糖。标题选角/`selChar` 只使用已解锁角色；`Daily.character_for` 仍只用 `Characters.base_ids()`（3 个基础角色），每日种子因 `RULESET_VERSION` 变化而更新。
+  - 宝库房 `vault`：`VAULT_MIN_FLOOR=2`、`VAULT_CHANCE=0.25`、每层≤1、只从 off-main 死路候选生成；生成期消费 `generation` 流；进入扣 1 钥匙并写 `vaultPaid=true`；首次 populate 发 `boss` 池 + `risk` 池各 1 个基座；重入不再扣费/发奖。`generation.rolls` 增加 `vault`。
+  - 雷暴套装 `storm`（`thunder`/`coil`/`battery`）：`BuildResolver` 写 `setStorm`；雷击额外 1 个目标、`_chain_lightning` 额外 1 个目标；`RoomAffixes` 新增 `fierce`（凶暴，敌人伤害 +1，min_floor 2）。
+  - `Contracts.DEFS` 增加 `points`（CT-01=2、CT-02=1、CT-03=2、CT-04=1、CT-05=2）及 `total_points`；仅影响标题 HUD 展示，不进入玩法摘要。
+  - 质量修复：`setFroststar + syn:snowstorm` 同次击杀只触发一次 `_frost_explosion`；诅咒房进入支付场景断言（`SCENE-12`）补齐。
+- **快照/回放变化**：`Digest.ROOM_KEYS` 新增 `vaultPaid`（`snapshot-v5`）；`world` 仍由生成器产生 `code/chapter/generation`；`runConfig` 结构不变。`replay-v5` 头部字段沿用 v4 集合（含 `dailyDate`），schema/示例同步升级。因为宝库生成会消费 `generation` RNG，旧种子的楼层布局不再保证与 v0.5.0 相同（版本升级已声明）。
+- **本机实测**（2026-12-23）：
+  - `npm run test:guards` **135/135**；`npm run test:runtime` **110/110**（unit 83、scene 12、prop 5、boss 7、perf 3），0 引擎错误。
+  - `npm run test:prop` 500 种子×6 层 = 3000 层 0 违反，fast-check 500 runs PASS；`npm run test:smoke` PASS（36 道具/24 协同/4 套装）；`qa:sprites` **246 张 / 27 组**；`qa:hero-art` **48/48**；`qa:bridge` **13/13**；P3-D E2E-09～13 **5/5**。
+  - 示例回放 `qa/replay/example-replay-v5.json`：seed 42 / 朵朵 / ScriptedBot / 360 tick，initial/final 摘要按 v5 重录，final `e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f`，6 checkpoints。
+- **未验证/边界**：深层模式、AI 失败分诊、真人试玩、平衡评审、p3-sweep/p3-balance 重跑、nightly、跨平台确定性、GPU/音频/实体手机未做；v0.5.0 报告仅为历史 Bot 样本。P3-D E2E 用例 repeat=1（关键路径仍默认 3 连）。

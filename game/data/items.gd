@@ -17,7 +17,7 @@ const DEFS := [
 	{"id": "lifesteal", "kind": "passive", "name": "Blood Jam", "cn": "吸血酱", "desc": "击杀回复半格红心", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "deal": "devil"},
 	{"id": "freeze", "kind": "passive", "name": "Ice Lolly", "cn": "冰棒", "desc": "概率冰冻敌人", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
 	{"id": "lucky", "kind": "passive", "name": "Gold Clover", "cn": "黄金四叶草", "desc": "幸运 +1（更多掉落/商店折扣）", "weight": 4, "tier": "rare", "pools": ["treasure", "shop"]},
-	{"id": "thunder", "kind": "active", "name": "Thunder", "cn": "雷击", "desc": "主动·召唤闪电劈最近的敌人", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"], "cooldown": 3.0},
+	{"id": "thunder", "kind": "active", "name": "Thunder", "cn": "雷击", "desc": "主动·召唤闪电劈最近的敌人，雷暴套装件", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"], "cooldown": 3.0, "set": "storm"},
 	{"id": "wings", "kind": "passive", "name": "Wings", "cn": "羽翼", "desc": "飞越泥沼，移速 +22", "weight": 6, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel"},
 	{"id": "glass", "kind": "passive", "name": "Glass Heart", "cn": "玻璃心", "desc": "红心容器 +2 颗，但每次受伤额外 +半格", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "deal_devil", "risk"], "deal": "devil"},
 	{"id": "bounce", "kind": "passive", "name": "Bouncy Tear", "cn": "弹弹泪", "desc": "泪弹可在墙面弹射 3 次", "weight": 6, "tier": "rare", "pools": ["treasure", "shop", "boss"], "set": "sticky_family"},
@@ -36,10 +36,10 @@ const DEFS := [
 	{"id": "magnet", "kind": "passive", "name": "Magnet", "cn": "磁石", "desc": "拾取范围 ×1.6，贪吃鬼套装件", "weight": 4, "tier": "common", "pools": ["treasure", "shop"], "set": "glutton"},
 	{"id": "soulshard", "kind": "passive", "name": "Soul Shard", "cn": "魂片", "desc": "受伤时获得 0.6 秒护盾，贪吃鬼套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel", "risk"], "set": "glutton", "deal": "angel"},
 	{"id": "knockback", "kind": "passive", "name": "Spring Glove", "cn": "弹簧拳套", "desc": "泪弹击退 +50%", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
-	{"id": "battery", "kind": "passive", "name": "Clockwork Battery", "cn": "发条电池", "desc": "主动冷却时间 ×0.75", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "deal": "angel"},
+	{"id": "battery", "kind": "passive", "name": "Clockwork Battery", "cn": "发条电池", "desc": "主动冷却时间 ×0.75，雷暴套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_angel"], "deal": "angel", "set": "storm"},
 	{"id": "guard", "kind": "passive", "name": "Guard Charm", "cn": "护身符", "desc": "进入新房间时获得 1.2 秒护盾", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "deal_angel", "risk"], "deal": "angel"},
 	{"id": "spike", "kind": "passive", "name": "Thorn Mail", "cn": "尖刺甲", "desc": "受伤时反击周围敌人", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_devil", "risk"], "deal": "devil"},
-	{"id": "coil", "kind": "passive", "name": "Chain Coil", "cn": "连锁线圈", "desc": "击杀时电击最近的一个敌人", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "deal": "devil"},
+	{"id": "coil", "kind": "passive", "name": "Chain Coil", "cn": "连锁线圈", "desc": "击杀时电击最近的一个敌人，雷暴套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "deal": "devil", "set": "storm"},
 ]
 
 const ACTIVE_COOLDOWN := {"mudspray": 4.0, "thunder": 3.0, "blink": 4.0, "purify": 6.0, "nova": 5.0,

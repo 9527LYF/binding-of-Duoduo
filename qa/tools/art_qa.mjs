@@ -131,7 +131,7 @@ const filterTypes = [...new Set(rows.flatMap((r) => r.filters))].sort();
 const metaMismatch = rows.filter((r) => !r.metaOK);
 
 /* ---------------- 1b. 角色 / 敌人 6 帧序列（行走 0..3 / 攻击 4 / 受击 5） ---------------- */
-const ACTOR_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF',
+const ACTOR_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF', 'heroTangtang', 'heroTangtangF',
   'piglet', 'ducky', 'bird', 'wolf', 'snail', 'frog', 'spider', 'bat', 'wraith', 'golem',
   'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'];
 const actorFrameIssues = [];
@@ -223,7 +223,7 @@ savePNG('seed_hud_heart_full.png', seed);
 
 /* ---------------- 4. 实看拼图（整数倍 3x，最近邻，双背景） ---------------- */
 const PATTERNS = [
-  /^heroDuoduo_0$/, /^heroLandou_0$/, /^heroJuanjuan_0$/, /heartFull/, /heartEmpty/,
+  /^heroDuoduo_0$/, /^heroLandou_0$/, /^heroJuanjuan_0$/, /^heroTangtang_0$/, /heartFull/, /heartEmpty/,
   /coin/, /bombPickup/, /^key/, /itemIcons_/, /boss3_/, /floorThemes_1_floorVars_0/,
 ];
 const picked = [], used = new Set();

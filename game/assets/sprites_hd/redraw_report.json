@@ -1,6 +1,6 @@
 {
   "strategy": "PD-16 soft pixel: 1px outline + bounded palette + 135-degree highlight",
-  "total": 84,
+  "total": 96,
   "rows": [
     {
       "key": "itemIcons_dmg",
@@ -364,6 +364,66 @@
     },
     {
       "key": "heroJuanjuanF_5",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroTangtang_0",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroTangtangF_0",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroTangtang_1",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "heroTangtangF_1",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "heroTangtang_2",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroTangtangF_2",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroTangtang_3",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "heroTangtangF_3",
+      "size": "16x21 -> 24x26",
+      "colors": 13
+    },
+    {
+      "key": "heroTangtang_4",
+      "size": "16x21 -> 24x26",
+      "colors": 14
+    },
+    {
+      "key": "heroTangtangF_4",
+      "size": "16x21 -> 24x26",
+      "colors": 14
+    },
+    {
+      "key": "heroTangtang_5",
+      "size": "16x21 -> 24x26",
+      "colors": 12
+    },
+    {
+      "key": "heroTangtangF_5",
       "size": "16x21 -> 24x26",
       "colors": 12
     },

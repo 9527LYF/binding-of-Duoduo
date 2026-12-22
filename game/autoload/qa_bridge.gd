@@ -12,6 +12,7 @@ const Replay = preload("res://systems/replay.gd")
 
 var _installed := false
 var _callbacks: Array = []
+var date_override: String = ""
 
 func _ready() -> void:
 	if not OS.has_feature("web"):
@@ -19,6 +20,9 @@ func _ready() -> void:
 	print("[qa] web feature detected, qa=", OS.has_feature("qa"))
 	if not OS.has_feature("qa"):
 		return
+	var qd: Variant = JavaScriptBridge.eval(
+		"(function(){try{return String(new URLSearchParams(location.search).get('qaDate')||'');}catch(e){return '';}})()", true)
+	date_override = str(qd)
 	call_deferred("_try_install")
 
 func _is_local_host() -> bool:
@@ -108,6 +112,19 @@ func _cb_get_state(_args: Array) -> void:
 	var character := String(p.get("id", ""))
 	if character.is_empty():
 		character = String(GameState.run_config.get("character", ""))
+	var prof: Dictionary = MetaStore.evaluate_unlocks(MetaStore.load_profile())
+	var hist: Dictionary = MetaStore.load_history()
+	var hist_runs: Array = hist.get("runs", [])
+	var last_history: Dictionary = {}
+	if not hist_runs.is_empty():
+		var le: Dictionary = hist_runs[hist_runs.size() - 1]
+		last_history = {
+			"seedCode": String(le.get("seedCode", "")), "character": String(le.get("character", "")),
+			"mode": String(le.get("mode", "normal")), "result": String(le.get("result", "")),
+			"ending": String(le.get("ending", "")), "floor": int(le.get("floor", 0)),
+			"challenge": String(le.get("challenge", "")),
+			"contracts": (le.get("contracts", []) as Array).duplicate(),
+		}
 	var door_list: Array = []
 	var doors_raw: Dictionary = room.get("doors", {})
 	for dk in doors_raw.keys():
@@ -148,6 +165,30 @@ func _cb_get_state(_args: Array) -> void:
 		"controlsMode": Controls.mode,
 		"controlsTick": Controls.get_tick_index(),
 		"testMode": bool(p.get("testMode", false)),
+		"setProgress": Sets.progress(p),
+		"title": {
+			"contracts": GameState.titleContracts.duplicate(),
+			"challenge": GameState.titleChallenge,
+			"dailyDate": GameState.titleDaily,
+			"seedOverride": GameState.titleSeedOverride,
+			"seedError": GameState.titleSeedError,
+			"archiveOpen": GameState.titleArchiveOpen,
+			"clearHistoryConfirm": GameState.titleClearHistoryConfirm,
+			"contractPoints": Contracts.total_points(GameState.titleContracts),
+			"textMode": Controls.text_mode,
+			"textBuffer": Controls.text_buffer,
+		},
+		"meta": {
+			"runs": int(prof.get("runs", 0)), "wins": int(prof.get("wins", 0)),
+			"unlockedItems": (prof.get("unlockedItems", []) as Array).duplicate(),
+			"unlockedCharacters": MetaStore.unlocked_characters(prof),
+			"discoveredItems": (prof.get("discoveredItems", []) as Array).duplicate(),
+			"discoveredEnemies": (prof.get("discoveredEnemies", []) as Array).duplicate(),
+			"discoveredRooms": (prof.get("discoveredRooms", []) as Array).duplicate(),
+			"endings": (prof.get("endings", []) as Array).duplicate(),
+			"historyCount": hist_runs.size(),
+			"lastHistory": last_history,
+		},
 		"qa": {
 			"bridge": "read-only",
 		},
