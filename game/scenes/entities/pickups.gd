@@ -50,7 +50,7 @@ static func try_buy_shop_item(p: Dictionary) -> void:
 			Effects.world_text(it["x"], it["y"] - 16.0, "金币不够")
 			AudioDirector.denied()
 			return
-		if String(item.get("kind", "")) == "consumable":
+		if String(item.get("kind", "")) == "consumable" and String(item.get("id", "")) != "fallback":
 			if not Economy.can_use_consumable(p, item):
 				Effects.world_text(it["x"], it["y"] - 16.0, "已满，不需要")
 				AudioDirector.denied()
