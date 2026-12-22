@@ -7,7 +7,7 @@
 
 - **被测对象**：《朵朵的结合》Godot 4.7.2 工程（`game/`）、Web 导出产物、确定性 CLI/回放/失败包、QA 工具链（`qa/tools/`、`scripts/cli/`、`scripts/build_web.mjs`）。
 - **质量目标**：
-  1. 配置/数据/接线/资产/命名/确定性契约与 P3-S 池/构筑/半心/房间契约不回归（静态配置守卫，124 项；带 `--perf` 时 125 项）。
+  1. 配置/数据/接线/资产/命名/确定性契约与 P3-S 池/构筑/半心/房间契约不回归（静态配置守卫，125 项；带 `--perf` 时 126 项）。
   2. 可复现构建：全新克隆按 README 能构建生产 Web 与 WebQA；`build-info.json` 可追溯；生产构建不含 QA Bridge。
   3. 浏览器可运行：标题、开局、移动、射击、角色选择、五态画面、暂停冻结在真实 Chrome 中无控制台错误。
   4. （P1 已实现）确定性：同一构建 + 同种子 + 同初始配置 + 同输入脚本 → 同逻辑快照摘要；可录制回放、可检测变异、可定位首个差异 tick 与字段级 diff、失败自动留下现场包。
@@ -19,8 +19,8 @@
 
 | 层级 | 内容 | 工具/入口 | 现状 |
 |---|---|---|---|
-| L0 P3-S 规则数据/契约 | 24 件池道具/5 池/16 协同/1 套 3 件/半心字段贯穿/经济与房间规则/Boss 招式表/版本 v2 静态检查 | `npm run test:guards`（`qa/tools/config-guards.mjs` P3 段） | ✅ 124/124（带 `--perf` 125/125；**静态检查，不是单元测试**） |
-| L0 静态配置守卫 | 数据集合/常量/接线点/资产索引/重画与精修报告/去 IP/README 致敬唯一性/字体许可/必需文档 + P1 随机/输入/tick/摘要/回放/失败包/WebQA Bridge 规则 + P2 6 帧覆盖/播放接线 + **P3-S 池/构筑/半心/房间/Boss/版本/文档**/--perf 阈值 | `npm run test:guards`（`qa/tools/config-guards.mjs`） | ✅ 124 项全通过（带 `--perf` 为 125 项；**静态检查，不是单元测试**） |
+| L0 P3-S 规则数据/契约 | 24 件池道具/5 池/16 协同/1 套 3 件/半心字段贯穿/经济与房间规则/Boss 招式表/版本 v2 静态检查 | `npm run test:guards`（`qa/tools/config-guards.mjs` P3 段） | ✅ 125/125（带 `--perf` 126/126；**静态检查，不是单元测试**） |
+| L0 静态配置守卫 | 数据集合/常量/接线点/资产索引/重画与精修报告/去 IP/README 致敬唯一性/字体许可/必需文档 + P1 随机/输入/tick/摘要/回放/失败包/WebQA Bridge 规则 + P2 6 帧覆盖/播放接线 + **P3-S 池/构筑/半心/房间/Boss/版本/文档**/--perf 阈值 | `npm run test:guards`（`qa/tools/config-guards.mjs`） | ✅ 125 项全通过（带 `--perf` 为 126 项；**静态检查，不是单元测试**） |
 | L0 像素资产 QA | 36 张角色 HD 帧尺寸/颜色/半透明/剪影/6 帧互异；204 张精灵（含 22 组 × 6 帧与 6 个新池道具图标）与 HUD 缩放/调色板 | `npm run qa:hero-art`、`npm run qa:sprites` | ✅ PASS（2026-12-22 P2 扩展） |
 | L1 无头冒烟 | `--smoke` 固定种子 900 tick 脚本场景 + 真实断言 | `npm run test:smoke`（`scripts/cli/smoke_run.mjs`） | ✅ 已断言（失败退出码 1） |
 | L1 确定性/回放（CLI） | 同种子重复、presentation 流隔离、录制→回放 3 次、变异检测、版本拒绝、trace 首错定位、失败包 | `npm run verify:p1 -- --web`（包装 `sim.mjs`/`replay.mjs`/`trace_diff.mjs`） | ✅ P1 验收脚本；结果在 `qa/reports/p1/` |
@@ -32,7 +32,7 @@
 | L3 浏览器回归 | P0 冒烟/五态视觉/选角/X 模式、P1 QA Bridge 13 项、真实 GPU + 375×667 触屏视口、WebAudio 输出端 RMS 自动化 | `web_*.mjs`、`qa/tools/web_bridge_check.mjs`、`qa/tools/web_gpu_mobile_qa.mjs`、`qa/tools/audio_qa.mjs` | ✅ 全通过（详见质量报告 §8） |
 | L4 P3-S 小样本报告 | 12 局 GreedyBot（seeds 1–12，2400 tick 上限）健壮性/结果分布/道具协同频次 | `npm run test:p3-balance`（`scripts/cli/p3_balance_sample.mjs`） | ✅ 12 局 0 错误；写入 `docs/qa/balance-report.md`（非人类难度结论） |
 | L4 性能 | 逻辑无头性能基线 + Web idle/play/testmode 基线 JSON、环境指纹、阈值 50fps 门禁 | `npm run test:perf-logic`、`npm run qa:perf`、`node qa/tools/config-guards.mjs --perf qa/reports/web_perf/perf.json` | ✅ 已采集并设门禁（本机数据见质量报告 §8） |
-| CI | PR 快套件（18 步）+ Nightly 全量（含 E2E 3 连、P1 验收、属性全量） | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ✅ 本地同源脚本实测通过；GitHub Actions 远端未实际执行（本环境无远端 runner） |
+| CI | PR 快套件（19 步，含 `godot-import` 先于运行时套件）+ Nightly 全量（含 E2E 3 连、P1 验收、属性全量） | `npm run ci:quick` / `npm run ci:full`；`.github/workflows/ci.yml` | ✅ 本地同源脚本实测通过；GitHub Actions 远端未实际执行（本环境无远端 runner） |
 
 ## 3. 运行环境
 
@@ -65,7 +65,7 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 
 ### 5.1 P1 + P2 + P3-S 已完成/可用入口
 
-- `npm run test:guards`：124 项全部 OK 退出 0，任一 FAIL 退出 1（仅静态契约）；`node qa/tools/config-guards.mjs --perf qa/reports/web_perf/perf.json` 追加帧率阈值检查共 125 项。
+- `npm run test:guards`：125 项全部 OK 退出 0，任一 FAIL 退出 1（仅静态契约）；`node qa/tools/config-guards.mjs --perf qa/reports/web_perf/perf.json` 追加帧率阈值检查共 126 项。
 - `npm run build:web` / `npm run build:web:qa`：预设/版本/模板/产物校验；生产预设 `custom_features=""`，QA 预设 `custom_features="qa"`；写入 `build-info.json`（`qaBuild`/`preset`）。
 - `npm run qa:bridge`（先构建两个 Web 版本，需 `CHROME_PATH`）：自起两个本地静态服务（随机空闲端口），校验生产构建 `typeof window.__TUANZI_QA__ === "undefined"`（加载后与开始游戏后）、QA 构建本地地址启用只读冻结 Bridge、`getBuildInfo` 版本、`getState` 摘要、真实键盘开始游戏与暂停期间 `tick` 不增长且恢复后继续增长；通过时退出 0、不写失败包，失败时退出 1 并在 `qa/reports/failures/` 写 `screenshot.png/console.log/log.txt/meta.json/digest.json/report.md`。
 - `node scripts/cli/sim.mjs ...`：无头单进程仿真；退出码 0 成功，1 运行失败/摘要不一致，2 参数或未实现选项错误。

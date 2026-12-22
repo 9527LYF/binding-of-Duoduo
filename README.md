@@ -29,7 +29,7 @@
 | 无头仿真 CLI 与 Bot | 已完成 `sim.mjs` / `replay.mjs` / `trace_diff.mjs`；Bot 支持 `none/scripted/greedy`；`ExplorerBot/random` 仍属 P3-D，CLI 明确报错退出 2 |
 | 失败现场包 | 已完成（`meta.json/replay.json/snapshot.json/digest.json/log.txt/report.md`，一行复现命令） |
 | 只读 QA Bridge（仅 WebQA 构建 + 本地地址） | 已完成；生产 Web 构建无 `__TUANZI_QA__`；QA 构建只读冻结 3 方法；Web 验收脚本 `qa/tools/web_bridge_check.mjs` |
-| 静态配置守卫 `npm run test:guards` | **124/124 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S 契约检查，**不是单元测试**；带 `--perf` 为 125/125） |
+| 静态配置守卫 `npm run test:guards` | **125/125 通过**（静态源码/配置/资产/去 IP/P1/P2/P3-S 契约检查，**不是单元测试**；带 `--perf` 为 126/126） |
 | 6 帧序列帧（角色/敌人） | 已完成：22 个基础组 × 6 帧 = 132 帧（行走 0..3 / 攻击 4 / 受击 5）；基线 204 张 + HD 204 张（P3-S 新增 6 个道具图标与契约商人 NPC），`qa:hero-art` 36 帧与 `qa:sprites` 22 组全覆盖 |
 | P3-S 玩法系统 | 已完成并本机实测：24 件池道具（5 主动）/5 池权重不放回 + 抽到不消耗、真正获得才标记不放回；小池用完先借用全局未用池，全部 24 件获得后才余烬补偿；16 组协同 + 1 套装 + `BuildResolver`（9 类 hook + 预算/深度封顶）；半心整数红心/魂心；3 格商店与折扣；安全宝藏房/挑战房/Boss 后恶魔交易房（新增契约商人 NPC）；靠近基座/脱落主动/商店/交易房道具显示名称/类型/描述/价格或拾取提示浮窗；掉落物落点收拢到可达内圈（不掉墙里/岩石里）；3 Boss 各 1 个新招式；`snapshot-v2`/`digest-v2`/`replay-v2` |
 | 无头 `--smoke` | 通过：固定种子 900 tick 脚本场景 + 真实断言（失败退出码 1），不再只打印 |
@@ -69,7 +69,7 @@ npm ci
 ### 2. 静态守卫与资产 QA
 
 ```powershell
-npm run test:guards     # 124 项静态检查（RNG/Input/tick/摘要/回放/WebQA/6 帧资产/P3-S 池与半心契约/去IP 等）
+npm run test:guards     # 125 项静态检查（RNG/Input/tick/摘要/回放/WebQA/6 帧资产/P3-S 池与半心契约/去IP 等）
 npm run qa:hero-art     # 角色 HD 36 帧 QA（尺寸/色数/剪影/6 帧互异）
 npm run qa:sprites      # 204 张精灵、22 组 6 帧、24 个道具图标与 HUD 缩放 QA
 ```
@@ -171,7 +171,7 @@ node qa/tools/config-guards.mjs --perf qa/reports/web_perf/perf.json
 # 资源重建（6 帧扩展 -> 新池道具图标 -> 重画 -> HD 精修 -> Godot 导入；改资产后运行）
 npm run assets:rebuild
 
-# CI 同源套件（PR 快套件 18 步 / Nightly 全量含 P1 验收与 E2E 3 连）
+# CI 同源套件（PR 快套件 19 步 / Nightly 全量含 P1 验收与 E2E 3 连）
 npm run ci:quick
 npm run ci:full
 ```
@@ -217,7 +217,7 @@ binding-of-Duoduo/
 
 | 命令 | 作用 | 依赖 |
 |---|---|---|
-| `npm run test:guards` | 静态配置/确定性契约守卫（124 项；`--perf <perf.json>` 追加阈值检查共 125 项，非单元测试） | Node |
+| `npm run test:guards` | 静态配置/确定性契约守卫（125 项；`--perf <perf.json>` 追加阈值检查共 126 项，非单元测试） | Node |
 | `npm run test:runtime` | 无头运行时 unit/scene/prop/boss/perf 套件（59+11+5+6+3 断言；写 `qa/reports/p2/`） | Node + Godot 4.7.2 |
 | `npm run test:p3-balance` | P3-S 小样本仿真报告（GreedyBot 规则代理，非人类难度结论） | Node + Godot 4.7.2 |
 | `npm run test:prop` / `test:property` | 500 种子属性数据集 + fast-check 500 次抽样 | Node + Godot 4.7.2 |
@@ -226,7 +226,7 @@ binding-of-Duoduo/
 | `npm run qa:audio` | WebAudio 输出端音乐/射击 RMS 自动化（点击与纯键盘两条路径） | Node + Chrome + `serve:web` |
 | `npm run qa:perf` | Web 性能基线 JSON（环境指纹 + 三模式 50fps 阈值） | Node + Chrome + `serve:web` |
 | `npm run assets:rebuild` | 6 帧扩展 → 池道具图标 → 重画 → HD 精修 → Godot 导入 | Node + Godot 4.7.2 |
-| `npm run ci:quick` / `ci:full` | PR 快套件（18 步）/ Nightly 全量（含 P1 验收、E2E 3 连）；与 GitHub Actions 同源 | Node + Godot + Chrome |
+| `npm run ci:quick` / `ci:full` | PR 快套件（19 步）/ Nightly 全量（含 P1 验收、E2E 3 连）；与 GitHub Actions 同源 | Node + Godot + Chrome |
 | `npm run build:web` / `npm run build:web:qa` | 校验版本/模板并导出生产 Web / QA Web，写 `build-info.json` | Godot 4.7.2 + 模板 |
 | `npm run serve:web` | 本地静态服务 `game/build/web`（`node game/web/serve.mjs [端口] [--dir=...]`） | Node |
 | `npm run qa:bridge` | 生产/QA 两套构建的只读 QA Bridge + 暂停冻结 tick 浏览器验收 | Node + Chrome + 两套 Web 构建 |

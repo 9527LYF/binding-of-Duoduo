@@ -143,7 +143,7 @@
 
 ## 11. 白名单与静态守卫
 
-`qa/tools/config-guards.mjs` 中 P1/P2/P3-S 规则（当前全量 124 项；带 `--perf` 为 125 项）：
+`qa/tools/config-guards.mjs` 中 P1/P2/P3-S 规则（当前全量 125 项；带 `--perf` 为 126 项）：
 - P2 追加：6 帧角色/敌人序列帧覆盖（22 个基础组 × 6 帧，基线 + HD 文件非空且 6 帧互异）与 `world_view.gd` 播放映射接线（`_enemy_frame`/`_player_frame`、帧 4/5 与 `% 4` 行走循环）；`--perf` 阈值检查。
 - P3-S 追加：5 池/24 件/5 主动/池成员/6 个新图标、1 套 3 件、BuildResolver 固定序+9 类 hook+预算/深度、半心字段贯穿（无残留 hearts/maxHearts 字面量）、经济函数/商店 3 格、安全宝藏/挑战/交易房 sealed 与 Boss 清场开启、3 Boss 各 1 个新招式+权重/冷却、版本 `ruleset-p3-2`/`snapshot-v2`/`replay-v2` 与 schema/示例、3 篇 P3 文档存在。
 - `math_random|seed_run` 命中 = 0；业务 `.gd` 无直接引擎随机调用（仅 `autoload/rng.gd` 可 `RandomNumberGenerator.new()`）；所有 `Rng.<随机函数>` 首参为显式流字面量；`"presentation"` 仅出现在 §2 白名单文件。

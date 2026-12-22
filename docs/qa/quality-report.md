@@ -22,7 +22,7 @@
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
-| 静态配置守卫 | `npm run test:guards` | **124 OK / 0 FAIL**（`配置守卫通过：124/124`，退出码 0；P2 6 帧 + P3-S 池/构筑/半心/房间/Boss/版本/文档；带 `--perf` 为 125/125） |
+| 静态配置守卫 | `npm run test:guards` | **125 OK / 0 FAIL**（`配置守卫通过：125/125`，退出码 0；P2 6 帧 + P3-S 池/构筑/半心/房间/Boss/版本/文档；带 `--perf` 为 126/126） |
 | 角色 HD 像素 QA | `npm run qa:hero-art` | PASS，退出码 0；36/36 帧（3 角色 × 2 朝向 × 6 帧），每组 6 帧互异（P3-S 未改角色帧） |
 | 精灵与 HUD 像素 QA | `npm run qa:sprites` | 退出码 0；204 张精灵（含 6 个新池道具图标；>32 色 0 张）、22 组 × 6 帧 PASS、HUD 非整数缩放失败 0 |
 | 无头 `--smoke`（断言版） | `godot --headless --path game -- --smoke` | 退出码 0，`smoke: PASS`；无 `SCRIPT ERROR/ERROR`；测试模式 24 道具/16 协同/1 套装（§9） |
@@ -111,7 +111,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - 修复：`EnemySystem._tick` 的击退改为复用 `_move` 的逐轴碰撞检查；新增 `_unstick` / `_nearest_open_tile` 安全网，中心已在实心格时 BFS 找最近可行走格并脱困；未扩大 Boss 碰撞半径，未改泪弹销毁距离。
 - 回归：同一探针输出 `boss_x=17.07 min_x=16.00 solid_max_run=0 hits=15 damage=28.13 escaped_tick=10`，`boss-wall: PASS`；人为把中心置入 `x=-6.0` 后 10 tick 内回到可行走区域。`verify_p1.mjs` 的 `P1-REG-01` 在最终构建上通过，`stderr` 无 `ERROR/SCRIPT ERROR`。
 
-## 4. 静态守卫明细（P2 时点 112 项；P3-S 后 124 项，见 §9）
+## 4. 静态守卫明细（P2 时点 112 项；P3-S 后 125 项，见 §9）
 
 - P0/P1 组 110 项：数据集合与常量、深潜系统接线、玩法机制静态断言、资产覆盖包与重画、去 IP 文本/文件名/索引键、README 致敬句唯一、Fusion Pixel 字体与许可、必需文档/入口；P1 随机流/显式种子/`roll_item`/Controls 三模式/固定 60Hz tick/Config 版本/Digest 排除字段/关键事件/replay-v1/CLI 与失败包/QA Bridge 双保险/Web 预设隔离等。
 - P2 时点：22 个角色/敌人基础组 × 6 帧序列帧资产覆盖与 HD 互异；`world_view.gd` 的 `_enemy_frame`/`_player_frame` 行走 0..3 / 攻击 4 / 受击 5 播放接线；`--perf` 时新增帧率阈值检查共 113 项。
@@ -206,7 +206,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | 运行时单元/场景/Boss 测试 | 已实现项目内轻量 GDScript 断言运行器（**GdUnit4/GUT 外部插件未引入**）：unit 37 / scene 11 / boss 6 / perf 3 项断言，本机全部通过（§8.2） |
 | 属性测试（500 种子） | 已实现：Godot 生成 500 种子数据 + Node fast-check 500 次抽样与全量扫描，0 违反（§8.2）；Python+Hypothesis 因本机 pip 构建依赖失败未采用 |
 | Playwright E2E | 已实现 4 条关键路径 + 连续 3 次 + 失败四件套（§8.3）；拾取/结算由运行时 PICK/SCENE/BOSS 套件覆盖，未做浏览器全流程 E2E |
-| GitHub Actions CI / Nightly | 工作流 `.github/workflows/ci.yml` 已配置（PR quick / nightly full + artifact 上传）；本地同源 `ci:quick` 18 步通过、`ci:full` 见 §8.3；**远端 GitHub 未实际运行** |
+| GitHub Actions CI / Nightly | 工作流 `.github/workflows/ci.yml` 已配置（PR quick / nightly full + artifact 上传）；本地同源 `ci:quick` 19 步通过、`ci:full` 见 §8.3；**远端 GitHub 未实际运行** |
 | 性能基线（逻辑/Web）与门禁 | 已采集并设门禁：逻辑三指标阈值 <8000ms；Web `perf.json` 三模式阈值 ≥50fps + 环境指纹；均为本机数据，不是跨机/真实 GPU 性能保证 |
 | 真实 GPU / 移动端 | 真实 GPU 在本机 D3D11（RTX 4060）验证渲染器/截图/游玩 60.4fps（§8.3）；标题 headless GPU rAF 采样 20.6–34.7fps（最终轮 22.5fps）为观察项；移动端仅 375×667 触屏视口模拟，**实体手机未测** |
 | 人耳听感 / 真人盲测 | **未执行**：`audio_qa.mjs` 仅测 WebAudio 输出端音乐/射击 RMS 与静音空洞，不能替代人耳听感评审；无真人盲测数据 |
@@ -325,11 +325,11 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 
 | 检查 | 命令 | 实测 |
 |---|---|---|
-| 静态配置/契约守卫 | `npm run test:guards` | **124/124 OK**（P3-S 新增 12 项；带 `--perf` 125/125；静态检查非单元测试） |
+| 静态配置/契约守卫 | `npm run test:guards` | **125/125 OK**（P3-S 12 项 + 远端 PR 的 quick 导入顺序检查共 125 项；带 `--perf` 126/126；静态检查非单元测试） |
 | 运行时 unit | `npm run test:unit` | **59/59**（P3-S 新增 24 项：P3-POOL-01..03、SYN-01..02、SET-01、BUILD-01、HOOK-01、HP-01..04、SHOP-01..03、TREASURE-01、CHALLENGE-01..02、DEAL-01、BOSS-01、DIGEST-01、DROP-01；原 35 项保留/迁移） |
 | 运行时 scene / boss / perf | `test:scene` / `test:boss` / `test:perf-logic` | scene **11/11**、boss **6/6**（第 3 层 boss3 清场→出口→WIN）、perf **3/3**（逻辑毫秒见日志/最终全量输出） |
 | 属性 + 生成审计 | `npm run test:prop` / `property_tests.mjs` | 500 种子 × 3 层 = **1500 层**，violations=0、nonfinite=0、negative=0、poolBad=0（prop 5/5，全量轮 29.3s）；fast-check 5.0.1 500 次抽样 + 全量扫描 PASS（branchFloors=589） |
-| 静态守卫（带 perf） | `config-guards.mjs --perf qa/reports/web_perf/perf.json` | 125/125 PASS（Web 性能门禁由最终全量套件重新生成后复核） |
+| 静态守卫（带 perf） | `config-guards.mjs --perf qa/reports/web_perf/perf.json` | 126/126 PASS（Web 性能门禁由最终全量套件重新生成后复核） |
 | P1 验收（当前规则重跑） | `verify_p1.mjs (--web)` | **18/18**（P1-DET-01 `335ed39e5822c324…`、P1-DET-03 `85d56a87b34740c4…`、P1-REPLAY-01 `313b7dcfe4c2334f…`、200 局/200 独立进程初始快照一致、Boss 贴墙、Web Bridge 13/13；详见 §9.3） |
 | 回放示例 | `replay.mjs qa/replay/example-replay-v2.json` | PASS（seed 42，360 tick，final `b628ddf28fde8560…`） |
 | 50 种子运行快扫 | `sim.mjs --seeds=1-50 --character=rotate --bot=greedy --max-ticks=900 --out=qa/reports/p3/quick50.jsonl --quiet` | 50 行 JSONL、0 error、0 崩溃；结果 timeout 49 / death 1（900 tick 内均停在 1 层，属 Bot 移动/清房节奏局限，不作难度结论） |

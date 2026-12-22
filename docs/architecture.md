@@ -107,7 +107,7 @@ node scripts/ci/quick.mjs / node scripts/ci/full.mjs                        （P
 ```text
 qa/tools/
 ├─ env.mjs                 统一路径（REPO_ROOT/GAME_DIR/REPORTS_DIR）、outDir、browserEnv（CHROME_PATH 必填校验）
-├─ config-guards.mjs       静态配置守卫（124 项：P0/P1 + P2 6 帧覆盖/播放接线 + P3-S 池/构筑/半心/房间/Boss/版本/文档，--perf 125 项）
+├─ config-guards.mjs       静态配置守卫（125 项：P0/P1 + P2 6 帧覆盖/播放接线 + P3-S 池/构筑/半心/房间/Boss/版本/文档，--perf 126 项）
 ├─ extend_actor_frames.mjs 角色 2..5 帧（经 icon_art 重绘）与敌人/Boss 2..5 帧（基线 0/1 确定性位移/倾斜/镜像）
 ├─ icon_art.mjs / redraw_icons.mjs / refine_sprites.mjs / art_qa.mjs / hero_art_qa.mjs   像素资产脚本与 QA
 ├─ hero_seed.mjs / seed_preview.mjs / fetch_web_template.mjs / record_demo.mjs
