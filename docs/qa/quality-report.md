@@ -509,3 +509,12 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
   - 深层/无尽模式、AI 失败分诊、真人试玩、平衡评审、`p3-sweep`/`p3-balance` 重跑本轮未做；现有 v0.5.0 报告只代表历史 Bot 小样本。
   - nightly 远端 CI、跨平台确定性、GPU/音频/实体手机仍未验证；P3-L 后的新规则没有新的平衡结论。
   - E2E 的 P3-D 用例 repeat=1（关键路径仍 3 连）；历史 `example-replay-v4.json` 保留为旧版本拒绝样本。
+
+---
+
+## 15. 主菜单与角色选择拆分（2026-12-23）
+
+- **状态机**：新增 `ST_SELECT`（`SELECT`）。`TITLE` 只画主菜单，不再显示角色选择；`回车/空格` 进入 `SELECT`，再 `回车/空格` 开局；`SELECT` 中 `A/D` 或方向键切换角色，`Esc/Q` 返回主菜单。`TITLE/SELECT` 均不推进逻辑 tick。
+- **保留行为**：主菜单仍承载 `1` 契约 / `2` 挑战 / `3` 每日 / `4` 档案 / `5` 种子码、档案清空二次确认和种子码输入；角色选择仍按解锁角色轮换，`糖糖` 未解锁时不出现。
+- **实测**：`npm run test:runtime` **110/110**；`npm run test:guards` **135/135**；`npm run qa:bridge` **13/13**（真实键盘：主菜单 → 角色选择 → 开局 → 暂停 tick 冻结）；完整浏览器 E2E **17/17**（critical 4 用例 × 3 连 = 12，P3-D 5 用例 = 5；failure probe PASS）。
+- **干净构建（代码 commit `3f83bbeacd1ce3c02a5512e0c227d15db52d0bc0`，`gitDirty=false`）**：生产 `Web` 9 产物 **44,568,614 B**、`bundleSha256=49e2918e10360894075d76a8e3047db6c079db52f304ffd61c6d273796112392`；QA `WebQA` 9 产物 **44,568,634 B**、`bundleSha256=75a78d531128993975b905d85b21640ebdde54447a356b4a4f0aa589d0b391a4`；干净构建上 Bridge 13/13、E2E 17/17。
