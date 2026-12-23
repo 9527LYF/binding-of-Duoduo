@@ -60,6 +60,8 @@ async function titlePinkScore(buf) {
 	}, data);
 }
 
+await page.keyboard.press('Enter');
+await wait(700);
 await shot('char_0_initial.png');
 await page.keyboard.press('ArrowRight');
 await wait(900);
@@ -80,6 +82,8 @@ for (const k of ['Escape', 'Backspace', 'KeyQ']) {
 	await wait(600);
 }
 await shot('char_5_after_return_attempt.png');
+await page.keyboard.press('Enter');
+await wait(700);
 await page.keyboard.press('ArrowRight');
 await wait(900);
 await shot('char_6_reselect.png');

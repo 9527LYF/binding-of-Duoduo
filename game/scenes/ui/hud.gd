@@ -157,7 +157,7 @@ func _on_state_changed(_from: String, to: String) -> void:
 	_last_bombs = -1
 	_last_keys = -1
 	_last_items = -1
-	if to == GameState.ST_TITLE or to == GameState.ST_FLOOR:
+	if to == GameState.ST_TITLE or to == GameState.ST_SELECT or to == GameState.ST_FLOOR:
 		_toast_icon = ""
 		_clear_banner_at = -99.0
 		_boss_intro_at = -99.0
@@ -183,6 +183,9 @@ func _draw() -> void:
 	match GameState.state:
 		GameState.ST_TITLE:
 			_draw_title()
+			return
+		GameState.ST_SELECT:
+			_draw_select()
 			return
 		_:
 			if GameState.room.is_empty():
@@ -742,42 +745,106 @@ func _draw_win() -> void:
 		_txt("按 回车 / R / 空格 再来一局", 480, 398, 1.7, Color(1, 0.84, 0.42), true)
 	_txt("C 复制种子 · Q 返回角色选择", 480, 444, 1.35, Color(0.8, 0.8, 0.9), true)
 
-func _draw_title() -> void:
+func _draw_title_backdrop() -> void:
 	if _title_bg == null:
 		_build_title_assets()
-	# 地牢墙面 + 地板背景（用现有楼层砖块预热，不新增资产）
 	if _title_bg != null:
 		draw_texture_rect(_title_bg, Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H),
 			false, Color(0.58, 0.56, 0.66))
-	# 顶部墙面压暗与墙脚阴影
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, 148), Color(0.02, 0.02, 0.045, 0.30))
 	draw_rect(Rect2(0, 144, Config.CANVAS_W, 3), Color(0.02, 0.015, 0.03, 0.90))
 	draw_rect(Rect2(0, 147, Config.CANVAS_W, 7), Color(0.0, 0.0, 0.0, 0.36))
-	# 底部控制说明压暗（分段渐变）
 	for i in range(8):
 		draw_rect(Rect2(0, 372 + i * 21, Config.CANVAS_W, 21),
 			Color(0.03, 0.025, 0.05, 0.06 + float(i) * 0.055))
-	# 中央地面光池 + 两侧壁灯
 	if _title_glow != null:
 		draw_texture_rect(_title_glow, Rect2(480.0 - 210.0, 220.0 - 130.0, 420.0, 260.0),
 			false, Color(1.0, 0.78, 0.50, 0.10))
 	_draw_torch(92.0, 122.0)
 	_draw_torch(868.0, 122.0)
-	# 浮尘
 	for i in range(18):
 		var dx := fposmod(float(i) * 137.0 + GameState.time * (5.0 + float(i % 3) * 2.0), 960.0)
-		var dy := 160.0 + fposmod(float(i) * 83.0, 330.0) \
-			+ sin(GameState.time * 0.8 + float(i)) * 10.0
+		var dy := 160.0 + fposmod(float(i) * 83.0, 330.0) 			+ sin(GameState.time * 0.8 + float(i)) * 10.0
 		var da := 0.10 + 0.12 * (0.5 + 0.5 * sin(GameState.time * 1.7 + float(i) * 1.3))
 		draw_rect(Rect2(dx, dy, 2, 2), Color(1.0, 0.86, 0.62, da))
 	if _title_vignette != null:
 		draw_texture_rect(_title_vignette, Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), false)
+
+func _draw_title() -> void:
+	_draw_title_backdrop()
 	_outline("朵朵的结合", 480, 34, 6.2, Color(1, 0.62, 0.70), true)
-	_txt("选择你的角色", 480, 108, 2.0, Color(0.85, 0.85, 0.92), true)
+	_txt("主菜单", 480, 108, 2.0, Color(0.85, 0.85, 0.92), true)
 	draw_rect(Rect2(396, 128, 168, 2), Color(1.0, 0.62, 0.70, 0.50))
 	draw_rect(Rect2(388, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
 	draw_rect(Rect2(566, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
-	# 角色轮播：中心最大，两侧缩小并半透明
+	# Main menu panel: no character selection here; selection is the next screen.
+	draw_rect(Rect2(300, 136, 360, 270), Color(0.045, 0.04, 0.075, 0.94))
+	draw_rect(Rect2(300, 136, 360, 270), Color(0.80, 0.60, 0.36, 0.78), false, 2.0)
+	draw_rect(Rect2(305, 141, 350, 260), Color(0.80, 0.60, 0.36, 0.26), false, 1.0)
+	for cx in [300.0, 660.0]:
+		for cy in [136.0, 406.0]:
+			draw_rect(Rect2(cx, cy - 2, 10, 2), Color(1.0, 0.82, 0.52, 0.85))
+			draw_rect(Rect2(cx, cy - 2, 2, 10), Color(1.0, 0.82, 0.52, 0.85))
+	_txt("主菜单", 480, 148, 1.7, Color(1, 0.84, 0.42), true)
+	draw_rect(Rect2(344, 176, 272, 54), Color(0.30, 0.16, 0.24, 0.92))
+	draw_rect(Rect2(344, 176, 272, 54), Color(1.0, 0.82, 0.52, 0.90), false, 2.0)
+	_txt("开始游戏", 480, 188, 2.3, Color(1.0, 0.94, 0.80), true)
+	var items := ["1 契约", "2 挑战", "3 每日", "4 档案", "5 种子码"]
+	for i in range(items.size()):
+		_txt(items[i], 480, 244 + i * 26, 1.5, Color(0.85, 0.85, 0.92), true)
+	_txt("开始游戏后选择角色", 480, 376, 1.1, Color(0.66, 0.66, 0.76), true)
+	# Meta mode summary
+	var meta_parts: Array = []
+	var contract_detail := ""
+	if not GameState.titleChallenge.is_empty():
+		meta_parts.append("挑战 · " + String(Challenges.def(GameState.titleChallenge).get("cn", GameState.titleChallenge)))
+	elif not GameState.titleContracts.is_empty():
+		meta_parts.append("契约 · " + ",".join(GameState.titleContracts))
+		meta_parts.append("契约点 %d" % Contracts.total_points(GameState.titleContracts))
+		var cm: Dictionary = Modifiers.resolve(GameState.titleContracts, GameState.titleChallenge)
+		var cbits: Array = []
+		if not is_equal_approx(float(cm.get("enemyHpMul", 1.0)), 1.0):
+			cbits.append("敌HP×%.2f" % float(cm["enemyHpMul"]))
+		if int(cm.get("enemyDmgAdd", 0)) != 0:
+			cbits.append("敌伤+%d" % int(cm["enemyDmgAdd"]))
+		if not is_equal_approx(float(cm.get("coinDropMul", 1.0)), 1.0):
+			cbits.append("金币×%.2f" % float(cm["coinDropMul"]))
+		if int(cm.get("startBombsDelta", 0)) != 0:
+			cbits.append("炸弹%+d" % int(cm["startBombsDelta"]))
+		if int(cm.get("redContainersDelta", 0)) != 0:
+			cbits.append("红心容器%+d" % int(cm["redContainersDelta"]))
+		if not is_equal_approx(float(cm.get("damageMul", 1.0)), 1.0):
+			cbits.append("伤害×%.2f" % float(cm["damageMul"]))
+		if bool(cm.get("curseFromFloor1", false)):
+			cbits.append("首层诅咒")
+		if int(cm.get("eliteExtra", 0)) != 0:
+			cbits.append("精英+%d" % int(cm["eliteExtra"]))
+		if not is_equal_approx(float(cm.get("eliteHpMul", 1.0)), 1.0):
+			cbits.append("精英HP×%.2f" % float(cm["eliteHpMul"]))
+		contract_detail = "  ".join(cbits)
+	if not GameState.titleDaily.is_empty():
+		meta_parts.append("每日 · " + GameState.titleDaily)
+	if GameState.titleSeedOverride >= 0:
+		meta_parts.append("种子码 · " + SeedCodec.encode(GameState.titleSeedOverride))
+	var meta_line := "标准模式"
+	if not meta_parts.is_empty():
+		meta_line = "  ".join(meta_parts)
+	_txt(meta_line, 480, 414, 1.15, Color(1, 0.84, 0.42), true)
+	if not contract_detail.is_empty():
+		_txt(contract_detail, 480, 430, 0.95, Color(0.78, 0.86, 1.0), true)
+	_txt("回车 / 空格 开始 · 1 契约 · 2 挑战 · 3 每日 · 4 档案 · 5 种子码", 480, 452, 1.0, Color(0.72, 0.76, 0.9), true)
+	if GameState.titleArchiveOpen:
+		_draw_meta_archive()
+	if Controls.text_mode:
+		_draw_seed_input()
+
+func _draw_select() -> void:
+	_draw_title_backdrop()
+	_outline("选择你的角色", 480, 30, 5.2, Color(1, 0.62, 0.70), true)
+	_txt("选择后按回车开始冒险", 480, 104, 1.8, Color(0.85, 0.85, 0.92), true)
+	draw_rect(Rect2(396, 128, 168, 2), Color(1.0, 0.62, 0.70, 0.50))
+	draw_rect(Rect2(388, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
+	draw_rect(Rect2(566, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
 	var sel_indices: Array = Characters.selectable_indices(GameState.unlocked_characters)
 	if sel_indices.is_empty():
 		sel_indices = [0]
@@ -816,7 +883,6 @@ func _draw_title() -> void:
 			Color(1, 1, 1, alpha))
 	_outline("<", 34, 228, 4.0, Color(1, 0.84, 0.42), true)
 	_outline(">", 926, 228, 4.0, Color(1, 0.84, 0.42), true)
-	# 详情面板（双层描边 + 角装饰）
 	var sel: Dictionary = Characters.by_index(center)
 	draw_rect(Rect2(170, 322, 620, 100), Color(0.045, 0.04, 0.075, 0.90))
 	draw_rect(Rect2(170, 322, 620, 100), Color(0.80, 0.60, 0.36, 0.78), false, 2.0)
@@ -832,63 +898,7 @@ func _draw_title() -> void:
 		int(sel["maxHearts"]), float(sel["damage"]), float(sel["fireCd"]), int(sel["moveSpeed"])],
 		480, 394, 1.4, Color(0.85, 0.85, 0.92), true)
 	_txt(String(sel["rageDesc"]), 480, 428, 1.5, Color(0.75, 0.75, 0.85), true)
-	# 操作说明底板
-	draw_rect(Rect2(130, 444, 700, 92), Color(0.025, 0.022, 0.04, 0.55))
-	draw_rect(Rect2(130, 444, 700, 2), Color(0.80, 0.60, 0.36, 0.30))
-	var lines := [
-		"WASD 移动 · 方向键 8 向射击",
-		"R 怒气大招 · 空格 主动道具",
-		"B 放炸弹 · E 开箱 · P/ESC 暂停 · Q 换角色",
-		"M 静音 · T 音乐 · X 测试模式",
-		"回车 / 空格 开始游戏",
-	]
-	for i in range(lines.size()):
-		_txt(lines[i], 480, Config.CANVAS_H - 86 + i * 17, 1.3,
-			Color(0.65, 0.65, 0.75), true)
-	# P3-D 标题页元信息：契约/挑战/每日/种子码 + 档案入口
-	var meta_parts: Array = []
-	var contract_detail := ""
-	if not GameState.titleChallenge.is_empty():
-		meta_parts.append("挑战 · " + String(Challenges.def(GameState.titleChallenge).get("cn", GameState.titleChallenge)))
-	elif not GameState.titleContracts.is_empty():
-		meta_parts.append("契约 · " + ",".join(GameState.titleContracts))
-		meta_parts.append("契约点 %d" % Contracts.total_points(GameState.titleContracts))
-		var cm: Dictionary = Modifiers.resolve(GameState.titleContracts, GameState.titleChallenge)
-		var cbits: Array = []
-		if not is_equal_approx(float(cm.get("enemyHpMul", 1.0)), 1.0):
-			cbits.append("敌HP×%.2f" % float(cm["enemyHpMul"]))
-		if int(cm.get("enemyDmgAdd", 0)) != 0:
-			cbits.append("敌伤+%d" % int(cm["enemyDmgAdd"]))
-		if not is_equal_approx(float(cm.get("coinDropMul", 1.0)), 1.0):
-			cbits.append("金币×%.2f" % float(cm["coinDropMul"]))
-		if int(cm.get("startBombsDelta", 0)) != 0:
-			cbits.append("炸弹%+d" % int(cm["startBombsDelta"]))
-		if int(cm.get("redContainersDelta", 0)) != 0:
-			cbits.append("红心容器%+d" % int(cm["redContainersDelta"]))
-		if not is_equal_approx(float(cm.get("damageMul", 1.0)), 1.0):
-			cbits.append("伤害×%.2f" % float(cm["damageMul"]))
-		if bool(cm.get("curseFromFloor1", false)):
-			cbits.append("首层诅咒")
-		if int(cm.get("eliteExtra", 0)) != 0:
-			cbits.append("精英+%d" % int(cm["eliteExtra"]))
-		if not is_equal_approx(float(cm.get("eliteHpMul", 1.0)), 1.0):
-			cbits.append("精英HP×%.2f" % float(cm["eliteHpMul"]))
-		contract_detail = "  ".join(cbits)
-	if not GameState.titleDaily.is_empty():
-		meta_parts.append("每日 · " + GameState.titleDaily)
-	if GameState.titleSeedOverride >= 0:
-		meta_parts.append("种子码 · " + SeedCodec.encode(GameState.titleSeedOverride))
-	var meta_line := "标准模式"
-	if not meta_parts.is_empty():
-		meta_line = "  ".join(meta_parts)
-	_txt(meta_line, 480, 436, 1.15, Color(1, 0.84, 0.42), true)
-	if not contract_detail.is_empty():
-		_txt(contract_detail, 480, 424, 0.95, Color(0.78, 0.86, 1.0), true)
-	_txt("1 契约 · 2 挑战 · 3 每日 · 4 档案 · 5 种子码", 480, 448, 1.0, Color(0.72, 0.76, 0.9), true)
-	if GameState.titleArchiveOpen:
-		_draw_meta_archive()
-	if Controls.text_mode:
-		_draw_seed_input()
+	_txt("A/D 换角色 · 回车 / 空格 开始 · Esc / Q 返回主菜单", 480, 470, 1.25, Color(0.72, 0.76, 0.9), true)
 
 func _draw_meta_archive() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.015, 0.012, 0.03, 0.88))

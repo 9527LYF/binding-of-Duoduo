@@ -69,6 +69,8 @@ function report(key, label, s) {
 }
 
 await page.keyboard.press('Enter');
+await wait(500);
+await page.keyboard.press('Enter');
 await wait(2500);
 report('idle', 'idle     ', await sample('idle     ', 3000));
 

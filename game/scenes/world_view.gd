@@ -53,7 +53,7 @@ func _ready() -> void:
 		EventBus.state_changed.connect(_on_state_changed)
 
 func _on_state_changed(_from: String, to: String) -> void:
-	if to == GameState.ST_TITLE:
+	if to == GameState.ST_TITLE or to == GameState.ST_SELECT:
 		_room_at = -99.0
 		_clear_at = -99.0
 		_boss_intro_at = -99.0
@@ -211,7 +211,8 @@ func _draw_blink(key: String, frame: int, wx: float, wy: float,
 		roundf(eye_w), roundf(eye_h)), col)
 
 func _draw() -> void:
-	if GameState.state == GameState.ST_TITLE or GameState.room.is_empty():
+	if GameState.state == GameState.ST_TITLE or GameState.state == GameState.ST_SELECT \
+			or GameState.room.is_empty():
 		return
 	_draw_tiles()
 	_draw_room_markings()

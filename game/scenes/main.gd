@@ -1,5 +1,5 @@
 extends Node2D
-## 主控制器：固定 60Hz 逻辑 tick 累积器、Controls 输入采样与六态状态机。
+## 主控制器：固定 60Hz 逻辑 tick 累积器、Controls 输入采样与七态状态机。
 ## LIVE 模式：_process(delta) 只负责累积真实时间并按 1/60s 步进；渲染帧率不改变 tick 序列。
 ## CLI/回放模式：由 CliRunner 关闭 _process 并逐 tick 手动调用 step()。
 
@@ -76,6 +76,8 @@ func step(dt: float) -> void:
 	match GameState.state:
 		GameState.ST_TITLE:
 			_update_title(dt)
+		GameState.ST_SELECT:
+			_update_select(dt)
 		GameState.ST_FLOOR:
 			GameState.floorT += dt
 			if GameState.floorT >= 0.75:
@@ -140,7 +142,10 @@ func _handle_global_input() -> void:
 			DisplayServer.clipboard_set(str(GameState.seed))
 			print("[seed] copied: %d" % GameState.seed)
 	if Controls.is_action_just_pressed("back_to_title"):
-		if s == GameState.ST_PAUSE or s == GameState.ST_DEATH or s == GameState.ST_WIN:
+		if s == GameState.ST_SELECT:
+			GameState.set_state(GameState.ST_TITLE)
+			return
+		elif s == GameState.ST_PAUSE or s == GameState.ST_DEATH or s == GameState.ST_WIN:
 			GameState.set_state(GameState.ST_TITLE)
 			AudioDirector.stop_music()
 			GameState.itemToast = {}
@@ -310,6 +315,16 @@ func _update_title(dt: float) -> void:
 		var initial := SeedCodec.encode(GameState.titleSeedOverride if GameState.titleSeedOverride >= 0 else GameState.seed)
 		Controls.start_text_input(initial)
 		return
+	if Controls.is_action_just_pressed("confirm"):
+		GameState.titleArchiveOpen = false
+		GameState.titleClearHistoryConfirm = false
+		GameState.titleSeedError = ""
+		GameState.set_state(GameState.ST_SELECT)
+
+func _update_select(dt: float) -> void:
+	if Controls.is_action_just_pressed("pause"):
+		GameState.set_state(GameState.ST_TITLE)
+		return
 	var sel_indices := Characters.selectable_indices(GameState.unlocked_characters)
 	if sel_indices.is_empty():
 		sel_indices = [0]
@@ -322,6 +337,7 @@ func _update_title(dt: float) -> void:
 		GameState.selChar = int(sel_indices[int(posmod(sel_pos + 1, sel_indices.size()))])
 	if Controls.is_action_just_pressed("confirm"):
 		_start_run(false)
+		return
 	var sel_count := sel_indices.size()
 	var diff := float(GameState.selChar) - GameState.selCharAnim
 	if diff > float(sel_count) * 0.5:

@@ -40,6 +40,8 @@ async function hold(key, ms) {
 await openGame(page, URL, { warmupMs: 5000 });
 await page.click('canvas');
 await page.keyboard.press('Enter');
+await wait(500);
+await page.keyboard.press('Enter');
 await wait(3000);
 
 // 1) 开门 / 北门：玩家靠近上墙，门洞与墙脚在画面内

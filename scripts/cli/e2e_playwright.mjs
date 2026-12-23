@@ -80,6 +80,17 @@ async function boot(page, query = '') {
 	await page.locator('canvas').click({ position: { x: 480, y: 270 } });
 	await wait(350);
 }
+async function enterCharacterSelect(page) {
+	await page.keyboard.press('Enter');
+	const st = await waitState(page, (s) => s.state === 'SELECT', 5000);
+	await wait(500);
+	return st;
+}
+async function startRunFromMenu(page) {
+	await enterCharacterSelect(page);
+	await page.keyboard.press('Enter');
+	return await waitState(page, (s) => s.state === 'PLAY', 25000);
+}
 
 function dailyExpected(ruleset, date) {
 	const seedHex = crypto.createHash('sha256').update(`duoduo-daily-v1:${ruleset}:${date}`).digest('hex');
@@ -198,6 +209,7 @@ async function runCase(name, fn, opts = {}) {
 // 1) 换角色 + 开局
 async function caseStartSwitch(page) {
 	await boot(page);
+	await enterCharacterSelect(page);
 	await page.keyboard.press('ArrowRight');
 	await wait(450);
 	await page.keyboard.press('Enter');
@@ -209,8 +221,7 @@ async function caseStartSwitch(page) {
 // 2) 暂停冻结 + 恢复
 async function casePauseResume(page) {
 	await boot(page);
-	await page.keyboard.press('Enter');
-	const st0 = await waitState(page, (s) => s.state === 'PLAY', 25000);
+	const st0 = await startRunFromMenu(page);
 	await page.keyboard.press('KeyP');
 	const st1 = await waitState(page, (s) => s.paused === true, 5000);
 	await wait(350);
@@ -283,8 +294,7 @@ async function caseP3DailyHistory(page) {
 	const exp = dailyExpected(build.rulesetVersion, '2026-12-23');
 	await page.keyboard.press('3');
 	await waitState(page, (s) => s.title?.dailyDate === '2026-12-23', 5000);
-	await page.keyboard.press('Enter');
-	let st = await waitState(page, (s) => s.state === 'PLAY', 25000);
+	let st = await startRunFromMenu(page);
 	if (st.seed !== exp.seed || st.character !== exp.character) {
 		throw new Error(`每日配置不符 seed=${st.seed}/${exp.seed} character=${st.character}/${exp.character}`);
 	}
@@ -302,8 +312,7 @@ async function caseP3DailyHistory(page) {
 	const exp2 = dailyExpected(build.rulesetVersion, '2026-12-24');
 	await page.keyboard.press('3');
 	await waitState(page, (s) => s.title?.dailyDate === '2026-12-24', 5000);
-	await page.keyboard.press('Enter');
-	st = await waitState(page, (s) => s.state === 'PLAY', 25000);
+	st = await startRunFromMenu(page);
 	if (st.seed !== exp2.seed || st.character !== exp2.character) {
 		throw new Error(`切换日期后每日配置不符 seed=${st.seed}/${exp2.seed}`);
 	}
@@ -319,14 +328,7 @@ async function caseP3SeedCode(page) {
 	await page.keyboard.press('Enter');
 	await waitState(page, (s) => s.state === 'TITLE' && s.title?.textMode === false && s.title?.seedOverride === 42, 5000);
 	await wait(500);
-	let st = null;
-	for (let i = 0; i < 3 && !st; i++) {
-		await page.keyboard.press('Enter');
-		await wait(700);
-		const cur = await bridgeState(page);
-		if (cur.state === 'PLAY') st = cur;
-	}
-	if (!st) throw new Error('合法种子码确认后无法进入游戏');
+	let st = await startRunFromMenu(page);
 	if (st.seed !== 42) throw new Error(`合法种子码应进入 seed=42，实际 ${st.seed}`);
 	await boot(page);
 	await page.keyboard.press('5');
@@ -349,8 +351,7 @@ async function caseP3ContractsChallenges(page) {
 		throw new Error(`契约选择异常 ${JSON.stringify(st.title.contracts)}`);
 	}
 	if (st.title.contractPoints !== 3) throw new Error(`契约点应为 3，实际 ${st.title.contractPoints}`);
-	await page.keyboard.press('Enter');
-	st = await waitState(page, (s) => s.state === 'PLAY', 25000);
+	st = await startRunFromMenu(page);
 	if (JSON.stringify(st.contracts) !== JSON.stringify(['CT-01', 'CT-02'])) {
 		throw new Error(`开局契约不符 ${JSON.stringify(st.contracts)}`);
 	}
@@ -362,8 +363,7 @@ async function caseP3ContractsChallenges(page) {
 		await wait(200);
 		st = await bridgeState(page);
 		if (st.title.challenge !== chs[i]) throw new Error(`挑战入口异常 ${i}:${st.title.challenge}`);
-		await page.keyboard.press('Enter');
-		st = await waitState(page, (s) => s.state === 'PLAY', 25000);
+		st = await startRunFromMenu(page);
 		if (st.challenge !== chs[i] || st.seed !== seeds[i] || st.character !== 'duoduo') {
 			throw new Error(`挑战配置不符 ${chs[i]}: challenge=${st.challenge} seed=${st.seed} character=${st.character}`);
 		}
@@ -376,8 +376,7 @@ async function caseP3MetaPersistence(page) {
 	await pressTimes(page, '2', 2, 180);
 	let st = await bridgeState(page);
 	if (st.title.challenge !== 'glasscannon') throw new Error(`未选到玻璃大炮: ${st.title.challenge}`);
-	await page.keyboard.press('Enter');
-	st = await waitState(page, (s) => s.state === 'PLAY', 25000);
+	st = await startRunFromMenu(page);
 	for (let run = 0; run < 3; run++) {
 		if (run > 0) {
 			await page.keyboard.press('Enter');
@@ -404,9 +403,11 @@ async function caseP3MetaPersistence(page) {
 	const before = state.meta.historyCount;
 	await page.keyboard.press('KeyC');
 	state = await waitState(page, (s) => s.title?.clearHistoryConfirm === true, 5000);
+	await wait(300);
 	await page.keyboard.press('Escape');
 	state = await waitState(page, (s) => s.title?.clearHistoryConfirm === false, 5000);
 	if (state.meta.historyCount !== before) throw new Error('取消清空仍改变了历史');
+	await wait(300);
 	await page.keyboard.press('KeyC');
 	await waitState(page, (s) => s.title?.clearHistoryConfirm === true, 5000);
 	await page.keyboard.press('Enter');
@@ -458,8 +459,7 @@ for (const c of [
 	let error = null;
 	try {
 		await boot(page);
-		await page.keyboard.press('Enter');
-		const st = await waitState(page, (s) => s.state === 'PLAY', 25000);
+		const st = await startRunFromMenu(page);
 		if (st.state === 'PLAY') throw new Error('INTENTIONAL_FAILURE_BUNDLE_PROBE: start state is PLAY');
 	} catch (e) { error = e; }
 	const dir = path.join(FAIL_DIR, `expected_failure_bundle-${Date.now()}`);

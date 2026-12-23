@@ -26,7 +26,7 @@ Main (Node2D, scenes/main.gd)
 | `Rng` | `game/autoload/rng.gd` | 命名流随机：`generation/combat/loot/bot/presentation`，SHA-256 域分隔派生，`reset_run(seed)`、`state_snapshot()`、`churn_presentation()` |
 | `Controls` | `game/autoload/controls.gd` | 输入抽象：`LIVE/SCRIPT/REPLAY` 三来源、每 tick 一份状态与按下/松开边沿、逐 tick 动作快照行 |
 | `EventBus` | `game/autoload/event_bus.gd` | 全局信号总线：状态/房间/拾取/Boss/宝箱/商店/玩家/结局信号 |
-| `GameState` | `game/autoload/game_state.gd` | 整局状态、显式种子开局/清理、逻辑 ID、快照数据源、六态状态机常量 |
+| `GameState` | `game/autoload/game_state.gd` | 整局状态、显式种子开局/清理、逻辑 ID、快照数据源、七态状态机常量 |
 | `Effects` | `game/scenes/fx/effects.gd` | 表现层粒子/飘字/冲击波数据（存放于 `GameState.parts/floatingTexts`，不进逻辑快照）与 `roll_hit_impact()`（`presentation` 流） |
 | `SpriteFactory` | `game/autoload/sprite_factory.gd` | 精灵取图：优先 `assets/sprites_hd`，缺失回退 `assets/sprites` |
 | `AudioDirector` | `game/autoload/audio_director.gd` | 运行时合成音效/BGM（运行期噪声使用 `presentation` 流；不参与玩法摘要） |
@@ -73,7 +73,7 @@ Main (Node2D, scenes/main.gd)
 
 ## 4. 场景、更新流与确定性边界
 
-- **状态机**：`TITLE / FLOOR / PLAY / PAUSE / DEATH / WIN`。`GameState.tick` 为已完成的逻辑 tick 数，只在活跃状态（FLOOR/PLAY/DEATH/WIN）推进；PAUSE 期间冻结，TITLE 不计数。
+- **状态机**：`TITLE / SELECT / FLOOR / PLAY / PAUSE / DEATH / WIN`。`TITLE` 是主菜单（不选人），按回车/空格进入 `SELECT` 角色选择页，再按回车/空格开局；角色选择页 `Esc/Q` 返回主菜单。`GameState.tick` 为已完成的逻辑 tick 数，只在活跃状态（FLOOR/PLAY/DEATH/WIN）推进；PAUSE 期间冻结，TITLE/SELECT 不计数。
 - **开局**：`main.start_run_explicit(character, seed, cfg, test_mode)` → `GameState.new_run(char_id, run_seed, cfg)`：`_build_run_config` 先经 `Modifiers.resolve` 冻结契约/挑战参数、按 `unlockedItems` 计算 `unlockSetHash`、写入 `dailyDate`；显式种子（`run_seed<0` 仅在此时由 `Crypto` 生成一次）→ `Rng.reset_run(seed)` → 清理全部局内状态 → `start_floor()`；随后 `main._sync_world()` 进入起始房。LIVE 标题页确认/死亡重开走同一入口（读取 `MetaStore` 档案解锁集，应用 `titleContracts/titleChallenge/titleDaily/titleSeedOverride`，默认生成新种子）；CLI/回放/仿真使用显式种子与冻结配置。
 - **玩家/敌人/弹幕/拾取**：`player.gd`、`enemy.gd`、`projectiles.gd`、`pickups.gd` 以静态函数操作 `GameState` 中的字典实体；每帧逻辑由 `main._update_world(dt)` 固定顺序驱动；所有随机调用显式传流名。
 - **逻辑 ID**：敌人/泪弹/敌弹/拾取/宝箱/炸弹/心/基座/商店条目通过 `GameState.next_id()` 分配，每局从 1 开始；快照列表按 ID 排序，表现字段（`deadAt/flash/telegraph*`）不进快照。

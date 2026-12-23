@@ -77,6 +77,8 @@ func _run_status() -> String:
 	match GameState.state:
 		GameState.ST_TITLE:
 			return "title"
+		GameState.ST_SELECT:
+			return "select"
 		GameState.ST_FLOOR, GameState.ST_PLAY:
 			return "playing"
 		GameState.ST_PAUSE:

@@ -2,6 +2,7 @@ extends Node
 ## 整局状态单例：保存玩家、敌人、房间、道具、计时器与界面状态，由 systems/ 与 main.gd 更新。
 
 const ST_TITLE := "TITLE"
+const ST_SELECT := "SELECT"
 const ST_PLAY := "PLAY"
 const ST_PAUSE := "PAUSE"
 const ST_FLOOR := "FLOOR"
@@ -383,7 +384,7 @@ func add_toast(name: String, desc: String) -> void:
 
 func tick_timers(dt: float) -> void:
 	time += dt
-	if state != ST_TITLE and state != ST_PAUSE and state != ST_WIN and state != ST_DEATH:
+	if state != ST_TITLE and state != ST_SELECT and state != ST_PAUSE and state != ST_WIN and state != ST_DEATH:
 		runTimer += dt
 	if not itemToast.is_empty():
 		itemToast["t"] = float(itemToast["t"]) - dt

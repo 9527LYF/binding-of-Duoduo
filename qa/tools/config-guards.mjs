@@ -56,9 +56,9 @@ add('Boss 名称 = 泥沼巨像/霜铃守卫/熔核暴君/腐沼巨蟾/霜羽雪
 const curseKeys = [...curses.matchAll(/^\s*"([a-z]+)":\s*\{/gm)].map((m) => m[1]);
 add('楼层诅咒 = 4', curseKeys.length === 4, curseKeys.length);
 
-const states = ['TITLE', 'PLAY', 'PAUSE', 'FLOOR', 'DEATH', 'WIN'];
+const states = ['TITLE', 'SELECT', 'PLAY', 'PAUSE', 'FLOOR', 'DEATH', 'WIN'];
 const missingStates = states.filter((s) => !gameState.includes('ST_' + s + ' :='));
-add('游戏状态 = 6', missingStates.length === 0, missingStates.join(','));
+add('游戏状态 = 7', missingStates.length === 0, missingStates.join(','));
 
 const baselineConsts = {
 	RAGE_MAX: 100, DINO_DURATION: 8, BOMB_FUSE: 1.25, BOMB_RADIUS: 52,

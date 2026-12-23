@@ -33,6 +33,8 @@ await page.screenshot({ path: path.join(SHOTS, 'web_title.png') });
 // 点击画布获得焦点，然后回车开始、移动、射击、放大招
 await page.click('canvas');
 await page.keyboard.press('Enter');
+await wait(500);
+await page.keyboard.press('Enter');
 await wait(3000);
 await page.screenshot({ path: path.join(SHOTS, 'web_play.png') });
 

@@ -49,7 +49,9 @@ async function tap(key, ms) {
 async function drive() {
   await page.click('canvas');
   await wait(800);
-  // 标题页：左右切换三名角色，展示选人
+  // 主菜单 -> 角色选择：左右切换三名角色，展示选人
+  await page.keyboard.press('Enter');
+  await wait(600);
   await tap('ArrowLeft', 180);
   await wait(1200);
   await tap('ArrowRight', 180);

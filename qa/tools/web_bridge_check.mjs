@@ -120,6 +120,8 @@ try {
 	const prodBefore = await prod.evaluate(() => typeof window.__TUANZI_QA__);
 	await prod.click('canvas');
 	await prod.keyboard.press('Enter');
+	await wait(500);
+	await prod.keyboard.press('Enter');
 	await wait(2000);
 	const prodAfter = await prod.evaluate(() => typeof window.__TUANZI_QA__);
 	const prodErrors = errorCount('prod');
@@ -147,6 +149,12 @@ try {
 		const titleState = await qa.evaluate(() => window.__TUANZI_QA__.getState());
 		check('getState 在标题页可读取', titleState.state === 'TITLE' && titleState.runStatus === 'title' && titleState.paused === false, `${titleState.state}/${titleState.runStatus}`);
 		await qa.click('canvas');
+		await qa.keyboard.press('Enter');
+		const selecting = await waitFor(() => qa.evaluate(() => {
+			const s = window.__TUANZI_QA__.getState();
+			return s.state === 'SELECT' ? s : null;
+		}), 5000);
+		if (!selecting) throw new Error('Enter 后没有进入角色选择');
 		await qa.keyboard.press('Enter');
 		const playing = await waitFor(() => qa.evaluate(() => {
 			const s = window.__TUANZI_QA__.getState();

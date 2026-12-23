@@ -46,6 +46,8 @@ async function runFlow(browser, label, clickFirst) {
 		await wait(450);
 	}
 	await page.keyboard.press('Enter');
+	await wait(500);
+	await page.keyboard.press('Enter');
 	await wait(2500);
 	const sampleRms = async () => await page.evaluate(() => {
 		const c = window.__qaAudioCtxs[0];
