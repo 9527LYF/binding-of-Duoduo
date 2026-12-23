@@ -1,5 +1,7 @@
 # 依赖
 node_modules/
+__pycache__/
+*.pyc
 
 # Godot 缓存与导出产物
 .godot/
