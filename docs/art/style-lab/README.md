@@ -2,6 +2,8 @@
 
 这 3 张是 **风格方向对比板**，不是最终实机截图。目标是先用同一构图对比“暗色、明亮、混合”三种视觉语言，选定方向后再做完整的资产、渲染、UI 和性能改造。
 
+> 后续反馈：角色模型保留，不做大规模角色重绘；改为先验证“保留当前角色、升级场景渲染”的方向。见 [../render-lab/README.md](../render-lab/README.md) 与 `D_render_depth.png`。
+
 ## 文件
 
 - [A_dark_handdrawn.png](A_dark_handdrawn.png) — A · 暗黑手绘童话
