@@ -2,6 +2,8 @@
 
 [D_render_depth.png](D_render_depth.png) 是对“换贴图/换配色”反馈后的新方向样张。
 
+> 后续反馈：角色设计保留但允许高精度重绘；高精度手绘方向见 [../handdrawn-lab/README.md](../handdrawn-lab/README.md)（`E_handdrawn.png`）。
+
 核心变化不是重画角色，而是把画面预算转到 **空间、光照、材质、道具和动效**：
 
 - **保留角色**：使用现有 `game/assets/sprites_hd/` 的 `heroDuoduo_0`、`piglet_0`、`ducky_0`，不重画模型；只加接触阴影、受光轮廓和光晕。
