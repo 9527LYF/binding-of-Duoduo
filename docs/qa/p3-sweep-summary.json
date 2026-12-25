@@ -1,9 +1,9 @@
 {
   "meta": {
     "schemaVersion": "p4-sweep-v1",
-    "generatedAt": "2026-12-25T09:21:05.410Z",
-    "commit": "0ce6f08",
-    "dirty": true,
+    "generatedAt": "2026-12-25T09:50:19.656Z",
+    "commit": "eeb06d2",
+    "dirty": false,
     "matrix": "qa/sim/matrix.json",
     "maxTicks": 18000,
     "rawPath": "qa/reports/p3/sweep-raw.jsonl",

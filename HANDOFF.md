@@ -181,5 +181,6 @@ node scripts/cli/replay.mjs qa/replay/example-replay-v5.json --out=qa/reports/p2
 - **范围**：阶段一缺陷修复、阶段二可玩性外壳、阶段三内容加厚、阶段四 Bot/仿真/文档交付；详见 `IMPROVEMENT-PLAN.md` 与质量报告 §16；确定性规格 §17。
 - **版本**：`0.7.0 / ruleset-p4-1 / content-p4-1`；`snapshot-v6 / digest-v6 / replay-v6`；旧 `example-replay-v5.json` 保留为版本不匹配拒绝样本。
 - **当前实测**：guards **143/143**；runtime **124/124**（unit 97、scene 12、prop 5、boss 7、perf 3）；prop 500 种子×6 层 3000 层 0 违反；smoke PASS（48 道具/30 协同/5 套装）；sprites **258 张/27 组**；hero-art **48/48**；example replay-v6 PASS（final `f9bd149cd33e176f1729611567b310cbd5be0e60c3995e87e02b9ad1423d4551`）；E2E **17/17**；bridge **13/13**；sweep 29 局 0 通关 / 14 死亡 / 15 超时 / 0 错误；balance 12 局 0 通关 / 5 死亡 / 7 超时 / 0 错误（Bot 代理，不代表人类）。
+- **干净构建（commit `eeb06d2`，`gitDirty=false`）**：生产 `Web` 9 产物 **44,808,458 B**、`bundleSha256=0ae0831396ffdedf…`；QA `WebQA` 9 产物 **44,808,494 B**、`bundleSha256=79ce861e45dbd4a0…`；`qa:bridge` 13/13；干净工作区重跑 sweep/balance 结果一致（29 局 0/14/15/0、12 局 0/5/7/0）。
 - **关键入口**：`game/systems/settings_store.gd`、`game/data/room_layouts.gd`、`game/data/items.gd`（48 件）、`game/data/synergies.gd`（30 组）、`game/data/sets.gd`（5 套）、`qa/replay/example-replay-v6.json`、`docs/qa/playtest-plan.md`、`docs/art/screenshots/`。
 - **已知未验证/未做**：真人试玩（仅计划/模板）、移动端触控（按决策不做）、`verify:p1 --web` 200 局重验收、真实 GPU/音频 RMS 复跑、nightly 远端 CI、跨平台确定性、实体手机。Bot 29 局 0 通关说明代理仍未通关；未据此下人类难度/平衡结论。

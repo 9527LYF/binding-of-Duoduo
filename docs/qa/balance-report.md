@@ -1,11 +1,11 @@
 # 平衡 / 健壮性样本报告（P4 小样本）
 
-> 生成时间：2026-12-25T09:21:49.282Z ｜ 脚本：`scripts/cli/p3_balance_sample.mjs` ｜ 规则版本：`ruleset-p4-1` ｜ 原始日志：`qa/reports/p3/balance-sample.jsonl`（被忽略）
+> 生成时间：2026-12-25T09:50:56.495Z ｜ 脚本：`scripts/cli/p3_balance_sample.mjs` ｜ 规则版本：`ruleset-p4-1` ｜ 原始日志：`qa/reports/p3/balance-sample.jsonl`（被忽略）
 > **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P4 阶段规则（6 层/6 独立 Boss/生成器 v2 房间/48 件池/30 协同/5 套装/魂心差异/商店/挑战/天使与恶魔交易/契约/结局/深层模式）在连续对局中不崩溃、不产生非法值。更大矩阵见 `docs/qa/p3-sweep-report.md`。
 
 ## 矩阵与环境
 
-- 种子：`1-12`（`--character=rotate`，3 角色轮换）｜ Bot：`greedy` ｜ 最大 tick：18000 ｜ 局数：12 ｜ 用时：36.3s
+- 种子：`1-12`（`--character=rotate`，3 角色轮换）｜ Bot：`greedy` ｜ 最大 tick：18000 ｜ 局数：12 ｜ 用时：36.2s
 - 环境：win32 x64，Node v24.13.0，Godot 4.7.2；渲染层无头跳过（CLI）。
 
 ## 实测汇总

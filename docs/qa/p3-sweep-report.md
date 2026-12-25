@@ -1,11 +1,11 @@
 # P4 批量仿真报告（小矩阵）
 
-- 生成时间（UTC）：2026-12-25T09:21:05.410Z
-- 代码 commit：`0ce6f08`（生成时工作区有未提交改动）
+- 生成时间（UTC）：2026-12-25T09:50:19.656Z
+- 代码 commit：`eeb06d2`（工作区干净）
 - 规则：`ruleset-p4-1` / 内容：`content-p4-1` / Godot：`4.7.2.stable.official.ed1daf0bf`
 - 环境：Node v24.13.0 · Windows_NT 10.0.26300 · win32/x64 · 原始 JSONL：`qa/reports/p3/sweep-raw.jsonl`（被忽略，不提交）
 - 原始数据 SHA-256：`5f78b042b0c1ba86245ff3907eee623db3c88822fbda6f5ccabbd62f875bd115`
-- 矩阵：`qa/sim/matrix.json`；单局最大 tick=18000；总 29 局；`p3-sweep-v1`。
+- 矩阵：`qa/sim/matrix.json`；单局最大 tick=18000；总 29 局；`p4-sweep-v1`。
 
 > 解释限制：Bot 是确定性规则代理，**不代表人类通关率/体验**；超时是达到 maxTicks 后截断，不等于死亡。样本为小矩阵（29 局），结论只能说明“当前样本未观察到 X”，不是平衡结论。
 
