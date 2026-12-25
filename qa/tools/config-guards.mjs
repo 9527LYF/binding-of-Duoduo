@@ -47,7 +47,7 @@ add('角色显示名与旧 IP 名称清零',
 	/\"name\":\s*\"朵朵\"/.test(chars) && /\"name\":\s*\"蓝豆\"/.test(chars) && /\"name\":\s*\"卷卷\"/.test(chars) && /\"name\":\s*\"糖糖\"/.test(chars));
 
 const itemIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)"/g)].map((m) => m[1]);
-add('道具集合 = 36 且 id 唯一（P3 完整池道具）', itemIds.length === 36 && new Set(itemIds).size === 36, itemIds.length);
+add('道具集合 = 48 且 id 唯一（P4 扩充池道具）', itemIds.length === 48 && new Set(itemIds).size === 48, itemIds.length);
 
 const enemyKeys = [...enemies.matchAll(/^\s*"([a-z0-9]+)":\s*\{/gm)].map((m) => m[1]);
 add('敌人集合 = 19', enemyKeys.length === 19 && new Set(enemyKeys).size === 19, enemyKeys.length);
@@ -82,7 +82,7 @@ const syn = read('data/synergies.gd');
 const aff = read('data/room_affixes.gd');
 const trait = read('data/elite_traits.gd');
 const keysOf = (s) => [...s.matchAll(/\{"key":\s*"([a-z_]+)"/g)].map((m) => m[1]);
-add('协同组数 = 24', keysOf(syn).length === 24, keysOf(syn).length);
+add('协同组数 = 30', keysOf(syn).length === 30, keysOf(syn).length);
 add('房间词缀数 = 7', keysOf(aff).length === 7, keysOf(aff).length);
 add('精英词缀数 = 4', keysOf(trait).length === 4, keysOf(trait).length);
 const needs = [...syn.matchAll(/"need":\s*\[([^\]]+)\]/g)]
@@ -207,7 +207,7 @@ const hdMap = JSON.parse(read('assets/sprites_hd/sprites.json'));
 const baseKeys = Object.keys(baseMap);
 const missingHd = baseKeys.filter((k) => !hdMap[k]);
 add('精修覆盖包索引完整', missingHd.length === 0, `基线 ${baseKeys.length} / 覆盖 ${Object.keys(hdMap).length} / 缺失 ${missingHd.length}`);
-add('基线索引 = 246 且键唯一（含 27 组角色/敌人 6 帧、36 个池道具图标与契约商人 NPC）', baseKeys.length === 246 && new Set(baseKeys).size === 246, baseKeys.length);
+add('基线索引 = 258 且键唯一（含 27 组角色/敌人 6 帧、48 个池道具图标与契约商人 NPC）', baseKeys.length === 258 && new Set(baseKeys).size === 258, baseKeys.length);
 
 const hdDir = path.join(GAME_DIR, 'assets/sprites_hd');
 const hearts = ['heartFull', 'heartEmpty', 'heartItem'];
@@ -227,11 +227,13 @@ const sizeOK = redraw.rows.every((r) => baseMap[r.key] && hdMap[r.key] && (() =>
 })());
 const NEW_ITEM_ICON_KEYS = ['itemIcons_blink', 'itemIcons_purify', 'itemIcons_nova', 'itemIcons_sprout', 'itemIcons_orbit', 'itemIcons_souljar',
 	'itemIcons_mint', 'itemIcons_turret', 'itemIcons_lullaby', 'itemIcons_snowbloom', 'itemIcons_luckycat', 'itemIcons_magnet',
-	'itemIcons_soulshard', 'itemIcons_knockback', 'itemIcons_battery', 'itemIcons_guard', 'itemIcons_spike', 'itemIcons_coil', 'dealKeeper'];
+	'itemIcons_soulshard', 'itemIcons_knockback', 'itemIcons_battery', 'itemIcons_guard', 'itemIcons_spike', 'itemIcons_coil', 'dealKeeper',
+	'itemIcons_echo', 'itemIcons_splash', 'itemIcons_ricochet', 'itemIcons_bigtear', 'itemIcons_soulbloom', 'itemIcons_soulprism',
+	'itemIcons_soulcage', 'itemIcons_frenzy', 'itemIcons_jackpot', 'itemIcons_moss', 'itemIcons_slowfield', 'itemIcons_greedy'];
 const oldRedrawRows = redraw.rows.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
 const oldChanged = changed.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
-add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 72 && oldChanged.length === oldRedrawRows.length && sizeOK,
-	`报告 ${redraw.rows.length} / 旧键实际变更 ${oldChanged.length}/${oldRedrawRows.length} / 新图标 19（基线即 PD-16 画法，与 HD 字节相同）`);
+add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 84 && oldChanged.length === oldRedrawRows.length && sizeOK,
+	`报告 ${redraw.rows.length} / 旧键实际变更 ${oldChanged.length}/${oldRedrawRows.length} / 新图标 31（基线即 PD-16 画法，与 HD 字节相同）`);
 add('重画清单覆盖全部重画键', [...REDRAW_KEYS].every((k) => redraw.rows.some((r) => r.key === k)), REDRAW_KEYS.size);
 
 const heroKeys = Object.keys(ART_TARGETS).filter((k) => k.startsWith('hero'));
@@ -601,8 +603,8 @@ add('P3 池：5 主池（treasure/shop/boss/deal/risk）',
 	&& itemPools.includes('static func pool_for'), poolIds.join(','));
 const activeIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)",\s*"kind":\s*"active"/g)].map((m) => m[1]);
 const poolCount = (poolId) => (items.match(new RegExp('"' + poolId + '"', 'g')) || []).length;
-add('P3 池：36 件池道具/8 主动/6 新道具图标与池成员引用',
-	activeIds.length === 8 && itemIds.length === 36 && ['blink', 'purify', 'nova', 'sprout', 'orbit', 'souljar', 'mint', 'turret', 'lullaby'].every((id) => itemIds.includes(id))
+add('P3 池：48 件池道具/9 主动/池成员引用与图标',
+	activeIds.length === 9 && itemIds.length === 48 && ['blink', 'purify', 'nova', 'sprout', 'orbit', 'souljar', 'mint', 'turret', 'lullaby', 'frenzy'].every((id) => itemIds.includes(id))
 	&& itemIds.every((id) => baseMap[`itemIcons_${id}`] && hdMap[`itemIcons_${id}`])
 	&& poolCount('treasure') >= 30 && poolCount('deal_devil') >= 6 && poolCount('deal_angel') >= 6 && poolCount('risk') >= 4,
 	`池道具 ${itemIds.length} / 主动 ${activeIds.length} / devil=${poolCount('deal_devil')} angel=${poolCount('deal_angel')} risk=${poolCount('risk')}`);
@@ -610,9 +612,9 @@ add('P3 池：36 件池道具/8 主动/6 新道具图标与池成员引用',
 const setKeys = [...setsGd.matchAll(/"key":\s*"([a-z_]+)"/g)].map((m) => m[1]);
 const setPieceIds = [...setsGd.matchAll(/"pieces":\s*\[([^\]]+)\]/g)]
 	.flatMap((m) => [...m[1].matchAll(/"([a-zA-Z]+)"/g)].map((x) => x[1]));
-add('P3 套装：4 套各 3 件且套件均为池道具',
-	setKeys.length === 4 && ['sticky_family', 'froststar', 'glutton', 'storm'].every((k) => setKeys.includes(k))
-	&& setPieceIds.length === 12 && new Set(setPieceIds).size === 12
+add('P3 套装：5 套各 3 件且套件均为池道具',
+	setKeys.length === 5 && ['sticky_family', 'froststar', 'glutton', 'storm', 'soul_weave'].every((k) => setKeys.includes(k))
+	&& setPieceIds.length === 15 && new Set(setPieceIds).size === 15
 	&& setPieceIds.every((id) => itemIds.includes(id)) && setsGd.includes('static func active_for')
 	&& resolverGd.includes('Sets.active_for(owned)'), setPieceIds.join(','));
 
@@ -705,7 +707,7 @@ add('P3-A 房间约束与骨架：必选/概率上限、诅咒/牺牲入口、4 
 	&& roomsGd.includes('"curse": {"label": "诅咒房"') && roomsGd.includes('"sacrifice": {"label": "牺牲房"')
 	&& roomsGd.includes('const SACRIFICE_MAX_TIER := 4') && roomsGd.includes('static func init_state')
 	&& mainGd.includes('"curse", "sacrifice":') && mainGd.includes('Rooms.init_state(room)')
-	&& mainGd.includes('Rooms.entry_text') && stateGd.includes('floor = clampi(floor, 1, Config.MAX_FLOOR)'),
+	&& mainGd.includes('Rooms.entry_text') && stateGd.includes('Config.DEEP_MAX_FLOOR if deep_mode else Config.MAX_FLOOR'),
 	'constraints+skeleton');
 add('P3-A 摘要 v3：finalized 与 world.floorIndex/code/bossKey/mainPath/secretCandidate/generation',
 	digestGd.includes('"cursePaid"') && digestGd.includes('"sacrifice", "finalized"')
@@ -801,6 +803,22 @@ add('P4 外包：设置页/暂停构筑页/图鉴分页/新手提示/鼠标与�
 	&& audioIncl('MUSIC_THEMES') && audioIncl('func set_zone') && audioIncl('func set_volumes')
 	&& !audioIncl('add_bus('),
 	'settings+pause build+gallery+tutorial+mouse/gamepad+audio zones');
+
+add('P4 内容扩充：12 件新道具/6 组新协同/魂织套装/深层模式与章节地形',
+	['echo', 'splash', 'ricochet', 'bigtear', 'soulbloom', 'soulprism', 'soulcage', 'frenzy', 'jackpot', 'moss', 'slowfield', 'greedy'].every((id) => itemIds.includes(id))
+	&& ['echoes', 'bigbang', 'slippery', 'bloodgreed', 'overdrive', 'soul_fortress'].every((k) => syn.includes(`"key": "${k}"`))
+	&& setsGd.includes('"key": "soul_weave"')
+	&& fs.existsSync(path.join(REPO_ROOT, 'game/data/room_layouts.gd'))
+	&& cfg.includes('const G_ICE := 8') && cfg.includes('const G_LAVA := 9')
+	&& cfg.includes('const DEEP_MAX_FLOOR := 12')
+	&& floorsGd.includes('posmod(floor_index - 1, MAX_FLOOR)')
+	&& stateGd.includes('deep_mode = bool(cfg.get("deep", false))')
+	&& mainGd.includes('meta_deep') && hud.includes('7 深层')
+	&& enemyGd.includes('"orbiter"') && enemyGd.includes('"slammer"') && enemyGd.includes('"phaser"')
+	&& enemyGd.includes('"bomber"') && enemyGd.includes('"shielded"') && enemyGd.includes('"charger"')
+	&& resolverGd.includes('soul_weave') && itemFxGd.includes('"frenzy"')
+	&& project.includes('meta_deep={'),
+	'48 items + 30 synergies + 5 sets + layouts + deep + new behaviors');
 
 /* ---------------- 输出 ---------------- */
 let failed = 0;

@@ -513,7 +513,7 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 	# 所有房间（含分支/隐藏/交易）都加入后统一 finalize：装饰、词缀、标记。
 	for rk3 in _sorted_keys(rooms):
 		var r3: Dictionary = rooms[rk3]
-		decorate_room(r3)
+		decorate_room(r3, floor_n)
 		var rt3 := String(r3["type"])
 		if rt3 != "start" and rt3 != "boss" and rt3 != "deal":
 			r3["affix"] = RoomAffixes.roll(floor_n)
@@ -553,10 +553,11 @@ static func _bfs(rooms: Dictionary, start: Dictionary) -> Dictionary:
 			queue.append(rooms[k])
 	return out
 
-static func decorate_room(room: Dictionary) -> void:
+static func decorate_room(room: Dictionary, floor_n: int = 1) -> void:
 	var grid: Array = room["grid"]
 	var cols := room_cols(room)
 	var rows := room_rows(room)
+	var theme := Floors.theme_for(floor_n)
 	var blocked: Dictionary = {}
 	for dname in room["doors"].keys():
 		var c: Vector2i = door_cell(room, dname)
@@ -567,39 +568,44 @@ static func decorate_room(room: Dictionary) -> void:
 		for dx in range(-2, 3):
 			blocked[key(mid_col(room) + dx, mid_row(room) + dy)] = true
 	var type: String = room["type"]
-	if type == "start" or type == "item" or type == "deal" or type == "shop" or type == "challenge":
-		if type == "shop" or type == "challenge":
-			# 商店/挑战房只放少量装饰，保证中央交互区与出怪区干净
-			var n2 := Rng.irnd("generation", 2, 4)
-			for i in range(n2):
-				var c2 := Rng.irnd("generation", 1, cols - 2)
-				var r2 := Rng.irnd("generation", 1, rows - 2)
-				if blocked.has(key(c2, r2)):
-					continue
-				grid[c2][r2] = Config.G_ROCK
+	if type == "start" or type == "item" or type == "deal":
+		room["layout"] = "open"
 		return
-	if type == "treasure":
-		# 安全宝藏房：装饰只放少量岩石，基座/上锁箱由 main._populate_room 生成
+	if type == "shop" or type == "challenge" or type == "treasure":
+		# 商店/挑战/宝藏房保持中央交互区干净，只在边角放 1-3 个主题装饰（可被模板跳过则退回空）。
+		room["layout"] = "clean"
 		return
 	if type == "boss":
-		grid[2][1] = Config.G_ROCK
+		var bid := RoomLayouts.apply_boss(grid, room, blocked, theme)
+		if bid.is_empty():
+			grid[2][1] = Config.G_ROCK
+		room["layout"] = bid if not bid.is_empty() else "boss_default"
 		return
-	var rocks := Rng.irnd("generation", 4, 8)
-	var muds := Rng.irnd("generation", 1, 3)
-	var grass := Rng.irnd("generation", 0, 3)
 	var placed := 0
-	for i in range(rocks + muds + grass):
-		var c := Rng.irnd("generation", 1, cols - 2)
-		var r := Rng.irnd("generation", 1, rows - 2)
-		if blocked.has(key(c, r)):
-			continue
-		if i < rocks:
-			grid[c][r] = Config.G_ROCK
-		elif i < rocks + muds:
-			grid[c][r] = Config.G_MUD
-		else:
-			grid[c][r] = Config.G_GRASS
-		placed += 1
+	if type == "curse" or type == "sacrifice" or type == "vault" or type == "secret" or type == "combat" or type == "elite":
+		room["layout"] = RoomLayouts.apply_template(grid, room, blocked, theme, floor_n)
+		placed = 1 if not String(room["layout"]).is_empty() else 0
+		if placed == 0:
+			room["layout"] = "random"
+	else:
+		room["layout"] = "random"
+	if placed == 0:
+		# 回退：按主题随机少量装饰
+		var rocks := Rng.irnd("generation", 4, 8)
+		var extra := Rng.irnd("generation", 1, 3)
+		var grass := Rng.irnd("generation", 0, 3)
+		for i in range(rocks + extra + grass):
+			var c := Rng.irnd("generation", 1, cols - 2)
+			var r := Rng.irnd("generation", 1, rows - 2)
+			if blocked.has(key(c, r)):
+				continue
+			if i < rocks:
+				grid[c][r] = Config.G_ROCK
+			elif i < rocks + extra:
+				grid[c][r] = Config.G_ICE if theme == 2 else (Config.G_LAVA if theme == 3 else Config.G_MUD)
+			else:
+				grid[c][r] = Config.G_GRASS
+			placed += 1
 	if placed == 0:
 		# finalize 保底：至少放 1 个装饰格（普通房不出现“空壳”）。
 		for c2 in range(1, cols - 1):
@@ -684,6 +690,12 @@ static func open_secret_if_bomb(room: Dictionary, bx: float, by: float) -> bool:
 
 static func is_mud(room: Dictionary, wx: float, wy: float, fly: bool = false) -> bool:
 	return not fly and tile_at(room, wx, wy) == Config.G_MUD
+
+static func is_ice(room: Dictionary, wx: float, wy: float, fly: bool = false) -> bool:
+	return not fly and tile_at(room, wx, wy) == Config.G_ICE
+
+static func is_lava(room: Dictionary, wx: float, wy: float, fly: bool = false) -> bool:
+	return not fly and tile_at(room, wx, wy) == Config.G_LAVA
 
 ## 把掉落物/心/脱落主动等落点收进可到达的房间内圈（避开墙体/岩石等实心格）。
 ## 纯函数（不消费随机数、不依赖表现层）：边缘取 margin 内缩；若落点实心则按固定 8px 环搜索最近可站立点。

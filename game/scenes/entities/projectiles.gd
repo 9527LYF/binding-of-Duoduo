@@ -5,11 +5,15 @@ static func fire_tear(p: Dictionary) -> void:
 	var dino := bool(p.get("dino", false))
 	var haste := Synergies.has_syn(p, "supernova") and float(p.get("novaHasteT", 0.0)) > 0.0
 	var glutton := float(p.get("gluttonT", 0.0)) > 0.0
+	var frenzy := float(p.get("frenzyT", 0.0)) > 0.0
 	var count: int = int(p["multishot"]) + (2 if dino else 0) + (1 if haste else 0)
 	var spread := 0.16
 	var spd := float(p["shotSpeed"]) * (1.0 + Rng.frnd("combat", -0.03, 0.03))
 	var base_ang := float(p["aimAngle"])
 	var extra_bounces := (1 if bool(p.get("setSticky", false)) else 0)
+	var size_bonus := float(p.get("tearSizeBonus", 0.0))
+	var soul_bonus := minf(6.0, floor(float(p.get("soulHp", 0)) / 2.0)) * float(p.get("soulDmgPerHeart", 0.0))
+	var dmg_mul := (1.25 if frenzy else 1.0) * (1.0 + soul_bonus)
 	for i in range(count):
 		var off := (float(i) - float(count - 1) * 0.5) * spread
 		var ang := base_ang + off
@@ -18,8 +22,8 @@ static func fire_tear(p: Dictionary) -> void:
 			"x": float(p["x"]) + cos(base_ang) * 12.0,
 			"y": float(p["y"]) + sin(base_ang) * 12.0,
 			"vx": cos(ang) * spd, "vy": sin(ang) * spd,
-			"r": 8.0 if dino else 5.0,
-			"dmg": (float(p["damage"]) * (2.5 if dino else 1.0)
+			"r": (8.0 if dino else 5.0) + size_bonus,
+			"dmg": (float(p["damage"]) * (2.5 if dino else 1.0) * dmg_mul
 				* (1.2 if glutton else 1.0) * float(p.get("synDmgMult", 1.0)) * Depth.damage_mult()),
 			"life": float(p["range"]),
 			"homing": bool(p["homing"]), "pierce": bool(p["pierce"]),
@@ -30,7 +34,7 @@ static func fire_tear(p: Dictionary) -> void:
 			"splitOnBounce": Synergies.has_syn(p, "mirror"), "splitDone": false,
 			"trailT": 0.0,
 		})
-	p["fireT"] = float(p["fireCd"]) * (0.4 if dino else (0.5 if haste else 1.0)) * (0.8 if glutton else 1.0)
+	p["fireT"] = float(p["fireCd"]) * (0.4 if dino else (0.5 if haste else 1.0)) * (0.8 if glutton else 1.0) * (0.5 if frenzy else 1.0)
 	var tint: Color = Config.HERO_ACCENTS.get(String(p["id"]), Color(1.0, 0.94, 0.72))
 	Effects.shot_kick(float(p["x"]), float(p["y"]), base_ang, tint)
 	GameState.add_shake(0.8)
@@ -94,6 +98,7 @@ static func _update_tears(dt: float) -> void:
 					t["vx"] = -float(t["vx"])
 					t["vy"] = -float(t["vy"])
 				t["bounces"] = int(t["bounces"]) - 1
+				t["dmg"] = float(t["dmg"]) * float(GameState.player.get("ricochetMul", 1.0))
 				t["life"] = float(t["life"]) - 0.04
 				t["x"] = float(t["x"]) + float(t["vx"]) * dt * 2.0
 				t["y"] = float(t["y"]) + float(t["vy"]) * dt * 2.0
@@ -136,15 +141,53 @@ static func _update_tears(dt: float) -> void:
 			if Rng.dist(t["x"], t["y"], e["x"], e["y"]) - float(e["r"]) < float(t["r"]):
 				t["hit"][int(e["id"])] = true
 				var ang := atan2(float(t["vy"]), float(t["vx"]))
-				Combat.hit_enemy(e, float(t["dmg"]), ang, bool(t["pierce"]))
+				var pl: Dictionary = GameState.player
+				var hit_dmg := float(t["dmg"])
+				Combat.hit_enemy(e, hit_dmg, ang, bool(t["pierce"]))
 				if bool(t["explosive"]):
 					AudioDirector.boom()
 					Effects.burst(t["x"], t["y"], Color(1.0, 0.72, 0.30), 10, 90.0)
+					var blast_r := 42.0 * float(pl.get("blastRadiusMul", 1.0))
+					var blast_mul := 0.7 * float(pl.get("blastDmgMul", 1.0))
 					for o in GameState.enemies:
 						if o.get("dead", false) or int(o["id"]) == int(e["id"]):
 							continue
-						if Rng.dist(t["x"], t["y"], o["x"], o["y"]) < 42.0 + float(o["r"]):
-							Combat.hit_enemy(o, float(t["dmg"]) * 0.7, ang, false)
+						if Rng.dist(t["x"], t["y"], o["x"], o["y"]) < blast_r + float(o["r"]):
+							Combat.hit_enemy(o, hit_dmg * blast_mul, ang, false)
+				# 溅射水珠：命中时对周围敌人溅射
+				if float(pl.get("splashRadius", 0.0)) > 0.0 and not bool(t.get("splashChild", false)):
+					var sr := float(pl["splashRadius"])
+					var sm := float(pl.get("splashMul", 0.3))
+					for o2 in GameState.enemies:
+						if o2.get("dead", false) or int(o2["id"]) == int(e["id"]):
+							continue
+						if Rng.dist(t["x"], t["y"], o2["x"], o2["y"]) < sr + float(o2["r"]):
+							Combat.hit_enemy(o2, hit_dmg * sm, ang, false)
+				# 回声铃：概率弹出一发追踪回声泪弹
+				if float(pl.get("echoChance", 0.0)) > 0.0 and not bool(t.get("echoChild", false)):
+					if Rng.chance("combat", float(pl["echoChance"])):
+						var tgt: Dictionary = {}
+						var best_d2 := 99999.0
+						for o3 in GameState.enemies:
+							if o3.get("dead", false) or int(o3["id"]) == int(e["id"]):
+								continue
+							var d3 := Rng.dist(t["x"], t["y"], o3["x"], o3["y"])
+							if d3 < best_d2:
+								best_d2 = d3
+								tgt = o3
+						var ea := ang + 0.9
+						if not tgt.is_empty():
+							ea = Rng.ang_to(t["x"], t["y"], tgt["x"], tgt["y"])
+						var espd := 240.0
+						tears.append({
+							"id": GameState.next_id(), "x": t["x"], "y": t["y"],
+							"vx": cos(ea) * espd, "vy": sin(ea) * espd, "r": 4.2,
+							"dmg": hit_dmg * float(pl.get("echoDmg", 0.5)),
+							"life": 0.55, "homing": not tgt.is_empty(), "pierce": false,
+							"hit": {}, "dead": false, "spark": false, "bounce": false, "bounces": 0,
+							"explosive": false, "splitOnBounce": false, "splitDone": true,
+							"trailT": 0.0, "echoChild": true, "splashChild": true,
+						})
 				if not bool(t["pierce"]):
 					t["dead"] = true
 					break

@@ -165,6 +165,11 @@ static func use_active(p: Dictionary) -> void:
 			Effects.ring_wave(px, py, Color(0.62, 0.86, 1.0))
 			Effects.world_text(px, py - 22.0, "泡塔展开", true, Color(0.62, 0.86, 1.0))
 			AudioDirector.charge_up()
+		"frenzy":
+			p["frenzyT"] = 3.0 + float(p.get("frenzyBonusT", 0.0))
+			Effects.ring_wave(px, py, Color(1.0, 0.55, 0.34))
+			Effects.world_text(px, py - 22.0, "狂暴！", true, Color(1.0, 0.62, 0.36))
+			AudioDirector.charge_up()
 		"lullaby":
 			for e in GameState.enemies:
 				if bool(e.get("dead", false)):

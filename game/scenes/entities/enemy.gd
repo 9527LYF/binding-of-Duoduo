@@ -7,10 +7,14 @@ static func make_enemy(name: String, x: float, y: float) -> Dictionary:
 	if Enemies.is_boss(name):
 		hp = Enemies.boss_hp(name, GameState.floor)
 	hp *= Modifiers.num("enemyHpMul", 1.0)
+	var deep_n := maxi(0, GameState.floor - Config.MAX_FLOOR) if GameState.deep_mode else 0
+	var dmg_extra := Modifiers.int_param("enemyDmgAdd", 0) + (1 if deep_n >= 3 else 0)
+	if deep_n > 0:
+		hp *= 1.0 + 0.18 * float(deep_n)
 	var e: Dictionary = {
 		"id": GameState.next_id(), "name": name, "x": x, "y": y,
 		"r": float(d["r"]), "hp": hp, "maxHp": hp,
-		"speed": float(d["speed"]), "dmg": int(d.get("dmg", 1)) + Modifiers.int_param("enemyDmgAdd", 0),
+		"speed": float(d["speed"]) * (1.0 + 0.03 * float(mini(deep_n, 6))), "dmg": int(d.get("dmg", 1)) + dmg_extra,
 		"cost": int(d["cost"]),
 		"fly": bool(d.get("fly", false)),
 		"leaper": bool(d.get("leaper", false)),
@@ -130,6 +134,10 @@ static func _tick(e: Dictionary, dt: float) -> void:
 static func _speed_mul(e: Dictionary) -> float:
 	var s := 0.5 if float(e["slow"]) > 0.0 else 1.0
 	s *= Curses.num(GameState.curse, "enemySpeedMul", 1.0)
+	var _pl: Dictionary = GameState.player
+	if not _pl.is_empty() and bool(_pl.get("slowfield", false)):
+		if Rng.dist(float(e["x"]), float(e["y"]), float(_pl["x"]), float(_pl["y"])) < 64.0:
+			s *= 0.85
 	if bool(e.get("volatile", false)) and float(e["hp"]) < float(e["maxHp"]) * 0.4:
 		s *= 1.45
 	if DungeonGenerator.is_mud(GameState.room, e["x"], e["y"], bool(e["fly"])):
@@ -245,9 +253,16 @@ static func _tick_trait(e: Dictionary, dt: float, p: Dictionary) -> bool:
 			return true
 	return false
 
+static func _clear_normal_telegraph(e: Dictionary) -> void:
+	e["telegraph"] = false
+	e["telegraphKind"] = ""
+	e["telegraphAim"] = 0.0
+
 static func _update_normal(e: Dictionary, dt: float, p: Dictionary) -> void:
 	if _tick_trait(e, dt, p):
 		return
+	if String(e.get("behavior", "")) != "slammer" and String(e.get("behavior", "")) != "charger":
+		_clear_normal_telegraph(e)
 	var behavior := String(e["behavior"])
 	var d := Rng.dist(e["x"], e["y"], p["x"], p["y"])
 	var ang := Rng.ang_to(e["x"], e["y"], p["x"], p["y"])
@@ -317,6 +332,111 @@ static func _update_normal(e: Dictionary, dt: float, p: Dictionary) -> void:
 				e["cd"] = Rng.frnd("combat", 2.2, 3.4)
 			else:
 				_move(e, cos(ang) * sp * 0.4, sin(ang) * sp * 0.4, dt)
+		"orbiter":
+			var orbit_dir := 1.0 if int(e["id"]) % 2 == 0 else -1.0
+			var radial := 0.0
+			if d > 92.0:
+				radial = 1.0
+			elif d < 58.0:
+				radial = -1.0
+			var vx2 := cos(ang) * sp * radial - sin(ang) * sp * 0.85 * orbit_dir
+			var vy2 := sin(ang) * sp * radial + cos(ang) * sp * 0.85 * orbit_dir
+			_move(e, vx2, vy2, dt)
+			if float(e["cd"]) <= 0.0:
+				_shoot(e, ang, 132.0, 2)
+				e["cd"] = Rng.frnd("combat", 2.0, 3.0)
+		"phaser":
+			if float(e["cd"]) <= 0.0 and d > 42.0:
+				var a2 := ang + Rng.frnd("combat", -0.95, 0.95)
+				var rad2 := Rng.frnd("combat", 62.0, 92.0)
+				var tx2 := clampf(float(p["x"]) + cos(a2) * rad2, Config.TILE * 2.0,
+					DungeonGenerator.room_w(GameState.room) - Config.TILE * 2.0)
+				var ty2 := clampf(float(p["y"]) + sin(a2) * rad2, Config.TILE * 2.0,
+					DungeonGenerator.room_h(GameState.room) - Config.TILE * 2.0)
+				if not DungeonGenerator.point_hits_solid(GameState.room, tx2, ty2, bool(e["fly"])):
+					Effects.puff(float(e["x"]), float(e["y"]))
+					e["x"] = tx2
+					e["y"] = ty2
+					Effects.puff(tx2, ty2)
+					e["cd"] = Rng.frnd("combat", 2.8, 3.8)
+					return
+				e["cd"] = 0.4
+			_move(e, cos(ang) * sp * 0.5, sin(ang) * sp * 0.5, dt)
+		"slammer":
+			_clear_normal_telegraph(e)
+			if String(e["state"]) == "slam_wind":
+				e["stateT"] = float(e["stateT"]) - dt
+				e["telegraph"] = true
+				e["telegraphKind"] = "circle"
+				e["telegraphAim"] = ang
+				if float(e["stateT"]) <= 0.0:
+					e["state"] = "idle"
+					var slam_r := 58.0
+					Effects.ring_wave(float(e["x"]), float(e["y"]), Color(1.0, 0.55, 0.3))
+					AudioDirector.charge()
+					if Rng.dist(float(e["x"]), float(e["y"]), float(p["x"]), float(p["y"])) < slam_r + float(p["r"]):
+						Combat.hurt_player(int(e["dmg"]), ang)
+					e["cd"] = Rng.frnd("combat", 2.4, 3.2)
+			elif float(e["cd"]) <= 0.0 and d < 84.0:
+				e["state"] = "slam_wind"
+				e["stateT"] = 0.5
+				e["telegraph"] = true
+				e["telegraphKind"] = "circle"
+				e["telegraphAim"] = ang
+				AudioDirector.charge_up()
+			else:
+				_move(e, cos(ang) * sp, sin(ang) * sp, dt)
+		"bomber":
+			_move(e, cos(ang) * sp * 1.15, sin(ang) * sp * 1.15, dt)
+		"shielded":
+			e["wardT"] = float(e.get("wardT", 3.0)) - dt
+			if float(e["wardT"]) <= 0.0:
+				e["wardT"] = 4.0
+				if int(e.get("ward", 0)) < 2:
+					e["ward"] = int(e.get("ward", 0)) + 1
+					Effects.ring_wave(float(e["x"]), float(e["y"]), Color(0.45, 0.75, 1.0))
+			var mul_s := 0.0
+			if d < 74.0:
+				mul_s = -0.8
+			elif d > 128.0:
+				mul_s = 0.8
+			else:
+				mul_s = 0.0
+			var side := 1.0 if int(e["id"]) % 2 == 0 else -1.0
+			_move(e, cos(ang) * sp * mul_s - sin(ang) * sp * 0.6 * side,
+				sin(ang) * sp * mul_s + cos(ang) * sp * 0.6 * side, dt)
+			if float(e["cd"]) <= 0.0:
+				_shoot(e, ang, 140.0, 1)
+				e["cd"] = Rng.frnd("combat", 2.2, 3.1)
+		"charger":
+			_clear_normal_telegraph(e)
+			var cst := String(e["state"])
+			if cst == "ch_wind":
+				e["stateT"] = float(e["stateT"]) - dt
+				e["telegraph"] = true
+				e["telegraphKind"] = "line"
+				e["telegraphAim"] = float(e.get("aim", ang))
+				if float(e["stateT"]) <= 0.0:
+					e["state"] = "ch_dash"
+					e["stateT"] = 0.55
+					AudioDirector.charge()
+			elif cst == "ch_dash":
+				e["stateT"] = float(e["stateT"]) - dt
+				_move(e, cos(float(e.get("aim", 0.0))) * 245.0,
+					sin(float(e.get("aim", 0.0))) * 245.0, dt)
+				if float(e["stateT"]) <= 0.0:
+					e["state"] = "idle"
+			elif float(e["cd"]) <= 0.0 and d < 150.0:
+				e["state"] = "ch_wind"
+				e["stateT"] = 0.45
+				e["aim"] = ang
+				e["telegraph"] = true
+				e["telegraphKind"] = "line"
+				e["telegraphAim"] = ang
+				e["cd"] = Rng.frnd("combat", 2.2, 3.0)
+				AudioDirector.charge_up()
+			else:
+				_move(e, cos(ang) * sp * 0.55, sin(ang) * sp * 0.55, dt)
 		"spider":
 			e["chargeT"] = float(e["chargeT"]) - dt
 			if float(e["chargeT"]) <= 0.0:
@@ -336,16 +456,15 @@ static func _update_boss(e: Dictionary, dt: float, p: Dictionary) -> void:
 	var ang := Rng.ang_to(e["x"], e["y"], p["x"], p["y"])
 	var sp := float(e["speed"]) * _speed_mul(e)
 	e["phaseInvuln"] = maxf(0.0, float(e.get("phaseInvuln", 0.0)) - dt)
-	if name != "boss":
-		if not bool(e["phase2"]) and float(e["hp"]) <= float(e["maxHp"]) * 0.5:
-			e["phase2"] = true
-			e["phaseInvuln"] = Config.BOSS_PHASE_INVULN
-			EventBus.boss_phase_changed.emit(e)
-			GameState.add_shake(5.0 if name == "boss2" or name == "boss4" else 6.0)
-			AudioDirector.boss_hurt()
-			Effects.ring_wave(e["x"], e["y"], Color(1.0, 0.55, 0.35))
-			Effects.world_text(e["x"], float(e["y"]) - 34.0, "阶段转换", true,
-				Color(1.0, 0.55, 0.35))
+	if not bool(e["phase2"]) and float(e["hp"]) <= float(e["maxHp"]) * 0.5:
+		e["phase2"] = true
+		e["phaseInvuln"] = Config.BOSS_PHASE_INVULN
+		EventBus.boss_phase_changed.emit(e)
+		GameState.add_shake(5.0 if name == "boss2" or name == "boss4" else 6.0)
+		AudioDirector.boss_hurt()
+		Effects.ring_wave(e["x"], e["y"], Color(1.0, 0.55, 0.35))
+		Effects.world_text(e["x"], float(e["y"]) - 34.0, "阶段转换", true,
+			Color(1.0, 0.55, 0.35))
 	if float(e.get("weakT", 0.0)) > 0.0:
 		e["weakT"] = maxf(0.0, float(e["weakT"]) - dt)
 	elif float(e.get("coreMaxHp", 0.0)) > 0.0 and not bool(e.get("coreActive", false)):
@@ -421,51 +540,57 @@ static func _update_boss_telegraph(e: Dictionary, ang: float) -> void:
 
 static func _update_boss1(e: Dictionary, dt: float, d: float, ang: float, sp: float) -> void:
 	var state := String(e["state"])
+	var phase2 := bool(e["phase2"])
 	if state == "lunge":
 		e["stateT"] = float(e["stateT"]) - dt
-		_move(e, cos(float(e.get("aim", 0.0))) * 150.0,
-			sin(float(e.get("aim", 0.0))) * 150.0, dt)
+		var lunge_spd := 195.0 if phase2 else 150.0
+		_move(e, cos(float(e.get("aim", 0.0))) * lunge_spd,
+			sin(float(e.get("aim", 0.0))) * lunge_spd, dt)
 		if float(e["stateT"]) <= 0.0:
 			e["state"] = "idle"
 		return
 	if state == "burst":
 		e["stateT"] = float(e["stateT"]) - dt
 		if float(e["stateT"]) <= 0.0 and float(e["cd"]) <= 0.0:
-			for i in range(10):
-				_shoot(e, TAU * float(i) / 10.0 + sin(float(e["t"])), 120.0, 2)
+			var bc := 14 if phase2 else 10
+			for i in range(bc):
+				_shoot(e, TAU * float(i) / float(bc) + sin(float(e["t"])), 120.0 if not phase2 else 142.0, 2)
+			if phase2:
+				for i in range(6):
+					_shoot(e, TAU * (float(i) + 0.5) / 6.0 - float(e["t"]) * 0.5, 84.0, 1)
 			AudioDirector.hit()
-			e["cd"] = BossPatterns.cooldown("boss", "burst", false)
+			e["cd"] = BossPatterns.cooldown("boss", "burst", phase2)
 			e["state"] = "idle"
 		return
 	if state == "mire":
 		e["stateT"] = float(e["stateT"]) - dt
 		if float(e["stateT"]) <= 0.0 and float(e["cd"]) <= 0.0:
 			var mv := BossPatterns.def("boss", "mire")
-			var rings := int(mv.get("rings", 2))
-			var count := int(mv.get("count", 10))
+			var rings := int(mv.get("rings", 2)) + (1 if phase2 else 0)
+			var count := int(mv.get("count", 10)) + (2 if phase2 else 0)
 			for ring in range(rings):
 				for i in range(count):
 					_shoot(e, TAU * float(i) / float(count) + float(ring) * 0.16 + float(e["t"]) * 0.4,
-						float(mv.get("speed", 108.0)), int(mv.get("kind", 1)))
+						float(mv.get("speed", 108.0)) * (1.15 if phase2 else 1.0), int(mv.get("kind", 1)))
 			AudioDirector.hit()
-			e["cd"] = BossPatterns.cooldown("boss", "mire", false)
+			e["cd"] = BossPatterns.cooldown("boss", "mire", phase2)
 			e["state"] = "idle"
 		return
-	var drift := 32.0
-	var a := ang if d > 130.0 else sin(float(e["t"]) * 1.3) * PI
+	var drift := 46.0 if phase2 else 32.0
+	var a := ang if d > 130.0 else sin(float(e["t"]) * (2.0 if phase2 else 1.3)) * PI
 	_move(e, cos(a) * drift, sin(a) * drift, dt)
 	if float(e["cd"]) <= 0.0:
-		var pick := BossPatterns.pick("boss", false)
+		var pick := BossPatterns.pick("boss", phase2)
 		match pick:
 			"lunge":
 				e["state"] = "lunge"
 				e["stateT"] = 0.5
 				e["aim"] = ang
 				AudioDirector.charge()
-				e["cd"] = BossPatterns.cooldown("boss", "lunge", false)
+				e["cd"] = BossPatterns.cooldown("boss", "lunge", phase2)
 			"mire":
 				e["state"] = "mire"
-				e["stateT"] = float(BossPatterns.def("boss", "mire").get("windup", 0.55))
+				e["stateT"] = float(BossPatterns.def("boss", "mire").get("windup", 0.55)) * (0.8 if phase2 else 1.0)
 				AudioDirector.charge_up()
 				e["cd"] = 0.8
 			_:
@@ -500,13 +625,16 @@ static func _update_boss2(e: Dictionary, _dt: float, d: float, ang: float, _sp: 
 	var pick := BossPatterns.pick("boss2", phase2)
 	match pick:
 		"fan":
-			for off in [-0.26, 0.0, 0.26]:
+			var foffs := [-0.36, -0.18, 0.0, 0.18, 0.36] if phase2 else [-0.26, 0.0, 0.26]
+			for off in foffs:
 				_shoot(e, ang + float(off), 150.0, 2)
 			e["cd"] = BossPatterns.cooldown("boss2", "fan", phase2)
 		"ring":
 			var n := 12 if phase2 else 8
-			for i in range(n):
-				_shoot(e, TAU * float(i) / float(n) + float(e["t"]) * 1.6, 120.0 if phase2 else 100.0, 2)
+			for rr in range(2 if phase2 else 1):
+				for i in range(n):
+					_shoot(e, TAU * (float(i) + 0.5 * float(rr)) / float(n) + float(e["t"]) * 1.6,
+						(120.0 if rr == 0 else 86.0) if phase2 else 100.0, 2)
 			e["cd"] = BossPatterns.cooldown("boss2", "ring", phase2)
 		_:
 			e["state"] = "shards"
@@ -520,6 +648,9 @@ static func _update_boss3(e: Dictionary, dt: float, _d: float, ang: float, _sp: 
 		e["stateT"] = float(e["stateT"]) - dt
 		if float(e["stateT"]) <= 0.0:
 			_slam(e)
+			if phase2:
+				for i in range(8):
+					_shoot(e, TAU * float(i) / 8.0 + float(e["t"]) * 0.4, 104.0, 1)
 			e["state"] = "idle"
 			e["cd"] = BossPatterns.cooldown("boss3", "slam", phase2)
 		return
@@ -585,9 +716,12 @@ static func _update_boss4(e: Dictionary, dt: float, _d: float, ang: float, _sp: 
 	var state := String(e["state"])
 	if state == "lunge":
 		e["stateT"] = float(e["stateT"]) - dt
-		_move(e, cos(float(e.get("aim", 0.0))) * 170.0,
-			sin(float(e.get("aim", 0.0))) * 170.0, dt)
+		_move(e, cos(float(e.get("aim", 0.0))) * (215.0 if phase2 else 170.0),
+			sin(float(e.get("aim", 0.0))) * (215.0 if phase2 else 170.0), dt)
 		if float(e["stateT"]) <= 0.0:
+			if phase2:
+				for i in range(6):
+					_shoot(e, TAU * float(i) / 6.0 - float(e["t"]) * 0.4, 88.0, 1)
 			e["state"] = "idle"
 		return
 	if state == "bubbles":
@@ -669,9 +803,13 @@ static func _update_boss5(e: Dictionary, dt: float, d: float, ang: float, _sp: f
 		return
 	if state == "dive":
 		e["stateT"] = float(e["stateT"]) - dt
-		_move(e, cos(float(e.get("aim", 0.0))) * 190.0,
-			sin(float(e.get("aim", 0.0))) * 190.0, dt)
+		var dodge_spd := 235.0 if phase2 else 190.0
+		_move(e, cos(float(e.get("aim", 0.0))) * dodge_spd,
+			sin(float(e.get("aim", 0.0))) * dodge_spd, dt)
 		if float(e["stateT"]) <= 0.0:
+			if phase2:
+				for i in range(4):
+					_shoot(e, float(e.get("aim", 0.0)) + PI * 0.25 + float(i) * PI * 0.5, 126.0, 2)
 			e["state"] = "idle"
 		return
 	var drift := 64.0 if phase2 else 50.0
@@ -702,11 +840,12 @@ static func _update_boss6(e: Dictionary, dt: float, _d: float, ang: float, _sp: 
 	var state := String(e["state"])
 	if state == "charge":
 		e["stateT"] = float(e["stateT"]) - dt
-		_move(e, cos(float(e.get("aim", 0.0))) * 205.0,
-			sin(float(e.get("aim", 0.0))) * 205.0, dt)
+		_move(e, cos(float(e.get("aim", 0.0))) * (235.0 if phase2 else 205.0),
+			sin(float(e.get("aim", 0.0))) * (235.0 if phase2 else 205.0), dt)
 		if float(e["stateT"]) <= 0.0:
-			for i in range(6):
-				_shoot(e, TAU * float(i) / 6.0 + float(e["t"]), 100.0, 2)
+			var cc := 10 if phase2 else 6
+			for i in range(cc):
+				_shoot(e, TAU * float(i) / float(cc) + float(e["t"]), 100.0, 2)
 			AudioDirector.hit()
 			e["state"] = "idle"
 		return
@@ -715,9 +854,10 @@ static func _update_boss6(e: Dictionary, dt: float, _d: float, ang: float, _sp: 
 		if float(e["stateT"]) <= 0.0:
 			var mv := BossPatterns.def("boss6", "nova")
 			var count := int(mv.get("count2", 18)) if phase2 else int(mv.get("count", 14))
-			for i in range(count):
-				_shoot(e, TAU * float(i) / float(count) + float(e["t"]) * 0.8,
-					float(mv.get("speed", 130.0)), int(mv.get("kind", 2)))
+			for rr in range(2 if phase2 else 1):
+				for i in range(count):
+					_shoot(e, TAU * (float(i) + 0.5 * float(rr)) / float(count) + float(e["t"]) * 0.8,
+						float(mv.get("speed", 130.0)) * (1.0 if rr == 0 else 0.74), int(mv.get("kind", 2)))
 			AudioDirector.hit()
 			e["state"] = "idle"
 			e["cd"] = BossPatterns.cooldown("boss6", "nova", phase2)

@@ -74,6 +74,11 @@ static func kill_enemy(e: Dictionary) -> void:
 		GameState.add_shake(8.0)
 		EventBus.boss_killed.emit(e)
 	else:
+		if String(e.get("behavior", "")) == "bomber":
+			for i in range(8):
+				ProjectileSystem.fire_enemy_bullet(float(e["x"]), float(e["y"]),
+					TAU * float(i) / 8.0 + float(e.get("t", 0.0)), 96.0, 1)
+			Effects.ring_wave(float(e["x"]), float(e["y"]), Color(1.0, 0.55, 0.3))
 		drop_loot(e)
 		Effects.death_burst(float(e["x"]), float(e["y"]))
 		AudioDirector.kill()
@@ -123,7 +128,8 @@ static func activate_boss_exit() -> void:
 	r["exit"] = true
 	r["exitX"] = DungeonGenerator.room_w(r) * 0.5
 	r["exitY"] = DungeonGenerator.room_h(r) * 0.5 + Config.TILE * 2.0
-	r["victory"] = GameState.floor >= Config.MAX_FLOOR
+	r["victory"] = GameState.floor >= Config.MAX_FLOOR \
+		and (not GameState.deep_mode or GameState.floor >= Config.DEEP_MAX_FLOOR)
 	r["exitMag"] = 0.0
 	# Boss 清场后开启交易房（解除相邻 sealed 门）；挑战“无交易”等由 Modifiers 在后续接入。
 	var rooms: Dictionary = GameState.world.get("rooms", {})

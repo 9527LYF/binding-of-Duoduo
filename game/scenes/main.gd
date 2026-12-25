@@ -436,6 +436,7 @@ func _update_title(dt: float) -> void:
 	if Controls.is_action_just_pressed("meta_challenge"):
 		GameState.titleContracts = []
 		GameState.titleDaily = ""
+		GameState.titleDeep = false
 		GameState.titleSeedOverride = -1
 		var chs: Array = ["", "barehand", "glasscannon", "chainreaction", "notrade", "timed", "eliterush"]
 		var cidx := 0
@@ -448,6 +449,7 @@ func _update_title(dt: float) -> void:
 	if Controls.is_action_just_pressed("meta_daily"):
 		GameState.titleContracts = []
 		GameState.titleChallenge = ""
+		GameState.titleDeep = false
 		GameState.titleSeedOverride = -1
 		if GameState.titleDaily.is_empty():
 			var daily_date := Time.get_date_string_from_system(true)
@@ -457,6 +459,17 @@ func _update_title(dt: float) -> void:
 		else:
 			GameState.titleDaily = ""
 		AudioDirector.ui_move()
+	if Controls.is_action_just_pressed("meta_deep"):
+		var prof_deep := MetaStore.evaluate_unlocks(MetaStore.load_profile())
+		if int(prof_deep.get("wins", 0)) >= 1:
+			GameState.titleDeep = not GameState.titleDeep
+			if GameState.titleDeep:
+				GameState.titleContracts = []
+			AudioDirector.ui_confirm()
+		else:
+			GameState.titleDeep = false
+			AudioDirector.denied()
+		return
 	if Controls.is_action_just_pressed("meta_seed"):
 		GameState.titleSeedError = ""
 		var initial := SeedCodec.encode(GameState.titleSeedOverride if GameState.titleSeedOverride >= 0 else GameState.seed)

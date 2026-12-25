@@ -299,7 +299,7 @@ func _suite_unit() -> void:
 		pool_seen[iid] = true
 		GameState.mark_item_used(iid)   # ruleset-p3-2：真正获得时才从不放回池移除
 	_ok("BUILD-02", pool_ok and pool_seen.size() == Items.DEFS.size() and int(GameState.poolExhausted) == 0,
-		"treasure pool draws 36 unique items; acquire marks used (no replacement): %d" % pool_seen.size())
+		"treasure pool draws %d unique items; acquire marks used (no replacement): %d" % [Items.DEFS.size(), pool_seen.size()])
 	var fallback: Dictionary = GameState.roll_item("item")
 	_ok("BUILD-03", String(fallback["id"]) == "fallback" and int(GameState.poolExhausted) == 1,
 		"exhausted pool explicit fallback=%s poolExhausted=%d" % [String(fallback["id"]), int(GameState.poolExhausted)])
@@ -331,8 +331,8 @@ func _suite_unit() -> void:
 		if not has_pool:
 			every_in_pool = false
 	var active_cnt := Items.active_ids().size()
-	_ok("P3-POOL-01", pools_ok and every_in_pool and active_cnt == 8 and Items.DEFS.size() == 36,
-		"5 池可解析（deal 含 devil/angel）；36 件池道具/8 主动；每件至少属 1 池")
+	_ok("P3-POOL-01", pools_ok and every_in_pool and active_cnt == 9 and Items.DEFS.size() == 48,
+		"5 池可解析（deal 含 devil/angel）；48 件池道具/9 主动；每件至少属 1 池")
 
 	var nw: Dictionary = ItemPools.normalized_weights("treasure")
 	var nw_sum := 0.0
@@ -378,8 +378,8 @@ func _suite_unit() -> void:
 		BuildResolver.resolve(p3)
 		if not Synergies.has_syn(p3, String(d["key"])):
 			syn_all_ok = false
-	_ok("P3-SYN-01", Synergies.DEFS.size() == 24 and syn_all_ok and Sets.count(p3) == Sets.count(p3),
-		"24 组协同逐组仅凭 need 即可激活（顺序无关/只走 BuildResolver）")
+	_ok("P3-SYN-01", Synergies.DEFS.size() == 30 and syn_all_ok and Sets.count(p3) == Sets.count(p3),
+		"30 组协同逐组仅凭 need 即可激活（顺序无关/只走 BuildResolver）")
 
 	# 旧 18 件对照（数值按原规则迁移到半心/整数口径）
 	p3["owned"] = {"dmg": true, "rate": true}
@@ -416,8 +416,8 @@ func _suite_unit() -> void:
 	p3["owned"].erase("sprout")
 	BuildResolver.resolve(p3)
 	var set_off: bool = (p3["sets"] as Dictionary).is_empty() and not bool(p3["setSticky"])
-	_ok("P3-SET-01", Sets.DEFS.size() == 4 and Sets.pieces_of("sticky_family").size() == 3 and set_before and set_after and set_idem and set_off,
-		"4 套装；黏黏家族 3 件：未齐不触发/集齐幂等/移件关闭，newSets=%s" % str(si2["newSets"]))
+	_ok("P3-SET-01", Sets.DEFS.size() == 5 and Sets.pieces_of("sticky_family").size() == 3 and set_before and set_after and set_idem and set_off,
+		"5 套装；黏黏家族 3 件：未齐不触发/集齐幂等/移件关闭，newSets=%s" % str(si2["newSets"]))
 
 	# ---- 构筑顺序无关 + 应用道具（容器收益）
 	var s4 := _new_session(7002)
@@ -695,6 +695,221 @@ func _suite_unit() -> void:
 	AudioDirector.set_zone(1, false)
 	_ok("P4-INPUT-01", input_ok and int(z1["theme"]) == 2 and not bool(z1["boss"]) and int(z2["theme"]) == 3 and bool(z2["boss"]),
 		"鼠标瞄准仅 LIVE 生效；手柄映射注入 move_left/confirm；pause_page/meta_settings 属界面动作；音乐分区可切换")
+
+	# ---- P4：新道具/协同/魂织套装
+	GameState.new_run("duoduo", 7201, {})
+	var p4i1: Dictionary = GameState.player
+	p4i1["owned"] = {"bigtear": true, "soulprism": true, "soulcage": true, "slowfield": true, "greedy": true}
+	BuildResolver.resolve(p4i1)
+	var p4i1_ok: bool = is_equal_approx(float(p4i1["tearSizeBonus"]), 3.0) \
+		and is_equal_approx(float(p4i1["fireCd"]), 0.42 * 1.15) \
+		and bool(p4i1["slowfield"]) and is_equal_approx(float(p4i1["soulDmgPerHeart"]), 0.04) \
+		and int(p4i1["soulCapBonus"]) == 4 and is_equal_approx(Economy.soul_cap(p4i1), 16.0) \
+		and is_equal_approx(BuildResolver.price_coupon(p4i1), 0.10)
+	# 魂织套装：再 +4 半格上限、每心 +2% 伤害；heal_soul_half 尊重动态上限
+	p4i1["owned"]["soulbloom"] = true
+	BuildResolver.resolve(p4i1)
+	var p4i1_set_ok: bool = Sets.has_set(p4i1, "soul_weave") and int(p4i1["soulCapBonus"]) == 8 \
+		and is_equal_approx(float(p4i1["soulDmgPerHeart"]), 0.06) and Economy.soul_cap(p4i1) == 20
+	p4i1["soulHp"] = 19
+	Economy.heal_soul_half(p4i1, 4)
+	p4i1_set_ok = p4i1_set_ok and int(p4i1["soulHp"]) == 20
+	_ok("P4-ITEMS-01", p4i1_ok and p4i1_set_ok,
+		"新道具：大泪滴+3尺寸/伤害+0.8/间隔×1.15；魂棱镜+魂笼+魂织=魂心上限20、每心+6%；凝霜领域/贪心偶像生效")
+
+	# 新协同：回声共鸣/大爆炸/冰上芭蕾/血金/过载/魂堡
+	GameState.new_run("duoduo", 7202, {})
+	var p4i2: Dictionary = GameState.player
+	p4i2["owned"] = {"echo": true, "triple": true, "bigtear": true, "explosive": true,
+		"ricochet": true, "freeze": true, "lifesteal": true, "greedy": true,
+		"frenzy": true, "rate": true, "soulcage": true, "soulshard": true}
+	BuildResolver.resolve(p4i2)
+	var p4i2_ok: bool = (p4i2["synergies"] as Dictionary).has("echoes") and (p4i2["synergies"] as Dictionary).has("bigbang") \
+		and (p4i2["synergies"] as Dictionary).has("slippery") and (p4i2["synergies"] as Dictionary).has("bloodgreed") \
+		and (p4i2["synergies"] as Dictionary).has("overdrive") and (p4i2["synergies"] as Dictionary).has("soul_fortress") \
+		and is_equal_approx(float(p4i2["echoChance"]), 0.40) and is_equal_approx(float(p4i2["echoDmg"]), 0.8) \
+		and is_equal_approx(float(p4i2["blastRadiusMul"]), 1.5) and is_equal_approx(float(p4i2["blastDmgMul"]), 1.3) \
+		and is_equal_approx(float(p4i2["freezeChance"]), 0.16 + 0.14) \
+		and is_equal_approx(BuildResolver.price_coupon(p4i2), 0.15) \
+		and is_equal_approx(float(p4i2["activeCdMul"]), 0.8) and is_equal_approx(float(p4i2["frenzyBonusT"]), 1.5)
+	# 魂堡 on_hurt：回半格魂心 + 护盾 1.1s；魂心未满
+	p4i2["soulHp"] = 1
+	p4i2["soulCapBonus"] = 8
+	p4i2["shield"] = 0.0
+	BuildResolver.dispatch(p4i2, "on_hurt", {"dmg": 1})
+	var p4i2_hurt_ok: bool = int(p4i2["soulHp"]) == 2 and float(p4i2["shield"]) >= 1.09
+	# 魂笼 on_room_enter：带魂心进房 0.5s 护盾
+	p4i2["shield"] = 0.0
+	BuildResolver.dispatch(p4i2, "on_room_enter", {"hasEnemies": true})
+	p4i2_hurt_ok = p4i2_hurt_ok and float(p4i2["shield"]) >= 0.5
+	# 魂花 3 房回半格；苔藓 4 房回半格红
+	p4i2["owned"] = {"soulbloom": true, "moss": true}
+	BuildResolver.resolve(p4i2)
+	p4i2["soulHp"] = 0
+	p4i2["redHp"] = 4
+	for i in range(3):
+		BuildResolver.dispatch(p4i2, "on_room_clear", {})
+	var bloom_ok: bool = int(p4i2["soulHp"]) == 1
+	for i in range(4):
+		BuildResolver.dispatch(p4i2, "on_room_clear", {})
+	var moss_ok: bool = int(p4i2["redHp"]) == 5
+	_ok("P4-SYNERGY-01", p4i2_ok and p4i2_hurt_ok and bloom_ok and moss_ok,
+		"6 组新协同参数精确；魂堡受伤回魂心+护盾1.1s；魂笼进房0.5s盾；魂花3房/苔藓4房回复")
+
+	# 新主动「辣椒酱」真实执行 + 大泪滴/狂暴/魂棱镜的泪弹数值
+	GameState.new_run("duoduo", 7203, {})
+	var p4i3: Dictionary = GameState.player
+	p4i3["owned"] = {"frenzy": true, "rate": true, "bigtear": true, "soulprism": true}
+	BuildResolver.resolve(p4i3)
+	p4i3["soulHp"] = 4
+	GameState.equip_active(p4i3, Items.by_id("frenzy"))
+	p4i3["activeReady"] = true
+	ItemEffects.use_active(p4i3)
+	var frenzy_ok: bool = is_equal_approx(float(p4i3["frenzyT"]), 4.5) and not bool(p4i3["activeReady"])
+	GameState.tears.clear()
+	p4i3["aimAngle"] = 0.0
+	ProjectileSystem.fire_tear(p4i3)
+	var tear0: Dictionary = GameState.tears[0]
+	var base_dmg := float(p4i3["damage"])
+	var expect_dmg := base_dmg * (1.25 if float(p4i3["frenzyT"]) > 0.0 else 1.0) \
+		* (1.0 + float(p4i3["soulDmgPerHeart"]) * 2.0) * float(p4i3["synDmgMult"]) * Depth.damage_mult()
+	var tear_ok: bool = is_equal_approx(float(tear0["r"]), 8.0) \
+		and is_equal_approx(float(tear0["dmg"]), expect_dmg) \
+		and is_equal_approx(float(p4i3["fireT"]), float(p4i3["fireCd"]) * 0.5)
+	var p4i3_ok: bool = frenzy_ok and tear_ok
+	# 拾取金币触发被动/幸运（用固定 RNG 检查可重复，不强制触发）
+	p4i3["owned"] = {"jackpot": true}
+	BuildResolver.resolve(p4i3)
+	GameState.pickups.clear()
+	p4i3["coins"] = 0
+	GameState.pickups.append({"id": GameState.next_id(), "kind": "coin", "x": p4i3["x"], "y": p4i3["y"], "t": 0.0})
+	PickupSystem.collect_nearby(p4i3, 1.0 / 60.0)
+	p4i3_ok = p4i3_ok and int(p4i3["coins"]) >= 1 and GameState.pickups.is_empty()
+	_ok("P4-ITEMS-02", p4i3_ok,
+		"辣椒酱主动：狂暴4.5s（过载+1.5s）且冷却-20%；大泪滴r=8、狂暴/魂棱镜伤害公式与射速翻倍正确")
+
+	# ---- P4：深层模式（循环 1-6 数据、最多 12 层、6/12 层胜利判定）
+	GameState.new_run("duoduo", 7204, {"deep": true})
+	var deep_ok: bool = bool(GameState.deep_mode) and String(Floors.code_for(7)) == "深7" \
+		and Floors.theme_for(7) == 1 and Enemies.boss_for_floor(7) == "boss" \
+		and Floors.theme_for(9) == 2 and Enemies.boss_for_floor(10) == "boss5" and Floors.theme_for(12) == 3
+	GameState.floor = 6
+	GameState.room = {"type": "boss", "cols": 17, "rows": 11, "grid": [], "doors": {}, "sealed": false, "cleared": true}
+	Combat.activate_boss_exit()
+	deep_ok = deep_ok and not bool(GameState.room.get("victory", true))
+	GameState.goto_next_floor()
+	deep_ok = deep_ok and GameState.floor == 7 and String(GameState.world.get("bossEncounter", "")) == "mud_guardian" \
+		and String(GameState.world.get("code", "")) == "深7"
+	var deep_enemy: Dictionary = EnemySystem.make_enemy("piglet", 50.0, 50.0)
+	var base_pig := float((Enemies.DEFS["piglet"] as Dictionary)["hp"])
+	deep_ok = deep_ok and float(deep_enemy["maxHp"]) > base_pig * 1.15
+	GameState.floor = 12
+	GameState.room = {"type": "boss", "cols": 17, "rows": 11, "grid": [], "doors": {}, "sealed": false, "cleared": true}
+	Combat.activate_boss_exit()
+	deep_ok = deep_ok and bool(GameState.room.get("victory", false))
+	GameState.new_run("duoduo", 7205, {})
+	deep_ok = deep_ok and not bool(GameState.deep_mode) and not bool(GameState.run_config.get("deep", true))
+	_ok("P4-DEEP-01", deep_ok,
+		"深层：第7层=1-1主题/Boss、9层=2章、10层=boss5、12层=3章；第6层不胜利、第12层胜利；敌人成长")
+
+	# ---- P4：章节地形/布局与敌人新行为
+	GameState.new_run("duoduo", 7206, {})
+	var layout_ok := true
+	var tile_seen := {}
+	for fi4 in range(1, 7):
+		GameState.floor = fi4
+		GameState.start_floor()
+		for rr2 in (GameState.world["rooms"] as Dictionary).values():
+			var room2: Dictionary = rr2
+			if String(room2.get("layout", "")) == "":
+				layout_ok = false
+			for cc in range(DungeonGenerator.room_cols(room2)):
+				for rrow in range(DungeonGenerator.room_rows(room2)):
+					var tv := int((room2["grid"] as Array)[cc][rrow])
+					if tv == Config.G_ICE or tv == Config.G_LAVA:
+						tile_seen[tv] = int(tile_seen.get(tv, 0)) + 1
+	var terrain_ok: bool = layout_ok and tile_seen.has(Config.G_ICE) and tile_seen.has(Config.G_LAVA) \
+		and int(tile_seen.get(Config.G_ICE, 0)) > 10 and int(tile_seen.get(Config.G_LAVA, 0)) > 10
+	# 冰面滑行：松手后仍沿上次方向滑行
+	GameState.new_run("duoduo", 7207, {})
+	main._enter_room(GameState.world["start"], "")
+	var pl_ice: Dictionary = GameState.player
+	var room_ice: Dictionary = GameState.room
+	var pc := int(floor(float(pl_ice["x"]) / Config.TILE))
+	var pr := int(floor(float(pl_ice["y"]) / Config.TILE))
+	room_ice["grid"][pc][pr] = Config.G_ICE
+	room_ice["grid"][pc + 1][pr] = Config.G_ICE
+	Controls.set_script_state({"move_right": true})
+	Controls.begin_tick(GameState.tick + 1)
+	var x0 := float(pl_ice["x"])
+	PlayerSystem.update(1.0 / 60.0)
+	var x1 := float(pl_ice["x"])
+	Controls.set_script_state({})
+	Controls.begin_tick(GameState.tick + 2)
+	PlayerSystem.update(1.0 / 60.0)
+	var x2 := float(pl_ice["x"])
+	var ice_ok: bool = x1 > x0 and x2 > x1
+	# 熔岩：站在熔岩格上受伤
+	GameState.new_run("duoduo", 7208, {})
+	main._enter_room(GameState.world["start"], "")
+	var pl_lava: Dictionary = GameState.player
+	var room_lava: Dictionary = GameState.room
+	var lc := int(floor(float(pl_lava["x"]) / Config.TILE))
+	var lr := int(floor(float(pl_lava["y"]) / Config.TILE))
+	room_lava["grid"][lc][lr] = Config.G_LAVA
+	pl_lava["invincible"] = 0.0
+	var rh0 := int(pl_lava["redHp"])
+	Controls.set_script_state({})
+	PlayerSystem.update(1.0 / 60.0)
+	var lava_ok: bool = int(pl_lava["redHp"]) == rh0 - 1
+	_ok("P4-TERRAIN-01", terrain_ok and ice_ok and lava_ok,
+		"房间布局字段全覆盖；冰/熔岩出现在 2/3 章房间；冰面松手滑行；熔岩踩踏扣半格")
+
+	# 敌人新行为：bomber 死亡弹幕 / slammer 预警 / charger 冲锋 / orbiter 射击 / phaser 瞬移 / shielded 护盾
+	GameState.new_run("duoduo", 7209, {})
+	main._enter_room(GameState.world["start"], "")
+	GameState.state = GameState.ST_PLAY
+	var pe: Dictionary = GameState.player
+	pe["invincible"] = 99.0
+	var eb: Dictionary = EnemySystem.make_enemy("cinder", float(pe["x"]) + 60.0, float(pe["y"]))
+	eb["hp"] = 0.1
+	GameState.enemies = [eb]
+	GameState.bullets.clear()
+	Combat.kill_enemy(eb)
+	var bomber_ok: bool = GameState.bullets.size() >= 8
+	var eg: Dictionary = EnemySystem.make_enemy("golem", float(pe["x"]) + 40.0, float(pe["y"]))
+	eg["cd"] = 0.0
+	GameState.enemies = [eg]
+	EnemySystem.update(1.0 / 60.0)
+	var slammer_ok: bool = String(eg["state"]) == "slam_wind" and bool(eg.get("telegraph", false)) \
+		and String(eg.get("telegraphKind", "")) == "circle"
+	var em: Dictionary = EnemySystem.make_enemy("magma", float(pe["x"]) + 80.0, float(pe["y"]))
+	em["cd"] = 0.0
+	GameState.enemies = [em]
+	EnemySystem.update(1.0 / 60.0)
+	var charger_ok: bool = String(em["state"]) == "ch_wind" and String(em.get("telegraphKind", "")) == "line"
+	var ea: Dictionary = EnemySystem.make_enemy("bat", float(pe["x"]) + 70.0, float(pe["y"]))
+	ea["cd"] = 0.0
+	GameState.enemies = [ea]
+	GameState.bullets.clear()
+	EnemySystem.update(1.0 / 60.0)
+	var orbiter_ok: bool = GameState.bullets.size() >= 1
+	var ew: Dictionary = EnemySystem.make_enemy("wraith", float(pe["x"]) + 120.0, float(pe["y"]))
+	ew["cd"] = 0.0
+	GameState.enemies = [ew]
+	var wx0 := float(ew["x"])
+	EnemySystem.update(1.0 / 60.0)
+	var phaser_ok: bool = float(ew["x"]) != wx0 and float(ew["cd"]) > 1.0
+	var ei: Dictionary = EnemySystem.make_enemy("imp", float(pe["x"]) + 90.0, float(pe["y"]))
+	ei["ward"] = 0
+	ei["wardT"] = 0.01
+	ei["cd"] = 0.0
+	GameState.enemies = [ei]
+	GameState.bullets.clear()
+	EnemySystem.update(1.0 / 60.0)
+	var shielded_ok: bool = int(ei["ward"]) >= 1 and GameState.bullets.size() >= 1
+	_ok("P4-ENEMY-01", bomber_ok and slammer_ok and charger_ok and orbiter_ok and phaser_ok and shielded_ok,
+		"6 种新敌人行为：自爆死亡弹幕/石像鬼预警砸地/熔岩怪冲锋预警/蝙蝠环绕射击/幽影瞬移/小恶魔护盾")
 
 	# ---- 商店公式 / 3 格 / 折扣 / 不重 roll
 	var price_ok: bool = Economy.shop_price(12, 0.0) == 12 and Economy.shop_price(12, 2.0) == 11 \
@@ -1087,15 +1302,15 @@ func _suite_unit() -> void:
 	# ---- P3-B：36 道具 / 24 协同 / 3 套装 / 角色初始被动
 	GameState.new_run("duoduo", 8801, {})
 	var p3b: Dictionary = GameState.player
-	var p3b_ok: bool = Items.DEFS.size() == 36 and Items.active_ids().size() == 8 \
-		and Synergies.DEFS.size() == 24 and Sets.DEFS.size() == 4
+	var p3b_ok: bool = Items.DEFS.size() == 48 and Items.active_ids().size() == 9 \
+		and Synergies.DEFS.size() == 30 and Sets.DEFS.size() == 5
 	var all_pieces: Dictionary = {}
 	for sd in Sets.DEFS:
 		if (sd["pieces"] as Array).size() != 3:
 			p3b_ok = false
 		for pid in sd["pieces"]:
 			all_pieces[String(pid)] = true
-	p3b_ok = p3b_ok and all_pieces.size() == 12
+	p3b_ok = p3b_ok and all_pieces.size() == 15
 	p3b_ok = p3b_ok and (p3b["owned"] as Dictionary).has("bond_flower") and int(p3b.get("startBounces", 0)) == 1
 	p3b["owned"] = {"lullaby": true, "snowbloom": true, "freeze": true}
 	BuildResolver.resolve(p3b)
@@ -1114,7 +1329,7 @@ func _suite_unit() -> void:
 	p3b["shield"] = 0.0
 	BuildResolver.dispatch(p3b, "on_room_enter", {})
 	p3b_ok = p3b_ok and float(p3b["shield"]) >= 1.2
-	_ok("P3B-ITEMS-01", p3b_ok, "36 件池道具/8 主动/24 协同/4 套装（12 个唯一套件）；霜星/贪吃鬼/护身符与角色专属初始被动")
+	_ok("P3B-ITEMS-01", p3b_ok, "48 件池道具/9 主动/30 协同/5 套装（15 个唯一套件）；霜星/贪吃鬼/魂织/护身符与角色专属初始被动")
 
 	# ---- P3-B：3 个新主动道具真实执行
 	p3b["owned"] = {"mint": true, "battery": true}
@@ -2019,6 +2234,11 @@ func _suite_boss() -> void:
 		_ok("BOSS-01", false, "boss enemy missing")
 		return
 	var boss_name := String(boss["name"])
+	# 测试模式满 48 道具后 DPS 很高：放大 Boss/核心血量，保证预警与阶段转换可被观测。
+	boss["maxHp"] = float(boss["maxHp"]) * 6.0
+	boss["hp"] = boss["maxHp"]
+	boss["coreMaxHp"] = float(boss.get("coreMaxHp", 0.0)) * 6.0
+	boss["coreHp"] = boss["coreMaxHp"]
 	var kills0 := GameState.kills
 	var saw_phase2 := false
 	var saw_telegraph := false

@@ -28,6 +28,12 @@ const DEFS := [
 	{"key": "turretlink", "cn": "双联炮塔", "desc": "泡塔+双叶芽：泡塔持续 +2 秒，每次齐射 +1 发", "need": ["turret", "sprout"]},
 	{"key": "mint_charge", "cn": "聚财充能", "desc": "聚宝盆+发条电池：使用主动后额外获得 2 金币，主动冷却 -20%", "need": ["mint", "battery"]},
 	{"key": "frostsoul", "cn": "霜魂", "desc": "霜花+魂片：击杀冻结敌人回复半格魂心", "need": ["snowbloom", "soulshard"]},
+	{"key": "echoes", "cn": "回声共鸣", "desc": "回声铃+三叶草：回声概率 +15%，回声伤害提升至 80%", "need": ["echo", "triple"]},
+	{"key": "bigbang", "cn": "大爆炸", "desc": "大泪滴+爆爆弹：爆炸范围 +50%，爆炸伤害 +30%", "need": ["bigtear", "explosive"]},
+	{"key": "slippery", "cn": "冰上芭蕾", "desc": "弹珠+冰棒：弹射泪弹命中时额外 +14% 冰冻概率", "need": ["ricochet", "freeze"]},
+	{"key": "bloodgreed", "cn": "血金", "desc": "吸血酱+贪心偶像：金币掉落 +8%，商店折扣再 -5%", "need": ["lifesteal", "greedy"]},
+	{"key": "overdrive", "cn": "过载", "desc": "辣椒酱+泡泡：狂暴持续 +1.5 秒，主动冷却 -20%", "need": ["frenzy", "rate"]},
+	{"key": "soul_fortress", "cn": "魂堡", "desc": "魂笼+魂片：魂心未满时受伤回复半格魂心，受伤护盾额外 +0.5 秒", "need": ["soulcage", "soulshard"]},
 ]
 
 ## 仅计算当前满足的协同 key 列表（不写玩家字段、不改属性）。BuildResolver 负责汇总。

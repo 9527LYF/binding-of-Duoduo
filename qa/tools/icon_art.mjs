@@ -301,6 +301,64 @@ const ITEM = {
     line(c, 7, 6, 5, 10, P.Y, 1); line(c, 5, 10, 9, 10, P.Y, 1);
     disc(c, 7, 7, 1, P.W);
   },
+  echo(c) {
+    ring(c, 6, 7, 4, P.C); ring(c, 6, 7, 2, P.B);
+    box(c, 10, 3, 2, 8, P.Y); box(c, 10, 3, 4, 2, P.Y); put(c, 12, 5, P.O);
+    put(c, 6, 7, P.W); put(c, 3, 3, P.W); put(c, 4, 11, P.C);
+  },
+  splash(c) {
+    disc(c, 7, 9, 4, P.B); disc(c, 7, 9, 2, P.C);
+    [[3, 4], [10, 3], [11, 6], [4, 2]].forEach(([x, y]) => put(c, x, y, P.W));
+    box(c, 2, 12, 10, 1, P.B); put(c, 7, 6, P.W);
+  },
+  ricochet(c) {
+    line(c, 1, 10, 4, 6, P.C); line(c, 4, 6, 7, 10, P.C); line(c, 7, 10, 10, 5, P.C); line(c, 10, 5, 13, 4, P.W);
+    disc(c, 10, 5, 2, P.Y); put(c, 10, 4, P.W); box(c, 2, 12, 10, 1, P.S);
+  },
+  bigtear(c) {
+    disc(c, 7, 9, 4, P.B); disc(c, 7, 9, 2, P.C); box(c, 6, 2, 2, 4, P.B);
+    put(c, 7, 1, P.W); put(c, 5, 5, P.W); put(c, 4, 7, P.W); put(c, 9, 11, P.B);
+  },
+  soulbloom(c) {
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + Math.PI / 4;
+      disc(c, 7 + Math.cos(a) * 4, 7 + Math.sin(a) * 4, 2, i % 2 ? P.C : P.B);
+    }
+    disc(c, 7, 7, 2, P.W); put(c, 7, 7, P.Y); box(c, 6, 11, 2, 2, P.N);
+  },
+  soulprism(c) {
+    line(c, 7, 1, 12, 6, P.C, 2); line(c, 12, 6, 7, 13, P.B, 2);
+    line(c, 7, 13, 2, 6, P.V, 2); line(c, 2, 6, 7, 1, P.C, 2);
+    line(c, 7, 3, 7, 11, P.W); line(c, 4, 7, 10, 7, P.C); put(c, 7, 6, P.W);
+  },
+  soulcage(c) {
+    box(c, 2, 4, 10, 2, P.B); box(c, 3, 6, 2, 6, P.B); box(c, 6, 6, 2, 6, P.B);
+    box(c, 9, 6, 2, 6, P.B); box(c, 2, 11, 10, 2, P.C);
+    disc(c, 7, 2, 1, P.Y); put(c, 7, 8, P.W); put(c, 7, 7, P.C);
+  },
+  frenzy(c) {
+    disc(c, 6, 8, 3, P.R); disc(c, 5, 7, 1, P.P); box(c, 8, 4, 2, 5, P.R);
+    line(c, 9, 4, 11, 1, P.N, 2); put(c, 11, 1, P.G); put(c, 12, 3, P.Y);
+    put(c, 4, 11, P.O); put(c, 3, 12, P.Y);
+  },
+  jackpot(c) {
+    disc(c, 7, 8, 4, P.Y); ring(c, 7, 8, 3, P.O); disc(c, 7, 8, 1, P.W);
+    put(c, 2, 3, P.W); put(c, 11, 3, P.W); put(c, 12, 11, P.C); put(c, 7, 2, P.Y);
+  },
+  moss(c) {
+    disc(c, 5, 10, 3, P.N); disc(c, 9, 9, 3, P.G); disc(c, 7, 11, 2, P.N);
+    put(c, 3, 8, P.W); put(c, 10, 6, P.Y); box(c, 2, 12, 10, 1, P.S);
+  },
+  slowfield(c) {
+    ring(c, 7, 7, 5, P.C); ring(c, 7, 7, 3, P.B);
+    line(c, 7, 3, 7, 11, P.W, 1); line(c, 3, 7, 11, 7, P.W, 1);
+    put(c, 7, 7, P.Y); put(c, 9, 4, P.W); put(c, 4, 10, P.C);
+  },
+  greedy(c) {
+    ellipse(c, 7, 8, 4, 5, P.V); disc(c, 7, 5, 2, P.Y);
+    put(c, 6, 5, P.K); put(c, 8, 5, P.K); put(c, 7, 8, P.Y);
+    box(c, 4, 10, 6, 2, P.O); put(c, 2, 12, P.Y); put(c, 12, 2, P.Y); put(c, 11, 12, P.W);
+  },
 };
 
 const blitHero = (c, tmp, w, h, flip) => {

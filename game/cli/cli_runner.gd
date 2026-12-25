@@ -1252,7 +1252,8 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 		for c in range(cols):
 			for r in range(rows):
 				var tv := int(grid[c][r])
-				if tv == Config.G_ROCK or tv == Config.G_MUD or tv == Config.G_GRASS:
+				if tv == Config.G_ROCK or tv == Config.G_MUD or tv == Config.G_GRASS \
+						or tv == Config.G_ICE or tv == Config.G_LAVA:
 					deco += 1
 					if c < 1 or r < 1 or c > cols - 2 or r > rows - 2:
 						violations.append("%s 装饰格越界: (%d,%d)" % [rk, c, r])

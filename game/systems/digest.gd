@@ -13,7 +13,7 @@ const ROOM_KEYS := [
 	"exit", "victory", "exitX", "exitY", "exitMag", "bossId",
 	"unlockT", "decorVariant", "affix", "affixShown", "shopkeep",
 	"sealed", "challenge", "dealType", "dealPicked", "cursePaid", "curseRewardGranted", "vaultPaid",
-	"sacrifice", "finalized",
+	"sacrifice", "finalized", "layout",
 ]
 const ROOM_LISTS := ["enemies", "chests", "pedestals", "shopItems", "dealOffers",
 	"droppedItems", "draws", "pickups", "bombs"]

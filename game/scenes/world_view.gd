@@ -833,7 +833,7 @@ func _draw_tiles() -> void:
 		for c in range(cols):
 			for r in range(rows):
 				var t := int(grid[c][r])
-				if t != Config.G_ROCK and t != Config.G_MUD and t != Config.G_GRASS:
+				if t != Config.G_ROCK and t != Config.G_MUD and t != Config.G_GRASS and t != Config.G_ICE and t != Config.G_LAVA:
 					continue
 				var s := _screen(c * Config.TILE, r * Config.TILE)
 				var overlay: Texture2D = null
@@ -843,6 +843,8 @@ func _draw_tiles() -> void:
 					Config.G_GRASS: overlay = SpriteFactory.tex("grass")
 				if overlay != null:
 					draw_texture_rect(overlay, Rect2(s.x, s.y, tile_px, tile_px), false)
+				elif t == Config.G_ICE or t == Config.G_LAVA:
+					_draw_special_tile(t, Rect2(s.x, s.y, tile_px, tile_px), c, r)
 	else:
 		var bg := _floor_bg(floor_n, dv, cols, rows)
 		if bg != null:
@@ -862,7 +864,36 @@ func _draw_tiles() -> void:
 					Config.G_GRASS: overlay = SpriteFactory.tex("grass")
 				if overlay != null:
 					draw_texture_rect(overlay, Rect2(s.x, s.y, tile_px, tile_px), false)
+				elif t == Config.G_ICE or t == Config.G_LAVA:
+					_draw_special_tile(t, Rect2(s.x, s.y, tile_px, tile_px), c, r)
 	_draw_doors()
+
+## 冰面 / 熔岩的程序化地块覆盖（无外部贴图，纯 draw 调用；位置由格子决定，纯表现）。
+func _draw_special_tile(t: int, rect: Rect2, c: int, r: int) -> void:
+	var x := rect.position.x
+	var y := rect.position.y
+	var w := rect.size.x
+	var h := rect.size.y
+	if t == Config.G_ICE:
+		draw_rect(rect, Color(0.62, 0.82, 0.98, 0.30))
+		draw_rect(Rect2(x + w * 0.08, y + h * 0.08, w * 0.84, h * 0.84), Color(0.82, 0.94, 1.0, 0.22))
+		var flip := (c + r) % 2
+		if flip == 0:
+			draw_line(Vector2(x + w * 0.16, y + h * 0.62), Vector2(x + w * 0.48, y + h * 0.28), Color(1, 1, 1, 0.55), 2.0)
+			draw_line(Vector2(x + w * 0.48, y + h * 0.28), Vector2(x + w * 0.74, y + h * 0.42), Color(0.8, 0.93, 1.0, 0.45), 2.0)
+			draw_line(Vector2(x + w * 0.48, y + h * 0.28), Vector2(x + w * 0.52, y + h * 0.66), Color(0.8, 0.93, 1.0, 0.35), 1.5)
+		else:
+			draw_line(Vector2(x + w * 0.24, y + h * 0.34), Vector2(x + w * 0.54, y + h * 0.64), Color(1, 1, 1, 0.50), 2.0)
+			draw_line(Vector2(x + w * 0.54, y + h * 0.64), Vector2(x + w * 0.82, y + h * 0.52), Color(0.8, 0.93, 1.0, 0.42), 2.0)
+			draw_line(Vector2(x + w * 0.54, y + h * 0.64), Vector2(x + w * 0.42, y + h * 0.86), Color(0.8, 0.93, 1.0, 0.32), 1.5)
+	elif t == Config.G_LAVA:
+		draw_rect(rect, Color(0.72, 0.20, 0.10, 0.34))
+		draw_rect(Rect2(x + w * 0.12, y + h * 0.12, w * 0.76, h * 0.76), Color(0.96, 0.42, 0.12, 0.42))
+		var ox := w * (0.28 + 0.2 * float((c * 3 + r * 5) % 3))
+		var oy := h * 0.5
+		draw_rect(Rect2(x + w * 0.24, oy - h * 0.06, w * 0.5, h * 0.12), Color(1.0, 0.72, 0.24, 0.62))
+		draw_rect(Rect2(ox, y + h * 0.22, w * 0.10, h * 0.56), Color(1.0, 0.86, 0.42, 0.55))
+		draw_rect(Rect2(x + w * 0.30, y + h * 0.26, w * 0.16, h * 0.1), Color(1.0, 0.9, 0.55, 0.42))
 
 ## 门框在局部坐标里统一朝北绘制，再按门所在的边旋转；门本地 -Y 是房间外侧。
 ## 门始终以正面竖向展示（与参考图一致），不随所在墙边旋转。
@@ -1332,6 +1363,17 @@ func _draw_enemies() -> void:
 					false, Color(ec.r, ec.g, ec.b, 0.40))
 			draw_arc(sa, float(e["r"]) * Config.SCALE * 1.5, 0.0, TAU, 24,
 				EliteTraits.color(tr), 3.0)
+		if dead_f <= 0.0 and bool(e.get("phase2", false)):
+			var sp2 := _screen(e["x"], e["y"])
+			var pr2 := float(e["r"]) * Config.SCALE * 1.25 + 3.0 * sin(GameState.time * 5.0)
+			draw_arc(sp2, pr2, 0.0, TAU, 28, Color(1.0, 0.42, 0.30, 0.72), 3.0)
+			if Config.QUALITY_ENABLED and _glow != null:
+				var er2 := 44.0 + 4.0 * sin(GameState.time * 4.0)
+				draw_texture_rect(_glow, Rect2(sp2.x - er2, sp2.y - er2, er2 * 2.0, er2 * 2.0),
+					false, Color(1.0, 0.36, 0.24, 0.35))
+		if dead_f <= 0.0 and int(e.get("ward", 0)) > 0:
+			var sw2 := _screen(e["x"], e["y"])
+			draw_arc(sw2, float(e["r"]) * Config.SCALE * 1.35, 0.0, TAU, 20, Color(0.45, 0.75, 1.0, 0.65), 2.5)
 		_draw_ground_shadow(float(e["x"]), float(e["y"]),
 			float(e["r"]) * Config.SCALE * 1.15, 0.26)
 		_sprite(name, frame, float(e["x"]), wy, scale, col, stretch.x, stretch.y, ox)

@@ -209,7 +209,12 @@ static func collect_nearby(p: Dictionary, dt: float) -> void:
 		if Rng.dist(p["x"], p["y"], pk["x"], pk["y"]) >= 15.0 * radius_mult:
 			continue
 		match String(pk["kind"]):
-			"coin": p["coins"] = int(p["coins"]) + (2 if Synergies.has_syn(p, "goldrush") else 1)
+			"coin":
+				var gain := 2 if Synergies.has_syn(p, "goldrush") else 1
+				if (p.get("owned", {}) as Dictionary).has("jackpot") and Rng.chance("loot", 0.15):
+					gain += 2
+					Effects.world_text(pk["x"], float(pk["y"]) - 12.0, "招财 +2", false, Color(1.0, 0.86, 0.42))
+				p["coins"] = int(p["coins"]) + gain
 			"key": p["keys"] = int(p["keys"]) + 1
 			"bomb": p["bombs"] = int(p["bombs"]) + 1
 		AudioDirector.coin()

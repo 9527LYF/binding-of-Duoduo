@@ -422,7 +422,7 @@ async function caseP3HudReadability(page) {
 	for (const k of ['redHpHalf', 'soulHpHalf', 'coins', 'bombs', 'keys', 'floor', 'seed', 'setProgress']) {
 		if (!(k in st)) throw new Error(`HUD Bridge 缺字段 ${k}`);
 	}
-	if (!Array.isArray(st.setProgress) || st.setProgress.length !== 4) throw new Error('setProgress 不是 4 套装进度');
+	if (!Array.isArray(st.setProgress) || st.setProgress.length !== 5) throw new Error('setProgress 不是 5 套装进度');
 	if (typeof st.seed !== 'number') throw new Error('seed 不可见/不是数字');
 	await page.keyboard.press('KeyP');
 	st = await waitState(page, (s) => s.paused === true, 5000);

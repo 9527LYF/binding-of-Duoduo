@@ -23,7 +23,7 @@ const ALL_ACTIONS := [
 	"pause", "confirm", "back_to_title", "copy_seed",
 	"test", "mute", "music", "select_left", "select_right",
 	"meta_contract", "meta_challenge", "meta_daily", "meta_archive", "meta_seed",
-	"pause_page", "meta_settings",
+	"pause_page", "meta_settings", "meta_deep",
 ]
 
 var mode: String = MODE_LIVE

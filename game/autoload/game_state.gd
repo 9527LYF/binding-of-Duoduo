@@ -208,7 +208,7 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	AudioDirector.start_music()
 
 func start_floor() -> void:
-	floor = clampi(floor, 1, Config.MAX_FLOOR)
+	floor = clampi(floor, 1, Config.DEEP_MAX_FLOOR if deep_mode else Config.MAX_FLOOR)
 	curse = Curses.roll(floor) if floor > 1 else {}
 	if floor == 1 and Modifiers.flag("curseFromFloor1"):
 		curse = Curses.DEFS[String(Rng.pick("generation", Curses.IDS))].duplicate()
@@ -245,7 +245,9 @@ func start_floor() -> void:
 
 func goto_next_floor() -> void:
 	# 仅允许在 1..MAX_FLOOR 内推进；章节/主题由 Floors 表派生，楼层状态本身只保存 floor 序号。
-	if floor >= Config.MAX_FLOOR:
+	if floor >= Config.MAX_FLOOR and not deep_mode:
+		return
+	if floor >= Config.DEEP_MAX_FLOOR:
 		return
 	if not floorDealBought and not Modifiers.flag("dealsDisabled"):
 		for rk in (world.get("rooms", {}) as Dictionary).keys():

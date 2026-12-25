@@ -46,7 +46,9 @@ const FLOORS := [
 ]
 
 static func def(floor_index: int) -> Dictionary:
-	return FLOORS[clampi(floor_index, 1, MAX_FLOOR) - 1]
+	# 深层模式（floor>6）循环复用 1-1..3-2 的章节/主题/Boss 数据，层数本身由 GameState.floor 记录。
+	var idx := int(posmod(floor_index - 1, MAX_FLOOR))
+	return FLOORS[idx]
 
 static func chapter_for(floor_index: int) -> int:
 	return int(def(floor_index).get("chapter", 1))
@@ -58,6 +60,8 @@ static func theme_for(floor_index: int) -> int:
 	return int(def(floor_index).get("theme", 1))
 
 static func code_for(floor_index: int) -> String:
+	if floor_index > MAX_FLOOR:
+		return "深%d" % int(floor_index)
 	return String(def(floor_index).get("code", ""))
 
 static func boss_for(floor_index: int) -> String:
@@ -67,6 +71,8 @@ static func encounter_for(floor_index: int) -> String:
 	return String(def(floor_index).get("bossEncounter", ""))
 
 static func is_chapter_start(floor_index: int) -> bool:
+	if floor_index > MAX_FLOOR:
+		return false
 	return int(def(floor_index).get("floorInChapter", 1)) == 1
 
 static func all_codes() -> Array:

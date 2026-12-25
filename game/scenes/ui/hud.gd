@@ -948,10 +948,15 @@ func _draw_title() -> void:
 	draw_rect(Rect2(344, 176, 272, 54), Color(0.30, 0.16, 0.24, 0.92))
 	draw_rect(Rect2(344, 176, 272, 54), Color(1.0, 0.82, 0.52, 0.90), false, 2.0)
 	_txt("开始游戏", 480, 188, 2.3, Color(1.0, 0.94, 0.80), true)
-	var items := ["1 契约", "2 挑战", "3 每日", "4 档案", "5 种子码", "6 设置"]
+	var _tprof: Dictionary = MetaStore.load_profile()
+	var _deep_unlocked := int(_tprof.get("wins", 0)) >= 1
+	var _deep_label := "7 深层（通关解锁）"
+	if _deep_unlocked:
+		_deep_label = "7 深层：开" if GameState.titleDeep else "7 深层：关"
+	var items := ["1 契约", "2 挑战", "3 每日", "4 档案", "5 种子码", "6 设置", _deep_label]
 	for i in range(items.size()):
-		_txt(items[i], 480, 240 + i * 23, 1.35, Color(0.85, 0.85, 0.92), true)
-	_txt("开始游戏后选择角色（每日/挑战固定角色）", 480, 380, 1.0, Color(0.66, 0.66, 0.76), true)
+		_txt(items[i], 480, 238 + i * 21, 1.2, Color(1.0, 0.84, 0.42) if (i == 6 and GameState.titleDeep) else Color(0.85, 0.85, 0.92), true)
+	_txt("开始游戏后选择角色（每日/挑战固定角色）", 480, 384, 0.9, Color(0.66, 0.66, 0.76), true)
 	# Meta mode summary
 	var meta_parts: Array = []
 	var contract_detail := ""
@@ -985,13 +990,15 @@ func _draw_title() -> void:
 		meta_parts.append("每日 · " + GameState.titleDaily)
 	if GameState.titleSeedOverride >= 0:
 		meta_parts.append("种子码 · " + SeedCodec.encode(GameState.titleSeedOverride))
+	if GameState.titleDeep:
+		meta_parts.append("深层模式 · 最多 12 层")
 	var meta_line := "标准模式"
 	if not meta_parts.is_empty():
 		meta_line = "  ".join(meta_parts)
 	_txt(meta_line, 480, 414, 1.15, Color(1, 0.84, 0.42), true)
 	if not contract_detail.is_empty():
 		_txt(contract_detail, 480, 430, 0.95, Color(0.78, 0.86, 1.0), true)
-	_txt("回车 / 空格 开始 · 1 契约 · 2 挑战 · 3 每日 · 4 档案 · 5 种子码 · 6 设置", 480, 452, 0.95, Color(0.72, 0.76, 0.9), true)
+	_txt("回车/空格 开始 · 1 契约 · 2 挑战 · 3 每日 · 4 档案 · 5 种子码 · 6 设置 · 7 深层", 480, 452, 0.8, Color(0.72, 0.76, 0.9), true)
 	if GameState.titleArchiveOpen:
 		_draw_meta_archive()
 	if Controls.text_mode:

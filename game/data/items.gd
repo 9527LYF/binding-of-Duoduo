@@ -19,7 +19,7 @@ const DEFS := [
 	{"id": "lucky", "kind": "passive", "name": "Gold Clover", "cn": "黄金四叶草", "desc": "幸运 +1（更多掉落/商店折扣）", "weight": 4, "tier": "rare", "pools": ["treasure", "shop"]},
 	{"id": "thunder", "kind": "active", "name": "Thunder", "cn": "雷击", "desc": "主动·召唤闪电劈最近的敌人，雷暴套装件", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"], "cooldown": 3.0, "set": "storm"},
 	{"id": "wings", "kind": "passive", "name": "Wings", "cn": "羽翼", "desc": "飞越泥沼，移速 +22", "weight": 6, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel"},
-	{"id": "glass", "kind": "passive", "name": "Glass Heart", "cn": "玻璃心", "desc": "红心容器 +2 颗，但每次受伤额外 +半格", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "deal_devil", "risk"], "deal": "devil"},
+	{"id": "glass", "kind": "passive", "name": "Glass Heart", "cn": "玻璃心", "desc": "红心容器 +2 颗，但红心受损时额外 +半格", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "deal_devil", "risk"], "deal": "devil"},
 	{"id": "bounce", "kind": "passive", "name": "Bouncy Tear", "cn": "弹弹泪", "desc": "泪弹可在墙面弹射 3 次", "weight": 6, "tier": "rare", "pools": ["treasure", "shop", "boss"], "set": "sticky_family"},
 	{"id": "farsight", "kind": "passive", "name": "Spyglass", "cn": "远视镜", "desc": "射程 +0.2，伤害 +0.3", "weight": 5, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil"], "deal": "devil"},
 	{"id": "sprout", "kind": "passive", "name": "Sprout", "cn": "双叶芽", "desc": "额外发射 1 发泪弹（多重射击 +1）", "weight": 5, "tier": "common", "pools": ["treasure", "shop"], "set": "sticky_family"},
@@ -40,10 +40,22 @@ const DEFS := [
 	{"id": "guard", "kind": "passive", "name": "Guard Charm", "cn": "护身符", "desc": "进入新房间时获得 1.2 秒护盾", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "deal_angel", "risk"], "deal": "angel"},
 	{"id": "spike", "kind": "passive", "name": "Thorn Mail", "cn": "尖刺甲", "desc": "受伤时反击周围敌人", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_devil", "risk"], "deal": "devil"},
 	{"id": "coil", "kind": "passive", "name": "Chain Coil", "cn": "连锁线圈", "desc": "击杀时电击最近的一个敌人，雷暴套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "deal": "devil", "set": "storm"},
+	{"id": "echo", "kind": "passive", "name": "Echo Bell", "cn": "回声铃", "desc": "泪弹命中时 25% 概率弹出一发 50% 伤害的回声泪弹", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "splash", "kind": "passive", "name": "Splash Orb", "cn": "溅射水珠", "desc": "泪弹命中时对 36 范围其他敌人造成 30% 伤害", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "ricochet", "kind": "passive", "name": "Marble", "cn": "弹珠", "desc": "泪弹每次弹射后伤害 +35%", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "bigtear", "kind": "passive", "name": "Big Tear", "cn": "大泪滴", "desc": "泪弹变大、伤害 +0.8，但射击间隔 ×1.15", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil"], "deal": "devil"},
+	{"id": "soulbloom", "kind": "passive", "name": "Soul Bloom", "cn": "魂花", "desc": "每清空 3 个房间获得半格魂心，魂织套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel", "set": "soul_weave"},
+	{"id": "soulprism", "kind": "passive", "name": "Soul Prism", "cn": "魂棱镜", "desc": "每拥有一整颗魂心，伤害 +4%（最多 +24%），魂织套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel", "set": "soul_weave"},
+	{"id": "soulcage", "kind": "passive", "name": "Soul Cage", "cn": "魂笼", "desc": "魂心上限 +2 颗；带着魂心进入新房间获得 0.5 秒护盾，魂织套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel", "set": "soul_weave"},
+	{"id": "frenzy", "kind": "active", "name": "Chili Sauce", "cn": "辣椒酱", "desc": "主动·3 秒内射速翻倍、伤害 +25%", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss"], "cooldown": 8.0},
+	{"id": "jackpot", "kind": "passive", "name": "Lucky Coin", "cn": "招财金币", "desc": "拾取金币时 15% 概率额外获得 2 金币", "weight": 4, "tier": "common", "pools": ["treasure", "shop", "risk"]},
+	{"id": "moss", "kind": "passive", "name": "Moss Patch", "cn": "苔藓", "desc": "每清空 4 个房间回复半格红心", "weight": 4, "tier": "common", "pools": ["treasure", "shop"]},
+	{"id": "slowfield", "kind": "passive", "name": "Frost Aura", "cn": "凝霜领域", "desc": "附近 64 范围内的敌人移速 -15%", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "greedy", "kind": "passive", "name": "Greed Idol", "cn": "贪心偶像", "desc": "商店价格 -10%，金币掉落概率 +8%", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_devil"], "deal": "devil"},
 ]
 
 const ACTIVE_COOLDOWN := {"mudspray": 4.0, "thunder": 3.0, "blink": 4.0, "purify": 6.0, "nova": 5.0,
-	"mint": 7.0, "turret": 8.0, "lullaby": 6.0, "potion": 6.0}
+	"mint": 7.0, "turret": 8.0, "lullaby": 6.0, "frenzy": 8.0, "potion": 6.0}
 const POTION := {
 	"id": "potion", "kind": "active", "name": "Milk", "cn": "药瓶",
 	"desc": "主动·喝一口立刻回复 1 颗红心", "cooldown": 6.0, "weight": 0, "tier": "common",

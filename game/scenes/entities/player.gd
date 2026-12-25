@@ -30,6 +30,7 @@ static func _tick(p: Dictionary, dt: float) -> void:
 	p["shieldFlash"] = maxf(0.0, float(p["shieldFlash"]) - dt)
 	p["fireT"] = maxf(0.0, float(p["fireT"]) - dt)
 	p["novaHasteT"] = maxf(0.0, float(p.get("novaHasteT", 0.0)) - dt)
+	p["frenzyT"] = maxf(0.0, float(p.get("frenzyT", 0.0)) - dt)
 	p["speedBoostT"] = maxf(0.0, float(p.get("speedBoostT", 0.0)) - dt)
 	p["gluttonT"] = maxf(0.0, float(p.get("gluttonT", 0.0)) - dt)
 	ItemEffects.tick_turret(p, dt)
@@ -58,9 +59,21 @@ static func _move(p: Dictionary, dt: float) -> void:
 	p["moveX"] = v.x
 	p["moveY"] = v.y
 	var fly := bool(p.get("fly", false))
-	var mud := DungeonGenerator.is_mud(GameState.room, p["x"], p["y"], fly)
+	var room: Dictionary = GameState.room
+	var mud := DungeonGenerator.is_mud(room, p["x"], p["y"], fly)
+	var on_ice := DungeonGenerator.is_ice(room, p["x"], p["y"], fly)
+	# 冰面：有输入时刷新滑行方向；无输入时按上次方向滑行 0.16 秒。
+	if on_ice:
+		if v.length() > 0.0:
+			p["slideX"] = v.x
+			p["slideY"] = v.y
+			p["slideT"] = 0.16
+		elif float(p.get("slideT", 0.0)) > 0.0:
+			p["slideT"] = maxf(0.0, float(p["slideT"]) - dt)
+			v = Vector2(float(p.get("slideX", 0.0)), float(p.get("slideY", 0.0)))
 	var boost := 1.4 if float(p.get("speedBoostT", 0.0)) > 0.0 else 1.0
-	var speed := float(p["moveSpeed"]) * (0.72 if mud else 1.0) * Depth.move_mult() * boost
+	var ice_mul := 1.12 if on_ice else 1.0
+	var speed := float(p["moveSpeed"]) * (0.72 if mud else 1.0) * ice_mul * Depth.move_mult() * boost
 	var dx := v.x * speed * dt
 	var dy := v.y * speed * dt
 	var r := float(p["r"])
@@ -68,6 +81,10 @@ static func _move(p: Dictionary, dt: float) -> void:
 		p["x"] = float(p["x"]) + dx
 	if absf(dy) > 0.0 and _can_be_at(p["x"], p["y"] + dy, r, fly):
 		p["y"] = float(p["y"]) + dy
+	# 熔岩：非飞行状态下踩到就受伤（受伤无敌帧由 Combat 负责，不会每 tick 连续扣血）。
+	if not fly and DungeonGenerator.is_lava(room, p["x"], p["y"]):
+		if float(p.get("invincible", 0.0)) <= 0.0 and not bool(p.get("dead", false)):
+			Combat.hurt_player(1)
 	if v.length() > 0.0:
 		var prev_step := int(floor(float(p["anim"])))
 		p["anim"] = float(p["anim"]) + dt * 8.0

@@ -1228,5 +1228,65 @@
     "file": "heroTangtangF_5.png",
     "w": 16,
     "h": 21
+  },
+  "itemIcons_echo": {
+    "file": "itemIcons_echo.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_splash": {
+    "file": "itemIcons_splash.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_ricochet": {
+    "file": "itemIcons_ricochet.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_bigtear": {
+    "file": "itemIcons_bigtear.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_soulbloom": {
+    "file": "itemIcons_soulbloom.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_soulprism": {
+    "file": "itemIcons_soulprism.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_soulcage": {
+    "file": "itemIcons_soulcage.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_frenzy": {
+    "file": "itemIcons_frenzy.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_jackpot": {
+    "file": "itemIcons_jackpot.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_moss": {
+    "file": "itemIcons_moss.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_slowfield": {
+    "file": "itemIcons_slowfield.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_greedy": {
+    "file": "itemIcons_greedy.png",
+    "w": 14,
+    "h": 14
   }
 }

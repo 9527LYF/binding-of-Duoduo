@@ -61,6 +61,18 @@ static func resolve(p: Dictionary) -> Dictionary:
 	var pickup_radius_mult := 1.0
 	var coin_drop_bonus := 0.0
 	var start_bounces := 0
+	var tear_size_bonus := 0.0
+	var slowfield := false
+	var soul_dmg_per_heart := 0.0
+	var soul_cap_bonus := 0
+	var blast_radius_mul := 1.0
+	var blast_dmg_mul := 1.0
+	var echo_chance := 0.0
+	var echo_dmg := 0.5
+	var splash_radius := 0.0
+	var splash_mul := 0.3
+	var ricochet_mul := 1.0
+	var frenzy_bonus_t := 0.0
 
 	for id in _sorted_keys(owned):
 		if not bool(owned.get(id, false)):
@@ -124,6 +136,23 @@ static func resolve(p: Dictionary) -> Dictionary:
 				plus_dmg += 0.2
 			"bond_candy":
 				move_speed += 12.0
+			"bigtear":
+				damage += 0.8
+				plus_dmg += 0.8
+				fire_cd *= 1.15
+				tear_size_bonus += 3.0
+			"echo":
+				echo_chance = maxf(echo_chance, 0.25)
+			"splash":
+				splash_radius = 36.0
+			"ricochet":
+				ricochet_mul = 1.35
+			"slowfield":
+				slowfield = true
+			"soulprism":
+				soul_dmg_per_heart += 0.04
+			"soulcage":
+				soul_cap_bonus += 4
 			_:
 				pass
 
@@ -168,6 +197,19 @@ static func resolve(p: Dictionary) -> Dictionary:
 				kb_mult *= 1.5
 			"mint_charge":
 				active_cd_mult *= 0.8
+			"echoes":
+				echo_chance += 0.15
+				echo_dmg = 0.8
+			"bigbang":
+				blast_radius_mul *= 1.5
+				blast_dmg_mul *= 1.3
+			"slippery":
+				freeze_chance += 0.14
+			"bloodgreed":
+				coin_drop_bonus += 0.08
+			"overdrive":
+				active_cd_mult *= 0.8
+				frenzy_bonus_t += 1.5
 			_:
 				pass
 
@@ -177,8 +219,12 @@ static func resolve(p: Dictionary) -> Dictionary:
 	var froststar_set := sets.has("froststar")
 	var glutton_set := sets.has("glutton")
 	var storm_set := sets.has("storm")
+	var soul_weave_set := sets.has("soul_weave")
 	if sticky_set:
 		syn_dmg_mult *= 1.15
+	if soul_weave_set:
+		soul_cap_bonus += 4
+		soul_dmg_per_heart += 0.02
 
 	var orbit_count := (2 if has_orbit else 0) + (1 if syn.has("twinorbit") else 0)
 
@@ -211,8 +257,23 @@ static func resolve(p: Dictionary) -> Dictionary:
 	p["pickupRadiusMul"] = pickup_radius_mult
 	p["coinDropBonus"] = coin_drop_bonus
 	p["startBounces"] = start_bounces
+	p["tearSizeBonus"] = tear_size_bonus
+	p["slowfield"] = slowfield
+	p["soulDmgPerHeart"] = soul_dmg_per_heart
+	p["soulCapBonus"] = soul_cap_bonus
+	p["blastRadiusMul"] = blast_radius_mul
+	p["blastDmgMul"] = blast_dmg_mul
+	p["echoChance"] = echo_chance
+	p["echoDmg"] = echo_dmg
+	p["splashRadius"] = splash_radius
+	p["splashMul"] = splash_mul
+	p["ricochetMul"] = ricochet_mul
+	p["frenzyBonusT"] = frenzy_bonus_t
+	p["setSoulweave"] = soul_weave_set
 	p["synergies"] = syn
 	p["sets"] = sets
+	if not p.has("frenzyT"):
+		p["frenzyT"] = 0.0
 	if not p.has("orbitAngle"):
 		p["orbitAngle"] = 0.0
 	if not p.has("orbitCd"):
@@ -286,6 +347,16 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 			if key == "souljar":
 				Economy.heal_soul_half(p, 1)
 				return true
+			if key == "soulbloom":
+				p["soulbloomCount"] = int(p.get("soulbloomCount", 0)) + 1
+				if int(p["soulbloomCount"]) % 3 == 0:
+					Economy.heal_soul_half(p, 1)
+				return true
+			if key == "moss":
+				p["mossCount"] = int(p.get("mossCount", 0)) + 1
+				if int(p["mossCount"]) % 4 == 0:
+					Economy.heal_red_half(p, 1)
+				return true
 		"on_room_enter":
 			if key == "syn:soulbond" and bool(ctx.get("hasEnemies", false)):
 				p["shield"] = maxf(float(p.get("shield", 0.0)), 1.5)
@@ -299,6 +370,9 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 				return true
 			if key == "bond_candy":
 				p["shield"] = maxf(float(p.get("shield", 0.0)), 0.8)
+				return true
+			if key == "soulcage" and int(p.get("soulHp", 0)) > 0:
+				p["shield"] = maxf(float(p.get("shield", 0.0)), 0.5)
 				return true
 		"on_kill":
 			if key == "lifesteal":
@@ -333,8 +407,13 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 				return true
 		"on_hurt":
 			if key == "soulshard":
-				p["shield"] = maxf(float(p.get("shield", 0.0)), 0.6)
+				var sh_dur := 0.6 + (0.5 if Synergies.has_syn(p, "soul_fortress") else 0.0)
+				p["shield"] = maxf(float(p.get("shield", 0.0)), sh_dur)
 				return true
+			if key == "syn:soul_fortress":
+				if int(p.get("soulHp", 0)) < Economy.soul_cap(p):
+					Economy.heal_soul_half(p, 1)
+					return true
 			if key == "spike":
 				return _spike_burst(p, 52.0, 4.0)
 			if key == "syn:thornburst":
@@ -425,5 +504,10 @@ static func _spike_burst(p: Dictionary, radius: float, base_dmg: float) -> bool:
 	return any
 
 static func price_coupon(p: Dictionary) -> float:
-	var out := dispatch(p, "on_price", {})
-	return float(out.get("discount", 0.0))
+	var owned: Dictionary = p.get("owned", {})
+	var bonus := 0.0
+	if owned.has("greedy"):
+		bonus += 0.10
+	if Synergies.has_syn(p, "bloodgreed"):
+		bonus += 0.05
+	return bonus

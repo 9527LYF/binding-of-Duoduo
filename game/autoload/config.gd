@@ -31,6 +31,7 @@ const RAGE_MAX := 100.0
 const DINO_DURATION := 8.0
 ## 楼层总数从 Floors 数据表派生；6 层 = 3 章 × 2 层。
 const MAX_FLOOR := Floors.MAX_FLOOR
+const DEEP_MAX_FLOOR := 12
 const PARTICLE_CAP := 460
 
 # 画质强化（门 B 授权）：原缩放常量保持不变以维持 1:1 基线
@@ -108,6 +109,8 @@ const G_GRASS := 4
 const G_DOOR_CLOSED := 5
 const G_DOOR_OPEN := 6
 const G_EXIT := 7
+const G_ICE := 8
+const G_LAVA := 9
 
 # 楼层主题名（旧版 SPR.floorThemes[n].name）
 const FLOOR_NAMES := {1: "泥巴地窖", 2: "冰霜地窖", 3: "熔岩魔窟"}
