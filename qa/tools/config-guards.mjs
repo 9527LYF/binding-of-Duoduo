@@ -839,7 +839,6 @@ add('P5-M1：整数像素缩放 / 章节调色 shader / 画质档位 / 环境粒
 	&& world.includes('func _setup_post') && world.includes('res://shaders/post_grade.gdshader')
 	&& world.includes('func _update_post') && world.includes('func _draw_ambient')
 	&& world.includes('func _draw_hazard_anim') && world.includes('_lava_centers')
-	&& world.includes('hint_screen_texture')
 	&& fs.readFileSync(path.join(REPO_ROOT, 'game/shaders/post_grade.gdshader'), 'utf8').includes('hint_screen_texture')
 	&& (gdText.get('systems/settings_store.gd') || '').includes('func quality_level')
 	&& (gdText.get('systems/settings_store.gd') || '').includes('QUALITY_NAMES')
