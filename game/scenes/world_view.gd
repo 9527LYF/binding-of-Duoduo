@@ -610,24 +610,7 @@ func _floor_bg(floor_n: int, dv: int, cols: int, rows: int) -> ImageTexture:
 		var wy := int(posmod(i * 47 + 11, h))
 		img.set_pixel(wx, wy, img.get_pixel(wx, wy).darkened(0.10))
 	_bake_floor_decor(img, floor_n, dv, cols, rows)
-	# 中心暖光 + 房间边缘压暗（2× 分辨率逐像素）
-	var cx := float(w) * 0.5
-	var cy := float(h) * 0.5
-	var diag := float(maxi(w, h))
-	var warm := Config.FLOOR_WARM
-	var edge_dim := Config.FLOOR_EDGE_DIM
-	for y in range(h):
-		var dy := float(y) - cy
-		for x in range(w):
-			var d := sqrt((float(x) - cx) * (float(x) - cx) + dy * dy) / diag
-			if d < 0.85:
-				var wk := (1.0 - d) * warm
-				var pc := img.get_pixel(x, y)
-				img.set_pixel(x, y, Color(minf(1.0, pc.r + 0.30 * wk),
-					minf(1.0, pc.g + 0.20 * wk), maxf(0.0, pc.b - 0.06 * wk)))
-			if d > 0.32:
-				img.set_pixel(x, y, img.get_pixel(x, y).darkened(
-					clampf((d - 0.32) * 0.30, 0.0, edge_dim)))
+	# 中心暖光/边缘压暗改由 post_grade 着色器与 _draw_room_ao 完成，避免 2× 逐像素 GDScript 循环造成 Web 卡顿。
 	var tex := ImageTexture.create_from_image(img)
 	_floor_bgs[key] = tex
 	return tex
