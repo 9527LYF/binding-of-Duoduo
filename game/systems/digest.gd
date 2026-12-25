@@ -1,10 +1,10 @@
 extends RefCounted
-## 规范化逻辑快照（snapshot-v5）与 SHA-256 摘要（digest-v5）。
+## 规范化逻辑快照（snapshot-v6）与 SHA-256 摘要（digest-v6）。
 ## 只收集玩法状态：不含渲染/音频节点、粒子、飘字、相机、提示、构建时间。
 ## 浮点统一四舍五入到 4 位小数；字典键按字典序（JSON sort_keys），数组按逻辑 ID 排序。
 
-const SNAPSHOT_VERSION := "snapshot-v5"
-const DIGEST_VERSION := "digest-v5"
+const SNAPSHOT_VERSION := "snapshot-v6"
+const DIGEST_VERSION := "digest-v6"
 const FLOAT_DIGITS := 4
 
 const ROOM_KEYS := [
@@ -150,6 +150,7 @@ static func state_snapshot() -> Dictionary:
 			"angelDealsTaken": GameState.angelDealsTaken,
 			"floorDealBought": GameState.floorDealBought,
 			"ending": GameState.ending,
+			"deepMode": GameState.deep_mode,
 			"poolExhausted": GameState.poolExhausted,
 			"chainBudgetHits": GameState.chainBudgetHits,
 			"seenEnemies": GameState.seenEnemies.duplicate(),

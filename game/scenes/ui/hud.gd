@@ -323,7 +323,14 @@ func _draw_hud() -> void:
 	_txt(str(p["keys"]), 162, 44, 1.5, Color(1, 1, 1))
 	_txt("B炸弹 E交互", 196, 43, 1.25, Color(0.416, 0.416, 0.510))
 	# 统计：多行收进 HUD 条内，不再溢出到游戏区（P1 增加种子显示）
-	_txt("时间 %dS" % int(GameState.runTimer), 392, 1, 1.15, Color(0.85, 0.85, 0.92))
+	var _tick_limit := Modifiers.int_param("tickLimit", 0)
+	var _time_text := "时间 %dS" % int(GameState.runTimer)
+	var _time_col := Color(0.85, 0.85, 0.92)
+	if _tick_limit > 0:
+		var _remain := maxf(0.0, float(_tick_limit - GameState.tick) / float(Config.TICK_RATE))
+		_time_text = "剩余 %dS" % int(ceil(_remain))
+		_time_col = Color(1.0, 0.55, 0.50) if _remain <= 15.0 else Color(1.0, 0.84, 0.42)
+	_txt(_time_text, 392, 1, 1.15, _time_col)
 	_txt("楼层 %s" % Floors.code_for(GameState.floor), 392, 13, 1.15, Color(0.85, 0.85, 0.92))
 	_txt("击杀 %d" % GameState.kills, 392, 25, 1.15, Color(0.85, 0.85, 0.92))
 	_txt("道具 %d" % GameState.itemsTaken, 392, 37, 1.15, Color(0.85, 0.85, 0.92))
@@ -625,11 +632,13 @@ func _draw_room_toast() -> void:
 	if GameState.roomToast.is_empty():
 		return
 	var a := clampf(float(GameState.roomToast["t"]) / 0.4, 0.0, 1.0)
-	draw_rect(Rect2(404, 504, 152, 26), Color(0.05, 0.06, 0.10, 0.80 * a))
-	draw_rect(Rect2(404, 504, 152, 2), Color(0.42, 0.72, 1.0, 0.85 * a))
-	draw_rect(Rect2(404, 528, 152, 2), Color(0.42, 0.72, 1.0, 0.35 * a))
-	_outline(String(GameState.roomToast.get("text", "")), 480, 509, 1.4,
-		Color(0.82, 0.92, 1.0, a), true)
+	var txt := String(GameState.roomToast.get("text", ""))
+	var w := clampf(BitmapFont.text_width(txt, 1.4) + 36.0, 152.0, 700.0)
+	var x0 := 480.0 - w * 0.5
+	draw_rect(Rect2(x0, 504, w, 26), Color(0.05, 0.06, 0.10, 0.80 * a))
+	draw_rect(Rect2(x0, 504, w, 2), Color(0.42, 0.72, 1.0, 0.85 * a))
+	draw_rect(Rect2(x0, 528, w, 2), Color(0.42, 0.72, 1.0, 0.35 * a))
+	_outline(txt, 480, 509, 1.4, Color(0.82, 0.92, 1.0, a), true)
 
 ## 统一结算/菜单面板框：深底 + 外框 + 内描边 + 四角铜饰。
 func _panel_frame(rect: Rect2, border: Color, fill: Color) -> void:
@@ -679,12 +688,19 @@ func _draw_pause() -> void:
 	if not String(GameState.run_config.get("dailyDate", "")).is_empty():
 		pause_meta = "每日 " + String(GameState.run_config.get("dailyDate", ""))
 	elif not String(GameState.run_config.get("challenge", "")).is_empty():
-		pause_meta = "挑战 " + String(GameState.run_config.get("challenge", ""))
+		var _ch_id := String(GameState.run_config.get("challenge", ""))
+		pause_meta = "挑战 " + String(Challenges.def(_ch_id).get("cn", _ch_id))
 	elif not (GameState.run_config.get("contracts", []) as Array).is_empty():
 		pause_meta = "契约 " + ",".join(GameState.run_config.get("contracts", []))
+	if bool(GameState.run_config.get("deep", false)):
+		pause_meta += " · 深层"
+	var _pause_limit := Modifiers.int_param("tickLimit", 0)
+	if _pause_limit > 0:
+		var _pause_remain := maxf(0.0, float(_pause_limit - GameState.tick) / float(Config.TICK_RATE))
+		pause_meta += " · 剩余 %dS" % int(ceil(_pause_remain))
 	_txt(pause_meta, 480, 222, 1.15, Color(0.9, 0.8, 0.62), true)
 	_txt("P / ESC 继续", 480, 240, 1.7, Color(0.9, 0.9, 0.96), true)
-	_txt("Q 返回角色选择", 480, 272, 1.5, Color(1, 0.84, 0.42), true)
+	_txt("Q 返回主菜单", 480, 272, 1.5, Color(1, 0.84, 0.42), true)
 	_txt("C 复制种子文本", 480, 300, 1.35, Color(0.75, 0.85, 1.0), true)
 	_txt("M 静音 · T 音乐", 480, 324, 1.2, Color(0.62, 0.62, 0.72), true)
 	draw_rect(Rect2(300, 350, 360, 1), Color(0.62, 0.47, 0.30, 0.35))
@@ -722,7 +738,7 @@ func _draw_death() -> void:
 	_txt("种子 %s" % SeedCodec.encode(GameState.seed), 480, 310, 1.5, Color(0.72, 0.84, 1.0), true)
 	if int(floor(GameState.time * 2.0)) % 2 == 0:
 		_txt("按回车再来一局", 480, 372, 1.8, Color(1, 0.84, 0.42), true)
-	_txt("C 复制种子 · Q 返回角色选择", 480, 424, 1.35, Color(0.8, 0.8, 0.9), true)
+	_txt("C 复制种子 · Q 返回主菜单", 480, 424, 1.35, Color(0.8, 0.8, 0.9), true)
 
 func _draw_win() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.022, 0.045, 0.032, 0.84))
@@ -743,7 +759,7 @@ func _draw_win() -> void:
 	_txt(Endings.desc(GameState.ending), 480, 358, 1.2, Color(0.8, 0.9, 0.78), true)
 	if int(floor(GameState.time * 2.0)) % 2 == 0:
 		_txt("按 回车 / R / 空格 再来一局", 480, 398, 1.7, Color(1, 0.84, 0.42), true)
-	_txt("C 复制种子 · Q 返回角色选择", 480, 444, 1.35, Color(0.8, 0.8, 0.9), true)
+	_txt("C 复制种子 · Q 返回主菜单", 480, 444, 1.35, Color(0.8, 0.8, 0.9), true)
 
 func _draw_title_backdrop() -> void:
 	if _title_bg == null:
@@ -842,6 +858,13 @@ func _draw_select() -> void:
 	_draw_title_backdrop()
 	_outline("选择你的角色", 480, 30, 5.2, Color(1, 0.62, 0.70), true)
 	_txt("选择后按回车开始冒险", 480, 104, 1.8, Color(0.85, 0.85, 0.92), true)
+	var _forced := ""
+	if not GameState.titleDaily.is_empty():
+		_forced = "每日模式固定角色"
+	elif not GameState.titleChallenge.is_empty():
+		_forced = "挑战模式固定角色"
+	if not _forced.is_empty():
+		_txt(_forced + " · 自动选择", 480, 148, 1.25, Color(1.0, 0.84, 0.42), true)
 	draw_rect(Rect2(396, 128, 168, 2), Color(1.0, 0.62, 0.70, 0.50))
 	draw_rect(Rect2(388, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
 	draw_rect(Rect2(566, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
@@ -898,7 +921,8 @@ func _draw_select() -> void:
 		int(sel["maxHearts"]), float(sel["damage"]), float(sel["fireCd"]), int(sel["moveSpeed"])],
 		480, 394, 1.4, Color(0.85, 0.85, 0.92), true)
 	_txt(String(sel["rageDesc"]), 480, 428, 1.5, Color(0.75, 0.75, 0.85), true)
-	_txt("A/D 换角色 · 回车 / 空格 开始 · Esc / Q 返回主菜单", 480, 470, 1.25, Color(0.72, 0.76, 0.9), true)
+	var _nav_hint := "A/D 换角色" if _forced.is_empty() else "固定角色（不可切换）"
+	_txt("%s · 回车 / 空格 开始 · Esc / Q 返回主菜单" % _nav_hint, 480, 470, 1.25, Color(0.72, 0.76, 0.9), true)
 
 func _draw_meta_archive() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.015, 0.012, 0.03, 0.88))
@@ -925,13 +949,24 @@ func _draw_meta_archive() -> void:
 			String(e.get("ending", e.get("result", ""))), int(e.get("floor", 0)),
 			"胜" if String(e.get("result", "")) == "victory" else "败"]
 		_txt(line, 480, 194 + i * 24, 1.05, Color(0.82, 0.86, 0.96), true)
-	_txt("契约: %s" % " ".join(Contracts.ids()), 480, 356, 1.0, Color(0.72, 0.76, 0.9), true)
-	_txt("挑战: %s" % " ".join(Challenges.ids()), 480, 376, 1.0, Color(0.72, 0.76, 0.9), true)
+	var hints: Array = MetaStore.unlock_hints(prof)
+	var hint_parts: Array = []
+	for h in hints:
+		var mark := "已解锁" if bool(h.get("done", false)) else String(h.get("progress", ""))
+		hint_parts.append("%s[%s]" % [String(h.get("name", "")), mark])
+	_txt("解锁：%s" % "  ".join(hint_parts), 480, 344, 0.95, Color(0.78, 0.88, 0.98), true)
+	var pending_hints: Array = []
+	for h2 in hints:
+		if not bool(h2.get("done", false)):
+			pending_hints.append("%s：%s" % [String(h2.get("name", "")), String(h2.get("desc", ""))])
+	if not pending_hints.is_empty():
+		_txt("未达成：" + " ｜ ".join(pending_hints), 480, 360, 0.85, Color(0.72, 0.76, 0.86), true)
+	_txt("契约: %s" % " ".join(Contracts.ids()), 480, 378, 1.0, Color(0.72, 0.76, 0.9), true)
+	_txt("挑战: %s" % " ".join(Challenges.ids()), 480, 394, 1.0, Color(0.72, 0.76, 0.9), true)
 	if GameState.titleClearHistoryConfirm:
-		_txt("确认清空历史？再次按 Enter 确认 · ESC 取消", 480, 414, 1.25, Color(1.0, 0.55, 0.55), true)
+		_txt("确认清空历史？再次按 Enter 确认 · ESC 取消", 480, 420, 1.25, Color(1.0, 0.55, 0.55), true)
 	else:
-		_txt("C 清空历史（需二次确认）", 480, 414, 1.0, Color(0.78, 0.82, 0.94), true)
-	_txt("1 契约 · 2 挑战 · 3 每日 · 5 种子码 · Enter/4/ESC 关闭", 480, 444, 1.15, Color(1, 0.84, 0.42), true)
+		_txt("C 清空历史（需二次确认） · Enter / 4 / ESC 关闭", 480, 424, 1.1, Color(1, 0.84, 0.42), true)
 
 func _draw_seed_input() -> void:
 	draw_rect(Rect2(230, 170, 500, 190), Color(0.03, 0.025, 0.055, 0.98))

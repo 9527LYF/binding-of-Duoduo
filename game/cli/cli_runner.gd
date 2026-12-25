@@ -624,7 +624,7 @@ static func _run_sim(main: Node, opts: Dictionary) -> int:
 					need_bundle = true
 			if need_bundle:
 				var digest_info := {
-					"schemaVersion": "digest-v5",
+					"schemaVersion": "digest-v6",
 					"kind": "digest_mismatch" if not expect_digest.is_empty() else "replay_write_failed",
 					"expectedDigest": expect_digest,
 					"actualDigest": session.last_digest,
@@ -1002,7 +1002,7 @@ static func _run_replay(main: Node, opts: Dictionary) -> int:
 					if parsed is Dictionary:
 						field_diff = Digest.diff_snapshots(parsed, failure_snapshot, 80)
 		var digest_info := {
-			"schemaVersion": "digest-v5",
+			"schemaVersion": "digest-v6",
 			"kind": str(first.get("kind", "")),
 			"firstMismatch": first,
 			"mismatches": mismatches,

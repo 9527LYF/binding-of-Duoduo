@@ -205,17 +205,21 @@ static func hurt_player(dmg_half: int = 1, _ang: float = 0.0) -> void:
 		Effects.blood_splash(p["x"], p["y"])
 		return
 	var d := maxi(1, int(dmg_half))
-	if bool(p.get("glass", false)):
+	var soul_before := int(p.get("soulHp", 0))
+	# 玻璃心额外 +半格只作用于穿透到红心的伤害：魂心完全吸收的伤害不触发。
+	if bool(p.get("glass", false)) and d > soul_before:
 		d += 1
 	Economy.hurt_player_half(p, d)
-	Depth.on_hurt()
+	# 魂心完全吸收伤害不打断连击；只有红心实际受损才触发 on_hurt 连击中断。
+	if d > soul_before:
+		Depth.on_hurt()
 	p["invincible"] = Config.HURT_INVULN
 	p["flashHit"] = 0.25
 	GameState.add_shake(5.0)
 	AudioDirector.hurt()
 	Effects.blood_splash(p["x"], p["y"])
 	EventBus.player_hurt.emit(d)
-	if int(p["redHp"]) <= 0:
+	if int(p["redHp"]) <= 0 and int(p["soulHp"]) <= 0:
 		p["dead"] = true
 		p["dieT"] = 1.6
 	if not bool(p.get("dead", false)):

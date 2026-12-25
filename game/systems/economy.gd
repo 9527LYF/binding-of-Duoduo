@@ -31,11 +31,16 @@ static func heal_red_half(p: Dictionary, amount_half: int) -> int:
 	p["redHp"] = mini(cap, before + amount_half)
 	return int(p["redHp"]) - before
 
+## 魂心上限（半格）：基础上限 12，受魂笼/魂织套装等 soulCapBonus 扩展。
+static func soul_cap(p: Dictionary) -> int:
+	return Config.SOUL_CAP_HALF + maxi(0, int(p.get("soulCapBonus", 0)))
+
 static func heal_soul_half(p: Dictionary, amount_half: int) -> int:
 	var before := int(p.get("soulHp", 0))
-	if before >= Config.SOUL_CAP_HALF or amount_half <= 0:
+	var cap := soul_cap(p)
+	if before >= cap or amount_half <= 0:
 		return 0
-	p["soulHp"] = mini(Config.SOUL_CAP_HALF, before + amount_half)
+	p["soulHp"] = mini(cap, before + amount_half)
 	return int(p["soulHp"]) - before
 
 static func add_red_containers(p: Dictionary, amount_half: int, heal_half: int = 0) -> int:
@@ -61,8 +66,9 @@ static func full_heart_heal(p: Dictionary) -> bool:
 	heal_red_half(p, RED_HEART_HALF)
 	return true
 
+## 支付后至少保留 1 半格生命（防止出现 0 血存活/0 血被魂心吊命的异常状态）。
 static func can_pay_half_heart(p: Dictionary) -> bool:
-	return int(p.get("soulHp", 0)) + int(p.get("redHp", 0)) >= 1
+	return int(p.get("soulHp", 0)) + int(p.get("redHp", 0)) >= 2
 
 ## 统一半心支付（诅咒/牺牲房）：优先魂心，其次红心余量；不足返回 false 且不扣任何值。
 static func pay_half_heart(p: Dictionary) -> bool:
@@ -110,7 +116,7 @@ static func can_use_consumable(p: Dictionary, def: Dictionary) -> bool:
 		"cons_heart":
 			return int(p.get("redHp", 0)) < int(p.get("redContainers", 0))
 		"cons_soul":
-			return int(p.get("soulHp", 0)) < Config.SOUL_CAP_HALF
+			return int(p.get("soulHp", 0)) < soul_cap(p)
 		"cons_key", "cons_bomb":
 			return true
 	return false

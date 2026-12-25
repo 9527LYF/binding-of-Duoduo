@@ -193,7 +193,7 @@ func make_replay(bot_name: String, max_ticks: int, annotations: Dictionary = {})
 	for k in annotations.keys():
 		notes[k] = annotations[k]
 	return {
-		"schemaVersion": "replay-v5",
+		"schemaVersion": "replay-v6",
 		"gameVersion": Config.GAME_VERSION,
 		"rulesetVersion": Config.RULESET_VERSION,
 		"contentVersion": Config.CONTENT_VERSION,

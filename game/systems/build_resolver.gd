@@ -304,9 +304,6 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 			if key == "lifesteal":
 				Economy.heal_red_half(p, 1 + int(p.get("synHeal", 0)))
 				return true
-			if key == "souljar":
-				Economy.heal_soul_half(p, 1)
-				return true
 			if key == "coil":
 				return _chain_lightning(p, ctx.get("enemy", {}), 1, 5.0)
 			if key == "syn:stormchain":

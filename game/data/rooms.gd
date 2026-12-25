@@ -13,8 +13,8 @@ const DEFS := {
 	"challenge": {"label": "挑战房"},
 	"deal": {"label": "恶魔交易房"},
 	"boss": {"label": "Boss 房"},
-	"curse": {"label": "诅咒房", "desc": "半心支付入口（P3-C 开放结算）"},
-	"sacrifice": {"label": "牺牲房", "desc": "中央祭坛入口（P3-C 开放结算）"},
+	"curse": {"label": "诅咒房", "desc": "支付半心，换取风险奖励"},
+	"sacrifice": {"label": "牺牲房", "desc": "中央祭坛，可连续献祭四次"},
 	"vault": {"label": "宝库房", "desc": "消耗 1 把钥匙开启，高价值奖励"},
 }
 
@@ -79,7 +79,7 @@ static func try_sacrifice(p: Dictionary, room: Dictionary) -> bool:
 		AudioDirector.denied()
 		return true
 	if not Economy.pay_half_heart(p):
-		Effects.world_text(cx, cy - 22.0, "生命不足")
+		Effects.world_text(cx, cy - 22.0, "生命不足（至少保留半心）")
 		AudioDirector.denied()
 		return true
 	tier += 1

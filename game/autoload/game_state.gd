@@ -35,6 +35,7 @@ var dealsSkipped: int = 0
 var angelDealsTaken: int = 0
 var floorDealBought: bool = false
 var ending: String = ""
+var deep_mode: bool = false
 var titleContracts: Array = []
 var titleChallenge: String = ""
 var titleDaily: String = ""
@@ -42,6 +43,7 @@ var titleSeedOverride: int = -1
 var titleArchiveOpen: bool = false
 var titleClearHistoryConfirm: bool = false
 var titleSeedError: String = ""
+var titleDeep: bool = false
 var unlocked_items: Array = []
 var unlocked_characters: Array = ["duoduo", "landou", "juanjuan"]
 var seenEnemies: Dictionary = {}
@@ -107,7 +109,9 @@ func next_id() -> int:
 func _build_run_config(char_id: String, cfg: Dictionary) -> Dictionary:
 	var resolved := Modifiers.resolve(cfg.get("contracts", []) as Array, str(cfg.get("challenge", "")))
 	var unlock_hash := String(cfg.get("unlockSetHash", "fixture:none"))
-	if cfg.has("unlockedItems"):
+	var daily_date := str(cfg.get("dailyDate", ""))
+	# 每日固定全量池：不再用本地档案解锁集合覆盖 daily:<ruleset> 哈希，保证 LIVE/CLI/不同档案一致。
+	if daily_date.is_empty() and cfg.has("unlockedItems"):
 		unlock_hash = MetaStore.hash_for(cfg.get("unlockedItems", []) as Array)
 	return {
 		"character": char_id,
@@ -115,7 +119,8 @@ func _build_run_config(char_id: String, cfg: Dictionary) -> Dictionary:
 		"challenge": String(cfg.get("challenge", "")),
 		"modifiers": resolved,
 		"unlockSetHash": unlock_hash,
-		"dailyDate": str(cfg.get("dailyDate", "")),
+		"dailyDate": daily_date,
+		"deep": bool(cfg.get("deep", false)),
 		"settings": (cfg.get("settings", {}) as Dictionary).duplicate(true),
 	}
 
@@ -129,6 +134,7 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	next_id_counter = 0
 	run_config = _build_run_config(char_id, cfg)
 	floor = 1
+	deep_mode = bool(cfg.get("deep", false))
 	kills = 0
 	combo = 0
 	comboT = 0.0
@@ -323,6 +329,11 @@ func make_player(char_id: String) -> Dictionary:
 		"synHeal": 0.0, "synBounces": 0, "testMode": false,
 		"orbitCount": 0, "orbitAngle": 0.0, "orbitCd": {},
 		"novaHasteT": 0.0, "speedBoostT": 0.0, "setSticky": false,
+		"tearSizeBonus": 0.0, "echoChance": 0.0, "echoDmg": 0.5,
+		"splashRadius": 0.0, "splashMul": 0.3, "ricochetMul": 1.0,
+		"frenzyT": 0.0, "frenzyBonusT": 0.0, "soulDmgPerHeart": 0.0,
+		"soulCapBonus": 0, "soulbloomCount": 0, "mossCount": 0,
+		"slideT": 0.0, "slideX": 0.0, "slideY": 0.0, "deepScale": 1.0,
 	}
 	var mods: Dictionary = Modifiers.active()
 	if absf(float(mods.get("damageMul", 1.0)) - 1.0) > 0.0001:
@@ -337,6 +348,7 @@ func make_player(char_id: String) -> Dictionary:
 	p["bombs"] = maxi(0, int(p["bombs"]) + int(mods.get("startBombsDelta", 0)))
 	for sid in (mods.get("startItems", []) as Array):
 		p["owned"][String(sid)] = true
+		mark_item_used(String(sid))
 	var start_passive: Variant = c.get("startPassive", null)
 	if start_passive is Dictionary:
 		p["owned"][String(start_passive.get("id", ""))] = true

@@ -186,8 +186,15 @@ func _start_run(test_mode: bool = false, run_seed: int = -1, cfg: Dictionary = {
 					use_cfg["contracts"] = GameState.titleContracts.duplicate()
 		var prof := MetaStore.load_profile()
 		prof = MetaStore.evaluate_unlocks(prof)
-		use_cfg["unlockedItems"] = MetaStore.unlocked_items(prof)
+		if not String(use_cfg.get("dailyDate", "")).is_empty():
+			# 每日固定全 36 件池：不受本地解锁进度影响，与 CLI 每日一致。
+			use_cfg["unlockedItems"] = Items.all_ids()
+		else:
+			use_cfg["unlockedItems"] = MetaStore.unlocked_items(prof)
 		use_cfg["unlockedCharacters"] = MetaStore.unlocked_characters(prof)
+	if not test_mode and String(use_cfg.get("challenge", "")).is_empty():
+		if GameState.titleDeep and String(use_cfg.get("dailyDate", "")).is_empty():
+			use_cfg["deep"] = true
 	start_run_explicit(char_id, use_seed, use_cfg, test_mode)
 
 ## 显式开局入口（LIVE 默认种子 / 仿真 / 回放 / 重开都走这里）。
@@ -293,6 +300,7 @@ func _update_title(dt: float) -> void:
 	if Controls.is_action_just_pressed("meta_challenge"):
 		GameState.titleContracts = []
 		GameState.titleDaily = ""
+		GameState.titleSeedOverride = -1
 		var chs: Array = ["", "barehand", "glasscannon", "chainreaction", "notrade", "timed", "eliterush"]
 		var cidx := 0
 		for i in range(chs.size()):
@@ -303,6 +311,7 @@ func _update_title(dt: float) -> void:
 	if Controls.is_action_just_pressed("meta_daily"):
 		GameState.titleContracts = []
 		GameState.titleChallenge = ""
+		GameState.titleSeedOverride = -1
 		if GameState.titleDaily.is_empty():
 			var daily_date := Time.get_date_string_from_system(true)
 			if not QaBridge.date_override.is_empty():
@@ -321,6 +330,20 @@ func _update_title(dt: float) -> void:
 		GameState.titleSeedError = ""
 		GameState.set_state(GameState.ST_SELECT)
 
+## 每日/挑战强制角色（返回 "" 表示普通模式可自由选角）。
+func _forced_mode_character() -> String:
+	if not GameState.titleDaily.is_empty():
+		return str(Daily.config_for(GameState.titleDaily).get("character", ""))
+	if not GameState.titleChallenge.is_empty():
+		return str(Challenges.def(GameState.titleChallenge).get("character", ""))
+	return ""
+
+func _char_index(char_id: String) -> int:
+	for i in range(Characters.DEFS.size()):
+		if String(Characters.DEFS[i]["id"]) == char_id:
+			return i
+	return -1
+
 func _update_select(dt: float) -> void:
 	if Controls.is_action_just_pressed("pause"):
 		GameState.set_state(GameState.ST_TITLE)
@@ -328,13 +351,18 @@ func _update_select(dt: float) -> void:
 	var sel_indices := Characters.selectable_indices(GameState.unlocked_characters)
 	if sel_indices.is_empty():
 		sel_indices = [0]
+	var forced := _forced_mode_character()
+	var forced_idx := _char_index(forced) if not forced.is_empty() else -1
+	if forced_idx >= 0:
+		GameState.selChar = forced_idx
 	if not sel_indices.has(GameState.selChar):
 		GameState.selChar = int(sel_indices[0])
 	var sel_pos := sel_indices.find(GameState.selChar)
-	if Controls.is_action_just_pressed("select_left"):
-		GameState.selChar = int(sel_indices[int(posmod(sel_pos - 1, sel_indices.size()))])
-	if Controls.is_action_just_pressed("select_right"):
-		GameState.selChar = int(sel_indices[int(posmod(sel_pos + 1, sel_indices.size()))])
+	if forced_idx < 0:
+		if Controls.is_action_just_pressed("select_left"):
+			GameState.selChar = int(sel_indices[int(posmod(sel_pos - 1, sel_indices.size()))])
+		if Controls.is_action_just_pressed("select_right"):
+			GameState.selChar = int(sel_indices[int(posmod(sel_pos + 1, sel_indices.size()))])
 	if Controls.is_action_just_pressed("confirm"):
 		_start_run(false)
 		return

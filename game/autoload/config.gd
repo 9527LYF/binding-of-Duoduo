@@ -19,9 +19,9 @@ const ROOM_W := 272
 const ROOM_H := 176
 const DT := 1.0 / 60.0
 ## 版本与时间基线（P3-L：隐藏角色糖糖 + 宝库房 + 雷暴套装/凶暴词缀；历史见 docs/determinism.md）
-const GAME_VERSION := "0.6.0"
-const RULESET_VERSION := "ruleset-p3-6"
-const CONTENT_VERSION := "content-p3-5"
+const GAME_VERSION := "0.7.0"
+const RULESET_VERSION := "ruleset-p4-1"
+const CONTENT_VERSION := "content-p4-1"
 const TICK_RATE := 60
 const MAX_HEARTS := 12          # 整心上限（显示/兼容口径）；半心模型上限见 MAX_RED_HALF
 const MAX_RED_HALF := 24        # 红心容器上限（半心单位 = 12 整心）

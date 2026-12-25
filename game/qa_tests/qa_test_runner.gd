@@ -275,8 +275,8 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION == "0.6.0" and Config.RULESET_VERSION == "ruleset-p3-6"
-		and Config.CONTENT_VERSION == "content-p3-5" and Config.TICK_RATE == 60,
+	_ok("CFG-01", Config.GAME_VERSION == "0.7.0" and Config.RULESET_VERSION == "ruleset-p4-1"
+		and Config.CONTENT_VERSION == "content-p4-1" and Config.TICK_RATE == 60,
 		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
 	_ok("CHAR-01", Characters.count() == 4 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
 		and String(Characters.by_id("landou")["id"]) == "landou"
@@ -286,7 +286,7 @@ func _suite_unit() -> void:
 	var snap := {"a": 1.23456, "b": 0.00002, "z": [3.14159]}
 	var cj1 := Digest.canonical_json(snap)
 	var cj2 := Digest.canonical_json(snap)
-	var snap_gd := Digest.SNAPSHOT_VERSION == "snapshot-v5" and Digest.DIGEST_VERSION == "digest-v5"
+	var snap_gd := Digest.SNAPSHOT_VERSION == "snapshot-v6" and Digest.DIGEST_VERSION == "digest-v6"
 	_ok("BUILD-01", cj1 == cj2 and cj1.contains("\"a\":1.2346") and cj1.contains("\"b\":0") and snap_gd, "canonical rounding stable; snapshot-v5/digest-v5")
 	GameState.new_run("duoduo", 111, {})
 	var pool_seen := {}
@@ -526,6 +526,127 @@ func _suite_unit() -> void:
 	_ok("P3-HP-04", pay1 and pay2 and pay3 and payc1 and payc2,
 		"pay_half_heart 优先魂心、不足拒绝；pay_containers 扣容器并至少保留 1 颗红心（余额 2 半格）")
 
+	# ---- P4：魂心/红心差异、支付底线、死亡判定
+	GameState.new_run("duoduo", 7101, {})
+	var p4a: Dictionary = GameState.player
+	p4a["redHp"] = 4
+	p4a["soulHp"] = 2
+	GameState.combo = 7
+	GameState.comboT = 3.0
+	p4a["invincible"] = 0.0
+	p4a["shield"] = 0.0
+	Combat.hurt_player(1)
+	var p4a_ok: bool = int(p4a["soulHp"]) == 1 and int(p4a["redHp"]) == 4 and int(GameState.combo) == 7
+	p4a["invincible"] = 0.0
+	Combat.hurt_player(2)
+	p4a_ok = p4a_ok and int(p4a["soulHp"]) == 0 and int(p4a["redHp"]) == 3 and int(GameState.combo) == 0
+	# 玻璃心：魂心完全吸收的伤害不追加额外半格；穿透到红心才 +1 半格
+	GameState.new_run("duoduo", 7102, {})
+	var p4b: Dictionary = GameState.player
+	p4b["glass"] = true
+	p4b["redHp"] = 4
+	p4b["soulHp"] = 2
+	p4b["invincible"] = 0.0
+	p4b["shield"] = 0.0
+	Combat.hurt_player(1)
+	var glass_soul_ok: bool = int(p4b["soulHp"]) == 1 and int(p4b["redHp"]) == 4
+	p4b["invincible"] = 0.0
+	Combat.hurt_player(2)
+	var glass_red_ok: bool = int(p4b["soulHp"]) == 0 and int(p4b["redHp"]) == 2
+	_ok("P4-HP-01", p4a_ok and glass_soul_ok and glass_red_ok,
+		"魂心完全吸收不破连击；穿透红心才破连击并触发玻璃心额外 +1 半格（红 4→2）")
+
+	GameState.new_run("duoduo", 7103, {})
+	var p4c: Dictionary = GameState.player
+	p4c["redHp"] = 0
+	p4c["soulHp"] = 2
+	p4c["invincible"] = 0.0
+	p4c["shield"] = 0.0
+	Combat.hurt_player(1)
+	var alive_soul: bool = not bool(p4c["dead"]) and int(p4c["soulHp"]) == 1 and int(p4c["redHp"]) == 0
+	p4c["invincible"] = 0.0
+	Combat.hurt_player(1)
+	var dead_soul: bool = bool(p4c["dead"]) and int(p4c["soulHp"]) == 0
+	_ok("P4-HP-02", alive_soul and dead_soul, "0 红心 + 魂心：扣魂心仍存活；魂心也归零才死亡")
+
+	GameState.new_run("duoduo", 7104, {})
+	var p4d: Dictionary = GameState.player
+	p4d["redHp"] = 1
+	p4d["soulHp"] = 0
+	var pay_floor_1: bool = not Economy.can_pay_half_heart(p4d) and not Economy.pay_half_heart(p4d) and int(p4d["redHp"]) == 1
+	p4d["redHp"] = 2
+	var pay_floor_2: bool = Economy.can_pay_half_heart(p4d) and Economy.pay_half_heart(p4d) and int(p4d["redHp"]) == 1 \
+		and not Economy.can_pay_half_heart(p4d)
+	p4d["redHp"] = 0
+	p4d["soulHp"] = 2
+	var pay_floor_3: bool = Economy.pay_half_heart(p4d) and int(p4d["soulHp"]) == 1 and int(p4d["redHp"]) == 0 \
+		and not Economy.can_pay_half_heart(p4d)
+	_ok("P4-HP-03", pay_floor_1 and pay_floor_2 and pay_floor_3,
+		"半心支付后至少保留 1 半格（红 1 拒绝 / 红 2→1 / 魂 2→1 后拒绝）")
+
+	# ---- P4：拾魂罐只清房回魂心；on_kill 不回
+	GameState.new_run("duoduo", 7105, {})
+	var p4e: Dictionary = GameState.player
+	p4e["owned"] = {"souljar": true}
+	BuildResolver.resolve(p4e)
+	p4e["soulHp"] = 0
+	BuildResolver.dispatch(p4e, "on_kill", {"enemy": {"id": -1, "x": 0.0, "y": 0.0}})
+	var jar_kill_ok: bool = int(p4e["soulHp"]) == 0
+	BuildResolver.dispatch(p4e, "on_room_clear", {"room": {}})
+	var jar_clear_ok: bool = int(p4e["soulHp"]) == 1
+	_ok("P4-HOOK-01", jar_kill_ok and jar_clear_ok,
+		"拾魂罐：on_kill 不回魂心，on_room_clear 回 1 半格（与描述一致）")
+
+	# ---- P4：挑战初始道具不能重复抽到
+	GameState.new_run("duoduo", 7106, {"challenge": "chainreaction"})
+	var used_ok := true
+	for it in GameState.items:
+		var iid := String(it.get("id", ""))
+		if iid == "explosive" or iid == "pierce":
+			used_ok = used_ok and bool(it.get("_used", false))
+	var owned_ok: bool = bool((GameState.player["owned"] as Dictionary).has("explosive")) and bool((GameState.player["owned"] as Dictionary).has("pierce"))
+	var dup_ok2: bool = true
+	for k in range(80):
+		var drawn: Dictionary = GameState.roll_item("treasure", [])
+		if String(drawn.get("id", "")) == "explosive" or String(drawn.get("id", "")) == "pierce":
+			dup_ok2 = false
+	_ok("P4-CHALLENGE-01", used_ok and owned_ok and dup_ok2,
+		"连锁反应初始道具 explosive/pierce 已标记 used，80 次抽池不会重复出现")
+
+	# ---- P4：每日固定全 36 件池（不同档案/CLI 初始摘要一致）
+	MetaStore.set_base_dir("user://qa_daily_test/")
+	for fn in ["profile.json", "profile.json.corrupt", "profile.json.tmp", "run_history.json", "run_history.json.tmp"]:
+		if FileAccess.file_exists("user://qa_daily_test/" + String(fn)):
+			DirAccess.remove_absolute("user://qa_daily_test/" + String(fn))
+	var day_str := "2026-12-24"
+	var dcfg: Dictionary = Daily.config_for(day_str)
+	GameState.titleDaily = day_str
+	main._start_run(false)
+	var live_snap1 := Digest.state_digest()
+	var live_pool_all: bool = true
+	for it2 in GameState.items:
+		if bool(it2.get("_used", false)):
+			live_pool_all = false
+	var live_cfg_hash := str(GameState.run_config.get("unlockSetHash", ""))
+	var cli_cfg: Dictionary = {"dailyDate": day_str, "unlockSetHash": str(dcfg["unlockSetHash"])}
+	GameState.titleDaily = ""
+	main.start_run_explicit(str(dcfg["character"]), int(dcfg["seed"]), cli_cfg, false)
+	var cli_snap := Digest.state_digest()
+	# 构造高解锁档案（全部解锁 + 糖糖）后再进每日：仍应同一初始摘要
+	var high_prof: Dictionary = MetaStore.default_profile()
+	high_prof["unlockedItems"] = Items.all_ids()
+	high_prof["unlockedCharacters"] = ["duoduo", "landou", "juanjuan", "tangtang"]
+	high_prof["wins"] = 9
+	MetaStore.save_profile(high_prof)
+	GameState.titleDaily = day_str
+	main._start_run(false)
+	var live_snap2 := Digest.state_digest()
+	GameState.titleDaily = ""
+	MetaStore.reset_base_dir()
+	_ok("P4-DAILY-01", live_pool_all and live_snap1 == cli_snap and live_snap1 == live_snap2 \
+		and live_cfg_hash == str(dcfg["unlockSetHash"]),
+		"每日固定 36 件池且 LIVE/CLI/高解锁档案初始摘要一致 hash=%s" % live_cfg_hash)
+
 	# ---- 商店公式 / 3 格 / 折扣 / 不重 roll
 	var price_ok: bool = Economy.shop_price(12, 0.0) == 12 and Economy.shop_price(12, 2.0) == 11 \
 		and Economy.shop_price(12, 20.0, 0.5) == 8 and Economy.shop_price(1, 100.0) >= 1
@@ -751,13 +872,13 @@ func _suite_unit() -> void:
 	# ---- 快照 v2 字段
 	GameState.new_run("duoduo", 7012, {})
 	var snap_v2 := Digest.state_snapshot()
-	var v2_ok: bool = String(snap_v2["digestVersion"]) == "digest-v5" \
+	var v2_ok: bool = String(snap_v2["digestVersion"]) == "digest-v6" \
 		and (snap_v2["run"] as Dictionary).has("devilDealsTaken") and (snap_v2["run"] as Dictionary).has("poolExhausted") \
 		and (snap_v2["player"] as Dictionary).has("redContainers") and (snap_v2["player"] as Dictionary).has("soulHp") \
 		and (snap_v2["player"] as Dictionary).has("sets")
 	var start_room_snap: Dictionary = (snap_v2["world"]["rooms"] as Dictionary).get("0,0", {})
 	v2_ok = v2_ok and start_room_snap.has("sealed") and start_room_snap.has("challenge") and start_room_snap.has("dealOffers")
-	_ok("P3-DIGEST-01", v2_ok, "snapshot-v5 含半心字段、sets、devilDealsTaken/poolExhausted 与房间新字段")
+	_ok("P3-DIGEST-01", v2_ok, "snapshot-v6 含半心字段、sets、devilDealsTaken/poolExhausted、deepMode 与房间新字段")
 
 	# ---- 掉落物落点收拢（不再掉到墙里/岩石里捡不到）
 	var s14 := _new_session(7014)
@@ -903,15 +1024,15 @@ func _suite_unit() -> void:
 	for p3a_rk in (p3a_world["rooms"] as Dictionary).keys():
 		if String((p3a_world["rooms"] as Dictionary)[p3a_rk].get("type", "")) == "secret":
 			p3a_secret_snap = (p3a_world["rooms"] as Dictionary)[p3a_rk]
-	var p3a_digest_ok: bool = String(p3a_snap["schemaVersion"]) == "snapshot-v5" \
-		and String(p3a_snap["digestVersion"]) == "digest-v5" \
+	var p3a_digest_ok: bool = String(p3a_snap["schemaVersion"]) == "snapshot-v6" \
+		and String(p3a_snap["digestVersion"]) == "digest-v6" \
 		and p3a_world.has("floorIndex") and p3a_world.has("chapter") and p3a_world.has("code") \
 		and p3a_world.has("bossKey") and p3a_world.has("bossEncounter") \
 		and p3a_world.has("mainPath") and p3a_world.has("secretCandidate") and p3a_world.has("generation") \
 		and bool(p3a_s0.get("finalized", false)) and bool(p3a_secret_snap.get("finalized", false)) \
 		and p3a_secret_snap.has("hiddenFromMap")
 	_ok("P3A-DIGEST-01", p3a_digest_ok,
-		"snapshot-v5 包含 finalized 与 world.floorIndex/code/bossKey/mainPath/secretCandidate/generation")
+		"snapshot-v6 包含 finalized 与 world.floorIndex/code/bossKey/mainPath/secretCandidate/generation")
 
 	# ================= P3-B/C/D 完整内容回归 =================
 	# ---- P3-B：36 道具 / 24 协同 / 3 套装 / 角色初始被动

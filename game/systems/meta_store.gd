@@ -80,6 +80,26 @@ static func _normalize_profile(raw: Dictionary) -> Dictionary:
 	p["wins"] = int(raw.get("wins", 0))
 	return p
 
+## 解锁条件与进度（只读；供档案页展示）。
+## returns: [{kind, id, name, desc, progress, done}]
+static func unlock_hints(profile: Dictionary) -> Array:
+	var runs := int(profile.get("runs", 0))
+	var wins := int(profile.get("wins", 0))
+	var discovered := _str_array(profile.get("discoveredItems", []))
+	var unlocked := _str_array(profile.get("unlockedItems", default_unlocked_items()))
+	var chars := _str_array(profile.get("unlockedCharacters", BASE_CHARACTERS))
+	var hints: Array = [
+		{"kind": "character", "id": "tangtang", "name": "隐藏角色 · 糖糖",
+			"desc": "通关任意结局 1 次解锁", "progress": "%d/1" % mini(wins, 1), "done": chars.has("tangtang") or wins >= 1},
+		{"kind": "item", "id": "turret", "name": "泡塔", "desc": "通关任意结局 1 次解锁",
+			"progress": "%d/1" % mini(wins, 1), "done": unlocked.has("turret") or wins >= 1},
+		{"kind": "item", "id": "lullaby", "name": "安眠铃", "desc": "完成 3 局游戏解锁",
+			"progress": "%d/3" % mini(runs, 3), "done": unlocked.has("lullaby") or runs >= 3},
+		{"kind": "item", "id": "coil", "name": "连锁线圈", "desc": "图鉴发现 12 件道具解锁",
+			"progress": "%d/12" % mini(discovered.size(), 12), "done": unlocked.has("coil") or discovered.size() >= 12},
+	]
+	return hints
+
 static func evaluate_unlocks(profile: Dictionary) -> Dictionary:
 	var unlocked := _str_array(profile.get("unlockedItems", default_unlocked_items()))
 	for id in default_unlocked_items():

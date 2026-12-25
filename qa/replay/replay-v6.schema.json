@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/binding-of-duoduo/qa/replay/replay-v5.schema.json",
-  "title": "朵朵的结合 replay-v5 回放格式",
+  "$id": "https://example.invalid/binding-of-duoduo/qa/replay/replay-v6.schema.json",
+  "title": "朵朵的结合 replay-v6 回放格式",
   "description": "确定性回放：固化开局配置 + 仅记录变化的输入事件 + 初始/周期/最终 SHA-256 摘要。回放器不读取实时档案或系统日期。",
   "type": "object",
   "required": [
@@ -11,13 +11,13 @@
     "checkpoints", "final"
   ],
   "properties": {
-    "schemaVersion": { "const": "replay-v5" },
+    "schemaVersion": { "const": "replay-v6" },
     "gameVersion": { "type": "string", "minLength": 1 },
     "rulesetVersion": { "type": "string", "minLength": 1, "description": "规则版本不一致时回放器以退出码 3 拒绝执行" },
     "contentVersion": { "type": "string", "minLength": 1, "description": "数据内容版本不一致时以退出码 3 拒绝执行" },
     "godotVersion": { "type": "string", "minLength": 1, "description": "例如 4.7.2.stable.official.ed1daf0bf；不一致时以退出码 3 拒绝执行" },
-    "digestVersion": { "const": "digest-v5" },
-    "snapshotVersion": { "const": "snapshot-v5" },
+    "digestVersion": { "const": "digest-v6" },
+    "snapshotVersion": { "const": "snapshot-v6" },
     "tickRate": { "const": 60 },
     "seed": { "type": "integer", "minimum": 0 },
     "character": { "enum": ["duoduo", "landou", "juanjuan"] },
