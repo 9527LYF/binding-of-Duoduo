@@ -562,7 +562,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 
 ### 17.1 完成范围
 
-- **M1 快速视觉收益**：`ENEMY_SCALE=4.0`、`TEAR_SCALE=4.0`（整数像素缩放，artifact QA 检查全整数）；新增 `game/shaders/post_grade.gdshader`（三章 shadow/mid/high 染色、对比/饱和、暗角、轻颗粒、熔核热浪、濒死/受击红晕；`_setup_post/_update_post` 全屏 ColorRect，仅 WorldView 层、HUD 在上层不受影响）；`SettingsStore.quality`（high/medium/low，持久化 `user://settings.json`、设置页可选/可点击）；`world_view` 危险地形动态（泥泡/冰闪/熔岩脉动/气泡）、章节环境粒子（浮尘/飘雪/余烬）、动态光（熔岩光池/泪弹拖光/角色主色晕，按画质分级）；`Effects._particle_cap` 粒子按画质 150/300/460。
+- **M1 快速视觉收益**：`ENEMY_SCALE=4.0`、`TEAR_SCALE=4.0`（整数像素缩放，artifact QA 检查全整数）；新增 `game/shaders/post_grade.gdshader`（三章 shadow/mid/high 染色、对比/饱和、暗角、轻颗粒、熔核热浪、濒死/受击红晕；`_setup_post/_update_post` 全屏 ColorRect，仅 WorldView 层、HUD 在上层不受影响）；`SettingsStore.quality`（high/medium/low，持久化 `user://settings.json`、设置页可选/可点击）；`world_view` 危险地形动态（泥泡/冰闪/熔岩脉动/气泡）、章节环境粒子（浮尘/飘雪/余烬）、动态光（熔岩光池/泪弹拖光/角色主色晕，按画质分级）；`Effects._particle_cap` 粒子按画质 150/300/460。2× 地板缓存不再在 GDScript 中逐像素叠加中心暖光/边缘压暗（改由 post 着色器 + `_draw_room_ao` 承担），消除 Web 软渲染下进新房卡顿（`p3d_daily_history` 导航超时回归已修复）。
 - **M2 角色/敌人/Boss**：8 个角色朝向各扩至 **12 帧**（0..3 行走 / 4 攻击 / 5 受击 / 6–7 待机呼吸 / 8–9 攻击蓄力 / 10–11 倒地；`HERO_EXTRA` 在 `icon_art.mjs` 基于现有 24×26 调色板确定性派生，`_player_frame` 接入待机/攻击/倒地分支）；角色签名浮游微粒（四角色不同形状）、狂暴/闪现残影、多层护盾气泡；精英改为金冠+宝石绘制；Boss 二阶段暖红染色叠加既有二阶段光环/读招/核心机制；`qa:hero-art` 升级为 96 帧（8 朝向 × 12 帧全互异、24×26、≤32 色、四角透明、剪影差异不变）；`extend_actor_frames.mjs` 生成角色 12 帧基线。
 - **M3 场景与材质**：`_draw_room_dressing` 房型地面纹章（Boss/挑战/诅咒/牺牲/天使/恶魔/宝库/宝藏/商店/隐藏/精英，含旋转符文、五芒、羽翼、星环、铜币地毯与遮阳棚）；`_prop_layout/_draw_room_props` 章节道具（泥沼：木箱/骨堆/蘑菇/树根；霜铃：冰晶/霜罐/雪堆/冰晶；熔核：黑曜石/火盆/焦骨/熔岩块，沿墙确定性摆放、带投影/微动效）；`_draw_wall_decor` 墙面挂饰（藤蔓/冰棱/锁链 + Boss/挑战/交易/宝库挂旗）；`_draw_foreground` 顶部前景遮挡层（藤蔓/冰棱/锁链压在角色上层）。
 - **M4 VFX/画质/交互**：`Effects` 强化死亡爆裂（双环+中心闪点+按画质 9/13/18 碎片）与拾取火花（16 粒子+光环）；脚步尘土按章节着色（泥尘/霜尘/余烬）；设置页新增画质行（鼠标点击/键盘 ←→ 循环）；`_panel_frame`/图标/阴影/护盾等既有 UI 与场景统一铜金暗色。
@@ -580,8 +580,9 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | 精灵 QA | `npm run qa:sprites` | **PASS**：306 张（基线+HD 各 306）；27 组（角色 12 帧 / 敌人 6 帧）；48 个池道具图标；全整数缩放；HUD 缩放 0 非整数 |
 | 2× 资产包 | `node qa/tools/build_2x_assets.mjs` | 306 键 → `assets/sprites_2x/sprites.json`；物理尺寸 = HD × 2；角色/敌人/Boss 加边缘补光 |
 | 浏览器启动（1920×1080 与 960×540） | 真实 Chromium headless 截图 | 两分辨率均 0 控制台错误；1920×1080 下 2× 角色/Boss/地砖/门洞/道具清晰，1920 截图归档 `docs/art/screenshots/`（标题/选角/新手提示/对局/暂停/设置/档案三页/测试构筑） |
-| Web 构建 / Bridge | `npm run build:web` / `build:web:qa` / `qa:bridge` | 两套构建成功；`qa:bridge` **13/13 PASS**；`web_smoke`/`web_test_x`/`web_char_select` 0 控制台错误 |
-| E2E | `npm run test:e2e` | 待最终干净构建复跑（见提交记录/README 状态表；`p4_mouse_ui` 已在 M5 构建上通过） |
+| Web 构建 / Bridge | `npm run build:web` / `build:web:qa` / `qa:bridge` | 干净工作区 commit `7e99a4f`（`gitDirty=false`）：生产 `Web` 9 产物 **45,362,078 B**、`bundleSha256=5bcda8ce43ec96cd6b06d91c85fb001f754eec09b7e6161d8d2cc4285a5570cf`；QA `WebQA` 9 产物 **45,362,082 B**、`bundleSha256=a968c15943b5640c5896a03902974e1824ae2dadd4a45a559049f71637de3391`；`qa:bridge` **13/13 PASS**；`web_smoke`/`web_test_x`/`web_char_select` 0 控制台错误 |
+| E2E | `npm run test:e2e` | **18/18 PASS**：critical 4 用例×3 连=12 + P3-D 5 + P4 鼠标 UI 1（`p3d_daily_history` 46.6s、`p4_mouse_ui` 10.2s、失败探针 PASS；repeat=3） |
+| smoke / 回放 / 属性 | `test:smoke` / `replay example-v6` / `test:prop` | smoke PASS；回放 PASS（360 tick，final `f9bd149cd33e176f1729611567b310cbd5be0e60c3995e87e02b9ad1423d4551`）；属性 500 种子×6 层=3000 层 0 违反 |
 
 ### 17.3 已知限制
 

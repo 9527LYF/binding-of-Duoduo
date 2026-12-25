@@ -192,3 +192,9 @@ node scripts/cli/replay.mjs qa/replay/example-replay-v5.json --out=qa/reports/p2
 - **变更**：整数缩放（ENEMY/TEAR 4.0）；`shaders/post_grade.gdshader` 章节调色/暗角/颗粒/热浪 + `SettingsStore.quality` 高/中/低（设置页可点击/键盘，持久化）；危险地形动态 + 环境粒子 + 动态光；角色 8 朝向 × 12 帧（新增待机/攻击蓄力/倒地，`HERO_EXTRA` 派生）、签名微粒/残影/护盾、精英金冠、Boss 二阶段染色；房型地面纹章、章节道具（木箱/骨堆/蘑菇/树根/冰晶/霜罐/雪堆/黑曜石/火盆/焦骨/熔岩块）、墙面挂饰、前景遮挡层；`Effects` 死亡/拾取/脚步 VFX 分级；`assets/sprites_2x` 306 键（EPX 2× + 角色边缘补光）、`SpriteFactory` 2× 加载与逻辑尺寸、`world_view` 2× 地板/墙体/门洞缓存与 1920×1080 窗口覆盖。
 - **实测**：`test:guards` **146/146**；`test:runtime` **125/125**；`test:prop` 3000 层 0 违反；`qa:hero-art` **96/96 PASS**；`qa:sprites` **306 张 / 角色 12 帧 / 敌人 6 帧 PASS**；`qa:bridge` **13/13**；`web_smoke`/`web_test_x`/`web_char_select` 0 错误；1920×1080 与 960×540 真实 Chromium 截图 0 错误；`docs/art/screenshots/` 已更新为 1920×1080 实机图。
 - **不变/未做边界**：规则 `ruleset-p4-1`、内容 `content-p4-1`、快照 `snapshot-v6`/回放 `replay-v6` 与示例回放摘要不变；2× 角色/敌人由 EPX 合成（角色额外 6 帧为派生帧），敌人/Boss 仍 6 帧；`verify:p1 --web`、真实 GPU/音频 RMS、nightly、跨平台、真人试玩、实体手机未执行。
+
+### 11.1 收尾修复与最终干净构建（commit `7e99a4f`）
+
+- **Web 进房性能修复**：移除 `_floor_bg` 中 2× 分辨率逐像素暖光/边缘压暗循环（改由 post 着色器 + `_draw_room_ao`），解决软渲染下 `p3d_daily_history` 过门导航 25s 超时回归；修复后 E2E **18/18 PASS**。
+- **干净构建（`7e99a4f`，`gitDirty=false`）**：生产 `Web` 9 产物 **45,362,078 B**、`bundleSha256=5bcda8ce43ec96cd6b06d91c85fb001f754eec09b7e6161d8d2cc4285a5570cf`；QA `WebQA` 9 产物 **45,362,082 B**、`bundleSha256=a968c15943b5640c5896a03902974e1824ae2dadd4a45a559049f71637de3391`。
+- **最终复跑**：guards **146/146**；runtime **125/125**；prop PASS（3000 层）；smoke PASS；示例回放 PASS（`f9bd149c…`）；`qa:hero-art` PASS（96/96）；`qa:sprites` PASS（306 张、12/6 帧）；`qa:bridge` 13/13；`web_smoke`/`web_test_x`/`web_char_select` 0 错误；E2E **18/18**；1920×1080 截图已重录并更新 `docs/art/screenshots/`（`git` 仅跟踪资产与文档，构建产物仍不入库）。

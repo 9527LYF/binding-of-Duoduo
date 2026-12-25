@@ -48,13 +48,13 @@
 | P4 内容（房间模板 + 冰/熔岩地形、6 种新敌人行为、Boss 二阶段、12 新道具/6 新协同/魂织套装、图鉴分页、深层模式） | 已完成；`P4-ITEMS-01/02`、`P4-SYNERGY-01`、`P4-TERRAIN-01`、`P4-ENEMY-01`、`P4-DEEP-01` |
 | P4 工具链（固定守卫 144 项、运行时 125 项、属性 500 种子×6 层、Bot 弹幕/预警规避、29 局 sweep、12 局 balance、真人试玩计划） | 已完成并本机实测；**真人试玩未执行**（仅有计划/模板 `docs/qa/playtest-plan.md`） |
 | P4 追加：鼠标主菜单/选角/档案图鉴/设置；道具图鉴分页 24 件×2 页 + 详情面板（48 件/敌人 19 个/Boss/结局/解锁条件）；修复 48 项图鉴溢出面板 | 已完成；`P4-UI-01`、E2E `p4_mouse_ui`、`test:e2e` 18/18；截图更新至 `docs/art/screenshots/` |
-| **P5 视觉升级（M1–M5）**：整数像素缩放；全屏章节调色 shader + 动态光 + 环境粒子 + 危险地形动态 + 伤害/拾取 VFX；角色 12 帧 + 精英金冠/残影/护盾；房型纹章/章节道具/墙面挂饰/前景遮挡；画质 高/中/低；2× 资产包 `sprites_2x`（306 键）+ 2× 地板/墙体/门洞缓存 + 1920×1080 输出窗口 | 已完成并本机实测；`qa:hero-art` **96/96（12 帧）**、`qa:sprites` **306 张**、guards **146/146**、runtime **125/125**、E2E 关键回归通过；1920×1080 截图更新至 `docs/art/screenshots/` |
-| 静态配置守卫 `npm run test:guards` | **144/144 通过**（静态源码/配置/资产/去 IP/格式/内容/鼠标 UI 契约检查，**不是单元测试**） |
+| **P5 视觉升级（M1–M5）**：整数像素缩放；全屏章节调色 shader + 动态光 + 环境粒子 + 危险地形动态 + 伤害/拾取 VFX；角色 12 帧 + 精英金冠/残影/护盾；房型纹章/章节道具/墙面挂饰/前景遮挡；画质 高/中/低；2× 资产包 `sprites_2x`（306 键）+ 2× 地板/墙体/门洞缓存 + 1920×1080 输出窗口 | 已完成并本机实测；`qa:hero-art` **96/96（12 帧）**、`qa:sprites` **306 张**、guards **146/146**、runtime **125/125**、E2E **18/18**、示例回放与 smoke/prop PASS；1920×1080 截图更新至 `docs/art/screenshots/` |
+| 静态配置守卫 `npm run test:guards` | **146/146 通过**（静态源码/配置/资产/去 IP/格式/内容/鼠标 UI/P5 视觉契约检查，**不是单元测试**） |
 | 无头运行时套件 `npm run test:runtime` | **125/125**：unit 98、scene 12、prop 5、boss 7、perf 3，0 引擎错误（本机实测） |
 | 500 种子属性 `npm run test:prop` | **PASS**：500 种子 × 6 层 = 3000 层 0 违反，fast-check 500 runs |
 | 示例回放 `qa/replay/example-replay-v6.json` | 重录并通过（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p4-1`；旧 `example-replay-v5.json` 保留为版本不匹配拒绝样本） |
 | 精灵/角色 QA | `qa:sprites`：**306 张**（基线+HD 各 306）、角色 12 帧/敌人 6 帧（27 组）、48 个池道具图标 PASS；`qa:hero-art`：**96/96 PASS**（8 朝向 × 12 帧、剪影差异 PASS）；`assets/sprites_2x`：306 键 2× 物理尺寸覆盖 |
-| Web 构建与 Bridge | 生产 `Web` 与 `QA WebQA` 均构建成功；`qa:bridge` **13/13 PASS**（`0.7.0/ruleset-p4-1/content-p4-1/digest-v6/snapshot-v6`） |
+| Web 构建与 Bridge | 生产 `Web` 与 `QA WebQA` 均构建成功（干净工作区 `7e99a4f`：`Web` 45,362,078 B / `5bcda8ce…`；`WebQA` 45,362,082 B / `a968c159…`）；`qa:bridge` **13/13 PASS**（`0.7.0/ruleset-p4-1/content-p4-1/digest-v6/snapshot-v6`） |
 | 浏览器 E2E / 关键脚本 | **E2E 18/18 PASS**（critical 4 用例×3 连=12 + P3-D 5 用例 + P4 鼠标 UI 1 用例）；`web_smoke`/`web_test_x`/`web_char_select` 0 控制台错误 |
 | 仿真样本 | `docs/qa/p3-sweep-report.md`：29 局 0 通关 / 14 死亡 / 15 超时 / 0 错误（Bot 规则代理，maxTicks=18000）；`docs/qa/balance-report.md`：GreedyBot 12 局 0 通关 / 5 死亡 / 7 超时 / 0 错误；**不代表人类难度** |
 | 已知未验证 | 真人试玩/听觉盲测、实体手机真机、跨平台确定性、夜间 CI（nightly）与 100% 浏览器全矩阵；详见质量报告限制 |
