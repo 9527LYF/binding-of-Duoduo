@@ -207,7 +207,7 @@ const hdMap = JSON.parse(read('assets/sprites_hd/sprites.json'));
 const baseKeys = Object.keys(baseMap);
 const missingHd = baseKeys.filter((k) => !hdMap[k]);
 add('精修覆盖包索引完整', missingHd.length === 0, `基线 ${baseKeys.length} / 覆盖 ${Object.keys(hdMap).length} / 缺失 ${missingHd.length}`);
-add('基线索引 = 258 且键唯一（含 27 组角色/敌人 6 帧、48 个池道具图标与契约商人 NPC）', baseKeys.length === 258 && new Set(baseKeys).size === 258, baseKeys.length);
+add('基线索引 = 306 且键唯一（含 8 组角色 12 帧/19 组敌人 6 帧、48 个池道具图标与契约商人 NPC）', baseKeys.length === 306 && new Set(baseKeys).size === 306, baseKeys.length);
 
 const hdDir = path.join(GAME_DIR, 'assets/sprites_hd');
 const hearts = ['heartFull', 'heartEmpty', 'heartItem'];
@@ -237,12 +237,12 @@ add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 84
 add('重画清单覆盖全部重画键', [...REDRAW_KEYS].every((k) => redraw.rows.some((r) => r.key === k)), REDRAW_KEYS.size);
 
 const heroKeys = Object.keys(ART_TARGETS).filter((k) => k.startsWith('hero'));
-const heroOK = heroKeys.length === 48 && heroKeys.every((k) => redraw.rows.some((r) => r.key === k)
+const heroOK = heroKeys.length === 96 && heroKeys.every((k) => redraw.rows.some((r) => r.key === k)
 	&& hdMap[k] && hdMap[k].w === 24 && hdMap[k].h === 26);
 const doorOK = ['doorClosed', 'doorOpen'].every((k) => redraw.rows.some((r) => r.key === k)
 	&& hdMap[k] && hdMap[k].w === 28 && hdMap[k].h === 60);
-add('角色 24x26 与门 28x60 高分辨率资产', heroOK && doorOK, `角色 ${heroKeys.length} / 门 2`);
-add('角色/敌人 6 帧序列帧资产（行走 0..3 / 攻击 4 / 受击 5）', (() => {
+add('角色 24x26（12 帧/朝向）与门 28x60 高分辨率资产', heroOK && doorOK, `角色 ${heroKeys.length} / 门 2`);
+add('角色 12 帧 / 敌人 6 帧序列帧资产（角色含待机/攻击蓄力/倒地扩展帧）', (() => {
 	const bases = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF', 'heroTangtang', 'heroTangtangF',
 		'piglet', 'ducky', 'bird', 'wolf', 'snail', 'frog', 'spider', 'bat', 'wraith', 'golem',
 		'cinder', 'imp', 'magma', 'boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'];
@@ -250,7 +250,8 @@ add('角色/敌人 6 帧序列帧资产（行走 0..3 / 攻击 4 / 受击 5）',
 	const dup = [];
 	for (const base of bases) {
 		const set = new Set();
-		for (const f of [0, 1, 2, 3, 4, 5]) {
+		const fcount = base.startsWith('hero') ? 12 : 6;
+		for (const f of Array.from({ length: fcount }, (_, i) => i)) {
 			const key = `${base}_${f}`;
 			if (!baseMap[key] || !hdMap[key]) { missing.push(key); continue; }
 			const p1 = path.join(GAME_DIR, 'assets', 'sprites', baseMap[key].file);
@@ -258,12 +259,12 @@ add('角色/敌人 6 帧序列帧资产（行走 0..3 / 攻击 4 / 受击 5）',
 			if (!fs.existsSync(p1) || !fs.existsSync(p2)) { missing.push(key); continue; }
 			set.add(fs.readFileSync(p2).toString('base64'));
 		}
-		if (set.size < 6) dup.push(`${base}:${set.size}`);
+		if (set.size < fcount) dup.push(`${base}:${set.size}/${fcount}`);
 	}
 	add._actorFrames = { missing, dup };
 	return missing.length === 0 && dup.length === 0;
 })(), `${(add._actorFrames || {}).missing?.length || 0} 缺失 / ${(add._actorFrames || {}).dup?.length || 0} 重复`);
-add('角色/敌人序列帧播放接线（行走 0..3 / 攻击 4 / 受击 5）',
+add('角色/敌人序列帧播放接线（角色 0..11 / 敌人 0..5）',
 	world.includes('func _enemy_frame') && world.includes('func _player_frame')
 	&& world.includes('dead_f > 0.0 or flash > 0.35') && world.includes('return 4') && world.includes('% 4'));
 
@@ -845,6 +846,23 @@ add('P5-M1：整数像素缩放 / 章节调色 shader / 画质档位 / 环境粒
 	&& mainGd.includes('"quality"') && hud.includes('SettingsStore.quality()')
 	&& (gdText.get('scenes/fx/effects.gd') || '').includes('func _particle_cap'),
 	'integer scales + post grade shader + quality presets + ambient/hazard/lights');
+
+add('P5-M2～M5：角色 12 帧 / 场景道具与房型纹章 / 2× 资产与 2× 缓存 / 1920×1080 输出',
+	heroKeys.length === 96 && baseKeys.length === 306
+	&& fs.existsSync(path.join(GAME_DIR, 'assets/sprites_2x/sprites.json'))
+	&& Object.keys(JSON.parse(fs.readFileSync(path.join(GAME_DIR, 'assets/sprites_2x/sprites.json'), 'utf8'))).length === 306
+	&& fs.existsSync(path.join(REPO_ROOT, 'qa/tools/build_2x_assets.mjs'))
+	&& readTool('icon_art.mjs').includes('HERO_EXTRA')
+	&& readTool('extend_actor_frames.mjs').includes('6, 7, 8, 9, 10, 11')
+	&& world.includes('func _draw_hero_motes') && world.includes('func _draw_elite_crown')
+	&& world.includes('func _draw_room_dressing') && world.includes('func _draw_room_props')
+	&& world.includes('func _draw_wall_decor') && world.includes('func _draw_foreground')
+	&& world.includes('func _epx_upscale_img') && world.includes('_b%d')
+	&& world.includes('Config.RENDER_DENSITY') && factory.includes('HD2_DIR')
+	&& factory.includes('func pixel_size_of') && factory.includes('func density')
+	&& project.includes('window_width_override=1920') && project.includes('window_height_override=1080')
+	&& fx.includes('Color(0.80, 0.90, 0.98)') && fx.includes('SettingsStore.quality_level()'),
+	'hero 12 frames + 2x pack(306) + room props/foreground + 1920 output');
 
 /* ---------------- 输出 ---------------- */
 let failed = 0;

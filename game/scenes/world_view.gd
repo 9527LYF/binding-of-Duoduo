@@ -270,8 +270,11 @@ func _draw() -> void:
 	_update_post()
 	_lava_centers.clear()
 	_draw_tiles()
+	_draw_room_dressing()
 	_draw_room_markings()
 	_draw_ambient()
+	_draw_room_props()
+	_draw_wall_decor()
 	_draw_room_ao()
 	_draw_decals()
 	_draw_door_hints()
@@ -296,6 +299,7 @@ func _draw() -> void:
 	_draw_pickups()
 	_draw_bombs()
 	_draw_wall_lip(GameState.room)
+	_draw_foreground()
 	_draw_particles()
 	_draw_floating_texts()
 	_draw_fade()
@@ -443,7 +447,8 @@ func _decor_rand(state: Array, a: float, b: float) -> float:
 	return a + (b - a) * float(state[0]) / 2147483647.0
 
 func _img_plot(img: Image, x: int, y: int, c: Color, a: float) -> void:
-	if x < 24 or y < 24 or x >= img.get_width() - 24 or y >= img.get_height() - 24:
+	var m := 24 * Config.RENDER_DENSITY
+	if x < m or y < m or x >= img.get_width() - m or y >= img.get_height() - m:
 		return
 	var base := img.get_pixel(x, y)
 	img.set_pixel(x, y, base.lerp(c, a))
@@ -468,26 +473,30 @@ func _img_line(img: Image, x0: int, y0: int, x1: int, y1: int, c: Color, a: floa
 			err += dx
 			y0 += sy
 
-## 按楼层主题烘焙地面细节：泥地（裂纹/苔藓/水洼/砂砾）、霜地（裂纹/霜斑/冰面）、熔岩（发光裂隙/灰烬）。
+## 按楼层主题烘焙地面细节（P5：按 RENDER_DENSITY 放大坐标/半径/点密度，保持视觉比例并提升 2× 细节）。
 func _bake_floor_decor(img: Image, floor_n: int, dv: int, cols: int, rows: int) -> void:
 	var w := img.get_width()
 	var h := img.get_height()
 	if w < 80 or h < 80:
 		return
+	var B := float(Config.RENDER_DENSITY)
+	var Bi := Config.RENDER_DENSITY
 	var state := [(dv * 7919 + floor_n * 104729 + cols * 31 + rows * 17 + 12345) & 0x7fffffff]
 	var dark := Color(0.12, 0.09, 0.08)
 	var light := Color(0.80, 0.72, 0.56)
+	var m_in := int(36.0 * B)
 	# 裂纹 / 熔岩裂隙
-	var cracks := 3
+	var cracks := 3 * Bi
 	for k in range(cracks):
-		var x := int(_decor_rand(state, 36.0, float(w - 36)))
-		var y := int(_decor_rand(state, 36.0, float(h - 36)))
+		var x := int(_decor_rand(state, float(m_in), float(w - m_in)))
+		var y := int(_decor_rand(state, float(m_in), float(h - m_in)))
 		var ang := _decor_rand(state, 0.0, TAU)
 		var segs := 3 + int(_decor_rand(state, 0.0, 2.99))
 		for seg in range(segs):
-			var nx := clampi(x + int(cos(ang) * _decor_rand(state, 4.0, 9.0)), 28, w - 29)
-			var ny := clampi(y + int(sin(ang) * _decor_rand(state, 4.0, 9.0)), 28, h - 29)
-			_img_line(img, x + 1, y + 1, nx + 1, ny + 1, dark, 0.40)
+			var step_len := _decor_rand(state, 4.0, 9.0) * B
+			var nx := clampi(x + int(cos(ang) * step_len), int(28.0 * B), w - int(29.0 * B))
+			var ny := clampi(y + int(sin(ang) * step_len), int(28.0 * B), h - int(29.0 * B))
+			_img_line(img, x + Bi, y + Bi, nx + Bi, ny + Bi, dark, 0.40)
 			if floor_n == 3:
 				_img_line(img, x, y, nx, ny, Color(1.0, 0.42, 0.14), 0.65)
 			else:
@@ -497,14 +506,16 @@ func _bake_floor_decor(img: Image, floor_n: int, dv: int, cols: int, rows: int) 
 			ang += _decor_rand(state, -0.7, 0.7)
 	# 苔藓 / 霜斑 / 灰烬
 	for p in range(3):
-		var cx := int(_decor_rand(state, 38.0, float(w - 38)))
-		var cy := int(_decor_rand(state, 38.0, float(h - 38)))
-		var rad := _decor_rand(state, 6.0, 13.0)
-		for j in range(34):
+		var pad := 38.0 * B
+		var cx := int(_decor_rand(state, pad, float(w) - pad))
+		var cy := int(_decor_rand(state, pad, float(h) - pad))
+		var rad := _decor_rand(state, 6.0, 13.0) * B
+		var puff_dots := 34 * Bi * Bi
+		for j in range(puff_dots):
 			var a2 := _decor_rand(state, 0.0, TAU)
 			var r2 := _decor_rand(state, 0.0, rad)
-			var px := clampi(int(float(cx) + cos(a2) * r2), 28, w - 29)
-			var py := clampi(int(float(cy) + sin(a2) * r2 * 0.65), 28, h - 29)
+			var px := clampi(int(float(cx) + cos(a2) * r2), int(28.0 * B), w - int(28.0 * B) - 1)
+			var py := clampi(int(float(cy) + sin(a2) * r2 * 0.65), int(28.0 * B), h - int(28.0 * B) - 1)
 			var pc := Color(0.26, 0.38, 0.24)
 			var pa := 0.50
 			if floor_n == 2:
@@ -517,39 +528,45 @@ func _bake_floor_decor(img: Image, floor_n: int, dv: int, cols: int, rows: int) 
 	# 水洼（1 层泥水 / 2 层薄冰）
 	if floor_n != 3:
 		for p in range(2):
-			var cx := int(_decor_rand(state, 42.0, float(w - 42)))
-			var cy := int(_decor_rand(state, 42.0, float(h - 42)))
-			var rx := _decor_rand(state, 7.0, 13.0)
-			var ry := _decor_rand(state, 3.0, 5.5)
+			var pad2 := 42.0 * B
+			var cx2 := int(_decor_rand(state, pad2, float(w) - pad2))
+			var cy2 := int(_decor_rand(state, pad2, float(h) - pad2))
+			var rx := _decor_rand(state, 7.0, 13.0) * B
+			var ry := _decor_rand(state, 3.0, 5.5) * B
 			var water := Color(0.17, 0.24, 0.31) if floor_n != 2 else Color(0.58, 0.76, 0.86)
 			var wa := 0.44 if floor_n != 2 else 0.34
-			for yy in range(int(-ry), int(ry) + 1):
-				for xx in range(int(-rx), int(rx) + 1):
-					var u := float(xx) / rx
-					var v := float(yy) / ry
+			var irx := int(ceil(rx + 0.5))
+			var iry := int(ceil(ry + 0.5))
+			for yy in range(-iry, iry + 1):
+				for xx in range(-irx, irx + 1):
+					var u := float(xx) / maxf(1.0, rx)
+					var v := float(yy) / maxf(1.0, ry)
 					if u * u + v * v <= 1.0:
-						_img_plot(img, cx + xx, cy + yy, water, wa)
+						_img_plot(img, cx2 + xx, cy2 + yy, water, wa)
 			for k in range(2):
-				var hx := cx - int(rx * 0.45) + k * 3
-				var hy := cy - int(ry * 0.4)
-				_img_plot(img, hx, hy, Color(0.86, 0.94, 1.0), 0.30)
+				var hx := cx2 - int(rx * 0.45) + k * int(3.0 * B)
+				var hy := cy2 - int(ry * 0.4)
+				for kk in range(Bi):
+					_img_plot(img, hx, hy + kk, Color(0.86, 0.94, 1.0), 0.30)
 	# 细碎砂砾
-	for k in range(24):
-		var sx := int(_decor_rand(state, 30.0, float(w - 30)))
-		var sy := int(_decor_rand(state, 30.0, float(h - 30)))
+	for k in range(24 * Bi * Bi):
+		var sx := int(_decor_rand(state, 30.0 * B, float(w) - 30.0 * B))
+		var sy := int(_decor_rand(state, 30.0 * B, float(h) - 30.0 * B))
 		_img_plot(img, sx, sy, light if k % 2 == 0 else dark, 0.26)
 
-## 房间地板是静态的：按楼层 + 装饰相位 + 本房尺寸预合成底图。
+## 房间地板是静态的：按楼层 + 装饰相位 + 本房尺寸预合成底图（P5 在 2× 缓存分辨率上绘制 2× 地砖）。
 func _floor_bg(floor_n: int, dv: int, cols: int, rows: int) -> ImageTexture:
 	var phase := int(posmod(dv, 4))
-	var key := "%d_%d_%dx%d" % [floor_n, phase, cols, rows]
+	var B := Config.RENDER_DENSITY
+	var key := "%d_%d_%dx%d_b%d" % [floor_n, phase, cols, rows, B]
 	if _floor_bgs.has(key):
 		return _floor_bgs[key]
-	var w := cols * Config.TILE
-	var h := rows * Config.TILE
+	var tpx := Config.TILE * B
+	var w := cols * tpx
+	var h := rows * tpx
 	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	# 单张地砖拉伸成 2×2 砖组：去掉 1 格一变色的棋盘格
+	# 2×2 砖组共用一个 variant（消除 1 格一换色的棋盘感），每格地砖 1:1 使用 2× 纹理。
 	for gy in range(0, rows, 2):
 		for gx in range(0, cols, 2):
 			var base: Texture2D = SpriteFactory.floor_tile(floor_n,
@@ -561,51 +578,56 @@ func _floor_bg(floor_n: int, dv: int, cols: int, rows: int) -> ImageTexture:
 				continue
 			if src.get_format() != Image.FORMAT_RGBA8:
 				src.convert(Image.FORMAT_RGBA8)
-			var gw := mini(2, cols - gx) * Config.TILE
-			var gh := mini(2, rows - gy) * Config.TILE
-			if src.get_width() != gw or src.get_height() != gh:
-				src.resize(gw, gh, Image.INTERPOLATE_NEAREST)
-			img.blit_rect(src, Rect2i(0, 0, gw, gh),
-				Vector2i(gx * Config.TILE, gy * Config.TILE))
-	# 2×2 砖组：只在每两格边界留弱缝，去掉单格棋盘格
+			if src.get_width() != tpx or src.get_height() != tpx:
+				src.resize(tpx, tpx, Image.INTERPOLATE_NEAREST)
+			for suby in range(2):
+				for subx in range(2):
+					var cx := gx + subx
+					var cy := gy + suby
+					if cx >= cols or cy >= rows:
+						continue
+					img.blit_rect(src, Rect2i(0, 0, tpx, tpx), Vector2i(cx * tpx, cy * tpx))
+	# 2×2 砖组边界弱缝
 	for gy in range(0, rows, 2):
 		for gx in range(0, cols, 2):
-			var x0 := gx * Config.TILE
-			var y0 := gy * Config.TILE
-			var gw := mini(2, cols - gx) * Config.TILE
-			var gh := mini(2, rows - gy) * Config.TILE
+			var x0 := gx * tpx
+			var y0 := gy * tpx
+			var gw := mini(2, cols - gx) * tpx
+			var gh := mini(2, rows - gy) * tpx
 			for i in range(gw):
 				var p := img.get_pixel(x0 + i, y0)
 				img.set_pixel(x0 + i, y0, p.lightened(0.06))
 				p = img.get_pixel(x0 + i, y0 + gh - 1)
 				img.set_pixel(x0 + i, y0 + gh - 1, p.darkened(0.12))
 			for i in range(gh):
-				var p := img.get_pixel(x0, y0 + i)
-				img.set_pixel(x0, y0 + i, p.lightened(0.05))
-				p = img.get_pixel(x0 + gw - 1, y0 + i)
-				img.set_pixel(x0 + gw - 1, y0 + i, p.darkened(0.10))
-	# 确定性磨损斑点，避免整块过平
-	for i in range(64):
+				var pv := img.get_pixel(x0, y0 + i)
+				img.set_pixel(x0, y0 + i, pv.lightened(0.05))
+				pv = img.get_pixel(x0 + gw - 1, y0 + i)
+				img.set_pixel(x0 + gw - 1, y0 + i, pv.darkened(0.10))
+	# 确定性磨损斑点
+	for i in range(64 * B * B):
 		var wx := int(posmod(i * 73 + 19, w))
 		var wy := int(posmod(i * 47 + 11, h))
 		img.set_pixel(wx, wy, img.get_pixel(wx, wy).darkened(0.10))
-	# 材质细节（裂纹/苔藓/水洼/砂砾）烘焙进地板缓存，每帧零额外 draw call。
 	_bake_floor_decor(img, floor_n, dv, cols, rows)
-	# 中心暖光 + 房间边缘压暗，模拟环境光衰减
+	# 中心暖光 + 房间边缘压暗（2× 分辨率逐像素）
 	var cx := float(w) * 0.5
 	var cy := float(h) * 0.5
 	var diag := float(maxi(w, h))
+	var warm := Config.FLOOR_WARM
+	var edge_dim := Config.FLOOR_EDGE_DIM
 	for y in range(h):
+		var dy := float(y) - cy
 		for x in range(w):
-			var d := Vector2(float(x) - cx, float(y) - cy).length() / diag
+			var d := sqrt((float(x) - cx) * (float(x) - cx) + dy * dy) / diag
 			if d < 0.85:
-				var wk := (1.0 - d) * Config.FLOOR_WARM
+				var wk := (1.0 - d) * warm
 				var pc := img.get_pixel(x, y)
 				img.set_pixel(x, y, Color(minf(1.0, pc.r + 0.30 * wk),
 					minf(1.0, pc.g + 0.20 * wk), maxf(0.0, pc.b - 0.06 * wk)))
 			if d > 0.32:
 				img.set_pixel(x, y, img.get_pixel(x, y).darkened(
-					clampf((d - 0.32) * 0.30, 0.0, Config.FLOOR_EDGE_DIM)))
+					clampf((d - 0.32) * 0.30, 0.0, edge_dim)))
 	var tex := ImageTexture.create_from_image(img)
 	_floor_bgs[key] = tex
 	return tex
@@ -645,7 +667,7 @@ func _in_spans(v: int, spans: Array) -> bool:
 			return true
 	return false
 
-## 地板 + 等厚砖墙带 + 墙脚转折合成一张图；门洞只挖暗底，动态门效另画。
+## 地板 + 等厚砖墙带 + 墙脚转折合成一张图（P5：2× 缓存分辨率）；门洞只挖暗底，动态门效另画。
 func _room_shell(floor_n: int, dv: int, cols: int, rows: int, door_mask: int) -> ImageTexture:
 	var key := _shell_key(floor_n, dv, cols, rows, door_mask)
 	if _shell_bgs.has(key):
@@ -655,28 +677,32 @@ func _room_shell(floor_n: int, dv: int, cols: int, rows: int, door_mask: int) ->
 		return null
 	var img: Image = floor_tex.get_image().duplicate()
 	var wall_tex := _wall_beveled(floor_n)
-	var w := cols * Config.TILE
-	var h := rows * Config.TILE
+	var B := Config.RENDER_DENSITY
+	var tpx := Config.TILE * B
+	var w := cols * tpx
+	var h := rows * tpx
 	var midc := (cols - 1) / 2
 	var midr := (rows - 1) / 2
-	var ow := int(Config.DOOR_RECESS_W)
-	var hspan := int((Config.TILE - ow) / 2)
+	var ow := int(round(float(Config.DOOR_RECESS_W) * B))
+	var hspan := int(round(float(Config.TILE - Config.DOOR_RECESS_W) * 0.5 * B))
 	var opens := {}
 	if door_mask & 1:
-		opens["n"] = Rect2i(midc * Config.TILE + hspan, 0, ow, Config.TILE)
+		opens["n"] = Rect2i(midc * tpx + hspan, 0, ow, tpx)
 	if door_mask & 4:
-		opens["s"] = Rect2i(midc * Config.TILE + hspan, h - Config.TILE, ow, Config.TILE)
+		opens["s"] = Rect2i(midc * tpx + hspan, h - tpx, ow, tpx)
 	if door_mask & 8:
-		opens["w"] = Rect2i(0, midr * Config.TILE + hspan, Config.TILE, ow)
+		opens["w"] = Rect2i(0, midr * tpx + hspan, tpx, ow)
 	if door_mask & 2:
-		opens["e"] = Rect2i(w - Config.TILE, midr * Config.TILE + hspan, Config.TILE, ow)
+		opens["e"] = Rect2i(w - tpx, midr * tpx + hspan, tpx, ow)
 	if wall_tex != null:
 		var wi := wall_tex.get_image()
+		var cw := mini(wi.get_width(), tpx)
+		var chh := mini(wi.get_height(), tpx)
 		for c in range(cols):
 			for r in range(rows):
 				if c != 0 and r != 0 and c != cols - 1 and r != rows - 1:
 					continue
-				var cell := Rect2i(c * Config.TILE, r * Config.TILE, Config.TILE, Config.TILE)
+				var cell := Rect2i(c * tpx, r * tpx, tpx, tpx)
 				var covered := false
 				for k in opens:
 					if cell.intersects(opens[k]):
@@ -684,8 +710,7 @@ func _room_shell(floor_n: int, dv: int, cols: int, rows: int, door_mask: int) ->
 						break
 				if covered:
 					continue
-				img.blend_rect(wi, Rect2i(0, 0, mini(wi.get_width(), Config.TILE),
-					mini(wi.get_height(), Config.TILE)), cell.position)
+				img.blend_rect(wi, Rect2i(0, 0, cw, chh), cell.position)
 	# 门洞暗底 + 洞口描边
 	var recess := Color(0.11, 0.09, 0.12, 1.0)
 	var outline := Color(0.07, 0.05, 0.07, 1.0)
@@ -700,39 +725,40 @@ func _room_shell(floor_n: int, dv: int, cols: int, rows: int, door_mask: int) ->
 	var hs := []
 	var vs := []
 	if door_mask & 1:
-		hs.append([midc * Config.TILE + hspan, midc * Config.TILE + hspan + ow])
+		hs.append([midc * tpx + hspan, midc * tpx + hspan + ow])
 	if door_mask & 4:
-		hs.append([midc * Config.TILE + hspan, midc * Config.TILE + hspan + ow])
+		hs.append([midc * tpx + hspan, midc * tpx + hspan + ow])
 	if door_mask & 8:
-		vs.append([midr * Config.TILE + hspan, midr * Config.TILE + hspan + ow])
+		vs.append([midr * tpx + hspan, midr * tpx + hspan + ow])
 	if door_mask & 2:
-		vs.append([midr * Config.TILE + hspan, midr * Config.TILE + hspan + ow])
+		vs.append([midr * tpx + hspan, midr * tpx + hspan + ow])
 	var warm := Color(0.62, 0.50, 0.38, 1.0)
-	for x in range(Config.TILE, w - Config.TILE):
+	for x in range(tpx, w - tpx):
 		if not _in_spans(x, hs):
-			img.set_pixel(x, Config.TILE - 1, img.get_pixel(x, Config.TILE - 1).darkened(0.30))
-			img.set_pixel(x, Config.TILE, img.get_pixel(x, Config.TILE).lerp(warm, 0.5))
-			img.set_pixel(x, h - Config.TILE, img.get_pixel(x, h - Config.TILE).darkened(0.30))
-			img.set_pixel(x, h - Config.TILE - 1,
-				img.get_pixel(x, h - Config.TILE - 1).lerp(warm, 0.4))
-	for y in range(Config.TILE, h - Config.TILE):
+			img.set_pixel(x, tpx - 1, img.get_pixel(x, tpx - 1).darkened(0.30))
+			img.set_pixel(x, tpx, img.get_pixel(x, tpx).lerp(warm, 0.5))
+			img.set_pixel(x, h - tpx, img.get_pixel(x, h - tpx).darkened(0.30))
+			img.set_pixel(x, h - tpx - 1,
+				img.get_pixel(x, h - tpx - 1).lerp(warm, 0.4))
+	for y in range(tpx, h - tpx):
 		if not _in_spans(y, vs):
-			img.set_pixel(Config.TILE - 1, y, img.get_pixel(Config.TILE - 1, y).darkened(0.30))
-			img.set_pixel(Config.TILE, y, img.get_pixel(Config.TILE, y).lerp(warm, 0.5))
-			img.set_pixel(w - Config.TILE, y, img.get_pixel(w - Config.TILE, y).darkened(0.30))
-			img.set_pixel(w - Config.TILE - 1, y,
-				img.get_pixel(w - Config.TILE - 1, y).lerp(warm, 0.4))
-	# 四角 L 形角石
+			img.set_pixel(tpx - 1, y, img.get_pixel(tpx - 1, y).darkened(0.30))
+			img.set_pixel(tpx, y, img.get_pixel(tpx, y).lerp(warm, 0.5))
+			img.set_pixel(w - tpx, y, img.get_pixel(w - tpx, y).darkened(0.30))
+			img.set_pixel(w - tpx - 1, y,
+				img.get_pixel(w - tpx - 1, y).lerp(warm, 0.4))
+	# 四角 L 形角石（2× 尺寸）
 	var stone := Color(0.38, 0.33, 0.30, 1.0)
 	var stone_hi := Color(0.51, 0.45, 0.39, 1.0)
 	var stone_dk := Color(0.23, 0.20, 0.19, 1.0)
-	for corner in [Vector2i(0, 0), Vector2i(w - Config.TILE, 0),
-			Vector2i(0, h - Config.TILE), Vector2i(w - Config.TILE, h - Config.TILE)]:
-		img.fill_rect(Rect2i(corner.x, corner.y, Config.TILE, Config.TILE), stone)
-		img.fill_rect(Rect2i(corner.x + 1, corner.y + 1, Config.TILE - 2, 2), stone_hi)
-		img.fill_rect(Rect2i(corner.x + 1, corner.y + 1, 2, Config.TILE - 2), stone_hi)
-		img.fill_rect(Rect2i(corner.x + 1, corner.y + Config.TILE - 3, Config.TILE - 2, 2), stone_dk)
-		img.fill_rect(Rect2i(corner.x + Config.TILE - 3, corner.y + 1, 2, Config.TILE - 2), stone_dk)
+	var bv := 2 * B
+	for corner in [Vector2i(0, 0), Vector2i(w - tpx, 0),
+			Vector2i(0, h - tpx), Vector2i(w - tpx, h - tpx)]:
+		img.fill_rect(Rect2i(corner.x, corner.y, tpx, tpx), stone)
+		img.fill_rect(Rect2i(corner.x + B, corner.y + B, tpx - 2 * B, bv), stone_hi)
+		img.fill_rect(Rect2i(corner.x + B, corner.y + B, bv, tpx - 2 * B), stone_hi)
+		img.fill_rect(Rect2i(corner.x + B, corner.y + tpx - bv - B, tpx - 2 * B, bv), stone_dk)
+		img.fill_rect(Rect2i(corner.x + tpx - bv - B, corner.y + B, bv, tpx - 2 * B), stone_dk)
 	var out := ImageTexture.create_from_image(img)
 	_shell_bgs[key] = out
 	return out
@@ -820,11 +846,47 @@ func _build_recess_img(locked: bool) -> Image:
 	return img
 
 ## 嵌入式门洞动态层：n 为底稿，s/e/w 由翻转与旋转导出。
+## 像素级 2× 提升（EPX/Scale2x）：保留调色板与硬边，补全对角细像素，用于门洞等程序化小图层。
+func _epx_upscale_img(src: Image) -> Image:
+	var w := src.get_width()
+	var h := src.get_height()
+	var out := Image.create_empty(w * 2, h * 2, false, Image.FORMAT_RGBA8)
+	var getp := func(x: int, y: int) -> Color:
+		if x < 0 or y < 0 or x >= w or y >= h:
+			return Color(0, 0, 0, 0)
+		return src.get_pixel(x, y)
+	for y in range(h):
+		for x in range(w):
+			var e: Color = getp.call(x, y)
+			var a: Color = getp.call(x, y - 1)
+			var b: Color = getp.call(x + 1, y)
+			var c: Color = getp.call(x - 1, y)
+			var d: Color = getp.call(x, y + 1)
+			var e0 := e
+			var e1 := e
+			var e2 := e
+			var e3 := e
+			if c == a and c != d and a != b:
+				e0 = a
+			if a == b and a != c and b != d:
+				e1 = b
+			if d == c and d != b and c != a:
+				e2 = c
+			if b == d and b != a and d != c:
+				e3 = d
+			out.set_pixel(x * 2, y * 2, e0)
+			out.set_pixel(x * 2 + 1, y * 2, e1)
+			out.set_pixel(x * 2, y * 2 + 1, e2)
+			out.set_pixel(x * 2 + 1, y * 2 + 1, e3)
+	return out
+
 func _door_recess(dir: String, locked: bool, floor_n: int) -> ImageTexture:
 	var key := _recess_key(dir, locked, floor_n)
 	if _recess_bgs.has(key):
 		return _recess_bgs[key]
 	var img := _build_recess_img(locked)
+	if Config.RENDER_DENSITY > 1:
+		img = _epx_upscale_img(img)
 	if dir == "s":
 		img.flip_y()
 	elif dir == "e":
@@ -843,19 +905,26 @@ func _door_base(key: String) -> ImageTexture:
 	var tex := SpriteFactory.tex(key)
 	if tex == null:
 		return null
-	var dw := float(tex.get_width()) * float(Config.SCALE) * DOOR_DRAW_SCALE
-	var dh := float(tex.get_height()) * float(Config.SCALE) * DOOR_DRAW_SCALE
-	var iw := int(ceilf(dw + DOOR_PAD_X * 2.0))
-	var ih := int(ceilf(dh + DOOR_PAD_TOP + DOOR_PAD_BOTTOM))
+	var B := Config.RENDER_DENSITY
+	var lsz := SpriteFactory.size_of(key)
+	var dw := lsz.x * float(Config.SCALE) * DOOR_DRAW_SCALE
+	var dh := lsz.y * float(Config.SCALE) * DOOR_DRAW_SCALE
+	# 缓存按画布像素 × B 创建；绘制时按 base.width / B 使用。
+	var iw := int(ceilf((dw + DOOR_PAD_X * 2.0) * B))
+	var ih := int(ceilf((dh + DOOR_PAD_TOP + DOOR_PAD_BOTTOM) * B))
 	var img := Image.create_empty(iw, ih, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var lx := DOOR_PAD_X
-	var tx := DOOR_PAD_TOP
-	img.fill_rect(Rect2i(int(lx + 3.0), int(tx + 3.0), int(dw), int(dh)),
+	var lx := DOOR_PAD_X * B
+	var tx := DOOR_PAD_TOP * B
+	var cw := int(dw * B)
+	var ch := int(dh * B)
+	img.fill_rect(Rect2i(lx + 3 * B, tx + 3 * B, cw, ch),
 		Color(0.05, 0.04, 0.06, 0.55))
 	var src: Image = tex.get_image().duplicate()
-	src.resize(int(dw), int(dh), Image.INTERPOLATE_NEAREST)
-	img.blend_rect(src, Rect2i(0, 0, int(dw), int(dh)), Vector2i(int(lx), int(tx)))
+	if src.get_format() != Image.FORMAT_RGBA8:
+		src.convert(Image.FORMAT_RGBA8)
+	src.resize(cw, ch, Image.INTERPOLATE_NEAREST)
+	img.blend_rect(src, Rect2i(0, 0, cw, ch), Vector2i(int(lx), int(tx)))
 	var out := ImageTexture.create_from_image(img)
 	_door_bases[key] = out
 	return out
@@ -931,6 +1000,341 @@ func _draw_tiles() -> void:
 				if t == Config.G_MUD or t == Config.G_ICE or t == Config.G_LAVA:
 					_draw_hazard_anim(t, Rect2(s.x, s.y, tile_px, tile_px), c, r)
 	_draw_doors()
+
+## ---------- P5 M3：房间语义装饰 / 章节道具 / 墙面装饰 / 前景遮挡 ----------
+
+func _prand(seed: int) -> float:
+	var x := (seed * 1103515245 + 12345) & 0x7fffffff
+	x = (x * 1103515245 + 12345) & 0x7fffffff
+	return float(x % 10000) / 10000.0
+
+func _type_seed(t: String) -> int:
+	var h := 7
+	for i in range(t.length()):
+		h = (h * 31 + t.unicode_at(i)) & 0x7fffffff
+	return h
+
+func _room_center_logical() -> Vector2:
+	var r := GameState.room
+	return Vector2(DungeonGenerator.room_w(r) * 0.5, DungeonGenerator.room_h(r) * 0.5)
+
+## 房型地面纹章：只在地面层绘制低透明度符文/光环，不影响碰撞与可读性。
+func _draw_room_dressing() -> void:
+	if SettingsStore.quality_level() <= 0 or GameState.room.is_empty():
+		return
+	var room: Dictionary = GameState.room
+	var typ := String(room.get("type", ""))
+	var rw := DungeonGenerator.room_w(room)
+	var rh := DungeonGenerator.room_h(room)
+	var c := _screen(rw * 0.5, rh * 0.5)
+	var u := float(Config.TILE * Config.SCALE)
+	var tm := GameState.time
+	var main_col := Color(0, 0, 0, 0)
+	var soft_col := Color(0, 0, 0, 0)
+	var kind := ""
+	match typ:
+		"boss":
+			main_col = Color(1.0, 0.36, 0.28, 0.24); soft_col = Color(1.0, 0.55, 0.3, 0.12); kind = "boss"
+		"challenge":
+			main_col = Color(1.0, 0.66, 0.26, 0.22); soft_col = Color(1.0, 0.8, 0.4, 0.1); kind = "challenge"
+		"curse":
+			main_col = Color(0.68, 0.38, 0.94, 0.22); soft_col = Color(0.55, 0.3, 0.8, 0.1); kind = "rune"
+		"sacrifice":
+			main_col = Color(0.88, 0.24, 0.34, 0.22); soft_col = Color(0.65, 0.16, 0.24, 0.1); kind = "altar"
+		"deal":
+			if String(room.get("dealType", "devil")) == "angel":
+				main_col = Color(0.72, 0.9, 1.0, 0.24); soft_col = Color(1.0, 0.94, 0.68, 0.12); kind = "angel"
+			else:
+				main_col = Color(0.9, 0.36, 0.42, 0.22); soft_col = Color(0.62, 0.22, 0.55, 0.12); kind = "devil"
+		"vault", "treasure":
+			main_col = Color(1.0, 0.8, 0.34, 0.20); soft_col = Color(1.0, 0.9, 0.55, 0.1); kind = "coin"
+		"shop":
+			main_col = Color(0.62, 0.84, 0.62, 0.16); soft_col = Color(0.9, 0.8, 0.5, 0.1); kind = "shop"
+		"secret":
+			main_col = Color(0.42, 0.84, 0.78, 0.20); soft_col = Color(0.7, 1.0, 0.92, 0.1); kind = "rune"
+		"elite":
+			main_col = Color(0.95, 0.62, 0.26, 0.14); soft_col = Color(1.0, 0.8, 0.4, 0.06); kind = "ring"
+	if kind.is_empty():
+		return
+	var pulse := 0.82 + 0.18 * sin(tm * 2.2 + float(int(room.get("gx", 0)) + int(room.get("gy", 0))) * 1.3)
+	if kind == "shop":
+		# 商店：顶部条纹遮阳棚 + 中央铜币地毯
+		var top_y := _screen(0.0, Config.TILE * 0.98).y
+		var x0 := _screen(Config.TILE * 2.0, 0.0).x
+		var x1 := _screen(rw - Config.TILE * 2.0, 0.0).x
+		for i in range(10):
+			var xx := lerpf(x0, x1, float(i) / 10.0)
+			var w := (x1 - x0) / 10.0
+			var col := Color(0.82, 0.34, 0.32, 0.55) if i % 2 == 0 else Color(0.92, 0.86, 0.72, 0.5)
+			draw_rect(Rect2(xx, top_y - 14.0, w + 1.0, 14.0), col)
+			draw_rect(Rect2(xx, top_y - 14.0, w + 1.0, 2.0), Color(1, 1, 1, 0.18))
+		draw_arc(c, u * 1.1, 0.0, TAU, 28, Color(main_col.r, main_col.g, main_col.b, main_col.a * pulse), 3.0)
+		draw_circle(c, u * 0.32, Color(soft_col.r, soft_col.g, soft_col.b, soft_col.a * pulse))
+		return
+	# 大环 + 细环 + 刻度
+	var rad := u * (1.55 if kind == "boss" else (1.2 if kind == "altar" else 1.05))
+	draw_circle(c, rad, Color(soft_col.r, soft_col.g, soft_col.b, soft_col.a * pulse))
+	draw_arc(c, rad, 0.0, TAU, 36, Color(main_col.r, main_col.g, main_col.b, main_col.a * pulse), 3.5)
+	draw_arc(c, rad * 0.78, 0.0, TAU, 32, Color(main_col.r, main_col.g, main_col.b, main_col.a * 0.75), 1.8)
+	var spokes := 8 if kind != "angel" else 12
+	for i in range(spokes):
+		var a := TAU * float(i) / float(spokes) + tm * (0.08 if kind == "boss" else 0.035)
+		var r0 := rad * 0.78
+		var r1 := rad * (1.0 if kind != "rune" else 0.9)
+		draw_line(c + Vector2(cos(a), sin(a)) * r0, c + Vector2(cos(a), sin(a)) * r1,
+			Color(main_col.r, main_col.g, main_col.b, main_col.a * 0.95), 2.2)
+		if kind == "rune" or kind == "altar":
+			var dp := c + Vector2(cos(a), sin(a)) * (rad * 0.88)
+			draw_rect(Rect2(dp.x - 3.0, dp.y - 3.0, 6.0, 6.0), Color(main_col.r, main_col.g, main_col.b, main_col.a * 0.9))
+	if kind == "boss":
+		for i in range(3):
+			var rr := rad * (0.28 + 0.2 * float(i))
+			draw_arc(c, rr, tm * 0.4 * (1 if i % 2 == 0 else -1), tm * 0.4 * (1 if i % 2 == 0 else -1) + PI * 1.25, 18,
+				Color(main_col.r, main_col.g, main_col.b, main_col.a * 0.65), 2.0)
+	elif kind == "devil":
+		var tri_r := rad * 0.55
+		for i in range(5):
+			var a2 := -PI * 0.5 + TAU * float(i) / 5.0 + tm * 0.12
+			var p1 := c + Vector2(cos(a2), sin(a2)) * tri_r
+			var a3 := -PI * 0.5 + TAU * float(i + 2) / 5.0 + tm * 0.12
+			var p2 := c + Vector2(cos(a3), sin(a3)) * tri_r
+			draw_line(p1, p2, Color(main_col.r, main_col.g, main_col.b, main_col.a * 0.8), 2.0)
+	elif kind == "angel":
+		for sgn in [-1.0, 1.0]:
+			for w in range(3):
+				var a4 := -0.25 + float(w) * 0.22
+				var p0 := c + Vector2(sgn * rad * (0.18 + 0.18 * float(w)), -rad * 0.1)
+				var p1b := c + Vector2(sgn * rad * (0.75 + 0.12 * float(w)), -rad * 0.42 + sin(a4) * rad * 0.1)
+				draw_line(p0, p1b, Color(main_col.r, main_col.g, main_col.b, main_col.a * 0.85), 3.0)
+	elif kind == "altar":
+		for i in range(4):
+			var a5 := TAU * float(i) / 4.0 + PI * 0.25
+			var pp := c + Vector2(cos(a5), sin(a5)) * rad * 0.52
+			draw_rect(Rect2(pp.x - 4.0, pp.y - 4.0, 8.0, 8.0), Color(1.0, 0.4, 0.36, 0.5 + 0.25 * sin(tm * 5.0 + float(i))))
+	elif kind == "challenge":
+		draw_line(c + Vector2(-rad * 0.55, 0), c + Vector2(rad * 0.55, 0),
+			Color(main_col.r, main_col.g, main_col.b, main_col.a * 0.8), 3.0)
+		draw_line(c + Vector2(0, -rad * 0.55), c + Vector2(0, rad * 0.55),
+			Color(main_col.r, main_col.g, main_col.b, main_col.a * 0.8), 3.0)
+
+## 章节场景道具：沿墙边/角落确定性摆放，只读房间类型/坐标，不消费 RNG。
+func _prop_layout() -> Array:
+	var room: Dictionary = GameState.room
+	if room.is_empty():
+		return []
+	var theme := Floors.theme_for(GameState.floor)
+	var cols := DungeonGenerator.room_cols(room)
+	var rows := DungeonGenerator.room_rows(room)
+	var gx := int(room.get("gx", 0))
+	var gy := int(room.get("gy", 0))
+	var midc := int((cols - 1) / 2)
+	var midr := int((rows - 1) / 2)
+	var slots := [
+		Vector2i(2, 1), Vector2i(cols - 3, 1), Vector2i(2, rows - 2), Vector2i(cols - 3, rows - 2),
+		Vector2i(1, 2), Vector2i(cols - 2, rows - 3),
+	]
+	var kinds_by_theme := {
+		1: ["crate", "bones", "mushroom", "root"],
+		2: ["crystal", "urn", "snowpile", "crystal"],
+		3: ["obsidian", "brazier", "charred", "lavarock"],
+	}
+	var kinds: Array = kinds_by_theme.get(theme, kinds_by_theme[1])
+	var out: Array = []
+	for i in range(slots.size()):
+		var cell: Vector2i = slots[i]
+		if absi(cell.x - midc) <= 1 or absi(cell.y - midr) <= 1:
+			continue
+		if cell.x < 1 or cell.y < 1 or cell.x > cols - 2 or cell.y > rows - 2:
+			continue
+		var tile := int((room["grid"] as Array)[cell.x][cell.y])
+		if tile != Config.G_FLOOR and tile != Config.G_GRASS:
+			continue
+		var h := gx * 7919 + gy * 104729 + i * 37 + theme * 131
+		if _prand(h) < 0.18:
+			continue
+		var kind := String(kinds[int(_prand(h + 3) * float(kinds.size())) % kinds.size()])
+		out.append({
+			"kind": kind, "theme": theme,
+			"x": (float(cell.x) + 0.5) * Config.TILE + (_prand(h + 5) - 0.5) * 5.0,
+			"y": (float(cell.y) + 0.86) * Config.TILE,
+			"seed": h,
+		})
+	return out
+
+func _draw_room_props() -> void:
+	if SettingsStore.quality_level() <= 0:
+		return
+	var u := float(Config.SCALE)
+	for pr in _prop_layout():
+		var sp := _screen(float(pr["x"]), float(pr["y"]))
+		var x := roundf(sp.x)
+		var y := roundf(sp.y)
+		# 投影
+		draw_set_transform(Vector2(x, y + 1.0), 0.0, Vector2(1.0, 0.34))
+		draw_circle(Vector2.ZERO, 13.0 * u * 0.55, Color(0.02, 0.015, 0.03, 0.36))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		match String(pr["kind"]):
+			"crate":
+				draw_rect(Rect2(x - 6 * u, y - 9 * u, 12 * u, 9 * u), Color(0.40, 0.28, 0.20))
+				draw_rect(Rect2(x - 6 * u, y - 9 * u, 12 * u, 2 * u), Color(0.60, 0.44, 0.30))
+				draw_rect(Rect2(x - 6 * u, y - 1 * u, 12 * u, 2 * u), Color(0.22, 0.15, 0.13))
+				draw_rect(Rect2(x - 1 * u, y - 9 * u, 2 * u, 9 * u), Color(0.28, 0.19, 0.15))
+				draw_rect(Rect2(x - 5 * u, y - 7 * u, 2 * u, 2 * u), Color(0.74, 0.62, 0.44))
+			"bones":
+				draw_line(Vector2(x - 6 * u, y - 2 * u), Vector2(x + 3 * u, y - 5 * u), Color(0.84, 0.80, 0.70), 2.0)
+				draw_line(Vector2(x - 4 * u, y - 5 * u), Vector2(x + 5 * u, y - 2 * u), Color(0.72, 0.68, 0.60), 2.0)
+				draw_circle(Vector2(x + 5 * u, y - 6 * u), 2.4 * u * 0.55, Color(0.88, 0.84, 0.74))
+				draw_circle(Vector2(x + 4.5 * u, y - 6.4 * u), 1.0, Color(0.14, 0.11, 0.12))
+			"mushroom":
+				draw_rect(Rect2(x - 1.5, y - 7.0, 3.0, 7.0), Color(0.82, 0.78, 0.66))
+				draw_set_transform(Vector2(x, y - 7.0), 0.0, Vector2(1.0, 0.55))
+				draw_circle(Vector2.ZERO, 8.0, Color(0.70, 0.34, 0.28))
+				draw_circle(Vector2(-2.5, -2.0), 1.8, Color(0.94, 0.82, 0.66))
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				draw_rect(Rect2(x + 7.0, y - 4.0, 2.0, 4.0), Color(0.78, 0.72, 0.60))
+				draw_circle(Vector2(x + 8.0, y - 5.0), 4.0, Color(0.58, 0.26, 0.24))
+			"root":
+				for k in range(3):
+					var ox := float(k - 1) * 5.0
+					draw_line(Vector2(x + ox, y - 10.0), Vector2(x + ox * 0.4, y + 1.0), Color(0.30, 0.22, 0.18), 2.2)
+					draw_line(Vector2(x + ox * 0.4, y - 3.0), Vector2(x + ox * 0.4 + 5.0, y - 1.0), Color(0.24, 0.36, 0.24), 1.6)
+			"crystal":
+				var shimmer := 0.5 + 0.5 * sin(GameState.time * 2.4 + float(int(pr["seed"]) % 7))
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 3 * u, y), Vector2(x - 4 * u, y - 9 * u), Vector2(x, y - 15 * u), Vector2(x + 4 * u, y - 8 * u), Vector2(x + 3 * u, y)]), Color(0.46, 0.74, 0.92))
+				draw_colored_polygon(PackedVector2Array([Vector2(x, y - 15 * u), Vector2(x + 4 * u, y - 8 * u), Vector2(x + 3 * u, y), Vector2(x, y - 4 * u)]), Color(0.32, 0.56, 0.78))
+				draw_line(Vector2(x - 1 * u, y - 13 * u), Vector2(x - 2 * u, y - 3 * u), Color(0.88, 0.97, 1.0, 0.7 + 0.3 * shimmer), 1.4)
+				draw_line(Vector2(x + 5 * u, y), Vector2(x + 6 * u, y - 6 * u), Color(0.6, 0.84, 0.96), 2.4)
+			"urn":
+				draw_circle(Vector2(x, y - 6 * u), 5 * u * 0.8, Color(0.42, 0.46, 0.54))
+				draw_rect(Rect2(x - 2 * u, y - 12 * u, 4 * u, 3 * u), Color(0.34, 0.38, 0.46))
+				draw_rect(Rect2(x - 1.5 * u, y - 13 * u, 3 * u, 1.4 * u), Color(0.8, 0.9, 0.98))
+				draw_arc(Vector2(x, y - 6 * u), 5 * u * 0.7, PI * 1.05, PI * 1.55, 8, Color(0.76, 0.88, 0.96, 0.6), 2.0)
+			"snowpile":
+				draw_set_transform(Vector2(x, y), 0.0, Vector2(1.0, 0.5))
+				draw_circle(Vector2.ZERO, 9.0, Color(0.80, 0.90, 0.97, 0.8))
+				draw_circle(Vector2(-3.0, -2.0), 5.0, Color(0.94, 0.98, 1.0, 0.8))
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			"obsidian":
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 4 * u, y), Vector2(x - 5 * u, y - 8 * u), Vector2(x - 1 * u, y - 14 * u), Vector2(x + 3 * u, y - 9 * u), Vector2(x + 4 * u, y)]), Color(0.16, 0.13, 0.18))
+				draw_line(Vector2(x - 1 * u, y - 12 * u), Vector2(x + 1 * u, y - 4 * u), Color(0.95, 0.42, 0.18, 0.85), 1.8)
+				draw_line(Vector2(x - 2 * u, y - 8 * u), Vector2(x - 3 * u, y - 2 * u), Color(0.72, 0.30, 0.16, 0.7), 1.4)
+			"brazier":
+				draw_rect(Rect2(x - 6 * u, y - 5 * u, 12 * u, 3 * u), Color(0.20, 0.17, 0.18))
+				draw_rect(Rect2(x - 4 * u, y - 2 * u, 8 * u, 3 * u), Color(0.30, 0.24, 0.22))
+				var fl := 0.7 + 0.3 * sin(GameState.time * 8.0 + float(int(pr["seed"]) % 5))
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 4 * u, y - 5 * u), Vector2(x + 4 * u, y - 5 * u), Vector2(x, y - (9.0 + 5.0 * fl) * u)]), Color(1.0, 0.48, 0.16, 0.9))
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 2 * u, y - 5 * u), Vector2(x + 2 * u, y - 5 * u), Vector2(x, y - (7.0 + 3.0 * fl) * u)]), Color(1.0, 0.86, 0.42, 0.95))
+			"charred":
+				draw_line(Vector2(x - 5 * u, y - 2 * u), Vector2(x + 3 * u, y - 4 * u), Color(0.30, 0.24, 0.22), 2.0)
+				draw_line(Vector2(x - 3 * u, y - 4 * u), Vector2(x + 4 * u, y - 1 * u), Color(0.22, 0.18, 0.18), 2.0)
+				draw_circle(Vector2(x, y - 6 * u), 3.2, Color(0.34, 0.28, 0.26))
+				draw_circle(Vector2(x - 1.4, y - 6 * u), 0.8, Color(1.0, 0.52, 0.2, 0.8))
+			"lavarock":
+				draw_circle(Vector2(x, y - 3 * u), 7.0, Color(0.18, 0.14, 0.16))
+				draw_arc(Vector2(x, y - 3 * u), 5.0, 0.2, 2.4, 12, Color(1.0, 0.45, 0.18, 0.8), 2.0)
+				draw_arc(Vector2(x, y - 3 * u), 5.0, 3.2, 5.6, 12, Color(1.0, 0.58, 0.24, 0.7), 1.6)
+
+## 墙面装饰：章节藤蔓/冰棱/锁链 + 房型旗帜（画在墙带下沿）。
+func _draw_wall_decor() -> void:
+	if SettingsStore.quality_level() <= 0:
+		return
+	var room: Dictionary = GameState.room
+	if room.is_empty():
+		return
+	var theme := Floors.theme_for(GameState.floor)
+	var rw := DungeonGenerator.room_w(room)
+	var cols := DungeonGenerator.room_cols(room)
+	var gx := int(room.get("gx", 0))
+	var gy := int(room.get("gy", 0))
+	var u := float(Config.SCALE)
+	var midx := rw * 0.5
+	var top_y := _screen(0.0, Config.TILE * 0.72).y
+	var tm := GameState.time
+	var positions: Array = [0.16, 0.34, 0.66, 0.84]
+	for i in range(positions.size()):
+		var wx := rw * float(positions[i])
+		if absf(wx - midx) < Config.TILE * 1.6 and bool((room.get("doors", {}) as Dictionary).get("n", false)):
+			continue
+		var h := gx * 733 + gy * 977 + i * 53 + theme * 11
+		if _prand(h) < 0.25:
+			continue
+		var sx := _screen(wx, 0.0).x
+		if theme == 1:
+			var len := (7.0 + _prand(h + 2) * 12.0) * u
+			draw_line(Vector2(sx, top_y - 6.0), Vector2(sx + sin(tm * 1.2 + float(i)) * 2.0, top_y - 6.0 + len), Color(0.22, 0.34, 0.20), 2.4)
+			for k in range(3):
+				var yy := top_y - 2.0 + float(k) * len * 0.3
+				draw_circle(Vector2(sx + (4.0 if k % 2 == 0 else -4.0), yy), 2.6 * u * 0.35, Color(0.30, 0.44, 0.24))
+		elif theme == 2:
+			var n := 2 + int(_prand(h + 2) * 3.0)
+			for k in range(n):
+				var ixx := sx + float(k - 1) * 5.0
+				var len2 := (5.0 + _prand(h + 4 + k) * 9.0) * u
+				draw_colored_polygon(PackedVector2Array([Vector2(ixx - 3.0, top_y - 6.0), Vector2(ixx + 3.0, top_y - 6.0), Vector2(ixx, top_y - 6.0 + len2)]), Color(0.76, 0.90, 0.98, 0.8))
+				draw_line(Vector2(ixx - 1.0, top_y - 4.0), Vector2(ixx, top_y - 6.0 + len2 * 0.7), Color(1, 1, 1, 0.55), 1.2)
+		else:
+			var sway := sin(tm * 0.8 + float(i) * 1.3) * 1.5
+			for k in range(3):
+				draw_rect(Rect2(sx + sway * float(k) * 0.4 - 1.5, top_y - 6.0 + float(k) * 5.5 * u, 3.0, 5.5 * u), Color(0.26, 0.21, 0.22))
+			draw_rect(Rect2(sx + sway - 3.0, top_y - 6.0 + 16.0 * u, 6.0, 5.0), Color(0.38, 0.30, 0.28))
+			draw_circle(Vector2(sx + sway, top_y - 6.0 + 17.0 * u), 2.0, Color(1.0, 0.5, 0.2, 0.7 + 0.25 * sin(tm * 4.0 + float(i))))
+	# 顶部墙带的房型挂旗/符印
+	var typ := String(room.get("type", ""))
+	if typ == "boss" or typ == "challenge" or typ == "deal" or typ == "vault" or typ == "treasure":
+		var col2 := Color(0.75, 0.24, 0.28, 0.8)
+		var col3 := Color(0.92, 0.74, 0.36, 0.85)
+		if typ == "deal":
+			col2 = Color(0.86, 0.9, 1.0, 0.8) if String(room.get("dealType", "devil")) == "angel" else Color(0.72, 0.22, 0.32, 0.85)
+		elif typ == "vault" or typ == "treasure" or typ == "challenge":
+			col2 = Color(0.82, 0.66, 0.28, 0.82); col3 = Color(1.0, 0.92, 0.62, 0.85)
+		var br := _screen(rw * 0.5, 0.0)
+		for sgn in [-1.0, 1.0]:
+			var bx: float = br.x + float(sgn) * Config.TILE * 1.9 * Config.SCALE
+			draw_rect(Rect2(bx - 10.0, top_y - 8.0, 20.0, 26.0), col2)
+			draw_colored_polygon(PackedVector2Array([Vector2(bx - 10.0, top_y + 18.0), Vector2(bx + 10.0, top_y + 18.0), Vector2(bx, top_y + 27.0)]), col2)
+			draw_rect(Rect2(bx - 10.0, top_y - 8.0, 20.0, 3.0), col3)
+			draw_rect(Rect2(bx - 6.0, top_y - 6.0, 12.0, 1.5), Color(1, 1, 1, 0.18))
+
+## 前景遮挡层：挂在顶部的藤蔓/冰棱/锁链压住角色与敌人上沿，制造纵深。
+func _draw_foreground() -> void:
+	if SettingsStore.quality_level() <= 0:
+		return
+	var room: Dictionary = GameState.room
+	if room.is_empty():
+		return
+	var theme := Floors.theme_for(GameState.floor)
+	var cols := DungeonGenerator.room_cols(room)
+	var gx := int(room.get("gx", 0))
+	var gy := int(room.get("gy", 0))
+	var u := float(Config.SCALE)
+	var tm := GameState.time
+	var base_y := _screen(0.0, Config.TILE * 1.02).y
+	var slots := [0.24, 0.42, 0.58, 0.76]
+	for i in range(slots.size()):
+		var h := gx * 811 + gy * 613 + i * 47 + theme * 23
+		if _prand(h) < 0.30:
+			continue
+		var sx := _screen(float(cols) * Config.TILE * float(slots[i]), 0.0).x
+		var sway := sin(tm * 1.1 + float(i) * 1.4 + float(gx)) * 2.2
+		if theme == 1:
+			var len := (5.0 + _prand(h + 1) * 8.0) * u
+			draw_line(Vector2(sx, base_y - 8.0), Vector2(sx + sway, base_y + len), Color(0.18, 0.28, 0.17, 0.92), 2.8)
+			for k in range(3):
+				var t := float(k + 1) / 4.0
+				draw_circle(Vector2(sx + sway * t + (3.0 if k % 2 == 0 else -3.0), base_y - 8.0 + len * t), 2.4, Color(0.26, 0.40, 0.22, 0.92))
+		elif theme == 2:
+			for k in range(2):
+				var lx := sx + float(k) * 7.0 - 3.0
+				var len2 := (5.0 + _prand(h + 2 + k) * 7.0) * u
+				draw_colored_polygon(PackedVector2Array([Vector2(lx - 3.0, base_y - 9.0), Vector2(lx + 3.0, base_y - 9.0), Vector2(lx + sway * 0.3, base_y + len2)]), Color(0.78, 0.91, 0.99, 0.9))
+				draw_line(Vector2(lx - 0.8, base_y - 7.0), Vector2(lx + sway * 0.2, base_y + len2 * 0.7), Color(1, 1, 1, 0.7), 1.2)
+		else:
+			var len3 := (9.0 + _prand(h + 2) * 7.0) * u
+			var xx := sx + sway
+			for k in range(5):
+				draw_rect(Rect2(xx - 1.6, base_y - 9.0 + float(k) * 3.6, 3.2, 2.4), Color(0.24, 0.20, 0.22, 0.94))
+			draw_rect(Rect2(xx - 2.4, base_y - 9.0 + 18.0, 4.8, 5.0), Color(0.42, 0.32, 0.28, 0.95))
+			draw_circle(Vector2(xx, base_y - 6.0 + 18.0), 1.8, Color(1.0, 0.52, 0.2, 0.7 + 0.25 * sin(tm * 5.0 + float(i))))
 
 ## 危险地形动态层（泥泡/冰闪/熔岩脉动），纯表现，低画质跳过。
 func _draw_hazard_anim(t: int, rect: Rect2, c: int, r: int) -> void:
@@ -1088,8 +1492,9 @@ func _draw_one_door(room: Dictionary, near: bool, dir: String) -> void:
 				off = Vector2(-8.0, -18.0) * sc
 			else:
 				off = Vector2(-18.0, -18.0) * sc
+			var rdiv := float(Config.RENDER_DENSITY)
 			draw_texture_rect(rec, Rect2(off,
-				Vector2(float(rec.get_width()), float(rec.get_height())) * sc), false)
+				Vector2(float(rec.get_width()) / rdiv, float(rec.get_height()) / rdiv) * sc), false)
 		if dir == "n" or dir == "s":
 			open_rect = Rect2(Vector2(-13.0, -8.0) * sc, Vector2(26.0, 16.0) * sc)
 		else:
@@ -1097,8 +1502,10 @@ func _draw_one_door(room: Dictionary, near: bool, dir: String) -> void:
 	else:
 		var tex := SpriteFactory.tex("doorClosed" if locked else "doorOpen")
 		if tex != null:
-			dw = float(tex.get_width()) * float(Config.SCALE)
-			dh = float(tex.get_height()) * float(Config.SCALE)
+			var dkey := "doorClosed" if locked else "doorOpen"
+			var dlsz := SpriteFactory.size_of(dkey)
+			dw = dlsz.x * float(Config.SCALE)
+			dh = dlsz.y * float(Config.SCALE)
 		bottom = half - 2.0
 		top = bottom - dh
 		open_rect = Rect2(Vector2(-dw * 0.5, top), Vector2(dw, dh))
@@ -1112,8 +1519,9 @@ func _draw_one_door(room: Dictionary, near: bool, dir: String) -> void:
 	if not pseudo:
 		var base := _door_base("doorClosed" if locked else "doorOpen")
 		if base != null:
+			var bdiv := float(Config.RENDER_DENSITY)
 			draw_texture_rect(base, Rect2(left - DOOR_PAD_X, top - DOOR_PAD_TOP,
-				float(base.get_width()), float(base.get_height())), false)
+				float(base.get_width()) / bdiv, float(base.get_height()) / bdiv), false)
 	var oc := open_rect.get_center()
 	if locked:
 		_draw_lock_glyph(oc.x, oc.y + 2.0, Color(1.0, 0.62, 0.62))
@@ -1433,13 +1841,36 @@ func _enemy_frame(e: Dictionary, dead_f: float, flash: float) -> int:
 
 ## 玩家 6 帧映射：0..3 行走，4 射击攻击，5 受击/倒地（纯表现，不写规则状态）。
 func _player_frame(p: Dictionary, moving: bool, hurt: float, die_f: float, recoil: float) -> int:
-	if die_f > 0.0 or hurt > 0.35:
+	if die_f > 0.0:
+		return 10 if die_f < 0.5 else 11
+	if hurt > 0.35:
 		return 5
-	if recoil > 0.35:
+	if recoil > 0.55:
 		return 4
+	if recoil > 0.06:
+		return 8
 	if moving and float(p["anim"]) > 0.0:
 		return int(floor(float(p["anim"]))) % 4
-	return 0
+	return 6 + int(floor(GameState.time * 2.4)) % 2
+
+func _draw_elite_crown(cx: float, cy: float, col: Color, seed: float) -> void:
+	var bob := sin(GameState.time * 3.2 + seed) * 1.2
+	var y := cy + bob
+	var pts := PackedVector2Array([
+		Vector2(cx - 9.0, y + 5.0), Vector2(cx - 10.0, y - 3.0), Vector2(cx - 5.0, y + 1.0),
+		Vector2(cx, y - 5.0), Vector2(cx + 5.0, y + 1.0), Vector2(cx + 10.0, y - 3.0),
+		Vector2(cx + 9.0, y + 5.0),
+	])
+	draw_colored_polygon(pts, Color(0.12, 0.08, 0.10, 0.85))
+	var inner := PackedVector2Array([
+		Vector2(cx - 7.5, y + 4.5), Vector2(cx - 8.2, y - 1.2), Vector2(cx - 4.0, y + 1.8),
+		Vector2(cx, y - 3.6), Vector2(cx + 4.0, y + 1.8), Vector2(cx + 8.2, y - 1.2),
+		Vector2(cx + 7.5, y + 4.5),
+	])
+	draw_colored_polygon(inner, col)
+	draw_circle(Vector2(cx, y + 1.0), 1.8, Color(1.0, 0.94, 0.68, 0.95))
+	draw_circle(Vector2(cx - 6.0, y + 2.4), 1.2, Color(1.0, 0.88, 0.6, 0.85))
+	draw_circle(Vector2(cx + 6.0, y + 2.4), 1.2, Color(1.0, 0.88, 0.6, 0.85))
 
 func _draw_enemies() -> void:
 	if not Config.QUALITY_ACTOR_ANIM:
@@ -1460,6 +1891,8 @@ func _draw_enemies() -> void:
 		if bool(e.get("crown", false)):
 			scale *= 1.3
 		var col := Color.WHITE
+		if bool(e.get("phase2", false)) and boss:
+			col = Color(1.0, 0.72, 0.68)
 		if flash > 0.0:
 			col = Color(1.0, 0.82 + 0.14 * (1.0 - flash), 0.78)
 		var seed := float(int(e.get("id", 1))) * 0.371 + float(e["y"]) * 0.013
@@ -1522,8 +1955,8 @@ func _draw_enemies() -> void:
 			if _actor_blink(seed * 0.31) and flash <= 0.0:
 				_draw_blink(name, frame, float(e["x"]) + ox, wy, scale, stretch.y)
 			if bool(e.get("crown", false)):
-				var s := _screen(e["x"], wy - 24.0)
-				draw_rect(Rect2(s.x - 9, s.y - 6, 18, 5), EliteTraits.color(tr))
+				var cs := _screen(e["x"], wy - 24.0)
+				_draw_elite_crown(cs.x, cs.y - 4.0, EliteTraits.color(tr), seed)
 			if float(e["frozen"]) > 0.0:
 				var sf := _screen(e["x"], wy)
 				draw_circle(sf, float(e["r"]) * Config.SCALE, Color(0.5, 0.85, 1.0, 0.28))
@@ -1609,6 +2042,37 @@ func _draw_boss_bar(e: Dictionary) -> void:
 			else Color(1.0, 0.72, 0.38)
 		BitmapFont.draw_text(self, label, 480, Config.HUD_H - 14, 1.0, ccol, true)
 
+func _draw_hero_motes(p: Dictionary, wy: float) -> void:
+	if SettingsStore.quality_level() <= 0 or bool(p.get("dead", false)):
+		return
+	var id := String(p.get("id", "duoduo"))
+	var accent := _hero_accent()
+	var px := float(p["x"])
+	var tm := GameState.time
+	for i in range(2 if SettingsStore.quality_level() >= 2 else 1):
+		var a := tm * (1.55 + 0.35 * float(i)) + float(i) * PI + (0.6 if id == "landou" else 0.0)
+		var rad := 15.0 + 2.2 * sin(tm * 2.1 + float(i) * 1.7)
+		var sp := _screen(px + cos(a) * rad, wy - 14.0 + sin(a) * rad * 0.55)
+		match id:
+			"duoduo":
+				var col := Color(1.0, 0.82, 0.58, 0.72) if i == 0 else Color(1.0, 0.62, 0.72, 0.64)
+				draw_rect(Rect2(sp.x - 2.0, sp.y - 2.0, 4.0, 2.0), col)
+				draw_rect(Rect2(sp.x - 1.0, sp.y, 2.0, 2.0), col)
+			"landou":
+				draw_circle(sp, 2.2, Color(1.0, 0.82, 0.42, 0.7))
+				draw_rect(Rect2(sp.x - 1.0, sp.y - 4.0, 2.0, 3.0), Color(1.0, 0.9, 0.62, 0.55))
+			"juanjuan":
+				draw_circle(sp, 2.6, Color(0.82, 0.76, 1.0, 0.58))
+				draw_circle(sp + Vector2(3.0, 1.5), 1.8, Color(1.0, 0.96, 1.0, 0.45))
+			_:
+				var c2 := Color(1.0, 0.84, 0.34, 0.74) if i == 0 else Color(1.0, 0.6, 0.72, 0.66)
+				draw_rect(Rect2(sp.x - 2.0, sp.y - 1.5, 4.0, 3.0), c2)
+				draw_rect(Rect2(sp.x - 0.8, sp.y - 3.0, 1.6, 2.0), c2)
+		# 柔光点缀
+		if _trail_glow != null:
+			draw_texture_rect(_trail_glow, Rect2(sp.x - 9.0, sp.y - 9.0, 18.0, 18.0),
+				false, Color(accent.r, accent.g, accent.b, 0.22))
+
 func _draw_player() -> void:
 	if not Config.QUALITY_ACTOR_ANIM:
 		_draw_player_plain()
@@ -1666,11 +2130,20 @@ func _draw_player() -> void:
 			var ey := ps.y + 22.0 - life * 46.0
 			draw_rect(Rect2(roundf(ex), roundf(ey), 2.0, 2.0),
 				Color(tint.r, tint.g, tint.b, (1.0 - life) * 0.7))
+	var frame := _player_frame(p, moving, hurt, die_f, recoil)
+	# P5：角色主色残影（闪现加速/狂暴时）与签名浮游微粒
+	var moving_fx := float(p.get("frenzyT", 0.0)) > 0.0 or float(p.get("speedBoostT", 0.0)) > 0.0
+	if moving_fx and not dead and SettingsStore.quality_level() >= 1:
+		var tint := _hero_accent()
+		for gi in range(2):
+			var back := float(gi + 1) * 6.0 * (-float(p.get("moveX", 1.0)))
+			_sprite(key, frame, float(p["x"]) + ox + back, wy, Config.CHAR_SCALE,
+				Color(tint.r, tint.g, tint.b, 0.20 - 0.06 * float(gi)), stretch.x, stretch.y)
+	_draw_hero_motes(p, wy)
 	if fly:
 		var wing := SpriteFactory.tex("wingUp" if int(floor(p["anim"])) % 2 == 0 else "wingDn")
 		_blit(wing, float(p["x"]) + ox - 12.0, wy - 10.0,
 			10 * Config.SCALE, 10 * Config.SCALE)
-	var frame := _player_frame(p, moving, hurt, die_f, recoil)
 	var col := Color.WHITE
 	if float(p["invincible"]) > 0.0 and int(floor(GameState.time * 12.0)) % 2 == 0 and not dead:
 		col = Color(1, 1, 1, 0.45)
@@ -1687,8 +2160,15 @@ func _draw_player() -> void:
 			_draw_blink(key, frame, float(p["x"]) + ox, wy, Config.CHAR_SCALE, stretch.y)
 		if float(p["shield"]) > 0.0 or float(p["shieldFlash"]) > 0.0:
 			var s := _screen(float(p["x"]), wy - 10.0)
-			draw_arc(s, 18.0 * Config.SCALE * 0.4, 0.0, TAU, 32,
-				Color(0.37, 0.69, 1.0, 0.75), 3.0)
+			var sr := 18.0 * Config.SCALE * 0.4
+			draw_circle(s, sr * 0.88, Color(0.37, 0.69, 1.0, 0.07))
+			draw_arc(s, sr, 0.0, TAU, 32, Color(0.37, 0.69, 1.0, 0.75), 3.0)
+			draw_arc(s, sr * 0.78, PI * 1.08, PI * 1.55, 12, Color(0.86, 0.95, 1.0, 0.65), 2.0)
+			if SettingsStore.quality_level() >= 2:
+				for hi in range(3):
+					var ha := GameState.time * 1.8 + float(hi) * TAU / 3.0
+					draw_circle(s + Vector2(cos(ha), sin(ha)) * sr * 0.92, 2.2,
+						Color(0.62, 0.86, 1.0, 0.75))
 
 ## 靠近商店/恶魔交易报价时显示道具描述浮窗（名称/类型/描述/价格/交互提示）。
 ## 只读取逻辑状态与固定价格字段，不写玩家状态、不消费随机数。

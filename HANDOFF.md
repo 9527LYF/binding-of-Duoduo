@@ -3,7 +3,7 @@
 > 更新时间：2026-12-25 ｜ 当前分支：`main`（以 `git log -1` 为准）
 > 当前版本：`GAME_VERSION=0.7.0`、`RULESET_VERSION=ruleset-p4-1`、`CONTENT_VERSION=content-p4-1`
 > 确定性格式：`snapshot-v6` / `digest-v6` / `replay-v6`
-> 阶段：**P0 + P1 + P2 + P3 完整版 + P3-L + P4 四阶段改进（缺陷修复 / 可玩性外壳 / 内容加厚 / 验证与交付）已完成并本机实测**。P4 详见本文件 §10 与 `docs/qa/quality-report.md` §16；**真人试玩、实体手机触控、`nightly` 与跨平台确定性未执行**。
+> 阶段：**P0 + P1 + P2 + P3 完整版 + P3-L + P4 四阶段改进 + P5 视觉升级 M1–M5（2× 渲染密度/着色器/12 帧角色/场景道具/1920 输出）已完成并本机实测**。P4 见 §10、P5 见 §11 与 `docs/qa/quality-report.md` §17；**真人试玩、实体手机触控、`nightly` 与跨平台确定性未执行**。
 
 ---
 
@@ -186,3 +186,9 @@ node scripts/cli/replay.mjs qa/replay/example-replay-v5.json --out=qa/reports/p2
 - **鼠标 UI 追加**：`game/systems/ui_layout.gd`、`main.gd::_title_activate/_update_archive_input`、`hud.gd::_draw_meta_archive/_draw_archive_items/_draw_archive_world/_draw_settings`；主菜单/选角/档案三页/道具 24 件每页详情/敌人详情/设置音量条均为鼠标可选；`Controls.live_mouse_clicked()` 使用计数队列避免同帧双击丢失；截图更新至 `docs/art/screenshots/`（09 道具图鉴、10 敌人图鉴）。
 - **关键入口**：`game/systems/settings_store.gd`、`game/data/room_layouts.gd`、`game/data/items.gd`（48 件）、`game/data/synergies.gd`（30 组）、`game/data/sets.gd`（5 套）、`qa/replay/example-replay-v6.json`、`docs/qa/playtest-plan.md`、`docs/art/screenshots/`。
 - **已知未验证/未做**：真人试玩（仅计划/模板）、移动端触控（按决策不做）、`verify:p1 --web` 200 局重验收、真实 GPU/音频 RMS 复跑、nightly 远端 CI、跨平台确定性、实体手机。Bot 29 局 0 通关说明代理仍未通关；未据此下人类难度/平衡结论。
+
+## 11. P5 视觉升级 M1–M5（当前，2026-12-25，仅表现层/资产，规则与版本不变）
+
+- **变更**：整数缩放（ENEMY/TEAR 4.0）；`shaders/post_grade.gdshader` 章节调色/暗角/颗粒/热浪 + `SettingsStore.quality` 高/中/低（设置页可点击/键盘，持久化）；危险地形动态 + 环境粒子 + 动态光；角色 8 朝向 × 12 帧（新增待机/攻击蓄力/倒地，`HERO_EXTRA` 派生）、签名微粒/残影/护盾、精英金冠、Boss 二阶段染色；房型地面纹章、章节道具（木箱/骨堆/蘑菇/树根/冰晶/霜罐/雪堆/黑曜石/火盆/焦骨/熔岩块）、墙面挂饰、前景遮挡层；`Effects` 死亡/拾取/脚步 VFX 分级；`assets/sprites_2x` 306 键（EPX 2× + 角色边缘补光）、`SpriteFactory` 2× 加载与逻辑尺寸、`world_view` 2× 地板/墙体/门洞缓存与 1920×1080 窗口覆盖。
+- **实测**：`test:guards` **146/146**；`test:runtime` **125/125**；`test:prop` 3000 层 0 违反；`qa:hero-art` **96/96 PASS**；`qa:sprites` **306 张 / 角色 12 帧 / 敌人 6 帧 PASS**；`qa:bridge` **13/13**；`web_smoke`/`web_test_x`/`web_char_select` 0 错误；1920×1080 与 960×540 真实 Chromium 截图 0 错误；`docs/art/screenshots/` 已更新为 1920×1080 实机图。
+- **不变/未做边界**：规则 `ruleset-p4-1`、内容 `content-p4-1`、快照 `snapshot-v6`/回放 `replay-v6` 与示例回放摘要不变；2× 角色/敌人由 EPX 合成（角色额外 6 帧为派生帧），敌人/Boss 仍 6 帧；`verify:p1 --web`、真实 GPU/音频 RMS、nightly、跨平台、真人试玩、实体手机未执行。

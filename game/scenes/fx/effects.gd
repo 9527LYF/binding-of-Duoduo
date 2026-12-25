@@ -53,10 +53,14 @@ func mud_splash(x: float, y: float) -> void:
 			0.5, Color(0.55, 0.40, 0.24), 2.0, 260.0)
 
 func sparkle_pickup(x: float, y: float) -> void:
-	for i in range(12):
-		var a := TAU * float(i) / 12.0
-		spawn_particle(x, y, cos(a) * 55.0, sin(a) * 55.0,
-			0.4, Color(1.0, 0.84, 0.42), 1.6, 0.0)
+	var n := 12 if SettingsStore.quality_level() <= 0 else 16
+	for i in range(n):
+		var a := TAU * float(i) / float(n) + 0.2
+		var sp := 44.0 + float(i % 3) * 14.0
+		var col := Color(1.0, 0.84, 0.42) if i % 2 == 0 else Color(1.0, 0.96, 0.78)
+		spawn_particle(x, y, cos(a) * sp, sin(a) * sp - 8.0,
+			0.38 + float(i % 2) * 0.08, col, 1.5 + float(i % 2) * 0.5, 0.0)
+	ring_wave(x, y, Color(1.0, 0.88, 0.52, 0.6))
 
 func puff(x: float, y: float) -> void:
 	for i in range(5):
@@ -133,11 +137,22 @@ func death_burst(x: float, y: float, color: Color = Color(0.95, 0.60, 0.72)) -> 
 	if not Config.QUALITY_ENABLED:
 		return
 	ring_wave(x, y, Color(1.0, 0.82, 0.42))
-	for i in range(9):
+	var ql := SettingsStore.quality_level()
+	if ql >= 1:
+		ring_wave(x, y, Color(color.r, color.g, color.b, 0.75))
+	var n := 9 if ql <= 0 else (13 if ql == 1 else 18)
+	for i in range(n):
 		var a := Rng.randf("presentation") * TAU
-		var s := Rng.frnd("presentation", 40.0, 130.0)
+		var s := Rng.frnd("presentation", 40.0, 145.0)
+		var pc := color if i % 3 != 0 else Color(1.0, 0.94, 0.78)
 		spawn_particle(x, y, cos(a) * s, sin(a) * s - 20.0,
-			0.34, color, 2.2, 220.0)
+			0.32 + float(i % 3) * 0.05, pc, 1.8 + float(i % 2) * 0.7, 220.0)
+	# 中心爆点光
+	_append_fx({
+		"x": x, "y": y, "vx": 0.0, "vy": 0.0, "life": 0.16, "max": 0.16,
+		"color": color, "size": 7.0 if ql >= 1 else 5.0, "grav": 0.0,
+		"glow": true, "kind": "glow",
+	})
 	puff(x, y)
 
 ## 泪弹撞墙：留下 2 秒左右的湿痕，并溅出几滴反方向水珠。
@@ -160,14 +175,20 @@ func wall_splat(x: float, y: float, ang: float) -> void:
 func step_dust(x: float, y: float, dir_x: float) -> void:
 	if not Config.QUALITY_ENABLED:
 		return
-	for i in range(2):
+	var theme := Floors.theme_for(GameState.floor)
+	var dust_col := Color(0.62, 0.58, 0.52)
+	if theme == 2:
+		dust_col = Color(0.80, 0.90, 0.98)
+	elif theme == 3:
+		dust_col = Color(0.95, 0.55, 0.28)
+	for i in range(2 if SettingsStore.quality_level() >= 1 else 1):
 		var a := Rng.frnd("presentation", -0.6, 0.6)
 		_append_fx({
 			"x": x - dir_x * 3.0, "y": y + 1.0,
 			"vx": -dir_x * Rng.frnd("presentation", 8.0, 22.0) + cos(a) * 6.0,
 			"vy": -6.0 - Rng.frnd("presentation", 0.0, 8.0),
-			"life": 0.30, "max": 0.30, "color": Color(0.62, 0.58, 0.52),
-			"size": 1.6, "grav": 20.0, "glow": false, "kind": "dust",
+			"life": 0.30, "max": 0.30, "color": dust_col,
+			"size": 1.6, "grav": 20.0, "glow": theme == 3, "kind": "dust",
 		})
 
 

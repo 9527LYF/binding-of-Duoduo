@@ -53,21 +53,21 @@ const pairs = [
   ['heroTangtang_0', 'heroJuanjuan_0'],
 ].map(([a, b]) => ({ pair: `${a} vs ${b}`, ratio: +diff(masks[a], masks[b]).toFixed(3) }));
 const silhouettesOK = pairs.every((p) => p.ratio > 0.10);
-// 6 帧互异：每个角色朝向的 0..5 帧剪影都必须不同（行走 4 帧 + 攻击 + 受击）。
+// 12 帧互异：每个角色朝向的 0..11 帧剪影都必须不同（行走 4 + 攻击 2 + 受击 1 + 待机 2 + 特殊/倒地 3）。
 const FRAME_BASES = ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF', 'heroTangtang', 'heroTangtangF'];
 const frameDiversity = {};
 let framesOK = true;
 for (const base of FRAME_BASES) {
   const set = new Set();
-  for (let f = 0; f < 6; f++) {
+  for (let f = 0; f < 12; f++) {
     const m = masks[`${base}_${f}`];
     if (!m) { set.add(`missing_${f}`); continue; }
     set.add(m.join(''));
   }
   frameDiversity[base] = set.size;
-  if (set.size !== 6 || !masks[`${base}_0`]) framesOK = false;
+  if (set.size !== 12 || !masks[`${base}_0`]) framesOK = false;
 }
-const pass = rows.every((r) => r.ok) && silhouettesOK && framesOK && rows.length === 48;
+const pass = rows.every((r) => r.ok) && silhouettesOK && framesOK && rows.length === 96;
 
 // 实际 PNG 放大对照图（不是 painter 重画），用于游戏外实看
 const S = 6, CW = 24 * S + 16, CH = 26 * S + 16;
@@ -96,6 +96,6 @@ fs.writeFileSync(path.join(SHOTS, 'hero_art_qa_report.json'), JSON.stringify({
 }, null, 2));
 for (const r of rows) console.log(`${r.key}: ${r.w}x${r.h} colors=${r.colors} semi=${r.semi} ${r.ok ? 'OK' : 'FAIL'}`);
 for (const p of pairs) console.log(`silhouette ${p.pair}: ${p.ratio}`);
-console.log('frame diversity (6/6 required):', FRAME_BASES.map((b) => `${b}=${frameDiversity[b]}`).join(' '));
+console.log('frame diversity (12/12 required):', FRAME_BASES.map((b) => `${b}=${frameDiversity[b]}`).join(' '));
 console.log('hero art QA:', pass ? 'PASS' : 'FAIL');
 process.exitCode = pass ? 0 : 1;

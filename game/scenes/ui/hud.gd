@@ -1051,8 +1051,9 @@ func _draw_select() -> void:
 		if tex == null:
 			continue
 		var sc := 2.7 + 1.5 * (1.0 - d)
-		var w := tex.get_width() * sc
-		var h := tex.get_height() * sc
+		var lsz := SpriteFactory.size_of(key + "_0")
+		var w := lsz.x * sc
+		var h := lsz.y * sc
 		var px := 480.0 + float(item["signed"]) * 236.0
 		var alpha := 0.4 + 0.6 * (1.0 - d)
 		var bob := sin(GameState.time * 2.2) * 2.2 if d < 0.5 else 0.0
@@ -1409,7 +1410,7 @@ func _draw_settings() -> void:
 			_txt("%d%%" % int(round(v * 100.0)), 636, y, 1.05, Color(1, 1, 1))
 		elif key == "quality":
 			var q := SettingsStore.quality()
-			var qcn := "高（光影/材质/粒子全开）" if q == "high" else ("中（调色/主要光效）" if q == "medium" else "低（纯像素基础）")
+			var qcn := "高（全开）" if q == "high" else ("中（标准）" if q == "medium" else "低（基础）")
 			_txt(qcn, 636, y, 0.95, Color(0.72, 1.0, 0.82) if q == "high" else (Color(0.85, 0.92, 1.0) if q == "medium" else Color(0.8, 0.72, 0.72)))
 		else:
 			var on := bool(cur.get(key, false))

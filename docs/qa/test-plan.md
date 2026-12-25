@@ -151,3 +151,11 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
   - Web/DOM：`web_smoke` 0 错误、`web_test_x` 标题/局内 X 测试模式日志与 0 错误；`qa:bridge` 13/13。
   - 截图：`docs/art/screenshots/` 11 张（主菜单/选角/新手提示/对局/暂停信息/暂停构筑/设置/档案 3 页/测试模式构筑页）。
 - 未执行：真人试玩（计划见 `docs/qa/playtest-plan.md`）、真实 GPU/音频 RMS 复跑、`verify:p1 --web` 200 局、nightly、跨平台、实体手机/移动端触控。
+
+## 11. P5 视觉升级 M1–M5（2026-12-25，表现层/资产）
+
+- 静态守卫 146 项（新增 P5-M1/P5-M2～M5：整数缩放、post_grade shader、画质档位、环境粒子/危险地形、12 帧角色、306 资产、2× 资产包/1920 窗口、场景道具/房型纹章/前景接线）。
+- 运行时 125 项保持全绿（unit 98、scene 12、prop 5、boss 7、perf 3）；规则/回放/摘要不变。
+- 资产 QA：`qa:hero-art` 96/96（12 帧/剪影/色数/四角）；`qa:sprites` 306 张（角色 12 帧、敌人 6 帧、27 组）、全整数缩放；`build_2x_assets.mjs` 306 键 2× 包。
+- 浏览器：`web_smoke`、`web_test_x`、`web_char_select`、`qa:bridge` 0 错误；1920×1080 与 960×540 截图 0 控制台错误；`docs/art/screenshots/` 更新为 1920 实机图；E2E 关键回归 `p4_mouse_ui` 通过（完整 18/18 见提交记录）。
+- 未验证：真实 GPU 帧率/音频 RMS、nightly、跨平台、真人试玩、实体手机。

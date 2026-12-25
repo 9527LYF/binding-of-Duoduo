@@ -640,12 +640,48 @@ function drawTangtang(c, w, h, frame, flip) {
 }
 
 const HERO = {};
+// 扩展帧 6..11：待机呼吸 2 帧（6/7）、攻击蓄力 2 帧（8/9）、受击/倒地 2 帧（10/11）。
+// 以现有 6 帧为底做确定性像素变换（不引入新颜色，保持 24×26 与透明四角）。
+const HERO_EXTRA = {
+  6: { src: 0, sy: 0.93, shear: 0.0, dx: 0, dy: 0 },
+  7: { src: 1, sy: 1.0, shear: 0.0, dx: 0, dy: 1 },
+  8: { src: 4, sy: 1.0, shear: 2.5, dx: 0, dy: 0 },
+  9: { src: 4, sy: 1.0, shear: -2.5, dx: 0, dy: 0 },
+  10: { src: 5, sy: 0.88, shear: -2.0, dx: -1, dy: 0 },
+  11: { src: 5, sy: 0.68, shear: 2.0, dx: 1, dy: 0 },
+};
+function deriveHero(painter, plan, flip, c, w, h) {
+  const t = canvas(w, h);
+  painter(t, w, h, plan.src, flip);
+  const sy = plan.sy || 1.0, shear = plan.shear || 0.0;
+  const dx0 = plan.dx || 0, dy0 = plan.dy || 0;
+  for (let y = 0; y < h; y++) {
+    const nyBase = h - 1 - (h - 1 - y) * sy;
+    for (let x = 0; x < w; x++) {
+      const si = (y * w + x) * 4;
+      if (!t.px[si + 3]) continue;
+      
+      const sheared = shear * (1 - y / Math.max(1, h - 1));
+      const nx = Math.round(x + dx0 + sheared);
+      const ny = Math.round(nyBase + dy0);
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const di = (ny * w + nx) * 4;
+      c.px[di] = t.px[si]; c.px[di + 1] = t.px[si + 1]; c.px[di + 2] = t.px[si + 2]; c.px[di + 3] = 255;
+    }
+  }
+}
 for (const [base, painter] of Object.entries({
   heroDuoduo: drawDuoduo, heroLandou: drawLandou, heroJuanjuan: drawJuanjuan, heroTangtang: drawTangtang,
 })) {
   for (const frame of [0, 1, 2, 3, 4, 5]) {
     HERO[`${base}_${frame}`] = (c, w, h) => painter(c, w, h, frame, false);
     HERO[`${base}F_${frame}`] = (c, w, h) => painter(c, w, h, frame, true);
+  }
+  for (const frame of Object.keys(HERO_EXTRA)) {
+    const plan = HERO_EXTRA[frame];
+    const f = Number(frame);
+    HERO[`${base}_${f}`] = (c, w, h) => deriveHero(painter, plan, false, c, w, h);
+    HERO[`${base}F_${f}`] = (c, w, h) => deriveHero(painter, plan, true, c, w, h);
   }
 }
 
@@ -792,7 +828,7 @@ const ROOM = {
 
 export const ART_TARGETS = {};
 for (const base of ['heroDuoduo', 'heroDuoduoF', 'heroLandou', 'heroLandouF', 'heroJuanjuan', 'heroJuanjuanF', 'heroTangtang', 'heroTangtangF']) {
-  for (const frame of [0, 1, 2, 3, 4, 5]) ART_TARGETS[`${base}_${frame}`] = [24, 26];
+  for (const frame of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) ART_TARGETS[`${base}_${frame}`] = [24, 26];
 }
 ART_TARGETS.doorClosed = [28, 60];
 ART_TARGETS.doorOpen = [28, 60];

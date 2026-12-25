@@ -101,3 +101,17 @@
 - 设置页：鼠标点击音量条按位置设值、点击开关行切换、点击返回；键盘操作保留。
 - 测试与验证：`P4-UI-01`（unit）、E2E `p4_mouse_ui`、guards 144/144、runtime 125/125（unit 98、scene 12、prop 5、boss 7、perf 3）、E2E 18/18、bridge 13/13、web_smoke/web_test_x/web_char_select 0 错误；截图更新 `docs/art/screenshots/`。
 - 缺陷闭环：BUG-0030（鼠标 UI/图鉴溢出）、BUG-0031（测试脚本中心点击误触主菜单）。
+
+---
+
+## P5 视觉升级追加（M1–M5，2026-12-25，规则/版本不变）
+
+用户要求按推荐决策完成 M1–M5（视觉计划：当前 960×540/3× 逻辑先做 M1–M4，M5 升 2× 渲染密度；角色左右翻转 + 12 帧；接受 shader + 画质档位；程序化为主生成底座）。已完成：
+
+- M1：ENEMY/TEAR 整数缩放；`post_grade` 章节调色/暗角/颗粒/热浪 shader；`SettingsStore.quality` 高/中/低；危险地形动态、章节环境粒子、动态光/泪弹拖光；粒子按画质分级。
+- M2：8 个角色朝向 × **12 帧**（待机 2/攻击蓄力 2/倒地 2 派生 + 原 6 帧），签名浮游微粒、残影、多层护盾、精英金冠、Boss 二阶段染色；`qa:hero-art` 96 帧 PASS。
+- M3：房型地面纹章（Boss/挑战/诅咒/牺牲/天使/恶魔/宝库/宝藏/商店/隐藏/精英）、章节道具（木箱/骨堆/蘑菇/树根、冰晶/霜罐/雪堆、黑曜石/火盆/焦骨/熔岩块）、墙面挂饰（藤蔓/冰棱/锁链/挂旗）、顶部前景遮挡层。
+- M4：`Effects` 死亡/拾取/脚步 VFX 强化与按章节着色；设置页画质行；角色/护盾/标题/图鉴保持鼠标可用。
+- M5：窗口覆盖 1920×1080；`assets/sprites_2x` 306 键（EPX 2× + 角色补光）；`SpriteFactory` 2× 加载与逻辑尺寸；地板/墙体/门洞/门框缓存 2× 烘焙；`docs/art/screenshots/` 全部更新为 1920×1080 实机截图。
+- 验证：`test:guards` **146/146**、`test:runtime` **125/125**、`test:prop` PASS、`qa:hero-art` **PASS（96/96）**、`qa:sprites` PASS（306 张/12 帧角色/6 帧敌人）、`qa:bridge` 13/13、`web_smoke`/`web_test_x`/`web_char_select` 0 错误、真实 Chromium 1920×1080/960×540 截图 0 错误。
+- 说明：规则/内容/快照/回放格式与摘要保持不变；2× 资产为 EPX/Scale2x + 边缘补光合成而非全手绘；敌人/Boss 仍 6 帧；未执行项（真人试玩、实体手机、真实 GPU/音频 RMS、`verify:p1 --web`、nightly、跨平台）沿用前文口径。

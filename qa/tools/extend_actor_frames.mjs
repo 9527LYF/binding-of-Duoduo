@@ -123,7 +123,7 @@ const heroRef = map['heroDuoduo_0'];
 if (!heroRef) throw new Error('缺少角色参考尺寸 heroDuoduo_0');
 
 for (const base of HERO_BASES) {
-  for (const frame of [0, 1, 2, 3, 4, 5]) {
+  for (const frame of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
     const key = `${base}_${frame}`;
     if (!ART_TARGETS[key]) throw new Error(`ART_TARGETS 缺少 ${key}`);
     if (frame < 2 && map[key]) continue;

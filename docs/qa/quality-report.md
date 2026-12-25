@@ -1,6 +1,6 @@
-# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + P4 四阶段改进）
+# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + P4 四阶段改进 + P5 视觉升级 M1–M5）
 
-> 报告日期：2026-12-25 ｜ 阶段：P1/P2 + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + **P4 四阶段改进** ｜ 当前版本 `0.7.0` / `ruleset-p4-1` / `content-p4-1` / `snapshot-v6` / `digest-v6` / `replay-v6`。**当前权威实测见 §16（P4）；§14 为 P3-L 历史；§13 为 P3 完整版历史（`ruleset-p3-5`），§12 为 GitHub Actions 远端 CI 修复记录，§11 为 Boss 阵容扩展历史（`ruleset-p3-4`），§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3-L 新增隐藏角色糖糖、宝库房、雷暴套装、凶暴房间词缀，并补齐 E2E-09～13、独立协同/被动断言与诅咒房进入支付场景；本轮 guards 135/135、runtime 110/110、sprites 246 张/27 组、hero-art 48/48、只读 Bridge 13/13。深层模式、AI 失败分诊、真人试玩/平衡与批量仿真重跑本轮未做，明确列为未验证。
+> 报告日期：2026-12-25 ｜ 阶段：P1/P2 + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + P4 四阶段改进 + **P5 视觉升级 M1–M5** ｜ 当前版本 `0.7.0` / `ruleset-p4-1` / `content-p4-1` / `snapshot-v6` / `digest-v6` / `replay-v6`（P5 仅表现层/资产，规则与格式未变）。**当前权威实测见 §17（P5）与 §16（P4）；§14 为 P3-L 历史；§13 为 P3 完整版历史（`ruleset-p3-5`），§12 为 GitHub Actions 远端 CI 修复记录，§11 为 Boss 阵容扩展历史（`ruleset-p3-4`），§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3-L 新增隐藏角色糖糖、宝库房、雷暴套装、凶暴房间词缀，并补齐 E2E-09～13、独立协同/被动断言与诅咒房进入支付场景；本轮 guards 135/135、runtime 110/110、sprites 246 张/27 组、hero-art 48/48、只读 Bridge 13/13。深层模式、AI 失败分诊、真人试玩/平衡与批量仿真重跑本轮未做，明确列为未验证。
 
 ## 1. 被测对象与环境
 
@@ -555,3 +555,37 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - **移动端不支持**：当前只面向桌面键盘/鼠标/手柄；未做虚拟摇杆/触屏按键/实体手机真机；手机竖屏视口仅用于截图检查，不作为可玩性验证。
 - **未复跑/未验证**：`verify:p1 --web` 的 200 局历史验收、真实 GPU（D3D11）与 Web 音频 RMS 本轮未重跑（历史结果见 §9/§12，不能当作 P4 复跑结果）；nightly 远端 CI 未验证；跨平台确定性未验证；实体手机/人耳听感/录屏演示未做。
 - **观察项**：无头退出偶发 ObjectDB leak WARNING（BUG-0011，不影响退出码）；标题页 headless D3D11 rAF 低帧率（BUG-0014）未定位；`docs/art/presentation/` 的封面/主菜单/选角图是更早的手绘风格设计稿，当前实机截图见 `docs/art/screenshots/`。
+
+---
+
+## 17. P5 视觉升级 M1–M5 实测（2026-12-25，表现层 / 资产 / 输出分辨率，规则与格式不变）
+
+### 17.1 完成范围
+
+- **M1 快速视觉收益**：`ENEMY_SCALE=4.0`、`TEAR_SCALE=4.0`（整数像素缩放，artifact QA 检查全整数）；新增 `game/shaders/post_grade.gdshader`（三章 shadow/mid/high 染色、对比/饱和、暗角、轻颗粒、熔核热浪、濒死/受击红晕；`_setup_post/_update_post` 全屏 ColorRect，仅 WorldView 层、HUD 在上层不受影响）；`SettingsStore.quality`（high/medium/low，持久化 `user://settings.json`、设置页可选/可点击）；`world_view` 危险地形动态（泥泡/冰闪/熔岩脉动/气泡）、章节环境粒子（浮尘/飘雪/余烬）、动态光（熔岩光池/泪弹拖光/角色主色晕，按画质分级）；`Effects._particle_cap` 粒子按画质 150/300/460。
+- **M2 角色/敌人/Boss**：8 个角色朝向各扩至 **12 帧**（0..3 行走 / 4 攻击 / 5 受击 / 6–7 待机呼吸 / 8–9 攻击蓄力 / 10–11 倒地；`HERO_EXTRA` 在 `icon_art.mjs` 基于现有 24×26 调色板确定性派生，`_player_frame` 接入待机/攻击/倒地分支）；角色签名浮游微粒（四角色不同形状）、狂暴/闪现残影、多层护盾气泡；精英改为金冠+宝石绘制；Boss 二阶段暖红染色叠加既有二阶段光环/读招/核心机制；`qa:hero-art` 升级为 96 帧（8 朝向 × 12 帧全互异、24×26、≤32 色、四角透明、剪影差异不变）；`extend_actor_frames.mjs` 生成角色 12 帧基线。
+- **M3 场景与材质**：`_draw_room_dressing` 房型地面纹章（Boss/挑战/诅咒/牺牲/天使/恶魔/宝库/宝藏/商店/隐藏/精英，含旋转符文、五芒、羽翼、星环、铜币地毯与遮阳棚）；`_prop_layout/_draw_room_props` 章节道具（泥沼：木箱/骨堆/蘑菇/树根；霜铃：冰晶/霜罐/雪堆/冰晶；熔核：黑曜石/火盆/焦骨/熔岩块，沿墙确定性摆放、带投影/微动效）；`_draw_wall_decor` 墙面挂饰（藤蔓/冰棱/锁链 + Boss/挑战/交易/宝库挂旗）；`_draw_foreground` 顶部前景遮挡层（藤蔓/冰棱/锁链压在角色上层）。
+- **M4 VFX/画质/交互**：`Effects` 强化死亡爆裂（双环+中心闪点+按画质 9/13/18 碎片）与拾取火花（16 粒子+光环）；脚步尘土按章节着色（泥尘/霜尘/余烬）；设置页新增画质行（鼠标点击/键盘 ←→ 循环）；`_panel_frame`/图标/阴影/护盾等既有 UI 与场景统一铜金暗色。
+- **M5 2× 渲染密度**：项目窗口覆盖 `1920×1080`（`window_width_override`/`window_height_override`，可缩放；逻辑画布仍 960×540，HUD/输入/E2E 坐标不变）；`qa/tools/build_2x_assets.mjs` 从 `sprites_hd` 生成 **`assets/sprites_2x` 306 键**（EPX/Scale2x 2× 像素提升 + 角色/敌人/Boss 外沿左上补光/右下压暗），`SpriteFactory` 在 `RENDER_DENSITY=2` 时加载并提供逻辑 `size_of`/`pixel_size_of`/`density`；`world_view` 的 `_floor_bg`、`_room_shell`、门洞 EPX、`_door_base` 全部按 2× 缓存烘焙（地板/墙 32px 缓存格、2× 细节裂纹/苔藓/水洼/砂砾/砖缝、2× 角石/墙脚），绘制逻辑坐标不变。
+- **边界**：所有新增均为表现层/资产/设置，**不改变玩法规则、快照、摘要、回放格式与示例回放**；`Controls` 鼠标逻辑未改；`sprites_2x`/HD/基线索引均已入库。
+
+### 17.2 本机实测
+
+| 检查 | 命令 | 实测 |
+|---|---|---|
+| 静态守卫 | `npm run test:guards` | **146/146 OK**（新增 P5-M1 与 P5-M2～M5 静态检查：整数缩放/着色器/画质档位/环境粒子/动态光/12 帧/306 资产/2× 包/1920 窗口/场景函数接线） |
+| 无头运行时 | `npm run test:runtime` | **125/125**（unit 98、scene 12、prop 5、boss 7、perf 3），0 引擎错误（表现层不影响逻辑/回放） |
+| 属性 | `npm run test:prop` | PASS：500 种子 × 6 层 = 3000 层 0 违反 |
+| 角色 QA | `npm run qa:hero-art` | **PASS**：96 帧（8 朝向 × 12 帧全互异）、24×26、≤32 色、semi=0、四角透明、剪影差异 >0.10 |
+| 精灵 QA | `npm run qa:sprites` | **PASS**：306 张（基线+HD 各 306）；27 组（角色 12 帧 / 敌人 6 帧）；48 个池道具图标；全整数缩放；HUD 缩放 0 非整数 |
+| 2× 资产包 | `node qa/tools/build_2x_assets.mjs` | 306 键 → `assets/sprites_2x/sprites.json`；物理尺寸 = HD × 2；角色/敌人/Boss 加边缘补光 |
+| 浏览器启动（1920×1080 与 960×540） | 真实 Chromium headless 截图 | 两分辨率均 0 控制台错误；1920×1080 下 2× 角色/Boss/地砖/门洞/道具清晰，1920 截图归档 `docs/art/screenshots/`（标题/选角/新手提示/对局/暂停/设置/档案三页/测试构筑） |
+| Web 构建 / Bridge | `npm run build:web` / `build:web:qa` / `qa:bridge` | 两套构建成功；`qa:bridge` **13/13 PASS**；`web_smoke`/`web_test_x`/`web_char_select` 0 控制台错误 |
+| E2E | `npm run test:e2e` | 待最终干净构建复跑（见提交记录/README 状态表；`p4_mouse_ui` 已在 M5 构建上通过） |
+
+### 17.3 已知限制
+
+- 2× 资产由 EPX/Scale2x + 边缘补光从 HD 合成（非重新手绘全部细节）；角色 12 帧中的 6..11 为确定性派生帧（待机/蓄力/倒地），敌人/Boss 仍为 6 帧。
+- 无头/960 视口下 2× 资产按半分辨率采样，极细像素可能与 1920 输出略有差异；原生窗口已设 1920×1080 覆盖且可缩放。
+- `verify:p1 --web` 200 局、真实 GPU/音频 RMS、nightly、跨平台确定性、真人试玩、实体手机触控仍按前文口径未执行/未验证。
+- M5 仅提升渲染分辨率与表现细节，不改逻辑坐标与 HUD 布局命中矩形；旧 `docs/art/presentation` 设计稿仍为历史素材，不作当前界面依据。

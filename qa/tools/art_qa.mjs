@@ -138,7 +138,8 @@ const actorFrameIssues = [];
 const actorFrameDiversity = {};
 for (const base of ACTOR_BASES) {
   const hashes = new Set();
-  for (let f = 0; f < 6; f++) {
+  const frameCount = base.startsWith('hero') ? 12 : 6;
+  for (let f = 0; f < frameCount; f++) {
     const key = `${base}_${f}`;
     const meta = map[key];
     if (!meta || !fs.existsSync(path.join(SPR, meta.file))) { actorFrameIssues.push(`${key}:missing`); continue; }
@@ -149,7 +150,7 @@ for (const base of ACTOR_BASES) {
     if (m.opaque === 0) actorFrameIssues.push(`${key}:empty`);
   }
   actorFrameDiversity[base] = hashes.size;
-  if (hashes.size !== 6) actorFrameIssues.push(`${base}:unique=${hashes.size}`);
+  if (hashes.size !== frameCount) actorFrameIssues.push(`${base}:unique=${hashes.size}/${frameCount}`);
 }
 const actorFramesOK = actorFrameIssues.length === 0;
 
@@ -305,7 +306,7 @@ const report = {
   badHudDrawScales: badScales,
   seed: { file: 'seed_hud_heart_full.png', ...seedM, pass: seedPass },
   contactSheet: { file: 'contact_sheet.png', w: sheet.w, h: sheet.h, zoom: ZOOM, darkBG: BG_DARK, floorBG: BG_FLOOR, picked },
-  actorFrames: { pass: actorFramesOK, bases: ACTOR_BASES.length, framesPerBase: 6, unique: actorFrameDiversity, issues: actorFrameIssues },
+  actorFrames: { pass: actorFramesOK, bases: ACTOR_BASES.length, heroFrames: 12, enemyFrames: 6, unique: actorFrameDiversity, issues: actorFrameIssues },
 };
 fs.writeFileSync(path.join(OUT, 'pixel_qa_report.json'), JSON.stringify(report, null, 2));
 
@@ -320,6 +321,6 @@ console.log('缩放常量:', scales.map((s) => `${s.name}=${s.value}${s.integer 
 console.log(`HUD _icon 可解析 ${drawScales.length} 处，非整数倍/失比 ${badScales.length} 处`);
 for (const d of badScales.slice(0, 8)) console.log(`  - ${d.key}: ${d.src} -> ${d.draw} (rx=${d.rx} ry=${d.ry})`);
 console.log(`种子资产: 16x16 色数=${seedM.colors} alphaLevels=${seedM.alphaLevels} semi=${seedM.semi} -> ${seedPass ? 'PASS' : 'FAIL'}`);
-console.log(`角色/敌人 6 帧序列: ${ACTOR_BASES.length} 组 × 6 帧 -> ${actorFramesOK ? 'PASS' : 'FAIL ' + actorFrameIssues.slice(0, 6).join(',')}`);
+console.log(`角色(12 帧)/敌人(6 帧)序列: ${ACTOR_BASES.length} 组 -> ${actorFramesOK ? 'PASS' : 'FAIL ' + actorFrameIssues.slice(0, 6).join(',')}`);
 console.log(`输出目录: ${OUT}`);
 process.exitCode = actorFramesOK ? 0 : 1;

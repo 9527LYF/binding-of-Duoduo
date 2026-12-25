@@ -1288,5 +1288,245 @@
     "file": "itemIcons_greedy.png",
     "w": 14,
     "h": 14
+  },
+  "heroDuoduo_6": {
+    "file": "heroDuoduo_6.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduo_7": {
+    "file": "heroDuoduo_7.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduo_8": {
+    "file": "heroDuoduo_8.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduo_9": {
+    "file": "heroDuoduo_9.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduo_10": {
+    "file": "heroDuoduo_10.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduo_11": {
+    "file": "heroDuoduo_11.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_6": {
+    "file": "heroDuoduoF_6.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_7": {
+    "file": "heroDuoduoF_7.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_8": {
+    "file": "heroDuoduoF_8.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_9": {
+    "file": "heroDuoduoF_9.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_10": {
+    "file": "heroDuoduoF_10.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroDuoduoF_11": {
+    "file": "heroDuoduoF_11.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_6": {
+    "file": "heroLandou_6.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_7": {
+    "file": "heroLandou_7.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_8": {
+    "file": "heroLandou_8.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_9": {
+    "file": "heroLandou_9.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_10": {
+    "file": "heroLandou_10.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandou_11": {
+    "file": "heroLandou_11.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_6": {
+    "file": "heroLandouF_6.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_7": {
+    "file": "heroLandouF_7.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_8": {
+    "file": "heroLandouF_8.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_9": {
+    "file": "heroLandouF_9.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_10": {
+    "file": "heroLandouF_10.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroLandouF_11": {
+    "file": "heroLandouF_11.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_6": {
+    "file": "heroJuanjuan_6.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_7": {
+    "file": "heroJuanjuan_7.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_8": {
+    "file": "heroJuanjuan_8.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_9": {
+    "file": "heroJuanjuan_9.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_10": {
+    "file": "heroJuanjuan_10.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuan_11": {
+    "file": "heroJuanjuan_11.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_6": {
+    "file": "heroJuanjuanF_6.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_7": {
+    "file": "heroJuanjuanF_7.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_8": {
+    "file": "heroJuanjuanF_8.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_9": {
+    "file": "heroJuanjuanF_9.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_10": {
+    "file": "heroJuanjuanF_10.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroJuanjuanF_11": {
+    "file": "heroJuanjuanF_11.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtang_6": {
+    "file": "heroTangtang_6.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtang_7": {
+    "file": "heroTangtang_7.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtang_8": {
+    "file": "heroTangtang_8.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtang_9": {
+    "file": "heroTangtang_9.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtang_10": {
+    "file": "heroTangtang_10.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtang_11": {
+    "file": "heroTangtang_11.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtangF_6": {
+    "file": "heroTangtangF_6.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtangF_7": {
+    "file": "heroTangtangF_7.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtangF_8": {
+    "file": "heroTangtangF_8.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtangF_9": {
+    "file": "heroTangtangF_9.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtangF_10": {
+    "file": "heroTangtangF_10.png",
+    "w": 24,
+    "h": 26
+  },
+  "heroTangtangF_11": {
+    "file": "heroTangtangF_11.png",
+    "w": 24,
+    "h": 26
   }
 }

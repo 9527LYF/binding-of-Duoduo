@@ -4,16 +4,23 @@ extends Node
 
 const BASE_DIR := "res://assets/sprites/"
 const HD_DIR := "res://assets/sprites_hd/"
+const HD2_DIR := "res://assets/sprites_2x/"
 var _dir := BASE_DIR
+var _density: int = 1
 var _index: Dictionary = {}
 var _cache: Dictionary = {}
 
 func _ready() -> void:
 	if Config.QUALITY_ENABLED and Config.QUALITY_HD_SPRITES:
-		var hd := FileAccess.open(HD_DIR + "sprites.json", FileAccess.READ)
-		if hd != null:
-			hd.close()
-			_dir = HD_DIR
+		if Config.RENDER_DENSITY >= 2 and FileAccess.file_exists(HD2_DIR + "sprites.json"):
+			_dir = HD2_DIR
+			_density = Config.RENDER_DENSITY
+		else:
+			var hd := FileAccess.open(HD_DIR + "sprites.json", FileAccess.READ)
+			if hd != null:
+				hd.close()
+				_dir = HD_DIR
+				_density = 1
 	var f := FileAccess.open(_dir + "sprites.json", FileAccess.READ)
 	if f == null and _dir != BASE_DIR:
 		_dir = BASE_DIR
@@ -45,11 +52,24 @@ func tex(key: String) -> Texture2D:
 func frame(key: String, i: int) -> Texture2D:
 	return tex("%s_%d" % [key, i])
 
+## 返回逻辑尺寸（世界/UI 逻辑像素）；2× 资产包物理尺寸是逻辑尺寸的 RENDER_DENSITY 倍。
 func size_of(key: String) -> Vector2:
 	if not _index.has(key):
 		return Vector2.ZERO
 	var entry: Dictionary = _index[key]
+	return Vector2(float(entry.get("w", 0)) / float(_density), float(entry.get("h", 0)) / float(_density))
+
+func pixel_size_of(key: String) -> Vector2:
+	if not _index.has(key):
+		return Vector2.ZERO
+	var entry: Dictionary = _index[key]
 	return Vector2(float(entry.get("w", 0)), float(entry.get("h", 0)))
+
+func density() -> int:
+	return _density
+
+func uses_2x() -> bool:
+	return _density >= 2 and _dir == HD2_DIR
 
 func floor_tile(floor_n: int, variant: int) -> Texture2D:
 	return tex("floorThemes_%d_floorVars_%d" % [floor_n, int(clampi(variant, 0, 3))])
