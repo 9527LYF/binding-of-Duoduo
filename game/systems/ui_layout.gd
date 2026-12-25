@@ -84,13 +84,13 @@ static func archive_ending_rect(i: int) -> Rect2:
 	return Rect2(116.0 + float(i) * 242.0, 432.0, 236.0, 44.0)
 
 # ---------------- 设置 ----------------
-const SETTINGS_ROW_COUNT := 7
+const SETTINGS_ROW_COUNT := 8
 
 static func settings_row_rect(i: int) -> Rect2:
-	return Rect2(254.0, 132.0 + float(i) * 38.0 - 5.0, 452.0, 30.0)
+	return Rect2(254.0, 120.0 + float(i) * 34.0 - 5.0, 452.0, 28.0)
 
 static func settings_bar_rect(i: int) -> Rect2:
-	return Rect2(470.0, 132.0 + float(i) * 38.0 + 2.0, 150.0, 12.0)
+	return Rect2(470.0, 120.0 + float(i) * 34.0 + 2.0, 150.0, 12.0)
 
 static func settings_row_at(pos: Vector2) -> int:
 	for i in range(SETTINGS_ROW_COUNT):

@@ -25,6 +25,9 @@ var _boss_intro_at := -99.0
 var _boss_phase_at := -99.0
 var _boss_dead_at := -99.0
 var _boss_fx_pos := Vector2.ZERO
+var _post_rect: ColorRect = null
+var _post_mat: ShaderMaterial = null
+var _lava_centers: Array = []
 
 const DOOR_PAD_X := 4.0
 const DOOR_PAD_TOP := 4.0
@@ -32,6 +35,7 @@ const DOOR_PAD_BOTTOM := 4.0
 const DOOR_DRAW_SCALE := 1.0
 
 func _ready() -> void:
+	_setup_post()
 	var res := Config.QUALITY_GLOW_RES if Config.QUALITY_ENABLED else 96
 	_glow = _radial_tex(res, Color(1, 1, 1, 0.92), Color(1, 1, 1, 0.0))
 	_trail_glow = _radial_tex(32, Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.0))
@@ -51,6 +55,55 @@ func _ready() -> void:
 		EventBus.boss_killed.connect(_on_boss_killed)
 	if not EventBus.state_changed.is_connected(_on_state_changed):
 		EventBus.state_changed.connect(_on_state_changed)
+
+func _setup_post() -> void:
+	if _post_rect != null:
+		return
+	var sh: Shader = load("res://shaders/post_grade.gdshader")
+	if sh == null:
+		return
+	_post_mat = ShaderMaterial.new()
+	_post_mat.shader = sh
+	_post_rect = ColorRect.new()
+	_post_rect.name = "PostGrade"
+	_post_rect.position = Vector2.ZERO
+	_post_rect.size = Vector2(Config.CANVAS_W, Config.CANVAS_H)
+	_post_rect.color = Color(1, 1, 1, 1)
+	_post_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_post_rect.material = _post_mat
+	_post_rect.z_index = 0
+	add_child(_post_rect)
+
+func _update_post() -> void:
+	if _post_rect == null or _post_mat == null:
+		return
+	var ql := SettingsStore.quality_level()
+	var show := ql >= 1 and not GameState.room.is_empty() \
+		and GameState.state != GameState.ST_TITLE and GameState.state != GameState.ST_SELECT
+	_post_rect.visible = show
+	if not show:
+		return
+	var theme := Floors.theme_for(GameState.floor)
+	var g: Dictionary = Config.THEME_GRADES.get(theme, Config.THEME_GRADES[1])
+	_post_mat.set_shader_parameter("shadow_tint", g["shadow"])
+	_post_mat.set_shader_parameter("mid_tint", g["mid"])
+	_post_mat.set_shader_parameter("high_tint", g["high"])
+	_post_mat.set_shader_parameter("contrast", float(g.get("contrast", 1.05)))
+	_post_mat.set_shader_parameter("saturation", float(g.get("sat", 1.04)))
+	_post_mat.set_shader_parameter("vignette", 0.36 if ql >= 2 else 0.24)
+	_post_mat.set_shader_parameter("grain", 0.028 if ql >= 2 else 0.016)
+	_post_mat.set_shader_parameter("bloom_lift", 0.10 if ql >= 2 else 0.04)
+	_post_mat.set_shader_parameter("heat", float(g.get("heat", 0.0)) if ql >= 2 else 0.0)
+	var p: Dictionary = GameState.player
+	var red := 0.0
+	if not p.is_empty():
+		var hp_half := int(p.get("redHp", 0)) + int(p.get("soulHp", 0))
+		if hp_half <= 2 and GameState.state == GameState.ST_PLAY:
+			red = 0.22 + 0.14 * sin(GameState.time * 5.0)
+		if float(p.get("flashHit", 0.0)) > 0.0:
+			red = maxf(red, clampf(float(p["flashHit"]) / 0.25, 0.0, 1.0) * 0.55)
+	_post_mat.set_shader_parameter("flash_red", red)
+	_post_mat.set_shader_parameter("fade_black", 0.0)
 
 func _on_state_changed(_from: String, to: String) -> void:
 	if to == GameState.ST_TITLE or to == GameState.ST_SELECT:
@@ -214,8 +267,11 @@ func _draw() -> void:
 	if GameState.state == GameState.ST_TITLE or GameState.state == GameState.ST_SELECT \
 			or GameState.room.is_empty():
 		return
+	_update_post()
+	_lava_centers.clear()
 	_draw_tiles()
 	_draw_room_markings()
+	_draw_ambient()
 	_draw_room_ao()
 	_draw_decals()
 	_draw_door_hints()
@@ -845,6 +901,10 @@ func _draw_tiles() -> void:
 					draw_texture_rect(overlay, Rect2(s.x, s.y, tile_px, tile_px), false)
 				elif t == Config.G_ICE or t == Config.G_LAVA:
 					_draw_special_tile(t, Rect2(s.x, s.y, tile_px, tile_px), c, r)
+				if t == Config.G_LAVA:
+					_lava_centers.append(Vector2(c * Config.TILE + Config.TILE * 0.5, r * Config.TILE + Config.TILE * 0.5))
+				if t == Config.G_MUD or t == Config.G_ICE or t == Config.G_LAVA:
+					_draw_hazard_anim(t, Rect2(s.x, s.y, tile_px, tile_px), c, r)
 	else:
 		var bg := _floor_bg(floor_n, dv, cols, rows)
 		if bg != null:
@@ -866,7 +926,88 @@ func _draw_tiles() -> void:
 					draw_texture_rect(overlay, Rect2(s.x, s.y, tile_px, tile_px), false)
 				elif t == Config.G_ICE or t == Config.G_LAVA:
 					_draw_special_tile(t, Rect2(s.x, s.y, tile_px, tile_px), c, r)
+				if t == Config.G_LAVA:
+					_lava_centers.append(Vector2(c * Config.TILE + Config.TILE * 0.5, r * Config.TILE + Config.TILE * 0.5))
+				if t == Config.G_MUD or t == Config.G_ICE or t == Config.G_LAVA:
+					_draw_hazard_anim(t, Rect2(s.x, s.y, tile_px, tile_px), c, r)
 	_draw_doors()
+
+## 危险地形动态层（泥泡/冰闪/熔岩脉动），纯表现，低画质跳过。
+func _draw_hazard_anim(t: int, rect: Rect2, c: int, r: int) -> void:
+	if SettingsStore.quality_level() <= 0:
+		return
+	var x := rect.position.x
+	var y := rect.position.y
+	var w := rect.size.x
+	var h := rect.size.y
+	var tm := GameState.time
+	var ql := SettingsStore.quality_level()
+	if t == Config.G_MUD:
+		if (c * 3 + r * 5) % 3 == 0:
+			var ph := fposmod(tm * 0.55 + float((c * 17 + r * 31) % 10) * 0.12, 1.6)
+			if ph < 0.9:
+				var rr := 2.0 + ph * 5.0
+				var a := (1.0 - ph / 0.9) * 0.55
+				draw_arc(Vector2(x + w * 0.5, y + h * 0.55), rr, 0.0, TAU, 12,
+					Color(0.85, 0.72, 0.48, a), 1.5)
+				draw_circle(Vector2(x + w * 0.5, y + h * 0.55), 1.6, Color(1.0, 0.92, 0.7, a * 0.8))
+	elif t == Config.G_ICE:
+		var shimmer := 0.5 + 0.5 * sin(tm * 2.2 + float(c) * 0.8 + float(r) * 1.3)
+		draw_line(Vector2(x + w * 0.18, y + h * 0.32), Vector2(x + w * 0.56, y + h * 0.18),
+			Color(1.0, 1.0, 1.0, 0.08 + 0.20 * shimmer), 1.5)
+		if ql >= 2 and (c + r) % 2 == 0:
+			var tw := 0.5 + 0.5 * sin(tm * 3.7 + float(c * 3 + r))
+			var sp := Vector2(x + w * (0.25 + 0.5 * float((c * 7 + r * 3) % 5) / 4.0),
+				y + h * (0.25 + 0.5 * float((c + r * 5) % 4) / 3.0))
+			_draw_sparkle(sp, 4.5 + 2.0 * tw, Color(0.9, 0.98, 1.0, 0.55 * tw))
+	elif t == Config.G_LAVA:
+		var pulse := 0.5 + 0.5 * sin(tm * 2.6 + float(c) * 0.9 + float(r) * 1.1)
+		draw_rect(Rect2(x + w * 0.16, y + h * 0.16, w * 0.68, h * 0.68),
+			Color(1.0, 0.48, 0.16, 0.06 + 0.10 * pulse))
+		for bi in range(2 if ql >= 2 else 1):
+			var ph2 := fposmod(tm * (0.55 + 0.2 * float(bi)) + float((c * 5 + r * 7 + bi * 3) % 9) * 0.17, 1.3)
+			if ph2 < 0.8:
+				var bx := x + w * (0.3 + 0.4 * float((c + bi * 2 + r) % 3) / 2.0)
+				var by := y + h * 0.75 - ph2 * h * 0.55
+				var ba := (1.0 - ph2 / 0.8) * 0.85
+				draw_circle(Vector2(bx, by), 1.5 + ph2 * 2.6, Color(1.0, 0.62, 0.22, ba))
+				draw_circle(Vector2(bx - 0.8, by - 0.8), 1.0, Color(1.0, 0.9, 0.55, ba * 0.8))
+
+func _draw_sparkle(sp: Vector2, size: float, col: Color) -> void:
+	draw_rect(Rect2(sp.x - size * 0.5, sp.y - 1.0, size, 2.0), col)
+	draw_rect(Rect2(sp.x - 1.0, sp.y - size * 0.5, 2.0, size), col)
+
+## 章节环境粒子：泥沼浮尘 / 霜铃飘雪 / 熔核余烬（屏幕空间、纯时间函数，低画质关闭/减半）。
+func _draw_ambient() -> void:
+	var ql := SettingsStore.quality_level()
+	if ql <= 0 or GameState.state != GameState.ST_PLAY:
+		return
+	var theme := Floors.theme_for(GameState.floor)
+	var base_n := 20 if theme == 1 else (34 if theme == 2 else 28)
+	var n := base_n if ql >= 2 else int(base_n * 0.5)
+	var top := float(Config.HUD_H)
+	var h := float(Config.CANVAS_H) - top - 6.0
+	var tm := GameState.time
+	for i in range(n):
+		var seed := float(i) * 91.71
+		var dir := -1.0 if theme == 2 else 1.0
+		var spd := (7.0 + float(i % 5) * 2.4) if theme != 3 else (14.0 + float(i % 4) * 4.0)
+		var x := fposmod(seed * 1.37 + tm * spd * dir + sin(tm * 0.7 + seed) * 8.0, float(Config.CANVAS_W) + 8.0) - 4.0
+		var y := top + fposmod(seed * 0.79 + tm * spd * (1.0 if theme != 3 else -1.1), h)
+		var tw := 0.5 + 0.5 * sin(tm * 1.9 + seed * 0.13)
+		if theme == 1:
+			draw_rect(Rect2(roundf(x), roundf(y), 2.0, 2.0),
+				Color(1.0, 0.86, 0.56, (0.08 + 0.16 * tw) * (1.0 if ql >= 2 else 0.7)))
+		elif theme == 2:
+			var a2 := 0.28 + 0.34 * tw
+			draw_rect(Rect2(roundf(x), roundf(y), 2.5, 2.5), Color(0.86, 0.95, 1.0, a2))
+			if i % 4 == 0:
+				draw_rect(Rect2(roundf(x + 3.0), roundf(y - 2.0), 1.5, 1.5), Color(1.0, 1.0, 1.0, a2 * 0.7))
+		else:
+			var a3 := 0.25 + 0.5 * tw
+			draw_rect(Rect2(roundf(x), roundf(y), 2.2, 2.2), Color(1.0, 0.55 + 0.2 * tw, 0.18, a3))
+			if ql >= 2 and i % 3 == 0:
+				draw_rect(Rect2(roundf(x - 2.0), roundf(y + 2.0), 1.5, 1.5), Color(1.0, 0.82, 0.4, a3 * 0.55))
 
 ## 冰面 / 熔岩的程序化地块覆盖（无外部贴图，纯 draw 调用；位置由格子决定，纯表现）。
 func _draw_special_tile(t: int, rect: Rect2, c: int, r: int) -> void:
@@ -1957,3 +2098,28 @@ func _draw_lights() -> void:
 		if right > 0.0:
 			draw_rect(Rect2(rect.end.x, top, right, rect.size.y), black)
 		draw_texture_rect(_dark_mask, rect, false)
+	# ---- P5 动态光：熔岩脉动 / 泪弹拖光 / 角色主色晕（按画质分级） ----
+	var ql := SettingsStore.quality_level()
+	if ql >= 1 and _glow != null:
+		var qf := 1.0 if ql >= 2 else 0.55
+		if not _lava_centers.is_empty():
+			var lim := mini(_lava_centers.size(), 12 if ql >= 2 else 5)
+			for li in range(lim):
+				var lc := _screen(float(_lava_centers[li].x), float(_lava_centers[li].y))
+				var lr := 54.0 + 8.0 * sin(GameState.time * 3.2 + float(li) * 1.7)
+				draw_circle(Vector2(lc.x, lc.y), lr * 0.16, Color(1.0, 0.5, 0.18, 0.10 * qf))
+				draw_texture_rect(_glow, Rect2(lc.x - lr, lc.y - lr, lr * 2.0, lr * 2.0),
+					false, Color(1.0, 0.45, 0.16, 0.26 * qf))
+		if ql >= 2:
+			var accent := _hero_accent()
+			var pt := 0
+			for tt in GameState.tears:
+				if pt >= 10:
+					break
+				var ts := _screen(float(tt["x"]), float(tt["y"]))
+				draw_texture_rect(_trail_glow, Rect2(ts.x - 22.0, ts.y - 22.0, 44.0, 44.0),
+					false, Color(accent.r, accent.g, accent.b, 0.18))
+				pt += 1
+			var ps2 := _screen(float(p["x"]), float(p["y"]) - 4.0)
+			draw_texture_rect(_glow, Rect2(ps2.x - 78.0, ps2.y - 78.0, 156.0, 156.0),
+				false, Color(accent.r, accent.g, accent.b, 0.10))

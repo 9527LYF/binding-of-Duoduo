@@ -832,6 +832,21 @@ add('P4 鼠标 UI：主菜单/选角/档案图鉴/设置布局与鼠标输入接
 	&& enemies.includes('const CN_NAMES') && enemies.includes('const BEHAVIOR_DESC'),
 	'mouse UI: title/select/archive/gallery/settings + enemy CN names');
 
+add('P5-M1：整数像素缩放 / 章节调色 shader / 画质档位 / 环境粒子与动态光源',
+	/const ENEMY_SCALE := 4\.0/.test(cfg) && /const TEAR_SCALE := 4\.0/.test(cfg)
+	&& cfg.includes('const RENDER_DENSITY := 2') && cfg.includes('const THEME_GRADES :=')
+	&& fs.existsSync(path.join(REPO_ROOT, 'game/shaders/post_grade.gdshader'))
+	&& world.includes('func _setup_post') && world.includes('res://shaders/post_grade.gdshader')
+	&& world.includes('func _update_post') && world.includes('func _draw_ambient')
+	&& world.includes('func _draw_hazard_anim') && world.includes('_lava_centers')
+	&& world.includes('hint_screen_texture')
+	&& fs.readFileSync(path.join(REPO_ROOT, 'game/shaders/post_grade.gdshader'), 'utf8').includes('hint_screen_texture')
+	&& (gdText.get('systems/settings_store.gd') || '').includes('func quality_level')
+	&& (gdText.get('systems/settings_store.gd') || '').includes('QUALITY_NAMES')
+	&& mainGd.includes('"quality"') && hud.includes('SettingsStore.quality()')
+	&& (gdText.get('scenes/fx/effects.gd') || '').includes('func _particle_cap'),
+	'integer scales + post grade shader + quality presets + ambient/hazard/lights');
+
 /* ---------------- 输出 ---------------- */
 let failed = 0;
 for (const c of checks) {

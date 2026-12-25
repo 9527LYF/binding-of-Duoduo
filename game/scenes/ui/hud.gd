@@ -1383,11 +1383,11 @@ func _draw_tutorial() -> void:
 
 func _draw_settings() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.015, 0.012, 0.03, 0.86))
-	_panel_frame(Rect2(230, 78, 500, 384), Color(0.62, 0.47, 0.30, 0.85), Color(0.04, 0.036, 0.066, 0.98))
-	_outline("设置", 480, 94, 2.8, Color(1, 0.84, 0.42), true)
+	_panel_frame(Rect2(230, 68, 500, 404), Color(0.62, 0.47, 0.30, 0.85), Color(0.04, 0.036, 0.066, 0.98))
+	_outline("设置", 480, 82, 2.8, Color(1, 0.84, 0.42), true)
 	var cur: Dictionary = SettingsStore.current()
-	var labels := ["主音量", "音乐音量", "音效音量", "屏幕震动", "全屏（仅桌面）", "测试模式（X）", "返回"]
-	var keys := ["master", "music", "sfx", "shake", "fullscreen", "testmode", "back"]
+	var labels := ["主音量", "音乐音量", "音效音量", "画质", "屏幕震动", "全屏（仅桌面）", "测试模式（X）", "返回"]
+	var keys := ["master", "music", "sfx", "quality", "shake", "fullscreen", "testmode", "back"]
 	var mp := Controls.live_mouse_pos()
 	for i in range(keys.size()):
 		var key := String(keys[i])
@@ -1398,7 +1398,7 @@ func _draw_settings() -> void:
 		if sel or hover:
 			draw_rect(row, Color(0.2, 0.16, 0.28, 0.9))
 			draw_rect(Rect2(row.position.x, row.position.y, 3, row.size.y), Color(1.0, 0.82, 0.52, 0.95))
-		_txt(String(labels[i]), 274, y, 1.2, Color(1.0, 0.9, 0.66) if sel else Color(0.86, 0.88, 0.96))
+		_txt(String(labels[i]), 274, y, 1.05, Color(1.0, 0.9, 0.66) if sel else Color(0.86, 0.88, 0.96))
 		if key == "back":
 			continue
 		if key == "master" or key == "music" or key == "sfx":
@@ -1406,14 +1406,18 @@ func _draw_settings() -> void:
 			var bar := UiLayout.settings_bar_rect(i)
 			draw_rect(bar, Color(0.10, 0.10, 0.16))
 			draw_rect(Rect2(bar.position.x, bar.position.y, bar.size.x * v, bar.size.y), Color(0.37, 0.69, 1.0))
-			_txt("%d%%" % int(round(v * 100.0)), 640, y, 1.1, Color(1, 1, 1))
+			_txt("%d%%" % int(round(v * 100.0)), 636, y, 1.05, Color(1, 1, 1))
+		elif key == "quality":
+			var q := SettingsStore.quality()
+			var qcn := "高（光影/材质/粒子全开）" if q == "high" else ("中（调色/主要光效）" if q == "medium" else "低（纯像素基础）")
+			_txt(qcn, 636, y, 0.95, Color(0.72, 1.0, 0.82) if q == "high" else (Color(0.85, 0.92, 1.0) if q == "medium" else Color(0.8, 0.72, 0.72)))
 		else:
 			var on := bool(cur.get(key, false))
 			var vtxt := "开" if on else "关"
 			if key == "fullscreen" and OS.has_feature("web"):
 				vtxt = "浏览器全屏键"
-			_txt(vtxt, 640, y, 1.1, Color(0.62, 1.0, 0.72) if (on or key == "fullscreen") else Color(0.82, 0.62, 0.62))
-	_txt("鼠标点击音量条/开关 · ↑↓ 选择 · ←→/Enter 调整 · Esc / 6 关闭", 480, 430, 0.82, Color(0.72, 0.78, 0.94), true)
+			_txt(vtxt, 636, y, 1.05, Color(0.62, 1.0, 0.72) if (on or key == "fullscreen") else Color(0.82, 0.62, 0.62))
+	_txt("鼠标点击音量条/画质/开关 · ↑↓ 选择 · ←→/Enter 调整 · Esc / 6 关闭", 480, 438, 0.8, Color(0.72, 0.78, 0.94), true)
 
 func _draw_seed_input() -> void:
 	draw_rect(Rect2(230, 170, 500, 190), Color(0.03, 0.025, 0.055, 0.98))

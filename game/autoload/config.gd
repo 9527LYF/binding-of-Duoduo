@@ -4,13 +4,15 @@ extends Node
 const TILE := 16
 const SCALE := 3
 const CHAR_SCALE := 3.0
-const ENEMY_SCALE := 4.05
+const ENEMY_SCALE := 4.0
 const BOSS_SCALE := 3.0
-const TEAR_SCALE := 3.6
+const TEAR_SCALE := 4.0
 
 const CANVAS_W := 960
 const CANVAS_H := 540
 const HUD_H := 64
+## P5：输出渲染密度（窗口 1920×1080，逻辑画布保持 960×540）。2× 资产与 2× 缓存按此像素倍率制作。
+const RENDER_DENSITY := 2
 const ROOM_COLS := 17
 const ROOM_ROWS := 11
 const PLAY_COLS := 15
@@ -36,6 +38,12 @@ const PARTICLE_CAP := 460
 
 # 画质强化（门 B 授权）：原缩放常量保持不变以维持 1:1 基线
 const QUALITY_ENABLED := true
+## 章节调色（post_grade shader 的 shadow/mid/high 染色 + 材质主色，纯表现）。
+const THEME_GRADES := {
+	1: {"shadow": Color(0.88, 0.84, 0.78), "mid": Color(1.04, 0.98, 0.88), "high": Color(1.08, 1.02, 0.86), "contrast": 1.05, "sat": 1.05, "heat": 0.0},
+	2: {"shadow": Color(0.78, 0.86, 1.00), "mid": Color(0.94, 0.99, 1.06), "high": Color(0.86, 1.00, 1.12), "contrast": 1.06, "sat": 0.98, "heat": 0.0},
+	3: {"shadow": Color(0.82, 0.72, 0.74), "mid": Color(1.05, 0.95, 0.88), "high": Color(1.14, 0.96, 0.78), "contrast": 1.08, "sat": 1.08, "heat": 0.65},
+}
 const QUALITY_HD_SPRITES := true
 const QUALITY_PIXEL_SNAP := true
 const QUALITY_GLOW_RES := 192

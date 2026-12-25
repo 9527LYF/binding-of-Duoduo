@@ -172,8 +172,8 @@ func _handle_global_input() -> void:
 		elif s == GameState.ST_PLAY or s == GameState.ST_FLOOR or s == GameState.ST_PAUSE:
 			ItemEffects.max_out_player(GameState.player)
 
-const SETTINGS_ROWS := ["master", "music", "sfx", "shake", "fullscreen", "testmode", "back"]
-const SETTINGS_LABELS := ["主音量", "音乐音量", "音效音量", "屏幕震动", "全屏（仅桌面）", "测试模式（X）", "返回"]
+const SETTINGS_ROWS := ["master", "music", "sfx", "quality", "shake", "fullscreen", "testmode", "back"]
+const SETTINGS_LABELS := ["主音量", "音乐音量", "音效音量", "画质", "屏幕震动", "全屏（仅桌面）", "测试模式（X）", "返回"]
 
 func _open_settings() -> void:
 	GameState.settingsOpen = true
@@ -185,15 +185,17 @@ func _close_settings() -> void:
 	AudioDirector.ui_confirm()
 
 func _settings_adjust(key: String, dir: int) -> void:
-	if key == "master" or key == "music" or key == "sfx" or key == "fullscreen" or key == "shake" or key == "testmode":
-		var cur: Dictionary = SettingsStore.current()
-		if key == "shake" or key == "fullscreen" or key == "testmode":
-			if dir != 0:
-				SettingsStore.set_value(key, not bool(cur.get(key, false)))
-				AudioDirector.ui_move()
-		else:
-			SettingsStore.adjust_volume(key, 0.1 * float(dir))
+	var cur: Dictionary = SettingsStore.current()
+	if key == "quality":
+		SettingsStore.cycle_quality(-1 if dir < 0 else 1)
+		AudioDirector.ui_move()
+	elif key == "shake" or key == "fullscreen" or key == "testmode":
+		if dir != 0:
+			SettingsStore.set_value(key, not bool(cur.get(key, false)))
 			AudioDirector.ui_move()
+	elif key == "master" or key == "music" or key == "sfx":
+		SettingsStore.adjust_volume(key, 0.1 * float(dir))
+		AudioDirector.ui_move()
 
 func _update_settings_input() -> void:
 	var rows := SETTINGS_ROWS.size()
@@ -216,7 +218,10 @@ func _update_settings_input() -> void:
 		if key == "back":
 			_close_settings()
 			return
-		if key == "master" or key == "music" or key == "sfx":
+		if key == "quality":
+			SettingsStore.cycle_quality(1)
+			AudioDirector.ui_move()
+		elif key == "master" or key == "music" or key == "sfx":
 			var bar := UiLayout.settings_bar_rect(hover_row)
 			if bar.has_point(mp):
 				var v := clampf((mp.x - bar.position.x) / bar.size.x, 0.0, 1.0)
@@ -238,7 +243,9 @@ func _update_settings_input() -> void:
 				_close_settings()
 				return
 			var cur2: Dictionary = SettingsStore.current()
-			if key == "shake" or key == "fullscreen" or key == "testmode":
+			if key == "quality":
+				SettingsStore.cycle_quality(1)
+			elif key == "shake" or key == "fullscreen" or key == "testmode":
 				SettingsStore.set_value(key, not bool(cur2.get(key, false)))
 			else:
 				SettingsStore.adjust_volume(key, 0.1)

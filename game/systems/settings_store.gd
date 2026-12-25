@@ -3,8 +3,9 @@ class_name SettingsStore
 ## 纯表现/输入偏好：不进入 run_config、快照或摘要，不影响 CLI 仿真与回放。
 
 const SCHEMA := 1
+const QUALITY_NAMES := ["low", "medium", "high"]
 const DEFAULTS := {
-	"master": 1.0, "music": 1.0, "sfx": 1.0,
+	"master": 1.0, "music": 1.0, "sfx": 1.0, "quality": "high",
 	"shake": true, "fullscreen": false, "testmode": true,
 	"tutorialSeen": false,
 }
@@ -27,6 +28,12 @@ static func _path() -> String:
 static func defaults() -> Dictionary:
 	return DEFAULTS.duplicate(true)
 
+static func _norm_quality(v: String) -> String:
+	var q := v.to_lower()
+	if q == "low" or q == "medium" or q == "high":
+		return q
+	return "high"
+
 static func _normalize(raw: Dictionary) -> Dictionary:
 	var out := defaults()
 	for k in out.keys():
@@ -35,6 +42,8 @@ static func _normalize(raw: Dictionary) -> Dictionary:
 		match String(k):
 			"master", "music", "sfx":
 				out[k] = clampf(float(raw[k]), 0.0, 1.0)
+			"quality":
+				out[k] = _norm_quality(String(raw[k]))
 			_:
 				out[k] = bool(raw[k])
 	return out
@@ -82,6 +91,8 @@ static func set_value(key: String, value: Variant) -> Dictionary:
 	match String(key):
 		"master", "music", "sfx":
 			d[key] = clampf(float(value), 0.0, 1.0)
+		"quality":
+			d[key] = _norm_quality(String(value))
 		_:
 			d[key] = bool(value)
 	_current = d
@@ -124,6 +135,18 @@ static func _apply_fullscreen(on: bool) -> void:
 	else:
 		if want == DisplayServer.WINDOW_MODE_FULLSCREEN or want == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+static func quality() -> String:
+	return _norm_quality(String(current().get("quality", "high")))
+
+## 0=low 1=medium 2=high
+static func quality_level() -> int:
+	var q := quality()
+	return 0 if q == "low" else (1 if q == "medium" else 2)
+
+static func cycle_quality(dir: int) -> Dictionary:
+	var idx := int(posmod(quality_level() + dir, 3))
+	return set_value("quality", QUALITY_NAMES[idx])
 
 static func shake_enabled() -> bool:
 	return bool(current().get("shake", true))

@@ -2,10 +2,18 @@ extends Node
 ## 粒子 / 飘字 / 冲击波 / 震屏；数据存放在 GameState，由 WorldView 绘制。
 ## 数据直接存放在 GameState 的 parts / floatingTexts 中，由 WorldView 绘制。
 
+func _particle_cap() -> int:
+	match SettingsStore.quality_level():
+		0:
+			return mini(Config.PARTICLE_CAP, 150)
+		1:
+			return mini(Config.PARTICLE_CAP, 300)
+	return Config.PARTICLE_CAP
+
 func spawn_particle(x: float, y: float, vx: float, vy: float, life: float,
 		color: Color, size: float, grav: float = 0.0) -> void:
 	var parts: Array = GameState.parts
-	if parts.size() >= Config.PARTICLE_CAP:
+	if parts.size() >= _particle_cap():
 		return
 	parts.append({
 		"x": x, "y": y, "vx": vx, "vy": vy,

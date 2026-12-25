@@ -668,11 +668,17 @@ func _suite_unit() -> void:
 	SettingsStore.set_value("shake", true)
 	GameState.add_shake(6.0)
 	set_ok = set_ok and shake_off_ok and float(GameState.shake) > 0.0
+	var q0_ok: bool = SettingsStore.quality() == "high" and SettingsStore.quality_level() == 2
+	SettingsStore.cycle_quality(-1)
+	var q1_ok: bool = SettingsStore.quality() == "medium" and SettingsStore.quality_level() == 1
+	SettingsStore.cycle_quality(-1)
+	var q2_ok: bool = SettingsStore.quality() == "low" and SettingsStore.quality_level() == 0
+	SettingsStore.cycle_quality(1)
 	SettingsStore.reset_base_dir()
 	SettingsStore.reload_settings()
 	SettingsStore.apply_current()
 	GameState.shake = 0.0
-	_ok("P4-SETTINGS-01", set_ok, "设置默认值/音量 0.7/震动与测试模式开关持久化并即时应用")
+	_ok("P4-SETTINGS-01", set_ok and q0_ok and q1_ok and q2_ok, "设置默认值/音量 0.7/画质高→中→低循环/震动与测试模式开关持久化并即时应用")
 
 	# ---- P4：输入扩展（鼠标仅 LIVE；手柄映射注入；脚本/回放不受影响）
 	var joy_move := false
