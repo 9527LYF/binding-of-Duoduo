@@ -86,7 +86,7 @@
 - 四阶段代码与文档均已落地并分批推送 `origin/main`；最终验证：guards 143/143、runtime 124/124、prop 500×6=3000 层 0 违反、smoke PASS、example replay-v6 PASS、sprites 258 张/27 组、hero-art 48/48、E2E 17/17、bridge 13/13、sweep 29 局 0 错误、balance 12 局 0 错误。
 - 真人试玩**未执行**（仅计划/模板）；移动端按用户决定本阶段不做；真实 GPU/音频 RMS、`verify_p1 --web` 200 局、nightly 与跨平台确定性未本轮复跑/验证。
 - 截图归档 `docs/art/screenshots/`；详细实测见 `docs/qa/quality-report.md` §16、确定性见 `docs/determinism.md` §17、缺陷闭环见 `docs/qa/bug-report.md` 第 5 节。
-- 干净构建（commit `eeb06d2`，`gitDirty=false`）：生产 Web 44,808,458 B / `0ae0831396ffdedf…`；QA WebQA 44,808,494 B / `79ce861e45dbd4a0…`；`qa:bridge` 13/13、`web_smoke` 0 错误、`web_test_x` 0 错误、E2E 17/17；干净工作区重跑 sweep（29 局）与 balance（12 局）结果与上文一致。
+- 鼠标 UI 追加干净构建（commit `b4fb1f8`，`gitDirty=false`）：生产 Web 44,870,814 B / `9d3f1063284d9d15…`；QA WebQA 44,870,850 B / `9d1ea49edf7730c1…`；guards 144/144、runtime 125/125（unit 98）、E2E 18/18（含 `p4_mouse_ui`）、`qa:bridge` 13/13、`web_smoke`/`web_test_x`/`web_char_select` 0 错误；sweep/balance 结果与上文一致（规则未变）。
 
 ---
 
