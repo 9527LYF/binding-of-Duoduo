@@ -1,6 +1,6 @@
 # 工程架构说明
 
-> 适用版本：P3-L 加厚（2026-12-23，`0.6.0/ruleset-p3-6/content-p3-5`，`snapshot-v5/digest-v5/replay-v5`）。本文描述当前仓库实际结构与数据流；P1 确定性核心、P2 测试金字塔/CI/性能门禁、P3-S/P3-A/P3-A+、P3-B/C/D（36 道具/24 协同/3 套装、天使/恶魔交易、炸弹破门、契约/挑战/结局/每日/种子码/档案/ExplorerBot/批量仿真）与 P3-L（糖糖/宝库房/雷暴/凶暴）已实现，详见 `docs/adr/0001-*` 至 `0010-*`、`docs/determinism.md` 与 `docs/qa/quality-report.md`。
+> 适用版本：P4（2026-12-25，`0.7.0/ruleset-p4-1/content-p4-1`，`snapshot-v6/digest-v6/replay-v6`）。本文描述当前仓库实际结构与数据流；P1 确定性核心、P2 测试金字塔/CI/性能门禁、P3-S/P3-A/P3-A+、P3-B/C/D（36 道具/24 协同/3 套装、天使/恶魔交易、炸弹破门、契约/挑战/结局/每日/种子码/档案/ExplorerBot/批量仿真）与 P3-L（糖糖/宝库房/雷暴/凶暴）已实现，详见 `docs/adr/0001-*` 至 `0010-*`、`docs/determinism.md` 与 `docs/qa/quality-report.md`。
 
 ## 1. 总览
 
@@ -22,7 +22,7 @@ Main (Node2D, scenes/main.gd)
 
 | 名称 | 文件 | 职责 |
 |---|---|---|
-| `Config` | `game/autoload/config.gd` | 全局常量、平衡/视觉参数、半心/商店/挑战常量、版本基线（`GAME_VERSION=0.6.0`、`RULESET_VERSION=ruleset-p3-6`、`CONTENT_VERSION=content-p3-5`、`TICK_RATE=60`、`MAX_FLOOR=Floors.MAX_FLOOR=6`、`MAX_RED_HALF=24`、`SOUL_CAP_HALF=12`） |
+| `Config` | `game/autoload/config.gd` | 全局常量、平衡/视觉参数、半心/商店/挑战常量、版本基线（`GAME_VERSION=0.7.0`、`RULESET_VERSION=ruleset-p3-6`、`CONTENT_VERSION=content-p3-5`、`TICK_RATE=60`、`MAX_FLOOR=Floors.MAX_FLOOR=6`、`MAX_RED_HALF=24`、`SOUL_CAP_HALF=12`） |
 | `Rng` | `game/autoload/rng.gd` | 命名流随机：`generation/combat/loot/bot/presentation`，SHA-256 域分隔派生，`reset_run(seed)`、`state_snapshot()`、`churn_presentation()` |
 | `Controls` | `game/autoload/controls.gd` | 输入抽象：`LIVE/SCRIPT/REPLAY` 三来源、每 tick 一份状态与按下/松开边沿、逐 tick 动作快照行 |
 | `EventBus` | `game/autoload/event_bus.gd` | 全局信号总线：状态/房间/拾取/Boss/宝箱/商店/玩家/结局信号 |
@@ -56,8 +56,8 @@ Main (Node2D, scenes/main.gd)
 | `game/systems/shop_system.gd` | 商店 3 格（2 道具+1 消耗品）；按 `room.dealType` 生成天使（2 选 1）或恶魔（红心容器）2 报价 |
 | `game/systems/dungeon_generator.gd` | P3-A 生成器 v2（`generation` 流；显式主干+岔路、重试布局、隐藏房 2 锚点与 `secretCandidate`、最远 Boss、死路优先、统一 finalize）；P3-C 新增 `clear_rocks`、`open_secret_if_bomb`（双向门/揭示/幂等） |
 | `game/systems/depth.gd` | 连击/阶段评分/连锁爆炸（`_blast_depth` 每局重置） |
-| `game/systems/digest.gd` | `snapshot-v5` 逻辑快照（含 P3-B/C/D 字段与宝库 `vaultPaid`：dealPicked/curseRewardGranted/secretOpened/dealsSkipped/angelDealsTaken/ending/seenEnemies/modifiers 等）、`digest-v5` 规范化 SHA-256、字段级 `diff_snapshots` |
-| `game/systems/replay.gd` | `replay-v5` 校验/读写（头部可选 `dailyDate`）、版本比较（不匹配返回 code 3） |
+| `game/systems/digest.gd` | `snapshot-v6` 逻辑快照（含 P3-B/C/D 字段与宝库 `vaultPaid`：dealPicked/curseRewardGranted/secretOpened/dealsSkipped/angelDealsTaken/ending/seenEnemies/modifiers 等）、`digest-v5` 规范化 SHA-256、字段级 `diff_snapshots` |
+| `game/systems/replay.gd` | `replay-v6` 校验/读写（头部可选 `dailyDate`）、版本比较（不匹配返回 code 3） |
 | `game/systems/failure_bundle.gd` | 失败现场包写出（`meta/replay/snapshot/digest/log/report`） |
 | `game/systems/bitmap_font.gd` | 文本渲染（ASCII 5×7 点阵 + Fusion Pixel TTF） |
 | `game/data/deals.gd` | 天使概率/交易类型掷骰（`generation` 流）与标签 |
@@ -95,7 +95,7 @@ Godot 4.7.2 (GODOT_BIN)
  └─ node game/web/serve.mjs [端口] [--dir=build/web-qa] → 本地静态服务（默认 game/build/web）
 
 node scripts/cli/sim.mjs     → godot --headless --path game res://cli/cli_main.tscn -- --sim ...     （JSONL 结果 / 录制 / trace / 失败包）
-node scripts/cli/replay.mjs  → godot --headless --path game -- --cli=replay （replay-v5 校验/回放；退出码 0/1/2/3）
+node scripts/cli/replay.mjs  → godot --headless --path game -- --cli=replay （replay-v6 校验/回放；退出码 0/1/2/3）
 node scripts/cli/trace_diff.mjs <traceA> <traceB> [snapsA] [snapsB]        （首个差异 tick + 字段级 diff）
 node scripts/cli/verify_p1.mjs [--web]                                     （P1 验收汇总，输出 qa/reports/p1/）
 godot --headless --path game -- --smoke                                    （900 tick 脚本冒烟 + 断言）
@@ -126,14 +126,14 @@ qa/tools/
 ├─ hero_seed.mjs / seed_preview.mjs / fetch_web_template.mjs / record_demo.mjs
 ├─ web_smoke.mjs / web_test_x.mjs / web_char_select.mjs / web_visual_qa.mjs / web_perf.mjs   P0 浏览器回归 + 性能基线/门禁
 ├─ extend_item_icons.mjs   P3：补齐 36 件池道具 14×14 基线图标（P3-B 新增 12 个）与 16×20 契约商人 `dealKeeper`
-├─ web_bridge_check.mjs    P1：生产无 Bridge / QA 只读 Bridge / 暂停 tick 冻结（版本字段已更新 P3-L 0.6.0/ruleset-p3-6/content-p3-5/digest-v5）
+├─ web_bridge_check.mjs    P1：生产无 Bridge / QA 只读 Bridge / 暂停 tick 冻结（版本字段已更新 P4 0.7.0/ruleset-p4-1/content-p3-5/digest-v5）
 ├─ web_gpu_mobile_qa.mjs   P2：D3D11 真实 GPU 检查、桌面/375×667 触屏视口截图与帧率
 └─ audio_qa.mjs            P2：WebAudio 输出端 Analyser 采样（音乐/射击 RMS；点击与纯键盘两条路径）
 game/qa_tests/
 ├─ qa_test_runner.tscn / qa_test_runner.gd   运行时 unit/scene/prop/boss/perf 套件（无头 Godot）
 qa/replay/
-├─ replay-v5.schema.json   replay-v5 JSON Schema
-└─ example-replay-v5.json  可回放示例（seed 42，朵朵，ScriptedBot，360 tick，ruleset-p3-6）
+├─ replay-v6.schema.json   replay-v6 JSON Schema
+└─ example-replay-v6.json  可回放示例（seed 42，朵朵，ScriptedBot，360 tick，ruleset-p4-1）
 scripts/cli/
 ├─ common.mjs / sim.mjs / replay.mjs / trace_diff.mjs / verify_p1.mjs
 ├─ p2_runtime_tests.mjs / property_tests.mjs / e2e_playwright.mjs / smoke_run.mjs / p3_balance_sample.mjs / godot_import.mjs
@@ -157,3 +157,19 @@ scripts/ci/
 2. 当前限制：浏览器 E2E-09～13 未在本轮执行；部分新协同/被动仅有组合断言或静态接线；小矩阵/平衡报告为 Bot 规则代理样本，不代表人类；跨平台确定性与远端 CI 执行未验证。
 4. GreedyBot 只作确定性/健壮性冒烟，不代表人类难度或通关率；P3-S 平衡报告仅 12 局小样本。`roll_item` 逆序固定发牌与 BUG-0005 分支房漏 finalize 已在 P3-S 修复。
 5. 真实手机、人耳听感评审与真人盲测未执行；仓库暂无整体开源许可证（`package.json` 标为 `UNLICENSED`）；名称与商标未完成公开查重。
+
+## P4 新增/变更模块（2026-12-25）
+
+| 位置 | 作用 |
+|---|---|
+| `game/systems/settings_store.gd` | `SettingsStore`：`user://settings.json` 原子读写（音量/震动/全屏/测试模式/新手提示），即时应用到 `AudioDirector`/`GameState.add_shake`/桌面全屏；不进入快照与回放 |
+| `game/data/room_layouts.gd` | `RoomLayouts`：按主题的 7×11 房间模板与 Boss 房模板，生成器 `decorate_room` 居中盖章并跳过门区/中央安全区；模板 id 写入 `room.layout` |
+| `game/autoload/controls.gd` | 新增 `pause_page/meta_settings/meta_deep`（界面动作，不在 GAMEPLAY_ACTIONS）；鼠标瞄准/左键（仅 LIVE）；运行时注入手柄默认映射（不影响 SCRIPT/REPLAY 输入快照） |
+| `game/autoload/audio_director.gd` | `set_volumes`/`set_zone`、3 章 + Boss 音乐和弦表 `MUSIC_THEMES`；仍只用默认 Master 单总线（Web 兼容） |
+| `game/data/items.gd` / `sets.gd` / `synergies.gd` | 48 件池道具（9 主动）/30 协同/5 套装；新套装 `soul_weave`（soulbloom+soulprism+soulcage） |
+| `game/systems/build_resolver.gd` / `projectiles.gd` / `item_effects.gd` | 新增回声道具/溅射/弹射增伤/大泪滴/魂心上限与按魂心增伤/狂暴/招财/苔藓/凝霜/贪心；新增 `soul_fortress` 等协同 hook |
+| `game/scenes/entities/enemy.gd` / `combat.gd` | 6 种普通敌人行为（orbiter/phaser/slammer/bomber/shielded/charger）、Boss 1-1 二阶段补齐与 6 Boss 二阶段专属招式层、深层敌人成长 |
+| `game/data/floors.gd` / `game/autoload/game_state.gd` | 深层模式：`Floors.def` 对 >6 层取模复用、`code_for` 返回 `深N`、`DEEP_MAX_FLOOR=12`、`run_config.deep`/`GameState.deep_mode` 入摘要 |
+| `game/scenes/ui/hud.gd` / `game/scenes/main.gd` | HUD 重排、暂停构筑页、设置页、新手提示、选角锁定、限时倒计时、档案 3 页图鉴、音频分区/UI 音效接线 |
+| `qa/replay/replay-v6.schema.json` / `example-replay-v6.json` | v6 格式 schema 与重录示例（v5 示例保留为拒收样本） |
+| `qa/tools/config-guards.mjs` / `qa_tools` | 守卫 143 项；运行时 124 项（含 P4 断言）；`qa_bridge.gd` 只读状态增加 `player` 与 `room.grid/cols/rows/tile` 供 E2E BFS 导航 |

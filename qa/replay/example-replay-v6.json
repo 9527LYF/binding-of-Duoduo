@@ -196,36 +196,36 @@
       "pressed": true
     }
   ],
-  "initialDigest": "bb56ac9976e1a685e1335c8f8a13972c174153b74710cf23dff3c6225c29773b",
+  "initialDigest": "b1339222765255c82d6f0b18a790d3ac48546f9fcdb557dc524d29fba79851d4",
   "checkpoints": [
     {
       "tick": 60,
-      "digest": "059e9f46c374245f839f7374d4b239a6de018c108a58414a2a26a1fcaed1c497"
+      "digest": "eacef1afa9c16957d759f63d875b37aadc0cb9d3370e6617657dee9fc9c5bc53"
     },
     {
       "tick": 120,
-      "digest": "9e328fe086cde967fab8a067cbf43300b00d521de11bf1a7aee81a3c542f37c0"
+      "digest": "4750c3ece4843756694a612c98ffe2625ce9da63bff9f80fe6df44283d7f35cd"
     },
     {
       "tick": 180,
-      "digest": "d8a4da3122c94d2a0649c1ffa3c7dd2809a778c62f3e5c12087e1004b74d337a"
+      "digest": "eb61249504145e08bd0668111edeae7c65a9acdbb1b4f32b7f460fc4883105f8"
     },
     {
       "tick": 240,
-      "digest": "8bb103297f41108fad673f5b1e008485746b2fbe9ec34e9c311b57b44a81fb9b"
+      "digest": "3c14ed6392b94ecaddb37472c28de0eda66f3db1a9b6f85de0bc449aa1e72c63"
     },
     {
       "tick": 300,
-      "digest": "30d45139c17c8f3e8d26206aa670274fee242f678ed15eea7dfb05d3fa2483fc"
+      "digest": "57fc92c7eed3a552c92d29ba0d22eaff474eb9505669920fc8ea19329fe7d362"
     },
     {
       "tick": 360,
-      "digest": "033c6bc0d9433b5fb031795f2408b371bfbed14cf166788199fa4214668ee4a7"
+      "digest": "f9bd149cd33e176f1729611567b310cbd5be0e60c3995e87e02b9ad1423d4551"
     }
   ],
   "final": {
     "tick": 360,
-    "digest": "033c6bc0d9433b5fb031795f2408b371bfbed14cf166788199fa4214668ee4a7",
+    "digest": "f9bd149cd33e176f1729611567b310cbd5be0e60c3995e87e02b9ad1423d4551",
     "result": "timeout",
     "floor": 1,
     "ending": "timeout"

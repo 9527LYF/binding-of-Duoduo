@@ -1,9 +1,9 @@
 # 接手文档（HANDOFF）
 
-> 更新时间：2026-12-23 ｜ 当前分支：`main`（以 `git log -1` 为准）
-> 当前版本：`GAME_VERSION=0.6.0`、`RULESET_VERSION=ruleset-p3-6`、`CONTENT_VERSION=content-p3-5`
-> 确定性格式：`snapshot-v5` / `digest-v5` / `replay-v5`
-> 阶段：**P0 + P1 + P2 + P3 完整版 + P3-L（糖糖 / 宝库房 / 雷暴套装 / 凶暴词缀）+ P3 质量缺口已完成并本机实测**；深层模式、AI 失败分诊、P5 发布包装本轮未做；E2E-09～13 已补齐并执行，见质量报告 §14。
+> 更新时间：2026-12-25 ｜ 当前分支：`main`（以 `git log -1` 为准）
+> 当前版本：`GAME_VERSION=0.7.0`、`RULESET_VERSION=ruleset-p4-1`、`CONTENT_VERSION=content-p4-1`
+> 确定性格式：`snapshot-v6` / `digest-v6` / `replay-v6`
+> 阶段：**P0 + P1 + P2 + P3 完整版 + P3-L + P4 四阶段改进（缺陷修复 / 可玩性外壳 / 内容加厚 / 验证与交付）已完成并本机实测**。P4 详见本文件 §10 与 `docs/qa/quality-report.md` §16；**真人试玩、实体手机触控、`nightly` 与跨平台确定性未执行**。
 
 ---
 
@@ -175,3 +175,11 @@ node scripts/cli/replay.mjs qa/replay/example-replay-v5.json --out=qa/reports/p2
 - P5 发布包装、跨平台确定性、`ci:full` 与 GPU/音频复跑仍未做；历史 P1/P3-A 文档中的旧版本数字是历史记录，不要当当前结果。
 
 > 时间盒：保持“数据→实现→单测/场景/属性→回放/快照/文档→提交”闭环；未实测项不得写成已通过。
+
+## 10. P4 四阶段改进（当前权威，0.7.0 / ruleset-p4-1 / content-p4-1，2026-12-25）
+
+- **范围**：阶段一缺陷修复、阶段二可玩性外壳、阶段三内容加厚、阶段四 Bot/仿真/文档交付；详见 `IMPROVEMENT-PLAN.md` 与质量报告 §16；确定性规格 §17。
+- **版本**：`0.7.0 / ruleset-p4-1 / content-p4-1`；`snapshot-v6 / digest-v6 / replay-v6`；旧 `example-replay-v5.json` 保留为版本不匹配拒绝样本。
+- **当前实测**：guards **143/143**；runtime **124/124**（unit 97、scene 12、prop 5、boss 7、perf 3）；prop 500 种子×6 层 3000 层 0 违反；smoke PASS（48 道具/30 协同/5 套装）；sprites **258 张/27 组**；hero-art **48/48**；example replay-v6 PASS（final `f9bd149cd33e176f1729611567b310cbd5be0e60c3995e87e02b9ad1423d4551`）；E2E **17/17**；bridge **13/13**；sweep 29 局 0 通关 / 14 死亡 / 15 超时 / 0 错误；balance 12 局 0 通关 / 5 死亡 / 7 超时 / 0 错误（Bot 代理，不代表人类）。
+- **关键入口**：`game/systems/settings_store.gd`、`game/data/room_layouts.gd`、`game/data/items.gd`（48 件）、`game/data/synergies.gd`（30 组）、`game/data/sets.gd`（5 套）、`qa/replay/example-replay-v6.json`、`docs/qa/playtest-plan.md`、`docs/art/screenshots/`。
+- **已知未验证/未做**：真人试玩（仅计划/模板）、移动端触控（按决策不做）、`verify:p1 --web` 200 局重验收、真实 GPU/音频 RMS 复跑、nightly 远端 CI、跨平台确定性、实体手机。Bot 29 局 0 通关说明代理仍未通关；未据此下人类难度/平衡结论。

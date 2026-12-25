@@ -57,7 +57,7 @@
 | 3.2 | 章节敌人新行为：`orbiter/phaser/slammer/bomber/shielded/charger` 分别赋予第 2/3 章换皮怪，带预警与独立断言 | [x] |
 | 3.3 | Boss 二阶段差异化：1-1 Boss 补二阶段；6 个 Boss 各有二阶段专属招式层/视觉变化 | [x] |
 | 3.4 | 新道具 12 件（池 48 件，主动 9 件）+ 新协同 6 组（30 组）+ 新套装「魂织」（5 套 15 件）：回声/溅射/弹射增伤/大泪弹/魂花/魂棱镜/魂笼/狂暴/招财/苔藓/凝霜/贪心 | [x] |
-| 3.5 | 新道具基线+HD 图标、图鉴/目录文档、守卫与运行时断言 | [ ] |
+| 3.5 | 新道具基线+HD 图标、图鉴/目录文档、守卫与运行时断言 | [x] |
 | 3.6 | 档案图鉴分页（道具/敌人/Boss/结局/解锁条件） | [x] |
 | 3.7 | 深层模式：通关解锁，标题 `7` 切换；6 层后循环 1-6 数据、敌人与 Boss 成长、最多 12 层；不改 3 结局枚举 | [x] |
 
@@ -65,12 +65,12 @@
 
 | 项 | 内容 | 状态 |
 |---|---|---|
-| 4.1 | Bot 升级：弹幕躲避、Boss 预警规避、资源/购买决策；保持确定性 | [ ] |
-| 4.2 | 扩大 sweep 矩阵与 max-ticks（18000），重跑生成新 `p3-sweep-report`/`balance-report` | [ ] |
-| 4.3 | 真人试玩计划 + 记录模板（如实标注未执行真人试玩） | [ ] |
-| 4.4 | 文档收口：README（新版本/功能/截图/GIF）、item-catalog、architecture、determinism、quality-report、bug-report、test-cases、HANDOFF、package.json | [ ] |
-| 4.5 | 重建 Web 生产/QA，跑 `qa:bridge`、E2E、关键 Web 脚本；截图归档 `docs/art/screenshots/` | [ ] |
-| 4.6 | 最终提交并推送 GitHub | [ ] |
+| 4.1 | Bot 升级：弹幕躲避、Boss 预警规避、资源/购买决策；保持确定性 | [x] |
+| 4.2 | 扩大 sweep 矩阵与 max-ticks（18000），重跑生成新 `p3-sweep-report`/`balance-report` | [x] |
+| 4.3 | 真人试玩计划 + 记录模板（如实标注未执行真人试玩）——**计划/模板已完成，真人试玩未执行** | [x] |
+| 4.4 | 文档收口：README（新版本/功能/截图/GIF）、item-catalog、architecture、determinism、quality-report、bug-report、test-cases、HANDOFF、package.json | [x] |
+| 4.5 | 重建 Web 生产/QA，跑 `qa:bridge`、E2E、关键 Web 脚本；截图归档 `docs/art/screenshots/` | [x] |
+| 4.6 | 最终提交并推送 GitHub | [x] |
 
 ## 测试口径
 
@@ -78,3 +78,11 @@
 - 运行时套件以 `npm run test:runtime` 实际输出为准；属性以 `npm run test:prop` 实际输出为准。
 - 未执行/无环境项必须标注“未执行”，不得写成通过。
 - 版本/格式变更后示例回放 `qa/replay/example-replay-v6.json` 必须重录并回放通过；旧 v5 作为版本不匹配拒绝样本保留。
+
+---
+
+## 执行结果（2026-12-25 收尾）
+
+- 四阶段代码与文档均已落地并分批推送 `origin/main`；最终验证：guards 143/143、runtime 124/124、prop 500×6=3000 层 0 违反、smoke PASS、example replay-v6 PASS、sprites 258 张/27 组、hero-art 48/48、E2E 17/17、bridge 13/13、sweep 29 局 0 错误、balance 12 局 0 错误。
+- 真人试玩**未执行**（仅计划/模板）；移动端按用户决定本阶段不做；真实 GPU/音频 RMS、`verify_p1 --web` 200 局、nightly 与跨平台确定性未本轮复跑/验证。
+- 截图归档 `docs/art/screenshots/`；详细实测见 `docs/qa/quality-report.md` §16、确定性见 `docs/determinism.md` §17、缺陷闭环见 `docs/qa/bug-report.md` 第 5 节。

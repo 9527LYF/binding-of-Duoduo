@@ -257,3 +257,16 @@
   - `npm run test:prop` 500 种子×6 层 = 3000 层 0 违反，fast-check 500 runs PASS；`npm run test:smoke` PASS（36 道具/24 协同/4 套装）；`qa:sprites` **246 张 / 27 组**；`qa:hero-art` **48/48**；`qa:bridge` **13/13**；P3-D E2E-09～13 **5/5**。
   - 示例回放 `qa/replay/example-replay-v5.json`：seed 42 / 朵朵 / ScriptedBot / 360 tick，initial/final 摘要按 v5 重录，final `e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f`，6 checkpoints。
 - **未验证/边界**：深层模式、AI 失败分诊、真人试玩、平衡评审、p3-sweep/p3-balance 重跑、nightly、跨平台确定性、GPU/音频/实体手机未做；v0.5.0 报告仅为历史 Bot 样本。P3-D E2E 用例 repeat=1（关键路径仍默认 3 连）。
+
+## 17. P4 改进（v0.7.0 / ruleset-p4-1 / content-p4-1 / snapshot-v6 / digest-v6 / replay-v6，2026-12-25）
+
+- **版本与格式**：`GAME_VERSION=0.7.0`、`RULESET_VERSION=ruleset-p4-1`、`CONTENT_VERSION=content-p4-1`；快照/摘要/回放升至 `snapshot-v6 / digest-v6 / replay-v6`（`qa/replay/replay-v6.schema.json`，示例 `qa/replay/example-replay-v6.json`）。旧 `example-replay-v5.json` 保留为版本不匹配拒绝样本（退出码 3）。
+- **规则行为变化（入摘要）**：
+  - 每日固定池：`_build_run_config` 在 `dailyDate` 非空时保留 `daily:<ruleset>` 哈希，不再被本地档案解锁哈希覆盖；`main._start_run` 对每日注入 `Items.all_ids()`（全 48 件），LIVE/CLI/不同档案初始状态一致；`runConfig.deep` 与 `run.deepMode` 新增进摘要，`room.layout` 新增进房间快照。
+  - 魂心/红心：伤害先扣魂心；魂心完全吸收伤害时不触发 `Depth.on_hurt`（不破连击）；玻璃心额外半格只在伤害穿透到红心时追加；死亡条件 `redHp<=0 && soulHp<=0`；`can_pay_half_heart` 要求支付后至少剩 1 半格。
+  - 拾魂罐删除 `on_kill` 回魂心，仅保留 `on_room_clear`；挑战 `startItems` 写入 `owned` 同时 `mark_item_used`，不再被池重复抽到。
+  - 新内容：48 道具/30 协同/5 套装（魂织）；冰面滑行（`p.slideT/slideX/slideY`）、熔岩踩踏伤害；6 种新敌人行为；Boss 二阶段补齐 1-1 并加入专属二阶段层；深层模式（`deep_mode`、`DEEP_MAX_FLOOR=12`、`Floors.def` 深层层数取模循环）。
+- **纯表现/输入（不进摘要）**：`SettingsStore`（`user://settings.json`：音量/震动/全屏/测试模式/新手提示）不进入 `run_config`/快照；`GameState.pausePage/pauseItemPage/settingsOpen/settingsCursor/archivePage/tutorialT` 为界面字段不进摘要；鼠标瞄准/左键射击只在 `Controls.MODE_LIVE` 生效，SCRIPT/REPLAY 恒为 false；手柄映射运行时注入 InputMap，不改变脚本/回放输入事件；音频分区/音量只影响播放；HUD 重排、构筑页、图鉴分页、新手提示均为纯绘制。
+- **回放示例（重录并回放通过）**：seed 42 / 朵朵 / ScriptedBot / 360 tick，initial `b1339222765255c82d6f0b18a790d3ac48546f9fcdb557dc524d29fba79851d4`，final `f9bd149cd33e176f1729611567b310cbd5be0e60c3995e87e02b9ad1423d4551`（6 checkpoints，result=timeout）。
+- **随机流边界**：全部新玩法随机仍走 `combat`/`loot`/`generation`/`bot` 命名流（回声/溅射使用 `combat`；jackpot 金币判定使用 `loot`；房间模板选择/贴图使用 `generation`；Bot 规避不消费随机流）；`presentation` 仍仅用于表现与音频抖动。
+- **实测**：见 `docs/qa/quality-report.md` §16（守卫 143/143、runtime 124/124、prop 3000 层 0 违反、smoke PASS、sprites 258、hero-art 48/48、E2E 17/17、bridge 13/13）。

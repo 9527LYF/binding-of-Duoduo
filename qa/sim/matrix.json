@@ -1,12 +1,12 @@
 {
-  "description": "P3-D 小矩阵：3 角色 × 5 种子 ExplorerBot 基线 + 6 挑战 + 3 契约 + 2 每日；Bot 只是规则代理，不代表人类通关率",
-  "maxTicks": 7200,
+  "description": "P4 全量小矩阵：3 角色 × 5 种子 ExplorerBot 基线 + 6 挑战 + 5 契约 + 3 每日；Bot 只是规则代理，不代表人类通关率",
+  "maxTicks": 18000,
   "baseline": {
     "seeds": [1, 42, 777, 20261222, 7],
     "characters": ["duoduo", "landou", "juanjuan"],
     "bot": "explorer"
   },
   "challenges": ["barehand", "glasscannon", "chainreaction", "notrade", "timed", "eliterush"],
-  "contracts": ["CT-01", "CT-02", "CT-03"],
-  "dailyDates": ["2026-12-22", "2026-12-23"]
+  "contracts": ["CT-01", "CT-02", "CT-03", "CT-04", "CT-05"],
+  "dailyDates": ["2026-12-22", "2026-12-23", "2026-12-24"]
 }

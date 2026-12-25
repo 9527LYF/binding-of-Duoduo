@@ -1,6 +1,6 @@
-# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L 与质量缺口）
+# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + P4 四阶段改进）
 
-> 报告日期：2026-12-23 ｜ 阶段：P1/P2 + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + **P3-L 与 P3 质量缺口** ｜ 当前版本 `0.6.0` / `ruleset-p3-6` / `content-p3-5` / `snapshot-v5` / `digest-v5` / `replay-v5`。**当前权威实测见 §14；§13 为 P3 完整版历史（`ruleset-p3-5`），§12 为 GitHub Actions 远端 CI 修复记录，§11 为 Boss 阵容扩展历史（`ruleset-p3-4`），§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3-L 新增隐藏角色糖糖、宝库房、雷暴套装、凶暴房间词缀，并补齐 E2E-09～13、独立协同/被动断言与诅咒房进入支付场景；本轮 guards 135/135、runtime 110/110、sprites 246 张/27 组、hero-art 48/48、只读 Bridge 13/13。深层模式、AI 失败分诊、真人试玩/平衡与批量仿真重跑本轮未做，明确列为未验证。
+> 报告日期：2026-12-25 ｜ 阶段：P1/P2 + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + **P4 四阶段改进** ｜ 当前版本 `0.7.0` / `ruleset-p4-1` / `content-p4-1` / `snapshot-v6` / `digest-v6` / `replay-v6`。**当前权威实测见 §16（P4）；§14 为 P3-L 历史；§13 为 P3 完整版历史（`ruleset-p3-5`），§12 为 GitHub Actions 远端 CI 修复记录，§11 为 Boss 阵容扩展历史（`ruleset-p3-4`），§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3-L 新增隐藏角色糖糖、宝库房、雷暴套装、凶暴房间词缀，并补齐 E2E-09～13、独立协同/被动断言与诅咒房进入支付场景；本轮 guards 135/135、runtime 110/110、sprites 246 张/27 组、hero-art 48/48、只读 Bridge 13/13。深层模式、AI 失败分诊、真人试玩/平衡与批量仿真重跑本轮未做，明确列为未验证。
 
 ## 1. 被测对象与环境
 
@@ -518,3 +518,39 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - **保留行为**：主菜单仍承载 `1` 契约 / `2` 挑战 / `3` 每日 / `4` 档案 / `5` 种子码、档案清空二次确认和种子码输入；角色选择仍按解锁角色轮换，`糖糖` 未解锁时不出现。
 - **实测**：`npm run test:runtime` **110/110**；`npm run test:guards` **135/135**；`npm run qa:bridge` **13/13**（真实键盘：主菜单 → 角色选择 → 开局 → 暂停 tick 冻结）；完整浏览器 E2E **17/17**（critical 4 用例 × 3 连 = 12，P3-D 5 用例 = 5；failure probe PASS）。
 - **干净构建（代码 commit `3f83bbeacd1ce3c02a5512e0c227d15db52d0bc0`，`gitDirty=false`）**：生产 `Web` 9 产物 **44,568,614 B**、`bundleSha256=49e2918e10360894075d76a8e3047db6c079db52f304ffd61c6d273796112392`；QA `WebQA` 9 产物 **44,568,634 B**、`bundleSha256=75a78d531128993975b905d85b21640ebdde54447a356b4a4f0aa589d0b391a4`；干净构建上 Bridge 13/13、E2E 17/17。
+
+---
+
+## 16. P4 四阶段改进实测（v0.7.0 / ruleset-p4-1 / content-p4-1 / v6，2026-12-25）
+
+> 本节为当前权威实测；§15 及以前为 P3/历史记录。所有数字来自本机 Windows + Godot 4.7.2 + Node 24.13 + Chrome 156 实测；“未执行”项不写成通过。
+
+### 16.1 完成范围
+
+- **阶段一（P0 缺陷）**：每日固定全 48 件池（LIVE/CLI/高解锁档案初始摘要一致）；魂心完全吸收不破连击、玻璃心额外半格只在红心受损时生效、死亡判定同时看红心+魂心；`can_pay_half_heart` 至少保留 1 半格；拾魂罐删除 `on_kill` 回魂心；挑战 `startItems` 标记 used；清除 `P3-C 开放结算` 占位文案并让房间提示框自适应宽度；暂停/死亡/胜利 `Q` 文案改为“返回主菜单”；每日/挑战选角页锁定固定角色；限时挑战显示剩余时间；档案页显示解锁条件/进度；HUD 改为两列统计并重排右侧主动槽/小地图。
+- **阶段二（可玩性外壳）**：暂停页 `Tab` 切换“构筑/物品栏”（分页 9 件/页，展示全部持有物含初始被动/主动、名称/类型/描述、协同列表、套装进度、魂心规则）；设置页（标题/暂停 `6` 或 `O`：主音量/音乐/音效、屏幕震动、全屏、测试模式开关，`user://settings.json` 原子写入并即时应用，`P4-SETTINGS-01`）；首次运行新手提示（`tutorialT` 纯表现，不阻塞、不进摘要）；鼠标瞄准 + 左键射击（LIVE 专用）与手柄运行时映射（`P4-INPUT-01`）；面包屑/选角/暂停/设置音效；BGM 按 3 章 + Boss 切换和弦与鼓点（`MUSIC_THEMES`/`set_zone`）；中文/ASCII 统一 Fusion Pixel 12px 整数倍字号，关闭抗锯齿/子像素，HUD 文本行距不再重叠。
+- **阶段三（内容加厚）**：`RoomLayouts` 房间模板 + `G_ICE=8`/`G_LAVA=9` 章节地形（冰面松手滑行 0.16s、熔岩踩踏扣半格）；6 种敌人新行为（orbiter/phaser/slammer/bomber/shielded/charger，带预警与护盾/弹幕表现）；Boss 二阶段补齐 1-1 并为 6 个 Boss 加入二阶段专属层（新弹幕/冲锋后追加/双环/震地弹幕等）与二阶段光环视觉；12 件新道具（池 48 件/9 主动）+ 6 组协同（30 组）+ 魂织套装（5 套 15 唯一套件）+ 12 个新图标（基线+HD，精灵 258 张）；档案分 3 页图鉴（历史/解锁、道具、敌人与结局）；深层模式（通关解锁，标题 `7` 切换；第 7 层循环 1-1 数据、第 12 层胜利、敌人深层成长，`P4-DEEP-01`）。
+- **阶段四（验证与交付）**：GreedyBot/ExplorerBot 增加弹幕与 Boss 预警规避、更多主动使用（仍只用 `bot` 流）；更新 `qa/sim/matrix.json`（maxTicks=18000，覆盖 6 挑战/5 契约/3 每日/3 角色×5 种子=29 局）并重跑 sweep/balance；新增 `docs/qa/playtest-plan.md`（**真人试玩未执行**）；截图归档 `docs/art/screenshots/`；README/package 版本/文档同步。
+
+### 16.2 本机实测
+
+| 检查 | 命令 | 实测 |
+|---|---|---|
+| 静态守卫 | `npm run test:guards` | **143/143 OK**（新增 P4 修复/外壳/内容/设置/深层等静态检查；非单元测试） |
+| 无头运行时 | `npm run test:runtime` | **124/124**：unit **97**、scene **12**、prop **5**、boss **7**、perf **3**，0 引擎错误；新增 `P4-HP-01/02/03`、`P4-HOOK-01`、`P4-CHALLENGE-01`、`P4-DAILY-01`、`P4-SETTINGS-01`、`P4-INPUT-01`、`P4-ITEMS-01/02`、`P4-SYNERGY-01`、`P4-DEEP-01`、`P4-TERRAIN-01`、`P4-ENEMY-01` |
+| 500 种子属性 | `npm run test:prop` | **PASS**：500 种子 × 6 层 = 3000 层，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true，`branchFloors=1434`；fast-check 500 runs PASS |
+| 断言冒烟 | `npm run test:smoke` | **PASS**：固定种子 900 tick，测试模式 48 道具/30 协同/5 套装 |
+| 示例回放 | `node scripts/cli/replay.mjs qa/replay/example-replay-v6.json` | **PASS**：seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p4-1`；initial `b1339222…`，final `f9bd149c…`，6 checkpoints |
+| 精灵/角色 QA | `npm run qa:sprites` / `npm run qa:hero-art` | **258 张**（基线+HD 各 258）、27 组 × 6 帧、48 个池道具图标、HUD 缩放 0 非整数倍 PASS；`qa:hero-art` **48/48 PASS** |
+| 浏览器 E2E | `npm run test:e2e` | **17/17 PASS**（critical 4 用例 × 3 连 = 12 + P3-D 5 用例 = 5，repeat=3，失败探针 PASS）；`p3d_daily_history` 的过门寻路按 QA Bridge 只读 `room.grid/player` + BFS 更新，去掉了对随机房型的脆性依赖 |
+| Web 构建 / Bridge | `npm run build:web` / `build:web:qa` / `npm run qa:bridge` | 两份构建成功；**13/13 PASS**（`0.7.0/ruleset-p4-1/content-p4-1/digest-v6/snapshot-v6`，生产无 Bridge、QA 只读冻结、暂停 tick 冻结、0 控制台错误）；构建哈希以最终干净构建提交后的 `game/build/*/build-info.json` 为准（成果物不入库） |
+| 旧 Web 脚本 | `node qa/tools/web_smoke.mjs` / `web_test_x.mjs` | `web_smoke` 0 控制台错误；`web_test_x` 标题/局内两次 X 均出现 `[test]` 日志且 0 错误（测试模式 48 道具/30 协同） |
+| 批量仿真 | `npm run test:p3-sweep` | 29 局：0 通关 / 14 死亡 / 15 超时 / 0 错误；平均楼层 1.45、平均房间 12.76、平均击杀 28.86；报告 `docs/qa/p3-sweep-report.md`（commit `0ce6f08` dirty，规则 `ruleset-p4-1`，maxTicks=18000；最终干净重跑见提交记录） |
+| 平衡样本 | `npm run test:p3-balance` | 12 局 GreedyBot：0 通关 / 5 死亡 / 7 超时 / 0 错误；`docs/qa/balance-report.md` |
+
+### 16.3 已知限制（不得写成通过）
+
+- **真人试玩未执行**：只有计划与记录模板 `docs/qa/playtest-plan.md`；Bot 样本（29 局/12 局 0 通关）不代表人类难度/通关率/手感；未做真人盲测与人耳听感评审。
+- **移动端不支持**：当前只面向桌面键盘/鼠标/手柄；未做虚拟摇杆/触屏按键/实体手机真机；手机竖屏视口仅用于截图检查，不作为可玩性验证。
+- **未复跑/未验证**：`verify:p1 --web` 的 200 局历史验收、真实 GPU（D3D11）与 Web 音频 RMS 本轮未重跑（历史结果见 §9/§12，不能当作 P4 复跑结果）；nightly 远端 CI 未验证；跨平台确定性未验证；实体手机/人耳听感/录屏演示未做。
+- **观察项**：无头退出偶发 ObjectDB leak WARNING（BUG-0011，不影响退出码）；标题页 headless D3D11 rAF 低帧率（BUG-0014）未定位；`docs/art/presentation/` 的封面/主菜单/选角图是更早的手绘风格设计稿，当前实机截图见 `docs/art/screenshots/`。

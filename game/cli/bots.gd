@@ -135,6 +135,24 @@ class GreedyBot extends RefCounted:
 		elif act == "mudspray":
 			if best_d < 130.0 and _is_pulse(tick, 12):
 				out["use_active"] = true
+		elif act == "lullaby":
+			if alive.size() >= 2 and _is_pulse(tick, 20):
+				out["use_active"] = true
+		elif act == "purify":
+			if GameState.bullets.size() >= 4 and _is_pulse(tick, 8):
+				out["use_active"] = true
+		elif act == "nova":
+			if best_d < 70.0 and _is_pulse(tick, 12):
+				out["use_active"] = true
+		elif act == "frenzy":
+			if alive.size() >= 2 and _is_pulse(tick, 16):
+				out["use_active"] = true
+		elif act == "blink":
+			if _hp_ratio(p) < 0.4 and best_d < 60.0 and _is_pulse(tick, 12):
+				out["use_active"] = true
+		elif act == "turret":
+			if alive.size() >= 2 and _is_pulse(tick, 24):
+				out["use_active"] = true
 		if float(GameState.rage) >= Config.RAGE_MAX and best_d < 150.0 and _is_pulse(tick, 12):
 			out["rage"] = true
 		# 保持在舒适距离：太近后撤、太远靠近、中距离绕圈
@@ -156,6 +174,50 @@ class GreedyBot extends RefCounted:
 			var sign := 1.0 if int(tick / 50) % 2 == 0 else -1.0
 			dest_x = px + (-dy) / dist * 34.0 * sign
 			dest_y = py + dx / dist * 34.0 * sign
+		# 弹幕/预警规避：对预测弹道与 Boss 预警区做方向性排斥（确定性，不消费随机流）
+		var rep_x := 0.0
+		var rep_y := 0.0
+		for bl in GameState.bullets:
+			var bb: Dictionary = bl
+			var bx := float(bb["x"]) + float(bb["vx"]) * 0.22
+			var by := float(bb["y"]) + float(bb["vy"]) * 0.22
+			var bdx := px - bx
+			var bdy := py - by
+			var bd := maxf(1.0, sqrt(bdx * bdx + bdy * bdy))
+			if bd < 52.0:
+				var wgt := (52.0 - bd) * 2.6
+				rep_x += bdx / bd * wgt
+				rep_y += bdy / bd * wgt
+		for en in alive:
+			if not bool(en.get("telegraph", false)):
+				continue
+			var kind := String(en.get("telegraphKind", ""))
+			var ex := float(en["x"])
+			var ey := float(en["y"])
+			if kind == "circle" or kind == "slam" or kind == "summon":
+				var tdx := px - ex
+				var tdy := py - ey
+				var td := maxf(1.0, sqrt(tdx * tdx + tdy * tdy))
+				var danger_r := 108.0 if kind == "slam" else 92.0
+				if td < danger_r:
+					var wgt2 := (danger_r - td) * 3.2
+					rep_x += tdx / td * wgt2
+					rep_y += tdy / td * wgt2
+			elif kind == "line":
+				var aim := float(en.get("telegraphAim", 0.0))
+				var lx := cos(aim)
+				var ly := sin(aim)
+				var rx := px - ex
+				var ry := py - ey
+				var along := rx * lx + ry * ly
+				var perp := -rx * ly + ry * lx
+				if along > -8.0 and along < 175.0 and absf(perp) < 30.0:
+					var side := 1.0 if perp >= 0.0 else -1.0
+					var wgt3 := (30.0 - absf(perp)) * 2.8 + 20.0
+					rep_x += -ly * side * wgt3
+					rep_y += lx * side * wgt3
+		dest_x += rep_x
+		dest_y += rep_y
 		dest_x = clampf(dest_x, Config.TILE * 1.5, DungeonGenerator.room_w(room) - Config.TILE * 1.5)
 		dest_y = clampf(dest_y, Config.TILE * 1.5, DungeonGenerator.room_h(room) - Config.TILE * 1.5)
 		_steer_to(p, room, dest_x, dest_y, 6.0, out)

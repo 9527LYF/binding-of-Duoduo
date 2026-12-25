@@ -139,3 +139,15 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
   - `node scripts/cli/replay.mjs qa/replay/example-replay-v5.json` PASS（seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p3-6`；final `e33ce5009c2b9f07179fffbef3827650812958e74d9811016fe56f1cba13895f`，6 checkpoints）。
   - `node scripts/cli/e2e_playwright.mjs --suite=p3d`：**5/5 PASS**（每日/历史、种子码、契约/6 挑战、档案持久化/清空确认、HUD 字段；P3-D 用例 repeat=1，关键路径仍默认 3 连）。
 - 明确未做：深层模式、AI 失败分诊、真人试玩、平衡评审、`test:p3-sweep`/`test:p3-balance` 重跑、nightly/跨平台/GPU/音频/实体手机。v0.5.0 的 sweep/balance 报告只作历史样本。
+
+## 10. P4 四阶段改进（v0.7.0 / ruleset-p4-1，2026-12-25）
+
+- 范围：四阶段改进全部落地（缺陷修复 / 可玩性外壳 / 内容加厚 / 验证交付），详见 `IMPROVEMENT-PLAN.md`、质量报告 §16、`docs/determinism.md` §17。
+- 测试层次：
+  - 静态守卫 143 项（新增 P4 文案/每日固定池/魂心规则/拾魂罐/挑战初始道具/界面/设置/输入/内容/深层/精灵数量等检查）。
+  - 运行时 124 项（新增 `P4-HP-01/02/03`、`P4-HOOK-01`、`P4-CHALLENGE-01`、`P4-DAILY-01`、`P4-SETTINGS-01`、`P4-INPUT-01`、`P4-ITEMS-01/02`、`P4-SYNERGY-01`、`P4-DEEP-01`、`P4-TERRAIN-01`、`P4-ENEMY-01`）。
+  - 属性：500 种子×6 层生成审计（含房间模板/冰/熔岩地形）0 违反。
+  - 浏览器 E2E：17/17（critical 4 用例×3 连 + P3-D 5 用例）；过门寻路改为 QA Bridge 只读 `room.grid/player` + BFS + 门记忆，不再依赖随机房型直线可达。
+  - Web/DOM：`web_smoke` 0 错误、`web_test_x` 标题/局内 X 测试模式日志与 0 错误；`qa:bridge` 13/13。
+  - 截图：`docs/art/screenshots/` 11 张（主菜单/选角/新手提示/对局/暂停信息/暂停构筑/设置/档案 3 页/测试模式构筑页）。
+- 未执行：真人试玩（计划见 `docs/qa/playtest-plan.md`）、真实 GPU/音频 RMS 复跑、`verify:p1 --web` 200 局、nightly、跨平台、实体手机/移动端触控。

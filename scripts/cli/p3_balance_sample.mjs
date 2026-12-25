@@ -11,7 +11,7 @@ const opts = Object.fromEntries(process.argv.slice(2).map((a) => {
 	return m ? [m[1], m[2]] : [a.replace(/^--/, ''), true];
 }));
 const seeds = String(opts.seeds || '1-12');
-const maxTicks = Number(opts['max-ticks'] || 1800);
+const maxTicks = Number(opts['max-ticks'] || 18000);
 const outMd = path.resolve(ROOT, String(opts.out || 'docs/qa/balance-report.md'));
 const reportDir = path.join(ROOT, 'qa', 'reports', 'p3');
 fs.mkdirSync(reportDir, { recursive: true });
@@ -63,10 +63,10 @@ const summary = {
 };
 fs.writeFileSync(path.join(reportDir, 'balance-sample-summary.json'), JSON.stringify(summary, null, 2) + '\n');
 const lines = [
-	'# 平衡 / 健壮性样本报告（P3 完整版小样本）',
+	'# 平衡 / 健壮性样本报告（P4 小样本）',
 	'',
 	`> 生成时间：${summary.generatedAt} ｜ 脚本：\`scripts/cli/p3_balance_sample.mjs\` ｜ 规则版本：\`ruleset-p4-1\` ｜ 原始日志：\`qa/reports/p3/balance-sample.jsonl\`（被忽略）`,
-	'> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P3 完整版规则（6 层/6 独立 Boss/生成器 v2 房间/36 件池/24 协同/3 套装/半心/商店/挑战/天使与恶魔交易/契约/结局）在连续对局中不崩溃、不产生非法值。更大矩阵见 `docs/qa/p3-sweep-report.md`。',
+	'> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P4 阶段规则（6 层/6 独立 Boss/生成器 v2 房间/48 件池/30 协同/5 套装/魂心差异/商店/挑战/天使与恶魔交易/契约/结局/深层模式）在连续对局中不崩溃、不产生非法值。更大矩阵见 `docs/qa/p3-sweep-report.md`。',
 	'',
 	'## 矩阵与环境',
 	'',
@@ -92,7 +92,7 @@ const lines = [
 	'',
 	'## 限制（不得写成已验证）',
 	'',
-	'- GreedyBot 不会主动做最优交易/挑战策略，`timeout` 不代表人类无法通关；本样本不对难度、胜率或 Build 平衡下结论。',
+	'- GreedyBot 已加入基础弹幕/Boss 预警规避与部分主动使用，但仍不会做最优交易/挑战策略；`timeout` 不代表人类无法通关，本样本不对难度、胜率或 Build 平衡下结论。',
 	'- 样本量小（P3 完整版冒烟）；无真人试玩、人耳听感或盲测数据。',
 	'- 未做跨平台（Linux/macOS）仿真与实体手机验证。',
 ];

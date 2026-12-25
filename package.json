@@ -1,8 +1,8 @@
 {
   "name": "binding-of-duoduo",
-  "version": "0.2.0",
+  "version": "0.7.0",
   "private": true,
-  "description": "《朵朵的结合》——原创像素 Roguelike 地牢射击游戏与质量工程基线",
+  "description": "《朵朵的结合》——原创像素 Roguelike 地牢射击游戏与质量工程基线（P4：48 道具/30 协同/5 套装/深层模式/设置与输入扩展）",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=24.0.0 <25"

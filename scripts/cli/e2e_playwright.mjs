@@ -105,37 +105,137 @@ async function pressTimes(page, key, n, ms = 180) {
 		await wait(ms);
 	}
 }
-async function moveThroughDoor(page, st) {
-	const startKey = st.room && st.room.key;
-	const doors = Array.isArray(st.room?.doors) ? st.room.doors : [];
-	const keys = [];
-	for (const d of doors) if (DIR_KEYS[d]) keys.push(DIR_KEYS[d]);
-	for (const k of Object.values(DIR_KEYS)) if (!keys.includes(k)) keys.push(k);
-	for (const key of keys) {
-		await page.keyboard.down(key);
-		const t0 = Date.now();
-		let changed = null;
-		while (Date.now() - t0 < 2400) {
-			await wait(160);
-			const s = await bridgeState(page);
-			if (s.room && s.room.key !== startKey) { changed = s; break; }
-			if (s.state !== 'PLAY') break;
+const KEY_DIR = { KeyW: 'n', KeyS: 's', KeyA: 'w', KeyD: 'e' };
+const doorMemory = new Map();
+const navLog = (...a) => { if (process.env.E2E_DEBUG) console.log('[nav]', ...a); };
+const DOOR_CELL = (cols, rows, d) => {
+	const mc = (cols - 1) / 2, mr = (rows - 1) / 2;
+	if (d === 'n') return [mc, 0];
+	if (d === 's') return [mc, rows - 1];
+	if (d === 'w') return [0, mr];
+	return [cols - 1, mr];
+};
+function bfsPath(grid, cols, rows, from, to) {
+	const passable = (c, r) => {
+		if (c < 0 || r < 0 || c >= cols || r >= rows) return false;
+		const t = grid[c] && grid[c][r];
+		return t !== 1 && t !== 2; // 墙 / 岩石
+	};
+	const q = [from]; const prev = new Map([[from[0] + ',' + from[1], null]]);
+	const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+	let head = 0;
+	while (head < q.length) {
+		const [c, r] = q[head++];
+		if (c === to[0] && r === to[1]) break;
+		for (const [dc, dr] of dirs) {
+			const nc = c + dc, nr = r + dr, k = nc + ',' + nr;
+			if (prev.has(k) || !passable(nc, nr)) continue;
+			prev.set(k, [c, r]); q.push([nc, nr]);
 		}
-		await page.keyboard.up(key);
-		await wait(300);
-		if (changed) return changed;
+	}
+	if (!prev.has(to[0] + ',' + to[1])) return null;
+	const path = []; let cur = to;
+	while (cur) { path.push(cur); const p = prev.get(cur[0] + ',' + cur[1]); if (!p) break; cur = p; }
+	path.reverse();
+	return path;
+}
+async function keySet(page, want, cur) {
+	const all = new Set([...Object.keys(want), ...cur]);
+	for (const k of all) {
+		if (want[k] && !cur.has(k)) { await page.keyboard.down(k); cur.add(k); }
+		else if (!want[k] && cur.has(k)) { await page.keyboard.up(k); cur.delete(k); }
+	}
+}
+async function moveThroughDoor(page, st, visitedKeys = new Set()) {
+	const startKey = st.room?.key;
+	const doors = Array.isArray(st.room?.doors) ? [...st.room.doors] : [];
+	if (!startKey || !doors.length) return null;
+	const keys = Object.keys(KEY_DIR);
+	const cur = new Set();
+	const t0 = Date.now();
+	let lastRoom = st;
+	try {
+		// 轮流尝试各扇门；优先“未在本次探索中访问过”的门。
+		for (const d of doors) {
+			const doorKey = startKey + '|' + d;
+			const known = doorMemory.get(doorKey);
+			if (known && visitedKeys.has(known)) continue;
+			const grid = lastRoom.room.grid || [];
+			navLog('room', startKey, 'type', lastRoom.room.type, 'try door', d, 'visited', [...visitedKeys].join(','));
+			const cols = lastRoom.room.cols || 0, rows = lastRoom.room.rows || 0, tile = lastRoom.room.tile || 16;
+			const target = DOOR_CELL(cols, rows, d);
+			let s = lastRoom;
+			let stuckT = 0, lastX = s.player?.x ?? 0, lastY = s.player?.y ?? 0;
+			const stepT0 = Date.now();
+			while (Date.now() - stepT0 < 3200) {
+				const px = s.player?.x ?? 0, py = s.player?.y ?? 0;
+				const cc = Math.floor(px / tile), cr = Math.floor(py / tile);
+				if (s.room.key !== startKey) {
+					navLog('  -> entered', s.room.key, s.room.type, 'enemies', s.enemies);
+					doorMemory.set(doorKey, s.room.key);
+					return s;
+				}
+				if (s.state !== 'PLAY') break;
+				if (s.room.locked) { await wait(120); s = await bridgeState(page); continue; }
+				const path = bfsPath(grid, cols, rows, [cc, cr], target);
+				let want = {};
+				if (cc === target[0] && cr === target[1]) {
+					// 已在门口：持续朝门外推（门格在边界）
+					const k = d === 'n' ? 'KeyW' : d === 's' ? 'KeyS' : d === 'w' ? 'KeyA' : 'KeyD';
+					want[k] = true;
+				} else if (path && path.length > 1) {
+					if (process.env.E2E_DEBUG && path.length === 2) navLog('  path', JSON.stringify(path), 'px', px, 'py', py, 'target', JSON.stringify(target));
+					const nxt = path[1];
+					const tx = (nxt[0] + 0.5) * tile, ty = (nxt[1] + 0.5) * tile;
+					if (tx - px > 2.5) want.KeyD = true; else if (tx - px < -2.5) want.KeyA = true;
+					if (ty - py > 2.5) want.KeyS = true; else if (ty - py < -2.5) want.KeyW = true;
+					if (Object.keys(want).length === 0) {
+						// 已到格子中心，下一步按下一格方向
+						const key = DIR_KEYS[d];
+						want = {};
+					}
+				} else {
+					// 无路：用旧的方向键尝试
+					const k = d === 'n' ? 'KeyW' : d === 's' ? 'KeyS' : d === 'w' ? 'KeyA' : 'KeyD';
+					want[k] = true;
+				}
+				if (Math.abs(px - lastX) < 0.2 && Math.abs(py - lastY) < 0.2) stuckT += 90; else stuckT = 0;
+				lastX = px; lastY = py;
+				if (stuckT > 500) {
+					// 卡住：侧向轻推
+					const sideK = (d === 'n' || d === 's') ? ['KeyA', 'KeyD'] : ['KeyW', 'KeyS'];
+					await keySet(page, want, cur);
+					await page.keyboard.down(sideK[Math.floor((Date.now() / 500) % 2)]); await wait(160); await page.keyboard.up(sideK[Math.floor((Date.now() / 500) % 2)]);
+					stuckT = 0;
+				} else {
+					await keySet(page, want, cur);
+				}
+				await wait(80);
+				s = await bridgeState(page);
+			}
+			await keySet(page, {}, cur);
+			await wait(150);
+			lastRoom = await bridgeState(page);
+			if (lastRoom.room?.key !== startKey) return lastRoom;
+			if (Date.now() - t0 > 9000) { navLog('  timeout room', startKey, 't0 over'); break; }
+		}
+	} finally {
+		await keySet(page, {}, cur);
 	}
 	return null;
 }
 async function reachEnemyRoom(page) {
 	let st = await bridgeState(page);
-	for (let i = 0; i < 15; i++) {
+	const visited = new Set();
+	if (st.room?.key) visited.add(st.room.key);
+	for (let i = 0; i < 24; i++) {
 		if (st.state !== 'PLAY') break;
 		if (st.enemies > 0) return st;
-		const next = await moveThroughDoor(page, st);
+		const next = await moveThroughDoor(page, st, visited);
 		if (!next) break;
 		await wait(350);
 		st = await bridgeState(page);
+		if (st.room?.key) visited.add(st.room.key);
 	}
 	throw new Error(`无法走到有敌人的房间: state=${st.state} room=${JSON.stringify(st.room)} enemies=${st.enemies}`);
 }

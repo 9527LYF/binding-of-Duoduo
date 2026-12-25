@@ -181,3 +181,23 @@
 - 静态守卫通过 ≠ 玩法正确；`--smoke` 退出 0 只在断言通过时成立；运行时测试与独立验收脚本（`verify_p1`、`p2_runtime_tests`、`e2e_playwright`、`property_tests`）才计为动态实测。
 - 未执行/未测/需人工项必须标 ❌ / ⚠️ / ⏳，不得写成已验证。
 - 缺陷候选未运行时复现前只写「待验证」，不写成「已确认缺陷」。
+
+## H. P4 四阶段改进用例（2026-12-25）
+
+| 用例 | 检查 | 结果 |
+|---|---|---|
+| TC-P4-DAILY | 每日固定全 48 件池：LIVE/CLI/高解锁档案初始摘要一致；`unlockSetHash=daily:<ruleset>` | ✅ `P4-DAILY-01` |
+| TC-P4-HP | 魂心完全吸收不破连击；玻璃心仅红心受损追加；0 红心+魂心存活、魂心归零才死；半心支付至少保留 1 半格 | ✅ `P4-HP-01/02/03` |
+| TC-P4-HOOK | 拾魂罐仅清房回半格魂心；`on_kill` 不回 | ✅ `P4-HOOK-01` |
+| TC-P4-CHALLENGE | 连锁反应初始 explosive/pierce 标记 used，80 次抽池不重复出现 | ✅ `P4-CHALLENGE-01` |
+| TC-P4-SETTINGS | 音量/震动/测试模式持久化、即时应用与边界 | ✅ `P4-SETTINGS-01` |
+| TC-P4-INPUT | 鼠标仅 LIVE 生效、手柄映射注入、界面动作不进入 GAMEPLAY_ACTIONS、音频分区切换 | ✅ `P4-INPUT-01` |
+| TC-P4-ITEMS | 12 件新道具/6 新协同/魂织套装参数与行为、辣椒酱主动、大泪滴/狂暴/魂棱镜伤害公式 | ✅ `P4-ITEMS-01/02`、`P4-SYNERGY-01` |
+| TC-P4-DEEP | 深层模式 7/9/10/12 层映射、6 层不胜利/12 层胜利、敌人成长、非深层不生效 | ✅ `P4-DEEP-01` |
+| TC-P4-TERRAIN | 房间 layout 全覆盖、冰/熔岩出现于 2/3 章、冰面滑行、熔岩扣半格 | ✅ `P4-TERRAIN-01` |
+| TC-P4-ENEMY | orbiter/phaser/slammer/bomber/shielded/charger 6 种新行为与预警/弹幕/护盾 | ✅ `P4-ENEMY-01` |
+| TC-P4-E2E | critical 4 用例×3 连 + P3-D 5 用例 + 失败探针 | ✅ 17/17 |
+| TC-P4-SWEEP | 29 局矩阵（5 契约/6 挑战/3 每日/3 角色×5 种子，maxTicks=18000） | ✅ 0 错误，0 通关/14 死/15 超时（Bot 代理） |
+| TC-P4-BALANCE | GreedyBot 12 局样本 | ✅ 0 错误，0 通关/5 死/7 超时（Bot 代理） |
+| TC-P4-MANUAL | 真人试玩（3–5 人×3 局） | ❌ 未执行（仅 `docs/qa/playtest-plan.md`） |
+| TC-P4-MOBILE | 移动端触控/实体手机 | ❌ 按决策不做；仅桌面键盘/鼠标/手柄 |

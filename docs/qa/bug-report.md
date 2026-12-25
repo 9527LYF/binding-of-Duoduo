@@ -215,3 +215,28 @@
 | `qa/tools/seed_preview.mjs` 仍按旧根路径读取 `assets/sprites_hd` 且引用已废弃的 `hero_0` 键，运行即 `ENOENT` | S3 | 2026-12-21 | 改为通过 `env.mjs` 的 `GAME_DIR` 取 `assets/sprites_hd`，键改为 `heroDuoduo_0`；复跑退出码 0，输出 `qa/reports/visual-seed/visual_seed.png` |
 | 仓库缺 `.gitignore`/`.gitattributes`，构建产物与报告易误入库 | S3 | 2026-12-21 | 新增忽略规则（`game/build/`、`qa/reports/`、`node_modules/`、`_setup/`、`交付物/`、zip/视频/日志等）与 LF/二进制属性 |
 | 缺少可复现 Web 构建入口与文档 | S3 | 2026-12-21 | 新增 `scripts/build_web.mjs`、根 `package.json`/lockfile、README 与 8 份 docs；`npm run build:web` 实测成功 |
+
+## 5. P4 缺陷修复与观察项（2026-12-25）
+
+| 编号 | 问题 | 级别 | 状态 | 修复与回归证据 |
+|---|---|---|---|---|
+| BUG-0017 | 每日模式被本地解锁集合影响，且与 CLI 每日不一致 | S2 | Closed | `game_state._build_run_config` 在 `dailyDate` 非空时保留 `daily:<ruleset>`；`main._start_run` 每日注入 `Items.all_ids()`；`P4-DAILY-01` 验证 LIVE/CLI/高解锁档案初始摘要一致 |
+| BUG-0018 | 红心为 0 且有魂心时受伤直接判死；半心支付可留下 0 血存活 | S2 | Closed | `combat.gd` 死亡条件改为红心与魂心同时 <=0；`economy.can_pay_half_heart` 要求支付后至少剩 1 半格；`P4-HP-02/03` |
+| BUG-0019 | 魂心与红心差异不足；玻璃心对魂心吸收的伤害也追加额外半格 | S3 | Closed | 魂心完全吸收伤害不再触发 `Depth.on_hurt`（不破连击）；玻璃心额外 +半格只在穿透到红心时生效；`P4-HP-01` |
+| BUG-0020 | “连锁反应”挑战初始道具仍在池中，可抽到重复无效道具 | S3 | Closed | `make_player` 处理 `startItems` 时调用 `mark_item_used`；`P4-CHALLENGE-01` |
+| BUG-0021 | 拾魂罐描述写“清房回半格”，实现额外在每次击杀回半格 | S3 | Closed | 删除 `build_resolver.gd` 的 `on_kill` souljar 分支，仅保留 `on_room_clear`；`P4-HOOK-01` |
+| BUG-0022 | 玩家可见房间提示泄露 `P3-C 开放结算` 占位文案，且固定 152px 提示框放不下长文案 | S3 | Closed | `rooms.gd` 文案改为玩家向描述；`hud._draw_room_toast` 按 `BitmapFont.text_width` 自适应；守卫扫描玩家文案禁止 `P*-*` 开发标签 |
+| BUG-0023 | 暂停/死亡/胜利页写“Q 返回角色选择”，实际回到主菜单 | S4 | Closed | `hud.gd` 三处文案改为“Q 返回主菜单”；守卫断言旧文案清零 |
+| BUG-0024 | 每日/挑战模式强制角色，但选角页仍允许切换并显示其他角色 | S3 | Closed | `main._update_select` 按 `_forced_mode_character` 锁定角色与选择操作；`hud._draw_select` 显示“固定角色 · 自动选择” |
+| BUG-0025 | 限时挑战无倒计时；档案页缺少解锁条件展示 | S3 | Closed | HUD 在 `tickLimit>0` 时显示剩余秒数（<=15s 变红），暂停页显示中文挑战名与剩余时间；档案页展示 `MetaStore.unlock_hints` 进度/条件 |
+| BUG-0026 | HUD 多道具/主动道具/小地图重叠；道具列表截断 24 件；中文 8px 缩小发虚 | S3 | Closed | HUD 两列统计 + 独立主动/协同/套装区 + 右侧小地图（800..950）；道具列表移入暂停构筑页分页展示（9 件/页）；中文统一 Fusion Pixel 12px 整数倍字号并关闭抗锯齿（截图见 `docs/art/screenshots/`） |
+| BUG-0027 | 每日/挑战/设置/鼠标/手柄/构筑页/音效/音乐分区缺失；暂停失败页说明与实际操作不符 | S4 | Closed | 阶段二外壳全部接入；`P4-SETTINGS-01`、`P4-INPUT-01`、`web_smoke`/`web_test_x` 0 错误；档案页脚改为实际生效按键 |
+| BUG-0028 | `p3d_daily_history` E2E 依赖随机房型直线走门，遇到死路 item 房/障碍时来回打转超时 | S3 | Closed（测试脆弱性） | QA Bridge 只读增加 `room.grid/cols/rows/tile` 与 `player`；E2E 改 BFS 寻路 + 门记忆避免回头；`test:e2e` 17/17 PASS（repeat=3） |
+| BUG-0029 | 测试模式满 48 道具后 DPS 过高，Boss 测试观测不到预警（BOSS-03 fail） | S3 | Closed（测试口径） | `_suite_boss` 将测试 Boss/核心血量放大 6 倍，仅测试内使用；`BOSS-01..07` 7/7 PASS |
+
+### 已知未关闭/未验证项（不是已确认缺陷）
+
+- 真人试玩、人耳听感、实体手机真机、跨平台确定性、`nightly` 远端 CI 与 `verify:p1 --web` 200 局重验收未在 P4 执行；不得据此宣称平衡或兼容性结论。
+- 移动端触控不支持（按用户决策本阶段不做）。
+- `docs/art/presentation/` 的旧手绘设计稿与当前实机界面不同；当前实机以 `docs/art/screenshots/` 为准。
+- BUG-0011（无头退出偶发 ObjectDB leak 警告，观察项）与 BUG-0014（标题页 headless D3D11 rAF 低帧率，观察项）状态不变。
