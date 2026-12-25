@@ -123,9 +123,30 @@ const MUSIC_CHORDS := [
 	[164.81, 207.65, 246.94],  # E
 ]
 
+## 章节/Boss 变奏：同一 64 步轮转结构，换和弦色彩与鼓点密度（纯表现）。
+const MUSIC_THEMES := {
+	2: [
+		[293.66, 349.23, 440.00], [261.63, 311.13, 392.00], [233.08, 293.66, 349.23], [246.94, 311.13, 369.99],
+		[293.66, 349.23, 440.00], [220.00, 277.18, 329.63], [261.63, 311.13, 392.00], [246.94, 293.66, 369.99],
+	],
+	3: [
+		[146.83, 174.61, 220.00], [155.56, 185.00, 233.08], [130.81, 155.56, 196.00], [138.59, 164.81, 207.65],
+		[146.83, 174.61, 220.00], [123.47, 155.56, 185.00], [130.81, 155.56, 196.00], [110.00, 138.59, 164.81],
+	],
+	0: [
+		[110.00, 130.81, 164.81], [103.83, 123.47, 155.56], [98.00, 116.54, 146.83], [103.83, 123.47, 155.56],
+		[110.00, 138.59, 164.81], [98.00, 116.54, 146.83], [92.50, 110.00, 138.59], [98.00, 116.54, 146.83],
+	],
+}
+
 var _cache: Dictionary = {}
 var _players: Array = []
 var _music_players: Array = []
+var _vol_master := 1.0
+var _vol_music := 1.0
+var _vol_sfx := 1.0
+var _zone_theme := 1
+var _zone_boss := false
 var _muted := false
 var _music_on := true
 var _music_playing := false
@@ -134,6 +155,15 @@ var _music_step := 0
 var _unlocked := false
 ## 预热队列：标题界面分帧生成波形，避免第一次开枪/换和弦时卡顿。
 var _warm: Array = []
+
+func set_volumes(master: float, music: float, sfx: float) -> void:
+	_vol_master = clampf(master, 0.0, 1.0)
+	_vol_music = clampf(music, 0.0, 1.0)
+	_vol_sfx = clampf(sfx, 0.0, 1.0)
+
+func set_zone(theme: int, boss: bool) -> void:
+	_zone_theme = theme
+	_zone_boss = boss
 
 func _ready() -> void:
 	for i in range(24):
@@ -252,9 +282,12 @@ func _play_layer(layer: Dictionary, pitch: float, vol_db: float, music: bool) ->
 func _play_layers(kind: String) -> void:
 	if _muted or not _unlocked or not SFX.has(kind):
 		return
+	var vol := _vol_master * _vol_sfx
+	if vol <= 0.001:
+		return
 	var layers: Array = SFX[kind]
 	var pitch := 1.0 + Rng.frnd("presentation", -0.045, 0.045)
-	var vol_db := Rng.frnd("presentation", -1.5, 1.5)
+	var vol_db := Rng.frnd("presentation", -1.5, 1.5) + linear_to_db(vol)
 	for layer in layers:
 		_play_layer(layer, pitch, vol_db, false)
 
@@ -314,18 +347,33 @@ func toggle_music() -> void:
 
 func is_muted() -> bool: return _muted
 func music_enabled() -> bool: return _music_on
+func volume_data() -> Dictionary: return {"master": _vol_master, "music": _vol_music, "sfx": _vol_sfx}
+func zone_data() -> Dictionary: return {"theme": _zone_theme, "boss": _zone_boss}
 
 func _music_play(freq: float, dur: float, wave: String, vol: float,
 		slide: float, noise_mix: float, lp: float, attack: float) -> void:
 	var layer := {"f": freq, "d": dur, "w": wave, "v": vol,
 		"s": slide, "n": noise_mix, "lp": lp, "a": attack}
 	# 原 Music 总线 -1 dB 的响度改由播放器自身控制。
-	_play_layer(layer, 1.0, -1.0, true)
+	var mv := _vol_master * _vol_music
+	if mv <= 0.001:
+		return
+	_play_layer(layer, 1.0, -1.0 + linear_to_db(mv), true)
+
+func _zone_chords() -> Array:
+	if _zone_boss:
+		return MUSIC_THEMES[0]
+	if _zone_theme == 2:
+		return MUSIC_THEMES[2]
+	if _zone_theme == 3:
+		return MUSIC_THEMES[3]
+	return MUSIC_CHORDS
 
 # 音符时长略长于步长，让和弦与琶音交叠，避免小节后半段出现静音空洞。
 func _music_tick(step: int) -> void:
-	var chord_i := int(step / 8) % MUSIC_CHORDS.size()
-	var chord: Array = MUSIC_CHORDS[chord_i]
+	var chords := _zone_chords()
+	var chord_i := int(step / 8) % chords.size()
+	var chord: Array = chords[chord_i]
 	var pos := step % 8
 	if pos == 0:
 		for note in chord:
@@ -339,6 +387,11 @@ func _music_tick(step: int) -> void:
 		_music_play(0.0, 0.035, "noise", 0.04, 1.0, 1.0, 0.90, 0.001)
 	if pos == 0 or pos == 4:
 		_music_play(72.0, 0.22, "sine", 0.16, 0.72, 0.0, 0.20, 0.002)
+	if _zone_boss:
+		if pos == 0 or pos == 4:
+			_music_play(0.0, 0.09, "noise", 0.10, 1.0, 1.0, 0.35, 0.001)
+		if pos == 2 or pos == 6:
+			_music_play(0.0, 0.05, "noise", 0.06, 1.0, 1.0, 0.65, 0.001)
 	if pos == 6 and chord_i % 2 == 1:
 		_music_play(880.0, 0.22, "sine", 0.05, 1.4, 0.0, 0.9, 0.01)
 

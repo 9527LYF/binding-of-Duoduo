@@ -23,6 +23,7 @@ const ALL_ACTIONS := [
 	"pause", "confirm", "back_to_title", "copy_seed",
 	"test", "mute", "music", "select_left", "select_right",
 	"meta_contract", "meta_challenge", "meta_daily", "meta_archive", "meta_seed",
+	"pause_page", "meta_settings",
 ]
 
 var mode: String = MODE_LIVE
@@ -42,12 +43,70 @@ var _script_state: Dictionary = {}
 var _replay_by_tick: Dictionary = {}
 var text_mode: bool = false
 var text_buffer: String = ""
+var _mouse_left: bool = false
+var _mouse_seen_ms: int = -999999
 
 func _ready() -> void:
 	for action in ALL_ACTIONS:
 		if not InputMap.has_action(String(action)):
 			push_error("Controls: project.godot 缺少输入动作 '%s'" % action)
+	_install_joypad_defaults()
 	set_live_mode()
+
+## 手柄默认映射：运行时注入 InputMap（不影响 project.godot 静态动作与 SCRIPT/REPLAY 确定性）。
+func _install_joypad_defaults() -> void:
+	var axis_bindings := {
+		"move_left": [[0, -1.0]], "move_right": [[0, 1.0]],
+		"move_up": [[1, -1.0]], "move_down": [[1, 1.0]],
+		"aim_left": [[2, -1.0]], "aim_right": [[2, 1.0]],
+		"aim_up": [[3, -1.0]], "aim_down": [[3, 1.0]],
+		"select_left": [[0, -1.0]], "select_right": [[0, 1.0]],
+	}
+	var button_bindings := {
+		"confirm": [0], "place_bomb": [1], "use_active": [2], "interact": [3],
+		"pause": [6], "back_to_title": [4], "rage": [10],
+		"move_up": [11], "move_down": [12], "move_left": [13], "move_right": [14],
+		"select_left": [13], "select_right": [14],
+	}
+	for action in ALL_ACTIONS:
+		var a := String(action)
+		if not InputMap.has_action(a):
+			continue
+		var has_joy := false
+		for ev in InputMap.action_get_events(a):
+			if ev is InputEventJoypadMotion or ev is InputEventJoypadButton:
+				has_joy = true
+				break
+		if has_joy:
+			continue
+		for pair in (axis_bindings.get(a, []) as Array):
+			var jm := InputEventJoypadMotion.new()
+			jm.axis = int(pair[0])
+			jm.axis_value = float(pair[1])
+			InputMap.action_add_event(a, jm)
+		for bi in (button_bindings.get(a, []) as Array):
+			var jb := InputEventJoypadButton.new()
+			jb.button_index = int(bi)
+			InputMap.action_add_event(a, jb)
+
+## LIVE 专用：鼠标瞄准/左键射击（SCRIPT/REPLAY 恒为 false，不影响回放确定性）。
+func live_mouse_aim() -> bool:
+	if mode != MODE_LIVE:
+		return false
+	if _mouse_left:
+		return true
+	return Time.get_ticks_msec() - _mouse_seen_ms <= 1500
+
+func live_mouse_shooting() -> bool:
+	return mode == MODE_LIVE and _mouse_left
+
+func live_mouse_angle(p: Dictionary) -> float:
+	if mode != MODE_LIVE or not is_inside_tree():
+		return float(p.get("aimAngle", -PI * 0.5))
+	var mp: Vector2 = get_viewport().get_mouse_position()
+	var wx: float = float(GameState.cam_x) + mp.x / float(Config.SCALE)
+	var wy: float = float(GameState.cam_y) + (mp.y - float(Config.HUD_H)) / float(Config.SCALE)
+	return atan2(wy - float(p.get("y", 0.0)), wx - float(p.get("x", 0.0)))
 
 func _blank() -> Dictionary:
 	var d: Dictionary = {}
@@ -70,6 +129,8 @@ func _reset_state() -> void:
 	_latched_release_due = {}
 	_script_state = _blank()
 	_replay_by_tick = {}
+	_mouse_left = false
+	_mouse_seen_ms = -999999
 
 func set_live_mode() -> void:
 	mode = MODE_LIVE
@@ -118,6 +179,12 @@ func load_replay_events(events: Array) -> void:
 func _input(event: InputEvent) -> void:
 	if mode != MODE_LIVE or event == null:
 		return
+	if event is InputEventMouseMotion:
+		_mouse_seen_ms = Time.get_ticks_msec()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_left = event.pressed
+		if event.pressed:
+			_mouse_seen_ms = Time.get_ticks_msec()
 	if text_mode and event is InputEventKey and event.pressed and not event.echo:
 		var kc: int = int(event.keycode)
 		if kc == KEY_BACKSPACE:

@@ -35,6 +35,8 @@ func _ready() -> void:
 		world_view = get_node_or_null("WorldView")
 		hud_view = get_node_or_null("HUD/HUDView")
 		Controls.set_live_mode()
+		SettingsStore.reload_settings()
+		SettingsStore.apply_current()
 		GameState.unlocked_characters = MetaStore.unlocked_characters(
 			MetaStore.evaluate_unlocks(MetaStore.load_profile()))
 
@@ -85,8 +87,7 @@ func step(dt: float) -> void:
 		GameState.ST_PLAY:
 			_update_world(dt)
 		GameState.ST_PAUSE:
-			if Controls.is_action_just_pressed("pause"):
-				GameState.set_state(GameState.ST_PLAY)
+			_update_pause()
 		GameState.ST_DEATH:
 			Effects.update(dt)
 			if Controls.is_action_just_pressed("confirm") or Controls.is_action_just_pressed("rage"):
@@ -151,15 +152,131 @@ func _handle_global_input() -> void:
 			GameState.itemToast = {}
 			GameState.combo = 0
 			GameState.comboT = 0.0
+			GameState.pausePage = 0
+			GameState.pauseItemPage = 0
+			GameState.settingsOpen = false
 			return
 		elif s == GameState.ST_PLAY or s == GameState.ST_FLOOR:
 			GameState.set_state(GameState.ST_PAUSE)
+			GameState.pausePage = 0
+			GameState.pauseItemPage = 0
+			AudioDirector.ui_confirm()
 			return
-	if Controls.is_action_just_pressed("test"):
+	if Controls.is_action_just_pressed("test") and SettingsStore.test_mode_enabled():
 		if s == GameState.ST_TITLE or s == GameState.ST_DEATH or s == GameState.ST_WIN:
 			_start_run(true)
 		elif s == GameState.ST_PLAY or s == GameState.ST_FLOOR or s == GameState.ST_PAUSE:
 			ItemEffects.max_out_player(GameState.player)
+
+const SETTINGS_ROWS := ["master", "music", "sfx", "shake", "fullscreen", "testmode", "back"]
+const SETTINGS_LABELS := ["主音量", "音乐音量", "音效音量", "屏幕震动", "全屏（仅桌面）", "测试模式（X）", "返回"]
+
+func _open_settings() -> void:
+	GameState.settingsOpen = true
+	GameState.settingsCursor = 0
+	AudioDirector.ui_confirm()
+
+func _close_settings() -> void:
+	GameState.settingsOpen = false
+	AudioDirector.ui_confirm()
+
+func _settings_adjust(key: String, dir: int) -> void:
+	if key == "master" or key == "music" or key == "sfx" or key == "fullscreen" or key == "shake" or key == "testmode":
+		var cur: Dictionary = SettingsStore.current()
+		if key == "shake" or key == "fullscreen" or key == "testmode":
+			if dir != 0:
+				SettingsStore.set_value(key, not bool(cur.get(key, false)))
+				AudioDirector.ui_move()
+		else:
+			SettingsStore.adjust_volume(key, 0.1 * float(dir))
+			AudioDirector.ui_move()
+
+func _update_settings_input() -> void:
+	var rows := SETTINGS_ROWS.size()
+	if Controls.is_action_just_pressed("move_up"):
+		GameState.settingsCursor = int(posmod(GameState.settingsCursor - 1, rows))
+		AudioDirector.ui_move()
+	elif Controls.is_action_just_pressed("move_down"):
+		GameState.settingsCursor = int(posmod(GameState.settingsCursor + 1, rows))
+		AudioDirector.ui_move()
+	var key := String(SETTINGS_ROWS[clampi(GameState.settingsCursor, 0, rows - 1)])
+	if Controls.is_action_just_pressed("move_left"):
+		_settings_adjust(key, -1)
+	elif Controls.is_action_just_pressed("move_right"):
+		_settings_adjust(key, 1)
+	if Controls.is_action_just_pressed("confirm"):
+		if key == "back":
+			_close_settings()
+			return
+		var cur2: Dictionary = SettingsStore.current()
+		if key == "shake" or key == "fullscreen" or key == "testmode":
+			SettingsStore.set_value(key, not bool(cur2.get(key, false)))
+		else:
+			SettingsStore.adjust_volume(key, 0.1)
+		AudioDirector.ui_confirm()
+	if Controls.is_action_just_pressed("pause") or Controls.is_action_just_pressed("back_to_title") \
+			or Controls.is_action_just_pressed("meta_settings"):
+		_close_settings()
+
+func _update_pause() -> void:
+	if GameState.settingsOpen:
+		_update_settings_input()
+		return
+	if Controls.is_action_just_pressed("pause"):
+		GameState.set_state(GameState.ST_PLAY)
+		AudioDirector.ui_confirm()
+		return
+	if Controls.is_action_just_pressed("meta_settings"):
+		_open_settings()
+		return
+	if Controls.is_action_just_pressed("pause_page"):
+		GameState.pausePage = 1 - clampi(GameState.pausePage, 0, 1)
+		GameState.pauseItemPage = 0
+		AudioDirector.ui_move()
+		return
+	if GameState.pausePage == 1:
+		var max_page := maxi(0, int(ceil(float(_owned_item_defs().size()) / 9.0)) - 1)
+		if Controls.is_action_just_pressed("select_left") or Controls.is_action_just_pressed("move_left"):
+			GameState.pauseItemPage = int(posmod(GameState.pauseItemPage - 1, max_page + 1))
+			AudioDirector.ui_move()
+		elif Controls.is_action_just_pressed("select_right") or Controls.is_action_just_pressed("move_right"):
+			GameState.pauseItemPage = int(posmod(GameState.pauseItemPage + 1, max_page + 1))
+			AudioDirector.ui_move()
+
+## 当前持有的全部道具定义（池道具 + 初始被动 + 主动）。
+func _owned_item_defs() -> Array:
+	var out: Array = []
+	var p: Dictionary = GameState.player
+	if p.is_empty():
+		return out
+	var owned: Dictionary = p.get("owned", {})
+	var seen: Dictionary = {}
+	for id in owned.keys():
+		var sid := String(id)
+		if bool(owned[id]) and not seen.has(sid):
+			seen[sid] = true
+			var d := _item_def_for(sid)
+			if not d.is_empty():
+				out.append(d)
+	var act: Dictionary = p.get("active", {})
+	if not act.is_empty():
+		var ad: Dictionary = act.get("def", {})
+		var aid := String(ad.get("id", ""))
+		if not aid.is_empty() and not seen.has(aid):
+			seen[aid] = true
+			out.append(ad)
+	return out
+
+func _item_def_for(id: String) -> Dictionary:
+	if Items.has_id(id):
+		return Items.by_id(id)
+	for c in Characters.DEFS:
+		var sp: Variant = (c as Dictionary).get("startPassive", null)
+		if sp is Dictionary and String((sp as Dictionary).get("id", "")) == id:
+			var d: Dictionary = (sp as Dictionary).duplicate(true)
+			d["kind"] = "passive"
+			return d
+	return {}
 
 func _start_run(test_mode: bool = false, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	var use_cfg: Dictionary = cfg.duplicate(true)
@@ -206,6 +323,9 @@ func start_run_explicit(character_id: String, run_seed: int, cfg: Dictionary = {
 	_meta_recorded_run = false
 	GameState.set_state(GameState.ST_FLOOR)
 	_started_new_run_this_step = true
+	AudioDirector.set_zone(Floors.theme_for(GameState.floor), false)
+	if Controls.mode == Controls.MODE_LIVE and not _manual_mode and not SettingsStore.tutorial_seen() and not test_mode:
+		GameState.tutorialT = 14.0
 	if test_mode:
 		ItemEffects.max_out_player(GameState.player)
 		GameState.floorT = 0.75       # 跳过楼层横幅
@@ -253,6 +373,9 @@ func _record_meta_run() -> void:
 	GameState.unlocked_characters = MetaStore.unlocked_characters(prof_after)
 
 func _update_title(dt: float) -> void:
+	if GameState.settingsOpen:
+		_update_settings_input()
+		return
 	if Controls.text_mode:
 		if Controls.is_action_just_pressed("confirm"):
 			var dec := SeedCodec.decode(Controls.text_buffer)
@@ -271,6 +394,7 @@ func _update_title(dt: float) -> void:
 			if Controls.is_action_just_pressed("confirm"):
 				MetaStore.clear_history()
 				GameState.titleClearHistoryConfirm = false
+				AudioDirector.ui_confirm()
 			elif Controls.is_action_just_pressed("back_to_title") or Controls.is_action_just_pressed("pause") \
 					or Controls.is_action_just_pressed("meta_archive"):
 				GameState.titleClearHistoryConfirm = false
@@ -278,14 +402,25 @@ func _update_title(dt: float) -> void:
 		if Controls.is_action_just_pressed("copy_seed"):
 			GameState.titleClearHistoryConfirm = true
 			return
+		if Controls.is_action_just_pressed("select_left") or Controls.is_action_just_pressed("select_right"):
+			var dirp := -1 if Controls.is_action_just_pressed("select_left") else 1
+			GameState.archivePage = int(posmod(GameState.archivePage + dirp, 3))
+			AudioDirector.ui_move()
+			return
 		if Controls.is_action_just_pressed("meta_archive") or Controls.is_action_just_pressed("confirm") \
 				or Controls.is_action_just_pressed("pause"):
 			GameState.titleArchiveOpen = false
 			GameState.titleClearHistoryConfirm = false
+			AudioDirector.ui_confirm()
+		return
+	if Controls.is_action_just_pressed("meta_settings"):
+		_open_settings()
 		return
 	if Controls.is_action_just_pressed("meta_archive"):
 		GameState.titleArchiveOpen = true
+		GameState.archivePage = 0
 		GameState.titleClearHistoryConfirm = false
+		AudioDirector.ui_confirm()
 		return
 	if Controls.is_action_just_pressed("meta_contract"):
 		GameState.titleChallenge = ""
@@ -297,6 +432,7 @@ func _update_title(dt: float) -> void:
 				pidx = (i + 1) % presets.size()
 				break
 		GameState.titleContracts = (presets[pidx] as Array).duplicate()
+		AudioDirector.ui_move()
 	if Controls.is_action_just_pressed("meta_challenge"):
 		GameState.titleContracts = []
 		GameState.titleDaily = ""
@@ -308,6 +444,7 @@ func _update_title(dt: float) -> void:
 				cidx = (i + 1) % chs.size()
 				break
 		GameState.titleChallenge = String(chs[cidx])
+		AudioDirector.ui_move()
 	if Controls.is_action_just_pressed("meta_daily"):
 		GameState.titleContracts = []
 		GameState.titleChallenge = ""
@@ -319,15 +456,18 @@ func _update_title(dt: float) -> void:
 			GameState.titleDaily = daily_date
 		else:
 			GameState.titleDaily = ""
+		AudioDirector.ui_move()
 	if Controls.is_action_just_pressed("meta_seed"):
 		GameState.titleSeedError = ""
 		var initial := SeedCodec.encode(GameState.titleSeedOverride if GameState.titleSeedOverride >= 0 else GameState.seed)
 		Controls.start_text_input(initial)
+		AudioDirector.ui_confirm()
 		return
 	if Controls.is_action_just_pressed("confirm"):
 		GameState.titleArchiveOpen = false
 		GameState.titleClearHistoryConfirm = false
 		GameState.titleSeedError = ""
+		AudioDirector.ui_confirm()
 		GameState.set_state(GameState.ST_SELECT)
 
 ## 每日/挑战强制角色（返回 "" 表示普通模式可自由选角）。
@@ -361,9 +501,12 @@ func _update_select(dt: float) -> void:
 	if forced_idx < 0:
 		if Controls.is_action_just_pressed("select_left"):
 			GameState.selChar = int(sel_indices[int(posmod(sel_pos - 1, sel_indices.size()))])
+			AudioDirector.ui_move()
 		if Controls.is_action_just_pressed("select_right"):
 			GameState.selChar = int(sel_indices[int(posmod(sel_pos + 1, sel_indices.size()))])
+			AudioDirector.ui_move()
 	if Controls.is_action_just_pressed("confirm"):
+		AudioDirector.ui_confirm()
 		_start_run(false)
 		return
 	var sel_count := sel_indices.size()
@@ -379,7 +522,14 @@ func _update_select(dt: float) -> void:
 func _update_world(dt: float) -> void:
 	if Controls.is_action_just_pressed("pause"):
 		GameState.set_state(GameState.ST_PAUSE)
+		GameState.pausePage = 0
+		GameState.pauseItemPage = 0
+		AudioDirector.ui_confirm()
 		return
+	if GameState.tutorialT > 0.0:
+		GameState.tutorialT = maxf(0.0, GameState.tutorialT - dt)
+		if GameState.tutorialT <= 0.0:
+			SettingsStore.set_value("tutorialSeen", true)
 	if Controls.is_action_just_pressed("rage"):
 		GameState.unleash_rage()
 	# 过门黑场期间冻结战斗与移动，只保留粒子和过门时序
@@ -490,6 +640,7 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 	GameState.doorDir = from_dir
 	GameState.cam_ready = false
 	Depth.on_room_enter(room)
+	AudioDirector.set_zone(Floors.theme_for(GameState.floor), String(room.get("type", "")) == "boss")
 	EventBus.room_entered.emit(room)
 	BuildResolver.dispatch(p, "on_room_enter", {"room": room, "hasEnemies": not GameState.enemies.is_empty()})
 	if not from_dir.is_empty():

@@ -647,6 +647,55 @@ func _suite_unit() -> void:
 		and live_cfg_hash == str(dcfg["unlockSetHash"]),
 		"每日固定 36 件池且 LIVE/CLI/高解锁档案初始摘要一致 hash=%s" % live_cfg_hash)
 
+	# ---- P4：设置持久化与音量/震动应用
+	SettingsStore.set_base_dir("user://qa_settings_test/")
+	for fn in ["settings.json", "settings.json.tmp"]:
+		if FileAccess.file_exists("user://qa_settings_test/" + String(fn)):
+			DirAccess.remove_absolute("user://qa_settings_test/" + String(fn))
+	var st0: Dictionary = SettingsStore.reload_settings()
+	var set_ok: bool = is_equal_approx(float(st0["master"]), 1.0) and bool(st0["shake"]) and not bool(st0["tutorialSeen"])
+	SettingsStore.adjust_volume("master", -0.3)
+	SettingsStore.set_value("shake", false)
+	SettingsStore.set_value("testmode", false)
+	var st1: Dictionary = SettingsStore.reload_settings()
+	set_ok = set_ok and is_equal_approx(float(st1["master"]), 0.7) and not bool(st1["shake"]) and not bool(st1["testmode"]) \
+		and FileAccess.file_exists("user://qa_settings_test/settings.json")
+	var ad_vol: Dictionary = AudioDirector.volume_data()
+	set_ok = set_ok and is_equal_approx(float(ad_vol["master"]), 0.7)
+	GameState.shake = 0.0
+	GameState.add_shake(6.0)
+	var shake_off_ok: bool = is_equal_approx(GameState.shake, 0.0)
+	SettingsStore.set_value("shake", true)
+	GameState.add_shake(6.0)
+	set_ok = set_ok and shake_off_ok and float(GameState.shake) > 0.0
+	SettingsStore.reset_base_dir()
+	SettingsStore.reload_settings()
+	SettingsStore.apply_current()
+	GameState.shake = 0.0
+	_ok("P4-SETTINGS-01", set_ok, "设置默认值/音量 0.7/震动与测试模式开关持久化并即时应用")
+
+	# ---- P4：输入扩展（鼠标仅 LIVE；手柄映射注入；脚本/回放不受影响）
+	var joy_move := false
+	for ev in InputMap.action_get_events("move_left"):
+		if ev is InputEventJoypadMotion:
+			joy_move = true
+	var joy_confirm := false
+	for ev in InputMap.action_get_events("confirm"):
+		if ev is InputEventJoypadButton:
+			joy_confirm = true
+	var input_ok: bool = Controls.mode == Controls.MODE_SCRIPT and not Controls.live_mouse_aim() \
+		and not Controls.live_mouse_shooting() and joy_move and joy_confirm \
+		and Controls.ALL_ACTIONS.has("pause_page") and Controls.ALL_ACTIONS.has("meta_settings") \
+		and not Controls.GAMEPLAY_ACTIONS.has("pause_page")
+	AudioDirector.set_zone(2, false)
+	var z1: Dictionary = AudioDirector.zone_data()
+	AudioDirector.set_zone(3, true)
+	var z2: Dictionary = AudioDirector.zone_data()
+	AudioDirector.set_volumes(1.0, 1.0, 1.0)
+	AudioDirector.set_zone(1, false)
+	_ok("P4-INPUT-01", input_ok and int(z1["theme"]) == 2 and not bool(z1["boss"]) and int(z2["theme"]) == 3 and bool(z2["boss"]),
+		"鼠标瞄准仅 LIVE 生效；手柄映射注入 move_left/confirm；pause_page/meta_settings 属界面动作；音乐分区可切换")
+
 	# ---- 商店公式 / 3 格 / 折扣 / 不重 roll
 	var price_ok: bool = Economy.shop_price(12, 0.0) == 12 and Economy.shop_price(12, 2.0) == 11 \
 		and Economy.shop_price(12, 20.0, 0.5) == 8 and Economy.shop_price(1, 100.0) >= 1

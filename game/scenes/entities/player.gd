@@ -134,11 +134,17 @@ static func _aim(p: Dictionary, _dt: float) -> void:
 		ay -= 1.0
 	if Controls.is_action_pressed("aim_down"):
 		ay += 1.0
-	# 纯表现：是否正按住瞄准键，用于绘制准星；不写玩家字典，不进摘要。
-	GameState.fx["aiming"] = Vector2(ax, ay).length() > 0.0
-	if Vector2(ax, ay).length() > 0.0:
+	# 键盘方向键瞄准保持最高优先级；LIVE 模式下鼠标移动/LMB 可接管瞄准与射击。
+	var kb_len := Vector2(ax, ay).length()
+	if kb_len > 0.0:
 		p["aimAngle"] = atan2(ay, ax)
 		p["aimSet"] = true
-		if float(p["fireT"]) <= 0.0:
-			ProjectileSystem.fire_tear(p)
-			p["fireT"] = float(p["fireCd"]) * (0.4 if bool(p.get("dino", false)) else 1.0)
+	elif Controls.live_mouse_aim():
+		p["aimAngle"] = Controls.live_mouse_angle(p)
+		p["aimSet"] = true
+	var firing := kb_len > 0.0 or Controls.live_mouse_shooting()
+	# 纯表现：是否正在瞄准，用于绘制准星；不写玩家字典，不进摘要。
+	GameState.fx["aiming"] = kb_len > 0.0 or Controls.live_mouse_shooting()
+	if firing and float(p["fireT"]) <= 0.0:
+		ProjectileSystem.fire_tear(p)
+		p["fireT"] = float(p["fireCd"]) * (0.4 if bool(p.get("dino", false)) else 1.0)

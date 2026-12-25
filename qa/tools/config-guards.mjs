@@ -788,6 +788,20 @@ add('P4 档案解锁提示与深潜模式配置入口',
 	&& stateGd.includes('var titleDeep: bool'),
 	'unlock hints in archive');
 
+const audioGd = gdText.get('autoload/audio_director.gd') || '';
+const audioIncl = (n) => audioGd.includes(n);
+add('P4 外包：设置页/暂停构筑页/图鉴分页/新手提示/鼠标与手柄输入/音频分区',
+	fs.existsSync(path.join(REPO_ROOT, 'game/systems/settings_store.gd'))
+	&& mainGd.includes('SettingsStore.reload_settings()') && mainGd.includes('SettingsStore.apply_current()')
+	&& controlsGd.includes('func _install_joypad_defaults') && controlsGd.includes('func live_mouse_aim')
+	&& controlsGd.includes('func live_mouse_angle') && playerGd.includes('Controls.live_mouse_aim')
+	&& project.includes('pause_page={') && project.includes('meta_settings={')
+	&& hud.includes('func _draw_pause_build') && hud.includes('func _draw_settings')
+	&& hud.includes('func _draw_tutorial') && hud.includes('_draw_archive_items')
+	&& audioIncl('MUSIC_THEMES') && audioIncl('func set_zone') && audioIncl('func set_volumes')
+	&& !audioIncl('add_bus('),
+	'settings+pause build+gallery+tutorial+mouse/gamepad+audio zones');
+
 /* ---------------- 输出 ---------------- */
 let failed = 0;
 for (const c of checks) {

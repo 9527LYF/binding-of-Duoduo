@@ -44,6 +44,13 @@ var titleArchiveOpen: bool = false
 var titleClearHistoryConfirm: bool = false
 var titleSeedError: String = ""
 var titleDeep: bool = false
+## 纯界面/引导状态：不进快照/摘要。
+var archivePage: int = 0
+var pausePage: int = 0
+var pauseItemPage: int = 0
+var settingsOpen: bool = false
+var settingsCursor: int = 0
+var tutorialT: float = 0.0
 var unlocked_items: Array = []
 var unlocked_characters: Array = ["duoduo", "landou", "juanjuan"]
 var seenEnemies: Dictionary = {}
@@ -172,6 +179,12 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	roomToast = {}
 	nextRoomEnter = {}
 	titleClearHistoryConfirm = false
+	archivePage = 0
+	pausePage = 0
+	pauseItemPage = 0
+	settingsOpen = false
+	settingsCursor = 0
+	tutorialT = 0.0
 	world = {}
 	room = {}
 	enemies = []
@@ -413,6 +426,10 @@ func tick_timers(dt: float) -> void:
 			roomToast = {}
 
 func add_shake(amount: float) -> void:
+	if not SettingsStore.shake_enabled():
+		shake = 0.0
+		shake_offset = Vector2.ZERO
+		return
 	shake = minf(9.0, maxf(shake, amount))
 
 func update_camera(dt: float) -> void:
