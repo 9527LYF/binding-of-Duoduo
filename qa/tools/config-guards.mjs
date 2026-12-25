@@ -820,6 +820,18 @@ add('P4 内容扩充：12 件新道具/6 组新协同/魂织套装/深层模式�
 	&& project.includes('meta_deep={'),
 	'48 items + 30 synergies + 5 sets + layouts + deep + new behaviors');
 
+add('P4 鼠标 UI：主菜单/选角/档案图鉴/设置布局与鼠标输入接线',
+	fs.existsSync(path.join(REPO_ROOT, 'game/systems/ui_layout.gd'))
+	&& controlsGd.includes('func live_mouse_pos') && controlsGd.includes('func live_mouse_clicked')
+	&& controlsGd.includes('func live_mouse_wheel') && mainGd.includes('func _title_activate')
+	&& mainGd.includes('func _update_archive_input') && mainGd.includes('UiLayout.title_hit')
+	&& mainGd.includes('UiLayout.archive_item_slot_at') && mainGd.includes('UiLayout.settings_row_at')
+	&& hud.includes('UiLayout.TITLE_START') && hud.includes('UiLayout.archive_item_cell')
+	&& hud.includes('func _draw_archive_items') && hud.includes('已发现') && hud.includes('未解锁')
+	&& hud.includes('UiLayout.archive_ending_rect') && mainGd.includes('UiLayout.select_hit')
+	&& enemies.includes('const CN_NAMES') && enemies.includes('const BEHAVIOR_DESC'),
+	'mouse UI: title/select/archive/gallery/settings + enemy CN names');
+
 /* ---------------- 输出 ---------------- */
 let failed = 0;
 for (const c of checks) {

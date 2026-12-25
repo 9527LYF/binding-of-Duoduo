@@ -42,7 +42,7 @@ async function runFlow(browser, label, clickFirst) {
 	await page.waitForSelector('canvas', { timeout: 90000 });
 	await wait(4500);
 	if (clickFirst) {
-		await page.locator('canvas').click({ position: { x: 480, y: 270 } });
+		await page.mouse.click(20, 20);
 		await wait(450);
 	}
 	await page.keyboard.press('Enter');

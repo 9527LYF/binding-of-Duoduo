@@ -38,7 +38,7 @@ async function hold(key, ms) {
 }
 
 await openGame(page, URL, { warmupMs: 5000 });
-await page.click('canvas');
+await page.mouse.click(20, 20);
 await page.keyboard.press('Enter');
 await wait(500);
 await page.keyboard.press('Enter');

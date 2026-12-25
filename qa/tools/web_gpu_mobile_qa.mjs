@@ -55,7 +55,7 @@ const glInfo = await desk.evaluate(() => {
 });
 const hardware = !!glInfo.renderer && !/swiftshader|llvmpipe|software/i.test(String(glInfo.renderer));
 await desk.screenshot({ path: path.join(OUT, 'gpu_title.png') });
-await desk.locator('canvas').click({ position: { x: 480, y: 270 } });
+await desk.mouse.click(20, 20);
 await wait(700);
 const idleFps = await fpsSample(desk, 1500);
 await desk.keyboard.press('KeyX'); // 测试模式直接开局，便于采游玩帧率与 HUD 图标
@@ -71,7 +71,7 @@ await mob.goto(URL, { waitUntil: 'load', timeout: 120000 });
 await mob.waitForSelector('canvas', { timeout: 90000 });
 await wait(4000);
 await mob.screenshot({ path: path.join(OUT, 'gpu_mobile.png') });
-await mob.locator('canvas').click({ position: { x: 187, y: 330 } });
+{ const mel = await mob.$('canvas'); const mbox = mel ? await mel.boundingBox() : null; await mob.mouse.click((mbox ? mbox.x : 0) + 12, (mbox ? mbox.y : 0) + 12); }
 await wait(400);
 await mob.screenshot({ path: path.join(OUT, 'gpu_mobile_tap.png') });
 const mobBox = await mob.locator('canvas').boundingBox();

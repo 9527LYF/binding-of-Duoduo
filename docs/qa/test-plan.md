@@ -144,10 +144,10 @@ CI 目标环境（GitHub Actions 工作流已配置）：ubuntu-latest + Node 24
 
 - 范围：四阶段改进全部落地（缺陷修复 / 可玩性外壳 / 内容加厚 / 验证交付），详见 `IMPROVEMENT-PLAN.md`、质量报告 §16、`docs/determinism.md` §17。
 - 测试层次：
-  - 静态守卫 143 项（新增 P4 文案/每日固定池/魂心规则/拾魂罐/挑战初始道具/界面/设置/输入/内容/深层/精灵数量等检查）。
-  - 运行时 124 项（新增 `P4-HP-01/02/03`、`P4-HOOK-01`、`P4-CHALLENGE-01`、`P4-DAILY-01`、`P4-SETTINGS-01`、`P4-INPUT-01`、`P4-ITEMS-01/02`、`P4-SYNERGY-01`、`P4-DEEP-01`、`P4-TERRAIN-01`、`P4-ENEMY-01`）。
+  - 静态守卫 144 项（新增 P4 文案/每日固定池/魂心规则/拾魂罐/挑战初始道具/界面/设置/输入/内容/深层/精灵数量等检查）。
+  - 运行时 125 项（新增 `P4-HP-01/02/03`、`P4-HOOK-01`、`P4-CHALLENGE-01`、`P4-DAILY-01`、`P4-SETTINGS-01`、`P4-INPUT-01`、`P4-ITEMS-01/02`、`P4-SYNERGY-01`、`P4-DEEP-01`、`P4-TERRAIN-01`、`P4-ENEMY-01`）。
   - 属性：500 种子×6 层生成审计（含房间模板/冰/熔岩地形）0 违反。
-  - 浏览器 E2E：17/17（critical 4 用例×3 连 + P3-D 5 用例）；过门寻路改为 QA Bridge 只读 `room.grid/player` + BFS + 门记忆，不再依赖随机房型直线可达。
+  - 浏览器 E2E：18/18（critical 4 用例×3 连 + P3-D 6 用例，新增 `p4_mouse_ui` 鼠标 UI 用例）；过门寻路改为 QA Bridge 只读 `room.grid/player` + BFS + 门记忆，不再依赖随机房型直线可达。
   - Web/DOM：`web_smoke` 0 错误、`web_test_x` 标题/局内 X 测试模式日志与 0 错误；`qa:bridge` 13/13。
   - 截图：`docs/art/screenshots/` 11 张（主菜单/选角/新手提示/对局/暂停信息/暂停构筑/设置/档案 3 页/测试模式构筑页）。
 - 未执行：真人试玩（计划见 `docs/qa/playtest-plan.md`）、真实 GPU/音频 RMS 复跑、`verify:p1 --web` 200 局、nightly、跨平台、实体手机/移动端触控。

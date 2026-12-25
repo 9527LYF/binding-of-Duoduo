@@ -527,6 +527,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 
 ### 16.1 完成范围
 
+- **追加（鼠标 UI 与图鉴详细化，2026-12-25）**：新增 `game/systems/ui_layout.gd`（HUD 绘制与输入共用命中矩形）；`Controls` 增加 LIVE 专用鼠标位置/点击计数队列/滚轮（SCRIPT/REPLAY 恒空，不影响确定性）；主菜单 7 个选项 + “开始游戏”全部支持悬停高亮与左键点击；选角页支持点击左右箭头换角色、点击中间角色开始；档案/图鉴改为 3 页签 + 右侧详情面板：道具每页 24 件（48 件分 2 页，彻底修复旧版 3 列×16 行溢出面板）、敌人 19 个（新加中文名/行为说明/Boss 楼层与立绘）、结局三格、解锁条件与进度；设置页支持点击音量条/开关；E2E 新增 `p4_mouse_ui` 并修正 Puppeteer 脚本的点击位置（避免点中主菜单选项）。
 - **阶段一（P0 缺陷）**：每日固定全 48 件池（LIVE/CLI/高解锁档案初始摘要一致）；魂心完全吸收不破连击、玻璃心额外半格只在红心受损时生效、死亡判定同时看红心+魂心；`can_pay_half_heart` 至少保留 1 半格；拾魂罐删除 `on_kill` 回魂心；挑战 `startItems` 标记 used；清除 `P3-C 开放结算` 占位文案并让房间提示框自适应宽度；暂停/死亡/胜利 `Q` 文案改为“返回主菜单”；每日/挑战选角页锁定固定角色；限时挑战显示剩余时间；档案页显示解锁条件/进度；HUD 改为两列统计并重排右侧主动槽/小地图。
 - **阶段二（可玩性外壳）**：暂停页 `Tab` 切换“构筑/物品栏”（分页 9 件/页，展示全部持有物含初始被动/主动、名称/类型/描述、协同列表、套装进度、魂心规则）；设置页（标题/暂停 `6` 或 `O`：主音量/音乐/音效、屏幕震动、全屏、测试模式开关，`user://settings.json` 原子写入并即时应用，`P4-SETTINGS-01`）；首次运行新手提示（`tutorialT` 纯表现，不阻塞、不进摘要）；鼠标瞄准 + 左键射击（LIVE 专用）与手柄运行时映射（`P4-INPUT-01`）；面包屑/选角/暂停/设置音效；BGM 按 3 章 + Boss 切换和弦与鼓点（`MUSIC_THEMES`/`set_zone`）；中文/ASCII 统一 Fusion Pixel 12px 整数倍字号，关闭抗锯齿/子像素，HUD 文本行距不再重叠。
 - **阶段三（内容加厚）**：`RoomLayouts` 房间模板 + `G_ICE=8`/`G_LAVA=9` 章节地形（冰面松手滑行 0.16s、熔岩踩踏扣半格）；6 种敌人新行为（orbiter/phaser/slammer/bomber/shielded/charger，带预警与护盾/弹幕表现）；Boss 二阶段补齐 1-1 并为 6 个 Boss 加入二阶段专属层（新弹幕/冲锋后追加/双环/震地弹幕等）与二阶段光环视觉；12 件新道具（池 48 件/9 主动）+ 6 组协同（30 组）+ 魂织套装（5 套 15 唯一套件）+ 12 个新图标（基线+HD，精灵 258 张）；档案分 3 页图鉴（历史/解锁、道具、敌人与结局）；深层模式（通关解锁，标题 `7` 切换；第 7 层循环 1-1 数据、第 12 层胜利、敌人深层成长，`P4-DEEP-01`）。
@@ -536,13 +537,13 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 
 | 检查 | 命令 | 实测 |
 |---|---|---|
-| 静态守卫 | `npm run test:guards` | **143/143 OK**（新增 P4 修复/外壳/内容/设置/深层等静态检查；非单元测试） |
-| 无头运行时 | `npm run test:runtime` | **124/124**：unit **97**、scene **12**、prop **5**、boss **7**、perf **3**，0 引擎错误；新增 `P4-HP-01/02/03`、`P4-HOOK-01`、`P4-CHALLENGE-01`、`P4-DAILY-01`、`P4-SETTINGS-01`、`P4-INPUT-01`、`P4-ITEMS-01/02`、`P4-SYNERGY-01`、`P4-DEEP-01`、`P4-TERRAIN-01`、`P4-ENEMY-01` |
+| 静态守卫 | `npm run test:guards` | **144/144 OK**（P4 修复/外壳/内容/设置/深层 + 鼠标 UI 布局静态检查；非单元测试） |
+| 无头运行时 | `npm run test:runtime` | **125/125**：unit **98**、scene **12**、prop **5**、boss **7**、perf **3**，0 引擎错误；新增 `P4-HP-01/02/03`、`P4-HOOK-01`、`P4-CHALLENGE-01`、`P4-DAILY-01`、`P4-SETTINGS-01`、`P4-INPUT-01`、`P4-UI-01`、`P4-ITEMS-01/02`、`P4-SYNERGY-01`、`P4-DEEP-01`、`P4-TERRAIN-01`、`P4-ENEMY-01` |
 | 500 种子属性 | `npm run test:prop` | **PASS**：500 种子 × 6 层 = 3000 层，`violations=0`、`secretFallback=0`、`generationFallbacks=0`、`finalized` 全 true，`branchFloors=1434`；fast-check 500 runs PASS |
 | 断言冒烟 | `npm run test:smoke` | **PASS**：固定种子 900 tick，测试模式 48 道具/30 协同/5 套装 |
 | 示例回放 | `node scripts/cli/replay.mjs qa/replay/example-replay-v6.json` | **PASS**：seed 42/朵朵/ScriptedBot/360 tick/`ruleset-p4-1`；initial `b1339222…`，final `f9bd149c…`，6 checkpoints |
 | 精灵/角色 QA | `npm run qa:sprites` / `npm run qa:hero-art` | **258 张**（基线+HD 各 258）、27 组 × 6 帧、48 个池道具图标、HUD 缩放 0 非整数倍 PASS；`qa:hero-art` **48/48 PASS** |
-| 浏览器 E2E | `npm run test:e2e` | **17/17 PASS**（critical 4 用例 × 3 连 = 12 + P3-D 5 用例 = 5，repeat=3，失败探针 PASS）；`p3d_daily_history` 的过门寻路按 QA Bridge 只读 `room.grid/player` + BFS 更新，去掉了对随机房型的脆性依赖 |
+| 浏览器 E2E | `npm run test:e2e` | **18/18 PASS**（critical 4 用例 × 3 连 = 12 + P3-D 6 用例 = 6，repeat=3，失败探针 PASS）；`p3d_daily_history` 的过门寻路按 QA Bridge 只读 `room.grid/player` + BFS 更新，去掉了对随机房型的脆性依赖；新增 `p4_mouse_ui`（鼠标主菜单/档案页签/道具格/翻页/敌人格/关闭/设置/选角箭头/点击角色开始）；`p3d_meta_persistence` 写档等待 1000–1500ms 以覆盖 Web IndexedDB 落盘时序 |
 | Web 构建 / Bridge | `npm run build:web` / `build:web:qa` / `npm run qa:bridge` | 干净工作区 commit `eeb06d2`（`gitDirty=false`）：生产 `Web` 9 产物 **44,808,458 B**、`bundleSha256=0ae0831396ffdedff012257a40388c08ef01689560bc31df3f9ee2c82c91ac7c`；QA `WebQA` 9 产物 **44,808,494 B**、`bundleSha256=79ce861e45dbd4a057be7f0ec70922aad31087106b9e3f70a5b059cecfa81a90`；**13/13 PASS**（`0.7.0/ruleset-p4-1/content-p4-1/digest-v6/snapshot-v6`，生产无 Bridge、QA 只读冻结、暂停 tick 冻结、0 控制台错误）；产物被 gitignore，不入库 |
 | 旧 Web 脚本 | `node qa/tools/web_smoke.mjs` / `web_test_x.mjs` | `web_smoke` 0 控制台错误；`web_test_x` 标题/局内两次 X 均出现 `[test]` 日志且 0 错误（测试模式 48 道具/30 协同） |
 | 批量仿真 | `npm run test:p3-sweep` | 29 局：0 通关 / 14 死亡 / 15 超时 / 0 错误；平均楼层 1.45、平均房间 12.76、平均击杀 28.86；报告 `docs/qa/p3-sweep-report.md`（干净工作区 commit `eeb06d2`，规则 `ruleset-p4-1`，maxTicks=18000，原始 JSONL SHA-256 `5f78b042…`） |

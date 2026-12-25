@@ -35,6 +35,37 @@ const BOSS_NAMES := {
 	"boss4": "腐沼巨蟾", "boss5": "霜羽雪鸮", "boss6": "熔心炎兽",
 }
 
+const CN_NAMES := {
+	"piglet": "泥沼小猪", "ducky": "泡泡鸭", "bird": "飞羽鸟", "wolf": "荒原狼",
+	"snail": "慢壳蜗牛", "frog": "跳跳蛙", "spider": "疾行蛛",
+	"bat": "环舞蝠", "wraith": "幻影幽魂", "golem": "石像守卫",
+	"cinder": "余烬火灵", "imp": "小恶魔", "magma": "熔岩兽",
+	"boss": "泥沼巨像", "boss2": "霜铃守卫", "boss3": "熔核暴君",
+	"boss4": "腐沼巨蟾", "boss5": "霜羽雪鸮", "boss6": "熔心炎兽",
+}
+
+const BEHAVIOR_DESC := {
+	"piglet": "中距离蓄力后直线冲撞，靠近时偶发突进。",
+	"ducky": "保持距离并发射单发慢速追踪弹。",
+	"bird": "蛇形飞行贴近玩家，速度较快。",
+	"wolf": "中距离三向扇形散射弹幕。",
+	"snail": "移动缓慢，定期发射慢速狙击弹。",
+	"frog": "蓄力后跳跃突进到玩家方向。",
+	"spider": "高速、无规则变向移动，难以预判。",
+	"orbiter": "围绕玩家环绕飞行并定期射击。",
+	"phaser": "定期瞬移到玩家附近，靠近后缓慢逼近。",
+	"slammer": "靠近后蓄力砸地（圆形预警），范围伤害。",
+	"bomber": "快速贴近玩家，死亡时向四周爆出弹幕。",
+	"shielded": "保持距离射击，并周期获得护盾减伤（最多 2 层）。",
+	"charger": "直线预警后高速冲锋，冲锋结束有硬直。",
+}
+
+static func cn(name: String) -> String:
+	return String(CN_NAMES.get(name, name))
+
+static func behavior_desc(behavior: String) -> String:
+	return String(BEHAVIOR_DESC.get(behavior, "标准追击/射击行为。"))
+
 static func def(name: String) -> Dictionary:
 	return DEFS.get(name, DEFS["piglet"])
 

@@ -240,3 +240,19 @@
 - 移动端触控不支持（按用户决策本阶段不做）。
 - `docs/art/presentation/` 的旧手绘设计稿与当前实机界面不同；当前实机以 `docs/art/screenshots/` 为准。
 - BUG-0011（无头退出偶发 ObjectDB leak 警告，观察项）与 BUG-0014（标题页 headless D3D11 rAF 低帧率，观察项）状态不变。
+
+### BUG-0030 主菜单/档案图鉴不支持鼠标；道具图鉴 48 项溢出面板底部
+
+- 状态：**Closed**（2026-12-25，鼠标 UI 追加）
+- 级别：S3（交互不可用 / 图鉴内容被遮挡）
+- 复现：主菜单点击选项无反应；进入档案→道具图鉴，3 列×16 行（48 件）超出面板底部并与底部提示/页脚重叠，第 16 行掉出面板外。
+- 修复：新增 `game/systems/ui_layout.gd` 统一命中矩形；`Controls` 新增 LIVE 鼠标位置/点击计数队列/滚轮；主菜单全部选项与“开始游戏”支持悬停高亮+点击；选角页点击箭头切换/点击角色开始；档案/图鉴三页签+详情面板，道具每页 24 件（2 页，3×8 网格）、敌人 19 个（2×10）含立绘/属性/行为/中文名、结局三格、解锁条件与进度；设置页支持点击音量条（按位置设 0–100%）与开关；关闭/清空历史按钮可点击；`_draw_meta_archive` 全部布局限制在 `Rect2(100,24,760,492)` 内。
+- 回归：`P4-UI-01`（布局命中/分页数量/末行不越界/SCRIPT 模式鼠标无效）、E2E `p4_mouse_ui`、`test:e2e` 18/18；截图 `docs/art/screenshots/09_archive_items.png`、`10_archive_enemies.png`。
+
+### BUG-0031 鼠标 UI 上线后测试脚本点击画布中心误触主菜单“挑战”
+
+- 状态：**Closed**（2026-12-25，测试脚本修复）
+- 级别：S3（测试脆弱性，非玩法缺陷）
+- 证据：E2E/浏览器脚本 `page.click('canvas')` 或 `locator('canvas').click({position})`（Puppeteer locator 忽略 position）点击画布中心 (480,270)，命中主菜单第 2 项“挑战”，导致标题配置被改成 `barehand`，选角页被锁定角色。
+- 修复：所有 Puppeteer QA 脚本改用 `page.mouse.click(20,20)` 或按 canvas boundingBox 安全角落点击；Playwright `boot()` 使用 `locator('canvas').click({position:{x:20,y:20}})`；`web_char_select.mjs` 的标题粉色像素统计区域更新为新的主菜单标题位置（y 28..76），`web_char_select` 通过。
+- 回归：`web_smoke`、`web_test_x`、`web_char_select`、`qa:bridge` 13/13、`test:e2e` 18/18。

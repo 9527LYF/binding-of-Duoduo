@@ -21,6 +21,7 @@ var _accum := 0.0
 var _live_step_index := 0
 var _started_new_run_this_step := false
 var _meta_recorded_run := false
+var _last_settings_mouse := Vector2(-999.0, -999.0)
 
 func _ready() -> void:
 	GameState.state = GameState.ST_TITLE
@@ -128,6 +129,9 @@ func _unlock_audio_on_first_key() -> void:
 			_audio_unlocked = true
 			AudioDirector.on_first_key()
 			return
+	if Controls.live_mouse_clicked():
+		_audio_unlocked = true
+		AudioDirector.on_first_key()
 
 func _handle_global_input() -> void:
 	# SCRIPT / REPLAY 强制忽略真实键盘上的菜单与调试开关，避免误触污染。
@@ -193,6 +197,12 @@ func _settings_adjust(key: String, dir: int) -> void:
 
 func _update_settings_input() -> void:
 	var rows := SETTINGS_ROWS.size()
+	var mp := Controls.live_mouse_pos()
+	var hover_row := UiLayout.settings_row_at(mp)
+	if mp != _last_settings_mouse:
+		_last_settings_mouse = mp
+		if hover_row >= 0:
+			GameState.settingsCursor = hover_row
 	if Controls.is_action_just_pressed("move_up"):
 		GameState.settingsCursor = int(posmod(GameState.settingsCursor - 1, rows))
 		AudioDirector.ui_move()
@@ -200,20 +210,39 @@ func _update_settings_input() -> void:
 		GameState.settingsCursor = int(posmod(GameState.settingsCursor + 1, rows))
 		AudioDirector.ui_move()
 	var key := String(SETTINGS_ROWS[clampi(GameState.settingsCursor, 0, rows - 1)])
-	if Controls.is_action_just_pressed("move_left"):
-		_settings_adjust(key, -1)
-	elif Controls.is_action_just_pressed("move_right"):
-		_settings_adjust(key, 1)
-	if Controls.is_action_just_pressed("confirm"):
+	var mouse_handled := false
+	if Controls.live_mouse_clicked() and hover_row >= 0:
+		mouse_handled = true
 		if key == "back":
 			_close_settings()
 			return
-		var cur2: Dictionary = SettingsStore.current()
-		if key == "shake" or key == "fullscreen" or key == "testmode":
-			SettingsStore.set_value(key, not bool(cur2.get(key, false)))
+		if key == "master" or key == "music" or key == "sfx":
+			var bar := UiLayout.settings_bar_rect(hover_row)
+			if bar.has_point(mp):
+				var v := clampf((mp.x - bar.position.x) / bar.size.x, 0.0, 1.0)
+				SettingsStore.set_value(key, snappedf(v, 0.05))
+			else:
+				SettingsStore.adjust_volume(key, 0.1)
+			AudioDirector.ui_move()
 		else:
-			SettingsStore.adjust_volume(key, 0.1)
-		AudioDirector.ui_confirm()
+			var cur_m: Dictionary = SettingsStore.current()
+			SettingsStore.set_value(key, not bool(cur_m.get(key, false)))
+			AudioDirector.ui_confirm()
+	if not mouse_handled:
+		if Controls.is_action_just_pressed("move_left"):
+			_settings_adjust(key, -1)
+		elif Controls.is_action_just_pressed("move_right"):
+			_settings_adjust(key, 1)
+		if Controls.is_action_just_pressed("confirm"):
+			if key == "back":
+				_close_settings()
+				return
+			var cur2: Dictionary = SettingsStore.current()
+			if key == "shake" or key == "fullscreen" or key == "testmode":
+				SettingsStore.set_value(key, not bool(cur2.get(key, false)))
+			else:
+				SettingsStore.adjust_volume(key, 0.1)
+			AudioDirector.ui_confirm()
 	if Controls.is_action_just_pressed("pause") or Controls.is_action_just_pressed("back_to_title") \
 			or Controls.is_action_just_pressed("meta_settings"):
 		_close_settings()
@@ -390,98 +419,205 @@ func _update_title(dt: float) -> void:
 			GameState.titleSeedError = ""
 		return
 	if GameState.titleArchiveOpen:
-		if GameState.titleClearHistoryConfirm:
-			if Controls.is_action_just_pressed("confirm"):
-				MetaStore.clear_history()
-				GameState.titleClearHistoryConfirm = false
-				AudioDirector.ui_confirm()
-			elif Controls.is_action_just_pressed("back_to_title") or Controls.is_action_just_pressed("pause") \
-					or Controls.is_action_just_pressed("meta_archive"):
-				GameState.titleClearHistoryConfirm = false
-			return
-		if Controls.is_action_just_pressed("copy_seed"):
-			GameState.titleClearHistoryConfirm = true
-			return
-		if Controls.is_action_just_pressed("select_left") or Controls.is_action_just_pressed("select_right"):
-			var dirp := -1 if Controls.is_action_just_pressed("select_left") else 1
-			GameState.archivePage = int(posmod(GameState.archivePage + dirp, 3))
-			AudioDirector.ui_move()
-			return
-		if Controls.is_action_just_pressed("meta_archive") or Controls.is_action_just_pressed("confirm") \
-				or Controls.is_action_just_pressed("pause"):
-			GameState.titleArchiveOpen = false
-			GameState.titleClearHistoryConfirm = false
-			AudioDirector.ui_confirm()
+		_update_archive_input()
+		return
+	var mp := Controls.live_mouse_pos()
+	var hit := UiLayout.title_hit(mp)
+	GameState.titleHover = hit
+	if Controls.live_mouse_clicked() and hit >= 0:
+		_title_activate(hit)
 		return
 	if Controls.is_action_just_pressed("meta_settings"):
-		_open_settings()
+		_title_activate(5)
 		return
 	if Controls.is_action_just_pressed("meta_archive"):
-		GameState.titleArchiveOpen = true
-		GameState.archivePage = 0
-		GameState.titleClearHistoryConfirm = false
-		AudioDirector.ui_confirm()
+		_title_activate(3)
 		return
 	if Controls.is_action_just_pressed("meta_contract"):
-		GameState.titleChallenge = ""
-		GameState.titleDaily = ""
-		var presets: Array = [[], ["CT-01"], ["CT-02"], ["CT-03"], ["CT-04"], ["CT-05"], ["CT-01", "CT-02"], ["CT-03", "CT-04"]]
-		var pidx := 0
-		for i in range(presets.size()):
-			if str(presets[i]) == str(GameState.titleContracts):
-				pidx = (i + 1) % presets.size()
-				break
-		GameState.titleContracts = (presets[pidx] as Array).duplicate()
-		AudioDirector.ui_move()
+		_title_activate(0)
 	if Controls.is_action_just_pressed("meta_challenge"):
-		GameState.titleContracts = []
-		GameState.titleDaily = ""
-		GameState.titleDeep = false
-		GameState.titleSeedOverride = -1
-		var chs: Array = ["", "barehand", "glasscannon", "chainreaction", "notrade", "timed", "eliterush"]
-		var cidx := 0
-		for i in range(chs.size()):
-			if String(chs[i]) == GameState.titleChallenge:
-				cidx = (i + 1) % chs.size()
-				break
-		GameState.titleChallenge = String(chs[cidx])
-		AudioDirector.ui_move()
+		_title_activate(1)
 	if Controls.is_action_just_pressed("meta_daily"):
-		GameState.titleContracts = []
-		GameState.titleChallenge = ""
-		GameState.titleDeep = false
-		GameState.titleSeedOverride = -1
-		if GameState.titleDaily.is_empty():
-			var daily_date := Time.get_date_string_from_system(true)
-			if not QaBridge.date_override.is_empty():
-				daily_date = QaBridge.date_override
-			GameState.titleDaily = daily_date
-		else:
-			GameState.titleDaily = ""
-		AudioDirector.ui_move()
+		_title_activate(2)
 	if Controls.is_action_just_pressed("meta_deep"):
-		var prof_deep := MetaStore.evaluate_unlocks(MetaStore.load_profile())
-		if int(prof_deep.get("wins", 0)) >= 1:
-			GameState.titleDeep = not GameState.titleDeep
-			if GameState.titleDeep:
-				GameState.titleContracts = []
-			AudioDirector.ui_confirm()
-		else:
-			GameState.titleDeep = false
-			AudioDirector.denied()
+		_title_activate(6)
 		return
 	if Controls.is_action_just_pressed("meta_seed"):
-		GameState.titleSeedError = ""
-		var initial := SeedCodec.encode(GameState.titleSeedOverride if GameState.titleSeedOverride >= 0 else GameState.seed)
-		Controls.start_text_input(initial)
-		AudioDirector.ui_confirm()
+		_title_activate(4)
 		return
 	if Controls.is_action_just_pressed("confirm"):
-		GameState.titleArchiveOpen = false
-		GameState.titleClearHistoryConfirm = false
-		GameState.titleSeedError = ""
-		AudioDirector.ui_confirm()
-		GameState.set_state(GameState.ST_SELECT)
+		_title_activate(7)
+
+## 主菜单激活：0 契约 / 1 挑战 / 2 每日 / 3 档案 / 4 种子码 / 5 设置 / 6 深层 / 7 开始游戏。
+func _title_activate(idx: int) -> void:
+	match idx:
+		0:
+			GameState.titleChallenge = ""
+			GameState.titleDaily = ""
+			var presets: Array = [[], ["CT-01"], ["CT-02"], ["CT-03"], ["CT-04"], ["CT-05"], ["CT-01", "CT-02"], ["CT-03", "CT-04"]]
+			var pidx := 0
+			for i in range(presets.size()):
+				if str(presets[i]) == str(GameState.titleContracts):
+					pidx = (i + 1) % presets.size()
+					break
+			GameState.titleContracts = (presets[pidx] as Array).duplicate()
+			AudioDirector.ui_move()
+		1:
+			GameState.titleContracts = []
+			GameState.titleDaily = ""
+			GameState.titleDeep = false
+			GameState.titleSeedOverride = -1
+			var chs: Array = ["", "barehand", "glasscannon", "chainreaction", "notrade", "timed", "eliterush"]
+			var cidx := 0
+			for i in range(chs.size()):
+				if String(chs[i]) == GameState.titleChallenge:
+					cidx = (i + 1) % chs.size()
+					break
+			GameState.titleChallenge = String(chs[cidx])
+			AudioDirector.ui_move()
+		2:
+			GameState.titleContracts = []
+			GameState.titleChallenge = ""
+			GameState.titleDeep = false
+			GameState.titleSeedOverride = -1
+			if GameState.titleDaily.is_empty():
+				var daily_date := Time.get_date_string_from_system(true)
+				if not QaBridge.date_override.is_empty():
+					daily_date = QaBridge.date_override
+				GameState.titleDaily = daily_date
+			else:
+				GameState.titleDaily = ""
+			AudioDirector.ui_move()
+		3:
+			GameState.titleArchiveOpen = true
+			GameState.archivePage = 0
+			GameState.archiveListPage = 0
+			GameState.archiveSelected = 0
+			GameState.titleClearHistoryConfirm = false
+			AudioDirector.ui_confirm()
+		4:
+			GameState.titleSeedError = ""
+			var initial := SeedCodec.encode(GameState.titleSeedOverride if GameState.titleSeedOverride >= 0 else GameState.seed)
+			Controls.start_text_input(initial)
+			AudioDirector.ui_confirm()
+		5:
+			_open_settings()
+		6:
+			var prof_deep := MetaStore.evaluate_unlocks(MetaStore.load_profile())
+			if int(prof_deep.get("wins", 0)) >= 1:
+				GameState.titleDeep = not GameState.titleDeep
+				if GameState.titleDeep:
+					GameState.titleContracts = []
+				AudioDirector.ui_confirm()
+			else:
+				GameState.titleDeep = false
+				AudioDirector.denied()
+		7:
+			GameState.titleArchiveOpen = false
+			GameState.titleClearHistoryConfirm = false
+			GameState.titleSeedError = ""
+			AudioDirector.ui_confirm()
+			GameState.set_state(GameState.ST_SELECT)
+
+func _archive_set_tab(tab: int) -> void:
+	if tab < 0 or tab > 2:
+		return
+	GameState.archivePage = tab
+	GameState.archiveListPage = 0
+	GameState.archiveSelected = 0
+	GameState.titleClearHistoryConfirm = false
+	AudioDirector.ui_move()
+
+func _close_archive() -> void:
+	GameState.titleArchiveOpen = false
+	GameState.titleClearHistoryConfirm = false
+	AudioDirector.ui_confirm()
+
+func _archive_clear_history() -> void:
+	MetaStore.clear_history()
+	GameState.titleClearHistoryConfirm = false
+	AudioDirector.ui_confirm()
+
+func _archive_item_pages() -> int:
+	return maxi(1, int(ceil(float(Items.DEFS.size()) / float(UiLayout.ARCHIVE_ITEM_PER_PAGE))))
+
+## 档案/图鉴输入：鼠标（标签页、道具/敌人条目、翻页、清空历史、关闭）与键盘（A/D 切页、C 清空、Esc/4 关闭）并存。
+func _update_archive_input() -> void:
+	var mp := Controls.live_mouse_pos()
+	var clicked := Controls.live_mouse_clicked()
+	var wheel := Controls.live_mouse_wheel()
+	if GameState.titleClearHistoryConfirm:
+		if Controls.is_action_just_pressed("confirm") or (clicked and UiLayout.ARCHIVE_CLEAR.has_point(mp)):
+			_archive_clear_history()
+		elif Controls.is_action_just_pressed("back_to_title") or Controls.is_action_just_pressed("pause") \
+				or Controls.is_action_just_pressed("meta_archive") or clicked:
+			GameState.titleClearHistoryConfirm = false
+			AudioDirector.ui_move()
+		return
+	if clicked:
+		if UiLayout.ARCHIVE_CLOSE.has_point(mp):
+			_close_archive()
+			return
+		var tab := UiLayout.archive_tab_at(mp)
+		if tab >= 0:
+			_archive_set_tab(tab)
+			return
+		if not UiLayout.ARCHIVE_PANEL.has_point(mp):
+			_close_archive()
+			return
+	if Controls.is_action_just_pressed("select_left") or Controls.is_action_just_pressed("select_right"):
+		var dirp := -1 if Controls.is_action_just_pressed("select_left") else 1
+		_archive_set_tab(int(posmod(GameState.archivePage + dirp, 3)))
+		return
+	if Controls.is_action_just_pressed("back_to_title") or Controls.is_action_just_pressed("pause") \
+			or Controls.is_action_just_pressed("meta_archive"):
+		_close_archive()
+		return
+	if Controls.is_action_just_pressed("confirm"):
+		_close_archive()
+		return
+	var page := int(posmod(GameState.archivePage, 3))
+	if page == 0:
+		if Controls.is_action_just_pressed("copy_seed") or (clicked and UiLayout.ARCHIVE_CLEAR.has_point(mp)):
+			if Controls.is_action_just_pressed("copy_seed") or clicked:
+				GameState.titleClearHistoryConfirm = true
+				AudioDirector.ui_move()
+	elif page == 1:
+		if clicked:
+			var slot := UiLayout.archive_item_slot_at(mp)
+			if slot >= 0:
+				var idx := GameState.archiveListPage * UiLayout.ARCHIVE_ITEM_PER_PAGE + slot
+				if idx < Items.DEFS.size():
+					GameState.archiveSelected = idx
+					AudioDirector.ui_move()
+				return
+			if UiLayout.ARCHIVE_PREV.has_point(mp):
+				var np := int(posmod(GameState.archiveListPage - 1, _archive_item_pages()))
+				if np != GameState.archiveListPage:
+					GameState.archiveListPage = np
+					GameState.archiveSelected = np * UiLayout.ARCHIVE_ITEM_PER_PAGE
+					AudioDirector.ui_move()
+				return
+			if UiLayout.ARCHIVE_NEXT.has_point(mp):
+				var np2 := int(posmod(GameState.archiveListPage + 1, _archive_item_pages()))
+				if np2 != GameState.archiveListPage:
+					GameState.archiveListPage = np2
+					GameState.archiveSelected = np2 * UiLayout.ARCHIVE_ITEM_PER_PAGE
+					AudioDirector.ui_move()
+				return
+		if wheel != 0:
+			var np3 := clampi(GameState.archiveListPage + wheel, 0, _archive_item_pages() - 1)
+			if np3 != GameState.archiveListPage:
+				GameState.archiveListPage = np3
+				GameState.archiveSelected = np3 * UiLayout.ARCHIVE_ITEM_PER_PAGE
+				AudioDirector.ui_move()
+	elif page == 2:
+		if clicked:
+			var eslot := UiLayout.archive_enemy_slot_at(mp)
+			if eslot >= 0:
+				GameState.archiveSelected = eslot
+				AudioDirector.ui_move()
+				return
 
 ## 每日/挑战强制角色（返回 "" 表示普通模式可自由选角）。
 func _forced_mode_character() -> String:
@@ -511,14 +647,23 @@ func _update_select(dt: float) -> void:
 	if not sel_indices.has(GameState.selChar):
 		GameState.selChar = int(sel_indices[0])
 	var sel_pos := sel_indices.find(GameState.selChar)
+	var shover := UiLayout.select_hit(Controls.live_mouse_pos())
+	GameState.selectHover = shover
+	var sclicked := Controls.live_mouse_clicked()
 	if forced_idx < 0:
+		var move_dir := 0
 		if Controls.is_action_just_pressed("select_left"):
-			GameState.selChar = int(sel_indices[int(posmod(sel_pos - 1, sel_indices.size()))])
+			move_dir = -1
+		elif Controls.is_action_just_pressed("select_right"):
+			move_dir = 1
+		elif sclicked and shover == 0:
+			move_dir = -1
+		elif sclicked and shover == 1:
+			move_dir = 1
+		if move_dir != 0:
+			GameState.selChar = int(sel_indices[int(posmod(sel_pos + move_dir, sel_indices.size()))])
 			AudioDirector.ui_move()
-		if Controls.is_action_just_pressed("select_right"):
-			GameState.selChar = int(sel_indices[int(posmod(sel_pos + 1, sel_indices.size()))])
-			AudioDirector.ui_move()
-	if Controls.is_action_just_pressed("confirm"):
+	if Controls.is_action_just_pressed("confirm") or (sclicked and shover == 2):
 		AudioDirector.ui_confirm()
 		_start_run(false)
 		return

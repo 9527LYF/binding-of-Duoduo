@@ -196,7 +196,8 @@
 | TC-P4-DEEP | 深层模式 7/9/10/12 层映射、6 层不胜利/12 层胜利、敌人成长、非深层不生效 | ✅ `P4-DEEP-01` |
 | TC-P4-TERRAIN | 房间 layout 全覆盖、冰/熔岩出现于 2/3 章、冰面滑行、熔岩扣半格 | ✅ `P4-TERRAIN-01` |
 | TC-P4-ENEMY | orbiter/phaser/slammer/bomber/shielded/charger 6 种新行为与预警/弹幕/护盾 | ✅ `P4-ENEMY-01` |
-| TC-P4-E2E | critical 4 用例×3 连 + P3-D 5 用例 + 失败探针 | ✅ 17/17 |
+| TC-P4-E2E | critical 4 用例×3 连 + P3-D 6 用例（含鼠标 UI）+ 失败探针 | ✅ 18/18 |
+| TC-P4-MOUSE | 鼠标主菜单 7 项/开始按钮、选角箭头与角色区、档案页签/道具格/翻页/敌人格/关闭、设置行/音量条命中；SCRIPT 模式鼠标无效 | ✅ `P4-UI-01`、E2E `p4_mouse_ui` |
 | TC-P4-SWEEP | 29 局矩阵（5 契约/6 挑战/3 每日/3 角色×5 种子，maxTicks=18000） | ✅ 0 错误，0 通关/14 死/15 超时（Bot 代理） |
 | TC-P4-BALANCE | GreedyBot 12 局样本 | ✅ 0 错误，0 通关/5 死/7 超时（Bot 代理） |
 | TC-P4-MANUAL | 真人试玩（3–5 人×3 局） | ❌ 未执行（仅 `docs/qa/playtest-plan.md`） |

@@ -45,6 +45,12 @@ var text_mode: bool = false
 var text_buffer: String = ""
 var _mouse_left: bool = false
 var _mouse_seen_ms: int = -999999
+var _mouse_click_pending: int = 0
+var _mouse_wheel_pending: int = 0
+var _live_click_pending: int = 0
+var _live_wheel_frame: int = 0
+var _click_this_tick: bool = false
+var _wheel_this_tick: int = 0
 
 func _ready() -> void:
 	for action in ALL_ACTIONS:
@@ -100,6 +106,20 @@ func live_mouse_aim() -> bool:
 func live_mouse_shooting() -> bool:
 	return mode == MODE_LIVE and _mouse_left
 
+## 界面鼠标：位置使用 960×540 逻辑坐标；点击/滚轮只在 LIVE 生效且边沿只消费一次。
+func live_mouse_pos() -> Vector2:
+	if mode != MODE_LIVE or not is_inside_tree():
+		return Vector2(-1.0, -1.0)
+	return get_viewport().get_mouse_position()
+
+func live_mouse_clicked() -> bool:
+	return mode == MODE_LIVE and _click_this_tick
+
+func live_mouse_wheel() -> int:
+	if mode != MODE_LIVE:
+		return 0
+	return _wheel_this_tick
+
 func live_mouse_angle(p: Dictionary) -> float:
 	if mode != MODE_LIVE or not is_inside_tree():
 		return float(p.get("aimAngle", -PI * 0.5))
@@ -131,6 +151,12 @@ func _reset_state() -> void:
 	_replay_by_tick = {}
 	_mouse_left = false
 	_mouse_seen_ms = -999999
+	_mouse_click_pending = 0
+	_mouse_wheel_pending = 0
+	_live_click_pending = 0
+	_live_wheel_frame = 0
+	_click_this_tick = false
+	_wheel_this_tick = 0
 
 func set_live_mode() -> void:
 	mode = MODE_LIVE
@@ -181,10 +207,16 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		_mouse_seen_ms = Time.get_ticks_msec()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_mouse_left = event.pressed
-		if event.pressed:
-			_mouse_seen_ms = Time.get_ticks_msec()
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_mouse_left = event.pressed
+			if event.pressed:
+				_mouse_seen_ms = Time.get_ticks_msec()
+				_mouse_click_pending += 1
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_mouse_wheel_pending -= 1
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_mouse_wheel_pending += 1
 	if text_mode and event is InputEventKey and event.pressed and not event.echo:
 		var kc: int = int(event.keycode)
 		if kc == KEY_BACKSPACE:
@@ -234,6 +266,10 @@ func capture_live_frame() -> void:
 		now[a] = down
 	_event_press_pending.clear()
 	_event_release_pending.clear()
+	_live_click_pending += _mouse_click_pending
+	_mouse_click_pending = 0
+	_live_wheel_frame += _mouse_wheel_pending
+	_mouse_wheel_pending = 0
 	_live_pressed_now = now
 
 ## 脚本/Bot 注入：下一次 begin_tick 生效；未提到的动作视为松开。
@@ -269,14 +305,23 @@ func begin_tick(tick_index: int) -> void:
 					_just_released[a] = true
 			_live_edge_pressed = {}
 			_live_edge_released = {}
+			_click_this_tick = _live_click_pending > 0
+			if _live_click_pending > 0:
+				_live_click_pending -= 1
+			_wheel_this_tick = _live_wheel_frame
+			_live_wheel_frame = 0
 		MODE_SCRIPT:
 			_pressed = _script_state.duplicate()
 			_derive_edges()
+			_click_this_tick = false
+			_wheel_this_tick = 0
 		MODE_REPLAY:
 			var evs: Array = _replay_by_tick.get(tick_index, [])
 			for ev in evs:
 				_pressed[String(ev["action"])] = bool(ev["pressed"])
 			_derive_edges()
+			_click_this_tick = false
+			_wheel_this_tick = 0
 
 func _derive_edges() -> void:
 	for action in ALL_ACTIONS:

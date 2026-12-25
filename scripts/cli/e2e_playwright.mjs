@@ -77,7 +77,7 @@ async function boot(page, query = '') {
 	await page.waitForSelector('canvas', { timeout: 90000 });
 	await page.waitForFunction(() => window.__TUANZI_QA__ && window.__TUANZI_QA__.isReady(), null, { timeout: 90000 });
 	await wait(3500);
-	await page.locator('canvas').click({ position: { x: 480, y: 270 } });
+	await page.locator('canvas').click({ position: { x: 20, y: 20 } });
 	await wait(350);
 }
 async function enterCharacterSelect(page) {
@@ -400,7 +400,7 @@ async function caseP3DailyHistory(page) {
 	}
 	await reachEnemyRoom(page);
 	await waitForDeath(page);
-	await wait(600);
+	await wait(1500);
 	let meta = (await bridgeState(page)).meta;
 	if (meta.historyCount < 1 || meta.lastHistory.mode !== 'daily') {
 		throw new Error(`每日死亡后历史未写入 ${JSON.stringify(meta.lastHistory)} count=${meta.historyCount}`);
@@ -484,7 +484,7 @@ async function caseP3MetaPersistence(page) {
 		}
 		await reachEnemyRoom(page);
 		await waitForDeath(page);
-		await wait(600);
+		await wait(1000);
 	}
 	await wait(1500);
 	let state = await bridgeState(page);
@@ -531,6 +531,47 @@ async function caseP3HudReadability(page) {
 	await waitState(page, (s) => s.paused === false, 5000);
 }
 
+async function caseP4MouseUi(page) {
+	await boot(page);
+	// 主菜单：点击“4 档案”
+	await page.mouse.click(480, 308);
+	let st = await waitState(page, (s) => s.title?.archiveOpen === true, 5000);
+	if (st.title.archivePage !== 0) throw new Error(`档案初始页签异常 ${st.title.archivePage}`);
+	// 点击“道具图鉴”页签
+	await page.mouse.click(480, 81);
+	st = await waitState(page, (s) => s.title?.archivePage === 1, 5000);
+	// 点击第 5 个道具格（slot 4 中心）
+	const cell4 = { x: 116 + 160 + 78, y: 108 + 36 + 17 };
+	await page.mouse.click(cell4.x, cell4.y);
+	st = await waitState(page, (s) => s.title?.archiveSelected === 4, 5000);
+	// 下一页
+	await page.mouse.click(459, 417);
+	st = await waitState(page, (s) => s.title?.archiveListPage === 1, 5000);
+	if (st.title.archiveSelected !== 24) throw new Error(`翻页后选中项异常 ${st.title.archiveSelected}`);
+	// 切到“敌人与结局”并选择第 8 个敌人，再关闭
+	await page.mouse.click(670, 81);
+	st = await waitState(page, (s) => s.title?.archivePage === 2, 5000);
+	const e7 = { x: 116 + 242 + 118, y: 108 + 3 * 32 + 15 };
+	await page.mouse.click(e7.x, e7.y);
+	st = await waitState(page, (s) => s.title?.archiveSelected === 7, 5000);
+	await page.mouse.click(805, 46);
+	await waitState(page, (s) => s.title?.archiveOpen === false, 5000);
+	// 主菜单：点击“6 设置”，再点“返回”关闭
+	await page.mouse.click(480, 350);
+	st = await waitState(page, (s) => s.title?.settingsOpen === true, 5000);
+	await page.mouse.click(480, 132 + 6 * 38);
+	await waitState(page, (s) => s.title?.settingsOpen === false, 5000);
+	// 点击“开始游戏” → 选角；点击右箭头切角色；点击中间角色区开始
+	await page.mouse.click(480, 203);
+	await waitState(page, (s) => s.state === 'SELECT', 5000);
+	const before = (await bridgeState(page)).title.selChar;
+	await page.mouse.click(920, 245);
+	st = await waitState(page, (s) => s.state === 'SELECT' && s.title?.selChar !== before, 5000);
+	await page.mouse.click(480, 240);
+	st = await waitState(page, (s) => s.state === 'PLAY', 25000);
+	if (!st.character) throw new Error('鼠标开始游戏后角色为空');
+}
+
 for (const c of [
 	{ name: 'start_and_character_switch', fn: caseStartSwitch, group: 'critical' },
 	{ name: 'pause_resume_tick_freeze', fn: casePauseResume, group: 'critical' },
@@ -541,6 +582,7 @@ for (const c of [
 	{ name: 'p3d_contracts_challenges', fn: caseP3ContractsChallenges, group: 'p3d' },
 	{ name: 'p3d_meta_persistence', fn: caseP3MetaPersistence, group: 'p3d' },
 	{ name: 'p3d_hud_readability', fn: caseP3HudReadability, group: 'p3d' },
+	{ name: 'p4_mouse_ui', fn: caseP4MouseUi, group: 'p3d' },
 ]) {
 	if (suite !== 'all' && suite !== c.group) continue;
 	if (caseFilter && c.name !== caseFilter) continue;

@@ -945,9 +945,13 @@ func _draw_title() -> void:
 			draw_rect(Rect2(cx, cy - 2, 10, 2), Color(1.0, 0.82, 0.52, 0.85))
 			draw_rect(Rect2(cx, cy - 2, 2, 10), Color(1.0, 0.82, 0.52, 0.85))
 	_txt("主菜单", 480, 148, 1.7, Color(1, 0.84, 0.42), true)
-	draw_rect(Rect2(344, 176, 272, 54), Color(0.30, 0.16, 0.24, 0.92))
-	draw_rect(Rect2(344, 176, 272, 54), Color(1.0, 0.82, 0.52, 0.90), false, 2.0)
-	_txt("开始游戏", 480, 188, 2.3, Color(1.0, 0.94, 0.80), true)
+	var start_rect := UiLayout.TITLE_START
+	var start_hover := GameState.titleHover == 7
+	draw_rect(start_rect, Color(0.38, 0.20, 0.30, 0.95) if start_hover else Color(0.30, 0.16, 0.24, 0.92))
+	draw_rect(start_rect, Color(1.0, 0.92, 0.62, 1.0) if start_hover else Color(1.0, 0.82, 0.52, 0.90), false, 2.0 if start_hover else 2.0)
+	if start_hover:
+		draw_rect(Rect2(start_rect.position.x + 4, start_rect.position.y + 4, start_rect.size.x - 8, 2), Color(1, 1, 1, 0.22))
+	_txt("开始游戏", 480, 188, 2.3, Color(1.0, 1.0, 0.9) if start_hover else Color(1.0, 0.94, 0.80), true)
 	var _tprof: Dictionary = MetaStore.load_profile()
 	var _deep_unlocked := int(_tprof.get("wins", 0)) >= 1
 	var _deep_label := "7 深层（通关解锁）"
@@ -955,7 +959,14 @@ func _draw_title() -> void:
 		_deep_label = "7 深层：开" if GameState.titleDeep else "7 深层：关"
 	var items := ["1 契约", "2 挑战", "3 每日", "4 档案", "5 种子码", "6 设置", _deep_label]
 	for i in range(items.size()):
-		_txt(items[i], 480, 238 + i * 21, 1.2, Color(1.0, 0.84, 0.42) if (i == 6 and GameState.titleDeep) else Color(0.85, 0.85, 0.92), true)
+		var mr := UiLayout.title_menu_rect(i)
+		var mhover := GameState.titleHover == i
+		if mhover:
+			draw_rect(mr, Color(0.24, 0.19, 0.32, 0.92))
+			draw_rect(mr, Color(1.0, 0.84, 0.52, 0.75), false, 1.0)
+			draw_rect(Rect2(mr.position.x + 2, mr.position.y + 4, 3, mr.size.y - 8), Color(1.0, 0.84, 0.52, 0.9))
+		var mcol := Color(1.0, 0.92, 0.62) if mhover else (Color(1.0, 0.84, 0.42) if (i == 6 and GameState.titleDeep) else Color(0.85, 0.85, 0.92))
+		_txt(items[i], 480, 238 + i * 21, 1.2, mcol, true)
 	_txt("开始游戏后选择角色（每日/挑战固定角色）", 480, 384, 0.9, Color(0.66, 0.66, 0.76), true)
 	# Meta mode summary
 	var meta_parts: Array = []
@@ -998,7 +1009,7 @@ func _draw_title() -> void:
 	_txt(meta_line, 480, 414, 1.15, Color(1, 0.84, 0.42), true)
 	if not contract_detail.is_empty():
 		_txt(contract_detail, 480, 430, 0.95, Color(0.78, 0.86, 1.0), true)
-	_txt("回车/空格 开始 · 1 契约 · 2 挑战 · 3 每日 · 4 档案 · 5 种子码 · 6 设置 · 7 深层", 480, 452, 0.8, Color(0.72, 0.76, 0.9), true)
+	_txt("鼠标点击选项，或：回车/空格 开始 · 1 契约 · 2 挑战 · 3 每日 · 4 档案 · 5 种子码 · 6 设置 · 7 深层", 480, 452, 0.78, Color(0.72, 0.76, 0.9), true)
 	if GameState.titleArchiveOpen:
 		_draw_meta_archive()
 	if Controls.text_mode:
@@ -1054,8 +1065,12 @@ func _draw_select() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		draw_texture_rect(tex, Rect2(px - w * 0.5, 242.0 + bob - h, w, h), false,
 			Color(1, 1, 1, alpha))
-	_outline("<", 34, 228, 4.0, Color(1, 0.84, 0.42), true)
-	_outline(">", 926, 228, 4.0, Color(1, 0.84, 0.42), true)
+	var lh := GameState.selectHover == 0
+	var rh := GameState.selectHover == 1
+	draw_rect(UiLayout.SELECT_LEFT, Color(0.24, 0.19, 0.32, 0.55 if lh else 0.0))
+	draw_rect(UiLayout.SELECT_RIGHT, Color(0.24, 0.19, 0.32, 0.55 if rh else 0.0))
+	_outline("<", 34, 228, 4.0, Color(1.0, 0.94, 0.66) if lh else Color(1, 0.84, 0.42), true)
+	_outline(">", 926, 228, 4.0, Color(1.0, 0.94, 0.66) if rh else Color(1, 0.84, 0.42), true)
 	var sel: Dictionary = Characters.by_index(center)
 	draw_rect(Rect2(170, 322, 620, 100), Color(0.045, 0.04, 0.075, 0.90))
 	draw_rect(Rect2(170, 322, 620, 100), Color(0.80, 0.60, 0.36, 0.78), false, 2.0)
@@ -1071,21 +1086,30 @@ func _draw_select() -> void:
 		int(sel["maxHearts"]), float(sel["damage"]), float(sel["fireCd"]), int(sel["moveSpeed"])],
 		480, 394, 1.4, Color(0.85, 0.85, 0.92), true)
 	_txt(String(sel["rageDesc"]), 480, 428, 1.5, Color(0.75, 0.75, 0.85), true)
-	var _nav_hint := "A/D 换角色" if _forced.is_empty() else "固定角色（不可切换）"
-	_txt("%s · 回车 / 空格 开始 · Esc / Q 返回主菜单" % _nav_hint, 480, 470, 1.25, Color(0.72, 0.76, 0.9), true)
+	var _nav_hint := "A/D 或点击箭头换角色" if _forced.is_empty() else "固定角色（不可切换）"
+	_txt("%s · 点击角色 / 回车开始 · Esc / Q 返回主菜单" % _nav_hint, 480, 470, 1.2, Color(0.72, 0.76, 0.9), true)
+
+func _ui_panel_btn(rect: Rect2, label: String, active: bool, hover: bool, alpha: float = 1.0) -> void:
+	var fill := Color(0.2, 0.16, 0.28, 0.95) if active else (Color(0.16, 0.13, 0.23, 0.95) if hover else Color(0.06, 0.055, 0.09, 0.8))
+	var border := Color(1.0, 0.84, 0.52, 0.95) if (active or hover) else Color(0.5, 0.42, 0.36, 0.45)
+	draw_rect(rect, Color(fill.r, fill.g, fill.b, fill.a * alpha))
+	draw_rect(rect, Color(border.r, border.g, border.b, border.a * alpha), false, 1.0)
+	var col := Color(1.0, 0.92, 0.66, alpha) if (active or hover) else Color(0.78, 0.8, 0.92, alpha)
+	var ty := rect.position.y + maxf(3.0, (rect.size.y - 12.0) * 0.5)
+	_txt(label, rect.position.x + rect.size.x * 0.5, ty, 1.0, col, true)
 
 func _draw_meta_archive() -> void:
-	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.015, 0.012, 0.03, 0.90))
-	_panel_frame(Rect2(120, 40, 720, 460), Color(0.62, 0.47, 0.30, 0.85), Color(0.035, 0.03, 0.06, 0.97))
-	_outline("档案 / 图鉴", 480, 56, 2.8, Color(1, 0.84, 0.42), true)
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.015, 0.012, 0.03, 0.92))
+	_panel_frame(UiLayout.ARCHIVE_PANEL, Color(0.62, 0.47, 0.30, 0.85), Color(0.035, 0.03, 0.06, 0.97))
+	_outline("档案 / 图鉴", 440, 33, 2.4, Color(1, 0.84, 0.42), true)
+	var mp := Controls.live_mouse_pos()
 	var page := int(posmod(GameState.archivePage, 3))
 	var tab_names := ["历史 / 解锁", "道具图鉴", "敌人与结局"]
 	for i in range(3):
-		var tx := 300.0 + float(i) * 180.0
-		var active := i == page
-		draw_rect(Rect2(tx - 82.0, 84.0, 164.0, 24.0), Color(0.16, 0.13, 0.22, 0.95) if active else Color(0.06, 0.055, 0.09, 0.7))
-		draw_rect(Rect2(tx - 82.0, 84.0, 164.0, 24.0), Color(1.0, 0.82, 0.52, 0.9) if active else Color(0.5, 0.42, 0.36, 0.4), false, 1.0)
-		_txt(String(tab_names[i]), tx, 89.0, 1.15, Color(1.0, 0.9, 0.66) if active else Color(0.72, 0.74, 0.86), true)
+		var tr: Rect2 = UiLayout.ARCHIVE_TABS[i]
+		var thover := tr.has_point(mp)
+		_ui_panel_btn(tr, String(tab_names[i]), i == page, thover)
+	_ui_panel_btn(UiLayout.ARCHIVE_CLOSE, "关闭", false, UiLayout.ARCHIVE_CLOSE.has_point(mp))
 	var prof: Dictionary = MetaStore.load_profile()
 	if page == 0:
 		_draw_archive_history(prof)
@@ -1093,94 +1117,256 @@ func _draw_meta_archive() -> void:
 		_draw_archive_items(prof)
 	else:
 		_draw_archive_world(prof)
-	_txt("A/D 或 ←/→ 翻页 · C 清空历史（二次确认） · Enter / 4 / ESC 关闭", 480, 478, 1.05, Color(1, 0.84, 0.42), true)
+	_txt("鼠标点击标签/条目/翻页 · A/D 或滚轮翻页 · C 清空历史 · Esc 关闭", 480, 490, 0.82, Color(1, 0.84, 0.42), true)
 
 func _draw_archive_history(prof: Dictionary) -> void:
 	var hist: Dictionary = MetaStore.load_history()
 	_txt("局数 %d   通关 %d   解锁 %d/%d" % [int(prof.get("runs", 0)), int(prof.get("wins", 0)),
-		(prof.get("unlockedItems", []) as Array).size(), Items.DEFS.size()], 480, 120, 1.3, Color(0.9, 0.92, 1.0), true)
-	_txt("图鉴：道具 %d/%d · 敌人 %d · 房间 %d · 结局 %d/3" % [
+		(prof.get("unlockedItems", []) as Array).size(), Items.DEFS.size()], 480, 106, 1.15, Color(0.9, 0.92, 1.0), true)
+	_txt("图鉴：道具 %d/%d（已发现）· 敌人 %d/%d · 房间 %d · 结局 %d/3" % [
 		(prof.get("discoveredItems", []) as Array).size(), Items.DEFS.size(),
-		(prof.get("discoveredEnemies", []) as Array).size(), (prof.get("discoveredRooms", []) as Array).size(),
-		(prof.get("endings", []) as Array).size()], 480, 142, 1.1, Color(0.78, 0.82, 0.94), true)
-	_txt("最近历史", 480, 170, 1.35, Color(1, 0.84, 0.42), true)
+		(prof.get("discoveredEnemies", []) as Array).size(), Enemies.DEFS.size(),
+		(prof.get("discoveredRooms", []) as Array).size(), (prof.get("endings", []) as Array).size()],
+		480, 126, 0.95, Color(0.78, 0.82, 0.94), true)
+	_txt("最近历史（最近 5 局）", 140, 148, 1.1, Color(1, 0.84, 0.42))
 	var runs: Array = hist.get("runs", [])
-	var n := mini(6, runs.size())
+	var n := mini(5, runs.size())
 	if n == 0:
-		_txt("暂无历史记录", 480, 210, 1.25, Color(0.7, 0.72, 0.82), true)
+		_txt("暂无历史记录 · 完成一局后会记录种子/角色/模式/结果/击杀/用时", 480, 196, 0.95, Color(0.68, 0.7, 0.8), true)
 	for i in range(n):
 		var e: Dictionary = runs[runs.size() - 1 - i]
 		var mode := String(e.get("mode", "normal"))
-		var line := "%s · %s · %s · %s · 层%d · %s" % [
+		var line1 := "%s · %s · %s · %s · 层%d · %s" % [
 			String(e.get("seedCode", "")), String(e.get("character", "")), mode,
 			String(e.get("ending", e.get("result", ""))), int(e.get("floor", 0)),
 			"胜" if String(e.get("result", "")) == "victory" else "败"]
-		_txt(line, 480, 196 + i * 22, 1.0, Color(0.82, 0.86, 0.96), true)
+		var items_n := (e.get("items", []) as Array).size()
+		var time_s := int(float(e.get("time", 0.0)))
+		var line2 := "击杀 %d · 用时 %d:%02d · 道具 %d · 难度/规则 %s" % [
+			int(e.get("kills", 0)), int(time_s / 60), time_s % 60, items_n,
+			String(e.get("rulesetVersion", "-"))]
+		var y := 168 + i * 30
+		_txt(line1, 140, y, 0.95, Color(0.88, 0.9, 0.98))
+		_txt(line2, 156, y + 13, 0.75, Color(0.62, 0.66, 0.78))
+	_txt("解锁进度", 140, 326, 1.1, Color(1, 0.84, 0.42))
 	var hints: Array = MetaStore.unlock_hints(prof)
-	_txt("解锁进度", 480, 336, 1.25, Color(1, 0.84, 0.42), true)
 	for i in range(hints.size()):
 		var h: Dictionary = hints[i]
-		var mark := "已解锁" if bool(h.get("done", false)) else String(h.get("progress", ""))
-		var col := Color(0.62, 1.0, 0.72) if bool(h.get("done", false)) else Color(0.82, 0.86, 0.96)
+		var done := bool(h.get("done", false))
+		var mark := "已解锁" if done else String(h.get("progress", ""))
+		var col := Color(0.62, 1.0, 0.72) if done else Color(0.82, 0.86, 0.96)
 		_txt("%s  [%s]  %s" % [String(h.get("name", "")), mark, String(h.get("desc", ""))],
-			300, 358 + i * 20, 1.0, col, true)
+			156, 344 + i * 18, 0.85, col)
+	var hover_clear := UiLayout.ARCHIVE_CLEAR.has_point(Controls.live_mouse_pos())
+	var clear_label := "确认清空历史？" if GameState.titleClearHistoryConfirm else "清空历史（二次确认）"
+	draw_rect(UiLayout.ARCHIVE_CLEAR, Color(0.24, 0.09, 0.12, 0.9) if (hover_clear or GameState.titleClearHistoryConfirm) else Color(0.08, 0.06, 0.09, 0.85))
+	draw_rect(UiLayout.ARCHIVE_CLEAR, Color(1.0, 0.55, 0.55, 0.9) if (hover_clear or GameState.titleClearHistoryConfirm) else Color(0.55, 0.4, 0.4, 0.5), false, 1.0)
+	_txt(clear_label, UiLayout.ARCHIVE_CLEAR.position.x + UiLayout.ARCHIVE_CLEAR.size.x * 0.5,
+		UiLayout.ARCHIVE_CLEAR.position.y + 6.0, 0.82, Color(1.0, 0.66, 0.66), true)
 
 func _draw_archive_items(prof: Dictionary) -> void:
 	var discovered: Dictionary = {}
 	for id in (prof.get("discoveredItems", []) as Array):
 		discovered[String(id)] = true
-	var rows := Items.DEFS.size()
-	var cols := 3
-	var per_col := int(ceil(float(rows) / float(cols)))
-	_txt("道具图鉴 %d/%d（未发现显示 ???）" % [discovered.size(), Items.DEFS.size()], 480, 118, 1.15, Color(0.86, 0.9, 1.0), true)
-	for i in range(rows):
-		var d: Dictionary = Items.DEFS[i]
-		var id := String(d.get("id", ""))
-		var col := int(i / per_col)
-		var row := i % per_col
-		var x := 156.0 + float(col) * 232.0
-		var y := 138.0 + float(row) * 25.0
-		var found := discovered.has(id)
-		_draw_item_icon(id, x, y, 18.0, 1.0 if found else 0.35)
-		var name_txt := String(d.get("cn", id)) if found else "???"
-		_txt(name_txt, x + 24.0, y + 2.0, 0.95, Color(1.0, 0.92, 0.72) if found else Color(0.5, 0.52, 0.62))
+	var unlocked: Dictionary = {}
+	for id in (prof.get("unlockedItems", []) as Array):
+		unlocked[String(id)] = true
+	var items: Array = Items.DEFS
+	var pages := maxi(1, int(ceil(float(items.size()) / float(UiLayout.ARCHIVE_ITEM_PER_PAGE))))
+	var page := clampi(GameState.archiveListPage, 0, pages - 1)
+	var sel := clampi(GameState.archiveSelected, 0, items.size() - 1)
+	var mp := Controls.live_mouse_pos()
+	for slot in range(UiLayout.ARCHIVE_ITEM_PER_PAGE):
+		var idx := page * UiLayout.ARCHIVE_ITEM_PER_PAGE + slot
+		if idx >= items.size():
+			break
+		var d: Dictionary = items[idx]
+		var iid := String(d.get("id", ""))
+		var cell := UiLayout.archive_item_cell(slot)
+		var hover := cell.has_point(mp)
+		var selected := idx == sel
+		var found := discovered.has(iid)
+		if selected:
+			draw_rect(cell, Color(0.22, 0.17, 0.30, 0.96))
+			draw_rect(cell, Color(1.0, 0.84, 0.52, 0.95), false, 1.5)
+		elif hover:
+			draw_rect(cell, Color(0.13, 0.11, 0.2, 0.95))
+			draw_rect(cell, Color(0.8, 0.62, 0.4, 0.7), false, 1.0)
+		else:
+			draw_rect(cell, Color(0.055, 0.05, 0.085, 0.85))
+			draw_rect(cell, Color(0.3, 0.26, 0.3, 0.45), false, 1.0)
+		_draw_item_icon(iid, cell.position.x + 6.0, cell.position.y + 7.0, 20.0, 1.0 if found else 0.45)
+		_txt(String(d.get("cn", iid)), cell.position.x + 30.0,
+			cell.position.y + 9.0, 0.9, Color(1.0, 0.9, 0.7) if found else Color(0.62, 0.64, 0.74))
 		if found:
-			var tier := String(d.get("tier", "common"))
-			_txt(tier, x + 168.0, y + 3.0, 0.78, Color(0.66, 0.72, 0.86))
+			draw_circle(Vector2(cell.position.x + 148.0, cell.position.y + 17.0), 2.5, Color(0.55, 0.95, 0.65))
+	# 详情面板
+	var dr := UiLayout.ARCHIVE_DETAIL
+	draw_rect(dr, Color(0.05, 0.045, 0.08, 0.92))
+	draw_rect(dr, Color(0.62, 0.47, 0.30, 0.5), false, 1.0)
+	var dsel: Dictionary = items[sel]
+	var sid := String(dsel.get("id", ""))
+	var sfound := discovered.has(sid)
+	var s_unlocked := unlocked.has(sid)
+	var dx := dr.position.x + 10.0
+	var dy := dr.position.y + 8.0
+	_draw_item_icon(sid, dx, dy, 32.0, 1.0 if sfound else 0.5)
+	_txt(String(dsel.get("cn", sid)), dx + 40.0, dy + 1.0, 1.15, Color(1.0, 0.92, 0.72))
+	var kind := String(dsel.get("kind", "passive"))
+	var kind_cn := "被动" if kind == "passive" else ("主动" if kind == "active" else "道具")
+	var tier := String(dsel.get("tier", "common"))
+	var tier_cn := "普通" if tier == "common" else ("稀有" if tier == "rare" else ("史诗" if tier == "epic" else tier))
+	_txt("%s · %s" % [kind_cn, tier_cn], dx, dy + 38.0, 0.9, Color(0.72, 0.8, 0.96))
+	var pool_names: Array = []
+	for pid in (dsel.get("pools", []) as Array):
+		match String(pid):
+			"treasure": pool_names.append("宝藏")
+			"shop": pool_names.append("商店")
+			"boss": pool_names.append("Boss")
+			"deal_devil": pool_names.append("恶魔")
+			"deal_angel": pool_names.append("天使")
+			"risk": pool_names.append("风险")
+	var pool_txt := "池：" + ("、".join(pool_names) if not pool_names.is_empty() else "—")
+	_txt(pool_txt, dx, dy + 54.0, 0.82, Color(0.78, 0.82, 0.94))
+	var set_id := String(dsel.get("set", ""))
+	if not set_id.is_empty():
+		_txt("套装：" + Sets.cn(set_id), dx, dy + 70.0, 0.82, Color(0.7, 0.95, 0.8))
+	var desc_lines := _wrap_text(String(dsel.get("desc", "")), 0.88, dr.size.x - 20.0)
+	var ly := dy + 88.0
+	for li in range(mini(desc_lines.size(), 6)):
+		_txt(String(desc_lines[li]), dx, ly, 0.88, Color(0.9, 0.9, 0.96))
+		ly += 14.0
+	var status_y := maxf(ly + 6.0, dr.position.y + dr.size.y - 66.0)
+	if not s_unlocked:
+		_txt("未解锁", dx, status_y, 0.9, Color(1.0, 0.55, 0.55))
+		var hint_txt := "查看档案页解锁条件"
+		for h in MetaStore.unlock_hints(prof):
+			if String(h.get("id", "")) == sid:
+				hint_txt = String(h.get("desc", hint_txt))
+		for wl in _wrap_text("条件：" + hint_txt, 0.78, dr.size.x - 20.0):
+			status_y += 14.0
+			_txt(String(wl), dx, status_y, 0.78, Color(0.9, 0.72, 0.62))
+	else:
+		_txt("已发现" if sfound else "未发现（在冒险中获得后记录）", dx, status_y, 0.85,
+			Color(0.62, 1.0, 0.72) if sfound else Color(0.7, 0.72, 0.84))
+	_txt("道具 %d/%d" % [sel + 1, items.size()], dx, dr.position.y + dr.size.y - 22.0, 0.8, Color(0.62, 0.66, 0.8))
+	# 翻页
+	var hover_prev := UiLayout.ARCHIVE_PREV.has_point(mp)
+	var hover_next := UiLayout.ARCHIVE_NEXT.has_point(mp)
+	_ui_panel_btn(UiLayout.ARCHIVE_PREV, "上一页", false, hover_prev, 1.0 if pages > 1 else 0.4)
+	_ui_panel_btn(UiLayout.ARCHIVE_NEXT, "下一页", false, hover_next, 1.0 if pages > 1 else 0.4)
+	_txt("第 %d / %d 页（滚轮翻页）" % [page + 1, pages], 310, 410, 0.85, Color(0.8, 0.84, 0.95), true)
+
+func _boss_floors(name: String) -> String:
+	var parts: Array = []
+	for f in Floors.FLOORS:
+		if String(f.get("boss", "")) == name:
+			parts.append(String(f.get("code", "")))
+	return "、".join(parts)
 
 func _draw_archive_world(prof: Dictionary) -> void:
 	var seen_e: Dictionary = {}
 	for id in (prof.get("discoveredEnemies", []) as Array):
 		seen_e[String(id)] = true
-	_txt("敌人 / Boss 图鉴 %d/%d" % [seen_e.size(), Enemies.DEFS.size()], 480, 116, 1.15, Color(0.86, 0.9, 1.0), true)
-	var keys: Array = Enemies.DEFS.keys()
-	keys.sort()
+	var mp := Controls.live_mouse_pos()
+	var keys: Array = []
+	for k0 in Enemies.DEFS.keys():
+		if not Enemies.is_boss(String(k0)):
+			keys.append(String(k0))
+	for b0 in Enemies.BOSS_IDS:
+		keys.append(String(b0))
+	var sel := clampi(GameState.archiveSelected, 0, keys.size() - 1)
 	for i in range(keys.size()):
 		var name := String(keys[i])
-		var col := i % 4
-		var row := int(i / 4)
-		var x := 152.0 + float(col) * 166.0
-		var y := 136.0 + float(row) * 21.0
+		var cell := UiLayout.archive_enemy_cell(i)
+		var hover := cell.has_point(mp)
+		var selected := i == sel
 		var found := seen_e.has(name)
-		var label := String(Enemies.BOSS_NAMES.get(name, (Enemies.DEFS[name] as Dictionary).get("cn", name)))
-		if Enemies.is_boss(name):
-			label = String(Enemies.BOSS_NAMES.get(name, name))
-		var txt := ("BOSS " + label) if (found and Enemies.is_boss(name)) else (label if found else "???")
-		_txt(txt, x, y, 0.9, Color(1.0, 0.82, 0.62) if found else Color(0.5, 0.52, 0.62))
-	_txt("结局 %d/3" % (prof.get("endings", []) as Array).size(), 480, 258, 1.1, Color(0.86, 0.9, 1.0), true)
-	var all_end := [Endings.UNITY, Endings.INNOCENT, Endings.ESCAPE]
-	for i in range(all_end.size()):
-		var en := String(all_end[i])
-		var got: bool = (prof.get("endings", []) as Array).has(en)
-		_txt("%s：%s" % [en, Endings.desc(en) if got else "???"], 480, 278 + i * 20, 0.95,
-			Color(0.72, 1.0, 0.8) if got else Color(0.5, 0.52, 0.62), true)
-	var hints: Array = MetaStore.unlock_hints(prof)
-	_txt("解锁条件", 480, 352, 1.1, Color(1, 0.84, 0.42), true)
-	for i in range(hints.size()):
-		var h: Dictionary = hints[i]
-		var mark := "已解锁" if bool(h.get("done", false)) else String(h.get("progress", ""))
-		_txt("%s  [%s]  %s" % [String(h.get("name", "")), mark, String(h.get("desc", ""))],
-			480, 374 + i * 19, 0.9, Color(0.8, 0.86, 0.96), true)
+		if selected:
+			draw_rect(cell, Color(0.22, 0.17, 0.30, 0.96))
+			draw_rect(cell, Color(1.0, 0.84, 0.52, 0.95), false, 1.5)
+		elif hover:
+			draw_rect(cell, Color(0.13, 0.11, 0.2, 0.95))
+			draw_rect(cell, Color(0.8, 0.62, 0.4, 0.7), false, 1.0)
+		else:
+			draw_rect(cell, Color(0.055, 0.05, 0.085, 0.85))
+			draw_rect(cell, Color(0.3, 0.26, 0.3, 0.45), false, 1.0)
+		var label := ("BOSS " if Enemies.is_boss(name) else "") + Enemies.cn(name)
+		_txt(label, cell.position.x + 8.0, cell.position.y + 9.0, 0.88,
+			Color(1.0, 0.82, 0.62) if found else Color(0.62, 0.64, 0.74))
+		if found:
+			draw_circle(Vector2(cell.position.x + 226.0, cell.position.y + 15.0), 2.5, Color(0.55, 0.95, 0.65))
+	# 敌人详情
+	var dr := UiLayout.ARCHIVE_DETAIL
+	draw_rect(dr, Color(0.05, 0.045, 0.08, 0.92))
+	draw_rect(dr, Color(0.62, 0.47, 0.30, 0.5), false, 1.0)
+	var ename := String(keys[sel])
+	var edef: Dictionary = Enemies.DEFS[ename]
+	var efound := seen_e.has(ename)
+	var is_boss := Enemies.is_boss(ename)
+	var dx := dr.position.x + 10.0
+	var dy := dr.position.y + 8.0
+	var etex := SpriteFactory.tex(ename + "_0")
+	if etex != null:
+		var esz := 44.0 if is_boss else 36.0
+		draw_texture_rect(etex, Rect2(dr.position.x + dr.size.x - esz - 10.0, dr.position.y + 8.0, esz, esz), false,
+			Color(1, 1, 1, 1.0 if efound else 0.45))
+	_txt(("BOSS · " if is_boss else "小怪 · ") + Enemies.cn(ename), dx, dy, 1.05, Color(1.0, 0.9, 0.7))
+	var stats_y := dy + 22.0
+	var detail_w := dr.size.x - 20.0
+	if is_boss:
+		for info in [
+			"出现楼层：" + _boss_floors(ename),
+			"血量随层数成长（%s 约 %d）" % [_boss_floors(ename).split("、")[0] if not _boss_floors(ename).is_empty() else "1-1", int(Enemies.boss_hp(ename, 1))],
+			"移速 %d · 伤害 %d" % [int(edef.get("speed", 0)), int(edef.get("dmg", 0))],
+			"招式 3 个 · 阶段 2 有专属弹幕/走位",
+		]:
+			for wl0 in _wrap_text(String(info), 0.8, detail_w):
+				_txt(String(wl0), dx, stats_y, 0.8, Color(0.84, 0.88, 0.97))
+				stats_y += 16.0
+		stats_y += 4.0
+	else:
+		for info2 in [
+			"生命 %d · 移速 %d · 伤害 %d" % [int(edef.get("hp", 0)), int(edef.get("speed", 0)), int(edef.get("dmg", 0))],
+			"体型 %d · 权重消耗 %d" % [int(edef.get("r", 0)), int(edef.get("cost", 1))],
+		]:
+			for wl1 in _wrap_text(String(info2), 0.8, detail_w):
+				_txt(String(wl1), dx, stats_y, 0.8, Color(0.84, 0.88, 0.97))
+				stats_y += 16.0
+		var tags: Array = []
+		if bool(edef.get("fly", false)): tags.append("飞行")
+		if bool(edef.get("leaper", false)): tags.append("跳跃")
+		if bool(edef.get("erratic", false)): tags.append("无规则")
+		if bool(edef.get("shooter", false)): tags.append("远程")
+		for wl2 in _wrap_text("特性：" + ("/".join(tags) if not tags.is_empty() else "普通"), 0.78, detail_w):
+			_txt(String(wl2), dx, stats_y, 0.78, Color(0.78, 0.82, 0.94))
+			stats_y += 15.0
+		stats_y += 4.0
+		for wl3 in _wrap_text(Enemies.behavior_desc(String(edef.get("behavior", ename))), 0.82, detail_w):
+			_txt(String(wl3), dx, stats_y, 0.82, Color(0.88, 0.88, 0.96))
+			stats_y += 16.0
+		stats_y += 3.0
+	if is_boss:
+		var bl2 := _wrap_text("Boss 拥有护盾核心：打破核心后进入虚弱期（双倍伤害），核心会重建。", 0.8, dr.size.x - 20.0)
+		for wl2 in bl2:
+			_txt(String(wl2), dx, stats_y, 0.8, Color(0.88, 0.88, 0.96))
+			stats_y += 15.0
+	_txt("已发现" if efound else "未发现（在冒险中遭遇后记录）", dx, dr.position.y + dr.size.y - 22.0, 0.85,
+		Color(0.62, 1.0, 0.72) if efound else Color(0.7, 0.72, 0.84))
+	# 结局三格
+	var endings: Array = [Endings.UNITY, Endings.INNOCENT, Endings.ESCAPE]
+	var got_list: Array = prof.get("endings", [])
+	for i in range(endings.size()):
+		var er := UiLayout.archive_ending_rect(i)
+		var en := String(endings[i])
+		var got := got_list.has(en)
+		draw_rect(er, Color(0.07, 0.08, 0.07, 0.92) if got else Color(0.05, 0.05, 0.075, 0.9))
+		draw_rect(er, Color(0.62, 0.95, 0.62, 0.75) if got else Color(0.4, 0.4, 0.48, 0.45), false, 1.0)
+		_txt(("结局 · " + en) + ("（已达成）" if got else "（未达成）"), er.position.x + 8.0, er.position.y + 3.0, 0.85,
+			Color(0.72, 1.0, 0.78) if got else Color(0.8, 0.82, 0.92))
+		var dlines := _wrap_text(Endings.desc(en), 0.72, er.size.x - 16.0)
+		for li in range(mini(dlines.size(), 2)):
+			_txt(String(dlines[li]), er.position.x + 8.0, er.position.y + 17.0 + li * 11.0, 0.72, Color(0.72, 0.76, 0.88))
 
 func _draw_tutorial() -> void:
 	if GameState.tutorialT <= 0.0:
@@ -1202,20 +1388,24 @@ func _draw_settings() -> void:
 	var cur: Dictionary = SettingsStore.current()
 	var labels := ["主音量", "音乐音量", "音效音量", "屏幕震动", "全屏（仅桌面）", "测试模式（X）", "返回"]
 	var keys := ["master", "music", "sfx", "shake", "fullscreen", "testmode", "back"]
+	var mp := Controls.live_mouse_pos()
 	for i in range(keys.size()):
 		var key := String(keys[i])
-		var y := 132.0 + float(i) * 38.0
+		var row := UiLayout.settings_row_rect(i)
+		var y := row.position.y + 5.0
 		var sel := i == GameState.settingsCursor
-		if sel:
-			draw_rect(Rect2(254, y - 5, 452, 30), Color(0.2, 0.16, 0.28, 0.9))
-			draw_rect(Rect2(254, y - 5, 3, 30), Color(1.0, 0.82, 0.52, 0.95))
+		var hover := row.has_point(mp)
+		if sel or hover:
+			draw_rect(row, Color(0.2, 0.16, 0.28, 0.9))
+			draw_rect(Rect2(row.position.x, row.position.y, 3, row.size.y), Color(1.0, 0.82, 0.52, 0.95))
 		_txt(String(labels[i]), 274, y, 1.2, Color(1.0, 0.9, 0.66) if sel else Color(0.86, 0.88, 0.96))
 		if key == "back":
 			continue
 		if key == "master" or key == "music" or key == "sfx":
 			var v := float(cur.get(key, 1.0))
-			draw_rect(Rect2(470, y + 2, 150, 12), Color(0.10, 0.10, 0.16))
-			draw_rect(Rect2(470, y + 2, 150.0 * v, 12), Color(0.37, 0.69, 1.0))
+			var bar := UiLayout.settings_bar_rect(i)
+			draw_rect(bar, Color(0.10, 0.10, 0.16))
+			draw_rect(Rect2(bar.position.x, bar.position.y, bar.size.x * v, bar.size.y), Color(0.37, 0.69, 1.0))
 			_txt("%d%%" % int(round(v * 100.0)), 640, y, 1.1, Color(1, 1, 1))
 		else:
 			var on := bool(cur.get(key, false))
@@ -1223,7 +1413,7 @@ func _draw_settings() -> void:
 			if key == "fullscreen" and OS.has_feature("web"):
 				vtxt = "浏览器全屏键"
 			_txt(vtxt, 640, y, 1.1, Color(0.62, 1.0, 0.72) if (on or key == "fullscreen") else Color(0.82, 0.62, 0.62))
-	_txt("↑↓ 选择 · ←→ / Enter 调整/切换 · Esc / 6 关闭", 480, 426, 1.0, Color(0.72, 0.78, 0.94), true)
+	_txt("鼠标点击音量条/开关 · ↑↓ 选择 · ←→/Enter 调整 · Esc / 6 关闭", 480, 430, 0.82, Color(0.72, 0.78, 0.94), true)
 
 func _draw_seed_input() -> void:
 	draw_rect(Rect2(230, 170, 500, 190), Color(0.03, 0.025, 0.055, 0.98))

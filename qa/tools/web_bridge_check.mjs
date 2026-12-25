@@ -118,7 +118,7 @@ try {
 	await prod.setViewport({ width: 960, height: 540 });
 	await openGame(prod, prodServer.url, { warmupMs: 5000 });
 	const prodBefore = await prod.evaluate(() => typeof window.__TUANZI_QA__);
-	await prod.click('canvas');
+	await prod.mouse.click(20, 20);
 	await prod.keyboard.press('Enter');
 	await wait(500);
 	await prod.keyboard.press('Enter');
@@ -148,7 +148,7 @@ try {
 		check('getBuildInfo 返回 QA 构建与版本标识', buildInfo.qaBuild === true && buildInfo.gameVersion === '0.7.0' && buildInfo.rulesetVersion === 'ruleset-p4-1' && buildInfo.contentVersion === 'content-p4-1', JSON.stringify(buildInfo));
 		const titleState = await qa.evaluate(() => window.__TUANZI_QA__.getState());
 		check('getState 在标题页可读取', titleState.state === 'TITLE' && titleState.runStatus === 'title' && titleState.paused === false, `${titleState.state}/${titleState.runStatus}`);
-		await qa.click('canvas');
+		await qa.mouse.click(20, 20);
 		await qa.keyboard.press('Enter');
 		const selecting = await waitFor(() => qa.evaluate(() => {
 			const s = window.__TUANZI_QA__.getState();

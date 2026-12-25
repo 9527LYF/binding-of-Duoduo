@@ -24,7 +24,7 @@ page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
 page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));
 
 await openGame(page, URL, { warmupMs: 5000 });
-await page.click('canvas');
+await page.mouse.click(20, 20);
 await wait(400);
 
 const shots = [];
@@ -37,7 +37,7 @@ async function shot(name) {
 	return buf;
 }
 
-// 标题区粉色像素计数：标题画面有粉色标题字，游戏内 HUD/房间同一区域没有。
+// 标题区粉色像素计数：主菜单/选角页顶部有粉色标题字（y≈28..76），游戏内 HUD/房间同一区域没有。
 // 不用整张 PNG 字节数作判据（标题改为场景背景后体积会变，且标题带火光/浮尘动画）。
 async function titlePinkScore(buf) {
 	const data = 'data:image/png;base64,' + buf.toString('base64');
@@ -50,7 +50,7 @@ async function titlePinkScore(buf) {
 		c.height = img.height;
 		const ctx = c.getContext('2d');
 		ctx.drawImage(img, 0, 0);
-		const d = ctx.getImageData(340, 68, 280, 34).data;
+		const d = ctx.getImageData(340, 28, 280, 48).data;
 		let pink = 0;
 		for (let i = 0; i < d.length; i += 4) {
 			const r = d[i], g = d[i + 1], b = d[i + 2];

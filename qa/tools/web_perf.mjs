@@ -38,7 +38,7 @@ page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
 page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));
 
 await openGame(page, URL, { warmupMs: 5000 });
-await page.click('canvas');
+await page.mouse.click(20, 20);
 await wait(300);
 
 async function sample(label, ms) {

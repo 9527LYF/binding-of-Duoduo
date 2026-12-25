@@ -24,7 +24,9 @@
 ### 操作（默认键鼠 / 手柄）
 
 - 键盘：`WASD` 移动 ｜ 方向键 瞄准/射击 ｜ 鼠标移动瞄准 + 左键射击（LIVE）｜ `R` 怒气 ｜ `空格` 主动道具 ｜ `B` 放炸弹 ｜ `E` 交互/开箱/购买 ｜ `P` / `Esc` 暂停 ｜ `Tab` 暂停/构筑页切换 ｜ `Q` 暂停/结算页返回主菜单 ｜ `C` 复制种子（档案内清空历史需二次确认）｜ `X` 测试模式（可在设置里关闭）｜ `M` 静音 ｜ `T` 音乐开关 ｜ `6`/`O` 设置（主菜单/暂停）｜ `7` 深层模式（通关后，主菜单）。
-- 主菜单：`1` 契约 ｜ `2` 挑战 ｜ `3` 每日 ｜ `4` 档案/图鉴 ｜ `5` 种子码 ｜ `6` 设置 ｜ `7` 深层；`回车`/`空格` 进入角色选择。角色选择：`A/D` 或方向键切换角色、`回车`/`空格` 开始、`Esc`/`Q` 返回主菜单；每日/挑战模式固定角色并锁定选择。
+- 主菜单（**全部选项支持鼠标悬停高亮 + 左键点击**）：`1` 契约 ｜ `2` 挑战 ｜ `3` 每日 ｜ `4` 档案/图鉴 ｜ `5` 种子码 ｜ `6` 设置 ｜ `7` 深层；`回车`/`空格` 进入角色选择。角色选择：`A/D` 或方向键切换角色，或**点击左右箭头换角色、点击中间角色开始**；`回车`/`空格` 开始、`Esc`/`Q` 返回主菜单；每日/挑战模式固定角色并锁定选择。
+- 档案/图鉴（**鼠标操作**）：点击页签切换“历史 / 解锁 / 道具图鉴 / 敌人与结局”；道具图鉴每页 24 件（共 48 件，2 页），点击条目查看右侧详情（名称/类型/品质/所属池/套装/描述/未解锁条件/发现状态），点击“上一页/下一页”、使用滚轮或 A/D 切页；敌人图鉴 19 个条目含立绘、生命/移速/伤害/特性/行为说明与 Boss 楼层；结局三格显示条件与达成状态；右上角“关闭”或点击面板外关闭；历史页可点击“清空历史”二次确认。
+- 设置页支持鼠标点击音量条（按位置设定 0–100%）与开关行，也保留键盘 ↑↓/←→/Enter。
 - 手柄（P4 运行时映射）：左摇杆/十字键移动，右摇杆瞄准，A 确认，X 主动，B 炸弹，Y 交互，RB 怒气，Start 暂停，Back 返回。
 - 设置页（`user://settings.json`）：主音量/音乐/音效、屏幕震动、全屏（仅桌面，Web 用浏览器全屏键）、测试模式开关、首次运行新手提示。
 - 平台范围：**桌面 Web/桌面窗口**；移动端暂不支持（无虚拟摇杆/触屏按键），手机竖屏仅作视口截图检查。
@@ -36,14 +38,15 @@
 | P4 缺陷修复（每日固定 36→48 件全池、魂心死亡/连击/玻璃心、半心支付底线、拾魂罐 `on_kill` 移除、挑战初始道具标记、占位文案、Q 文案、选角锁定、限时倒计时、解锁条件展示） | 已完成并本机实测；对应 `P4-HP-*`、`P4-HOOK-01`、`P4-CHALLENGE-01`、`P4-DAILY-01` 等断言 |
 | P4 可玩性外壳（HUD 重排、暂停构筑/物品栏、设置页与持久化、新手提示、菜单/选角音效、鼠标瞄准 + 手柄映射、章节/Boss 音乐变奏） | 已完成；`P4-SETTINGS-01`、`P4-INPUT-01`、截图归档 `docs/art/screenshots/` |
 | P4 内容（房间模板 + 冰/熔岩地形、6 种新敌人行为、Boss 二阶段、12 新道具/6 新协同/魂织套装、图鉴分页、深层模式） | 已完成；`P4-ITEMS-01/02`、`P4-SYNERGY-01`、`P4-TERRAIN-01`、`P4-ENEMY-01`、`P4-DEEP-01` |
-| P4 工具链（固定守卫 143 项、运行时 124 项、属性 500 种子×6 层、Bot 弹幕/预警规避、29 局 sweep、12 局 balance、真人试玩计划） | 已完成并本机实测；**真人试玩未执行**（仅有计划/模板 `docs/qa/playtest-plan.md`） |
-| 静态配置守卫 `npm run test:guards` | **143/143 通过**（静态源码/配置/资产/去 IP/格式/内容契约检查，**不是单元测试**） |
-| 无头运行时套件 `npm run test:runtime` | **124/124**：unit 97、scene 12、prop 5、boss 7、perf 3，0 引擎错误（本机实测） |
+| P4 工具链（固定守卫 144 项、运行时 125 项、属性 500 种子×6 层、Bot 弹幕/预警规避、29 局 sweep、12 局 balance、真人试玩计划） | 已完成并本机实测；**真人试玩未执行**（仅有计划/模板 `docs/qa/playtest-plan.md`） |
+| P4 追加：鼠标主菜单/选角/档案图鉴/设置；道具图鉴分页 24 件×2 页 + 详情面板（48 件/敌人 19 个/Boss/结局/解锁条件）；修复 48 项图鉴溢出面板 | 已完成；`P4-UI-01`、E2E `p4_mouse_ui`、`test:e2e` 18/18；截图更新至 `docs/art/screenshots/` |
+| 静态配置守卫 `npm run test:guards` | **144/144 通过**（静态源码/配置/资产/去 IP/格式/内容/鼠标 UI 契约检查，**不是单元测试**） |
+| 无头运行时套件 `npm run test:runtime` | **125/125**：unit 98、scene 12、prop 5、boss 7、perf 3，0 引擎错误（本机实测） |
 | 500 种子属性 `npm run test:prop` | **PASS**：500 种子 × 6 层 = 3000 层 0 违反，fast-check 500 runs |
 | 示例回放 `qa/replay/example-replay-v6.json` | 重录并通过（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p4-1`；旧 `example-replay-v5.json` 保留为版本不匹配拒绝样本） |
 | 精灵/角色 QA | `qa:sprites`：**258 张**（基线+HD 各 258）、27 组 × 6 帧、48 个池道具图标 PASS；`qa:hero-art`：**48/48 PASS** |
 | Web 构建与 Bridge | 生产 `Web` 与 `QA WebQA` 均构建成功；`qa:bridge` **13/13 PASS**（`0.7.0/ruleset-p4-1/content-p4-1/digest-v6/snapshot-v6`） |
-| 浏览器 E2E / 关键脚本 | 待最终重建后实测（见 `docs/qa/quality-report.md` §16 实测表；未执行的项明确标注） |
+| 浏览器 E2E / 关键脚本 | **E2E 18/18 PASS**（critical 4 用例×3 连=12 + P3-D 5 用例 + P4 鼠标 UI 1 用例）；`web_smoke`/`web_test_x`/`web_char_select` 0 控制台错误 |
 | 仿真样本 | `docs/qa/p3-sweep-report.md`：29 局 0 通关 / 14 死亡 / 15 超时 / 0 错误（Bot 规则代理，maxTicks=18000）；`docs/qa/balance-report.md`：GreedyBot 12 局 0 通关 / 5 死亡 / 7 超时 / 0 错误；**不代表人类难度** |
 | 已知未验证 | 真人试玩/听觉盲测、实体手机真机、跨平台确定性、夜间 CI（nightly）与 100% 浏览器全矩阵；详见质量报告限制 |
 
@@ -279,8 +282,10 @@ binding-of-Duoduo/
 | ![tutorial](docs/art/screenshots/03_tutorial_gameplay.png) | ![gameplay](docs/art/screenshots/04_gameplay.png) |
 | **暂停 · 信息页** | **暂停 · 构筑/物品栏** |
 | ![pause](docs/art/screenshots/05_pause_info.png) | ![build](docs/art/screenshots/06_pause_build.png) |
-| **设置页** | **档案 / 图鉴（分页，A/D 翻页）** |
+| **设置页（鼠标点击音量条/开关）** | **道具图鉴（分页 24/页 + 详情面板）** |
 | ![settings](docs/art/screenshots/07_settings.png) | ![archive](docs/art/screenshots/09_archive_items.png) |
+| **敌人图鉴（立绘/属性/行为说明）** | **结局与解锁** |
+| ![enemies](docs/art/screenshots/10_archive_enemies.png) | ![unlock](docs/art/screenshots/08_archive_history.png) |
 
 > 旧版 `docs/art/presentation/` 的封面与主菜单/选角图是更早的**手绘风格设计稿**；当前实机界面以 `docs/art/screenshots/` 为准。
 

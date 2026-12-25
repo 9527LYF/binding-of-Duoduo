@@ -911,6 +911,29 @@ func _suite_unit() -> void:
 	_ok("P4-ENEMY-01", bomber_ok and slammer_ok and charger_ok and orbiter_ok and phaser_ok and shielded_ok,
 		"6 种新敌人行为：自爆死亡弹幕/石像鬼预警砸地/熔岩怪冲锋预警/蝙蝠环绕射击/幽影瞬移/小恶魔护盾")
 
+	# ---- P4：鼠标 UI 布局与命中（主菜单/选角/档案/设置）
+	var ui_ok: bool = UiLayout.title_hit(Vector2(480, 203)) == 7 \
+		and UiLayout.title_hit(Vector2(480, 308)) == 3 \
+		and UiLayout.title_hit(Vector2(340, 245)) == 0 \
+		and UiLayout.title_hit(Vector2(20, 20)) == -1 \
+		and UiLayout.select_hit(Vector2(40, 240)) == 0 \
+		and UiLayout.select_hit(Vector2(920, 240)) == 1 \
+		and UiLayout.select_hit(Vector2(480, 240)) == 2 \
+		and UiLayout.archive_tab_at(Vector2(670, 81)) == 2 \
+		and UiLayout.archive_item_slot_at(UiLayout.archive_item_cell(4).get_center()) == 4 \
+		and UiLayout.archive_enemy_slot_at(UiLayout.archive_enemy_cell(7).get_center()) == 7 \
+		and UiLayout.ARCHIVE_ITEM_PER_PAGE == 24 \
+		and not Controls.live_mouse_clicked() and Controls.live_mouse_wheel() == 0 \
+		and Controls.live_mouse_pos() == Vector2(-1, -1) \
+		and UiLayout.settings_row_at(UiLayout.settings_row_rect(2).get_center()) == 2
+	# 图鉴分页：48 件 / 24 件每页 = 2 页，最末页不越界；档案页签与布局矩形均在面板内
+	ui_ok = ui_ok and int(ceil(float(Items.DEFS.size()) / float(UiLayout.ARCHIVE_ITEM_PER_PAGE))) == 2 \
+		and UiLayout.archive_item_cell(23).end.y <= 430.0 \
+		and UiLayout.archive_enemy_cell(19).end.y <= 430.0 \
+		and UiLayout.archive_ending_rect(2).end.y <= 480.0
+	_ok("P4-UI-01", ui_ok,
+		"主菜单 7 项+开始/选角箭头与角色区/档案页签/道具 24 格每页/敌人 20 格/设置行命中；SCRIPT 模式鼠标无效")
+
 	# ---- 商店公式 / 3 格 / 折扣 / 不重 roll
 	var price_ok: bool = Economy.shop_price(12, 0.0) == 12 and Economy.shop_price(12, 2.0) == 11 \
 		and Economy.shop_price(12, 20.0, 0.5) == 8 and Economy.shop_price(1, 100.0) >= 1
