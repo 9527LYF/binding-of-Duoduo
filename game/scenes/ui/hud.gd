@@ -634,47 +634,191 @@ func _draw_active_slot() -> void:
 		_txt("护盾 %.1f" % float(p["shield"]), 636, 50, 0.95, Color(0.37, 0.69, 1.0))
 
 func _draw_minimap() -> void:
-	if GameState.world.is_empty():
+	if GameState.world.is_empty() or GameState.room.is_empty():
 		return
-	var rooms: Dictionary = GameState.world["rooms"]
-	if rooms.is_empty():
+	var view: Dictionary = MinimapView.build(GameState.world, GameState.room)
+	var cells: Array = view.get("cells", [])
+	if cells.is_empty():
 		return
-	var min_x := 999
-	var max_x := -999
-	var min_y := 999
-	var max_y := -999
-	for r in rooms.values():
-		min_x = mini(min_x, int(r["gx"]))
-		max_x = maxi(max_x, int(r["gx"]))
-		min_y = mini(min_y, int(r["gy"]))
-		max_y = maxi(max_y, int(r["gy"]))
-	var cols := max_x - min_x + 1
-	var rows := max_y - min_y + 1
-	var cell := clampi(mini(int(148.0 / cols), int(52.0 / rows)), 6, 22)
-	var w := cols * cell
-	var h := rows * cell
-	var ox := 948.0 - w
-	var oy := 58.0 - h
-	# 小地图底板（右侧 800..950 区域）
-	var bx := maxf(800.0, ox - 2.0)
-	var by := maxf(0.0, oy - 2.0)
-	var bw := minf(950.0 - bx, w + 4.0)
-	var bh := minf(62.0 - by, h + 4.0)
-	if bw > 0.0 and bh > 0.0:
-		draw_rect(Rect2(bx, by, bw, bh), Color(0.02, 0.02, 0.035, 0.55))
-		draw_rect(Rect2(bx, by, bw, bh), Color(0.62, 0.47, 0.30, 0.26), false, 1.0)
-	for r in rooms.values():
-		if bool(r.get("hiddenFromMap", false)) and not bool(r.get("visited", false)):
-			continue
-		var px := ox + (int(r["gx"]) - min_x) * cell
-		var py := oy + (int(r["gy"]) - min_y) * cell
-		var col: Color = Config.MINIMAP_COLORS.get(String(r["type"]), Color(0.47, 0.47, 0.60))
-		if not bool(r.get("visited", false)):
-			col.a = 0.4
-		draw_rect(Rect2(px + 1, py + 1, cell - 2, cell - 2), col)
-		if r == GameState.room:
-			draw_rect(Rect2(px, py, cell, cell), Color.WHITE, false, 1.5)
-			draw_circle(Vector2(px + cell * 0.5, py + cell * 0.5), 2.0, Color.WHITE)
+	var pr := MinimapView.panel_rect()
+	# 镜头外扩的小地图底板：半透明暗底 + 铜边 + 四角铜饰
+	draw_rect(pr, Color(0.024, 0.024, 0.042, 0.82))
+	draw_rect(Rect2(pr.position.x + 2, pr.position.y + 2, pr.size.x - 4, pr.size.y - 4),
+		Color(0.62, 0.47, 0.30, 0.20), false, 1.0)
+	draw_rect(pr, Color(0.68, 0.52, 0.33, 0.62), false, 1.0)
+	for cx in [pr.position.x, pr.end.x - 6.0]:
+		for cy in [pr.position.y, pr.end.y - 6.0]:
+			draw_rect(Rect2(cx, cy, 6, 2), Color(1.0, 0.84, 0.56, 0.85))
+			draw_rect(Rect2(cx, cy, 2, 6), Color(1.0, 0.84, 0.56, 0.85))
+	# 标题：楼层 + 已探索房间数
+	_txt("%s 地图" % Floors.code_for(GameState.floor), pr.position.x + 9,
+		pr.position.y + 5, 0.95, Color(0.94, 0.82, 0.60))
+	var seen_txt := "已探 %d" % int(view["visited"])
+	_txt(seen_txt, pr.end.x - 9.0 - BitmapFont.text_width(seen_txt, 0.86),
+		pr.position.y + 6, 0.86, Color(0.72, 0.86, 0.98))
+	draw_rect(Rect2(pr.position.x + 7, pr.position.y + 19, pr.size.x - 14, 1),
+		Color(0.62, 0.47, 0.30, 0.35))
+	var cell := float(view["cell"])
+	var cols := int(view["cols"])
+	var rows := int(view["rows"])
+	var mw := float(cols) * cell
+	var mh := float(rows) * cell
+	var map_x := pr.position.x + (pr.size.x - mw) * 0.5
+	var map_y := pr.position.y + MinimapView.HEADER_H \
+		+ (pr.size.y - MinimapView.HEADER_H - MinimapView.PAD_BOTTOM - mh) * 0.5
+	var min_x := int(view["min_x"])
+	var min_y := int(view["min_y"])
+	# 可见房间之间的门连廊
+	for lk in MinimapView.links(GameState.world, view):
+		var x1 := map_x + (float(int(lk[0]) - min_x) + 0.5) * cell
+		var y1 := map_y + (float(int(lk[1]) - min_y) + 0.5) * cell
+		var x2 := map_x + (float(int(lk[2]) - min_x) + 0.5) * cell
+		var y2 := map_y + (float(int(lk[3]) - min_y) + 0.5) * cell
+		draw_line(Vector2(x1, y1), Vector2(x2, y2), Color(0.80, 0.61, 0.36, 0.78), 2.0)
+		draw_circle(Vector2((x1 + x2) * 0.5, (y1 + y2) * 0.5), 1.3,
+			Color(0.98, 0.84, 0.56, 0.80))
+	# 房间格：未探明轮廓在下，已访问在上，当前房最上
+	var now := GameState.time
+	for c in cells:
+		var gx := int(c["gx"])
+		var gy := int(c["gy"])
+		var px := map_x + float(gx - min_x) * cell
+		var py := map_y + float(gy - min_y) * cell
+		var rect := Rect2(px + 1.5, py + 1.5, cell - 3.0, cell - 3.0)
+		var room: Dictionary = c["room"]
+		var col: Color = Config.MINIMAP_COLORS.get(String(room.get("type", "")),
+			Color(0.47, 0.47, 0.60))
+		var is_vis := bool(c["visited"])
+		var is_cur := bool(c["current"])
+		var kind := String(c["icon"])
+		if is_vis:
+			# 已探索房间：暗色底 + 房型色描边 + 高亮图标；已清房加绿点
+			draw_rect(rect, Color(col.r * 0.34 + 0.02, col.g * 0.34 + 0.02,
+				col.b * 0.38 + 0.03, 0.95))
+			draw_rect(rect, Color(minf(1.0, col.r * 0.88 + 0.10),
+				minf(1.0, col.g * 0.88 + 0.10), minf(1.0, col.b * 0.88 + 0.12), 0.92),
+				false, 1.0)
+			if cell >= 13.0:
+				draw_rect(Rect2(rect.position.x + 1, rect.position.y + 1,
+					rect.size.x - 2, maxf(1.0, cell * 0.07)), Color(1, 1, 1, 0.10))
+			if bool(room.get("cleared", false)) and not is_cur:
+				draw_circle(Vector2(rect.end.x - 2.4, rect.position.y + 2.4), 1.0,
+					Color(0.68, 1.0, 0.74, 0.85))
+			_draw_map_icon(kind, rect.get_center().x, rect.get_center().y, cell,
+				Color(1.0, 0.95, 0.82, 0.96), false)
+		else:
+			# 相邻未探明房间：暗底 + 房型色四角轮廓 + 淡房型图标
+			draw_rect(rect, Color(0.055, 0.058, 0.086, 0.80))
+			var bc := Color(col.r, col.g, col.b, 0.62)
+			if cell >= 13.0:
+				var bl := minf(4.5, rect.size.x * 0.32)
+				for sx in [rect.position.x, rect.end.x]:
+					for sy in [rect.position.y, rect.end.y]:
+						var dx := 1.0 if sx == rect.position.x else -1.0
+						var dy := 1.0 if sy == rect.position.y else -1.0
+						draw_line(Vector2(sx, sy), Vector2(sx + dx * bl, sy), bc, 1.2)
+						draw_line(Vector2(sx, sy), Vector2(sx, sy + dy * bl), bc, 1.2)
+			else:
+				draw_rect(rect, bc, false, 1.0)
+			_draw_map_icon(kind, rect.get_center().x, rect.get_center().y, cell,
+				Color(minf(1.0, col.r * 0.85 + 0.16), minf(1.0, col.g * 0.85 + 0.16),
+					minf(1.0, col.b * 0.85 + 0.16), 0.84), true)
+		if is_cur:
+			var pulse := 0.55 + 0.45 * sin(now * 5.5)
+			draw_rect(Rect2(px, py, cell, cell),
+				Color(1.0, 0.95, 0.72, 0.70 + 0.30 * pulse), false, 1.6)
+			draw_rect(Rect2(px + 1.0, py + 1.0, cell - 2.0, cell - 2.0),
+				Color(1.0, 1.0, 1.0, 0.16 + 0.22 * pulse), false, 0.8)
+
+## 小地图房型图标（纯矢量像素小图形）：chest/skull/coin/key/... 便于一眼辨认特殊房。
+func _draw_map_icon(kind: String, cx: float, cy: float, cell: float, tint: Color, _ghost: bool) -> void:
+	var r := cell * 0.28
+	var lw := maxf(1.0, cell * 0.072)
+	var ink := Color(0.055, 0.050, 0.085, 0.95)
+	if kind == "question":
+		var qs := clampf(cell * 0.058, 0.78, 1.18)
+		_txt("?", cx, cy - cell * 0.33, qs, tint, true)
+		return
+	match kind:
+		"flag":
+			draw_line(Vector2(cx - r * 0.55, cy - r), Vector2(cx - r * 0.55, cy + r), tint, lw)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - r * 0.45, cy - r), Vector2(cx + r * 0.85, cy - r * 0.45),
+				Vector2(cx - r * 0.45, cy + r * 0.10)]), tint)
+		"skull":
+			draw_circle(Vector2(cx, cy - r * 0.12), r * 0.78, tint)
+			draw_rect(Rect2(cx - r * 0.45, cy + r * 0.35, r * 0.9, r * 0.55), tint)
+			draw_circle(Vector2(cx - r * 0.32, cy - r * 0.18), maxf(1.0, r * 0.22), ink)
+			draw_circle(Vector2(cx + r * 0.32, cy - r * 0.18), maxf(1.0, r * 0.22), ink)
+			if cell >= 14.0:
+				draw_line(Vector2(cx - r * 0.2, cy + r * 0.55), Vector2(cx - r * 0.2, cy + r * 0.85), ink, lw * 0.8)
+				draw_line(Vector2(cx + r * 0.2, cy + r * 0.55), Vector2(cx + r * 0.2, cy + r * 0.88), ink, lw * 0.8)
+		"chest":
+			draw_rect(Rect2(cx - r * 0.95, cy - r * 0.15, r * 1.9, r * 0.98), tint)
+			draw_rect(Rect2(cx - r * 0.95, cy - r * 0.68, r * 1.9, r * 0.48), tint)
+			draw_line(Vector2(cx - r * 0.95, cy - r * 0.16), Vector2(cx + r * 0.95, cy - r * 0.16),
+				ink, maxf(1.0, lw * 0.9))
+			draw_rect(Rect2(cx - r * 0.18, cy - r * 0.30, r * 0.36, r * 0.42), ink)
+			draw_rect(Rect2(cx - r * 0.07, cy - r * 0.20, r * 0.14, r * 0.22),
+				Color(1.0, 0.85, 0.46, 0.95))
+		"pedestal":
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx, cy - r * 0.95), Vector2(cx + r * 0.68, cy - r * 0.15),
+				Vector2(cx, cy + r * 0.55), Vector2(cx - r * 0.68, cy - r * 0.15)]), tint)
+			draw_rect(Rect2(cx - r * 0.55, cy + r * 0.62, r * 1.1, maxf(1.2, lw)), tint)
+		"coin":
+			draw_circle(Vector2(cx, cy), r * 0.82, tint)
+			draw_arc(Vector2(cx, cy), r * 0.45, 0.0, TAU, 10, ink, maxf(1.0, lw * 0.8))
+		"swords":
+			draw_line(Vector2(cx - r, cy + r), Vector2(cx + r, cy - r), tint, lw)
+			draw_line(Vector2(cx - r, cy - r), Vector2(cx + r, cy + r), tint, lw)
+			draw_line(Vector2(cx - r * 0.95, cy + r * 0.45), Vector2(cx - r * 0.45, cy + r * 0.95),
+				tint, lw * 0.8)
+			draw_line(Vector2(cx + r * 0.95, cy + r * 0.45), Vector2(cx + r * 0.45, cy + r * 0.95),
+				tint, lw * 0.8)
+		"eye":
+			draw_arc(Vector2(cx, cy), r * 0.82, 0.0, TAU, 12, tint, lw)
+			draw_circle(Vector2(cx, cy), r * 0.32, tint)
+		"flame":
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx, cy - r), Vector2(cx + r * 0.62, cy - r * 0.02),
+				Vector2(cx + r * 0.40, cy + r * 0.62), Vector2(cx, cy + r * 0.86),
+				Vector2(cx - r * 0.42, cy + r * 0.62), Vector2(cx - r * 0.62, cy - r * 0.08)]), tint)
+			draw_line(Vector2(cx - r * 0.85, cy + r * 0.95), Vector2(cx + r * 0.85, cy + r * 0.95),
+				tint, lw * 1.1)
+		"angel":
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx, cy - r * 1.05), Vector2(cx + r * 0.32, cy - r * 0.22),
+				Vector2(cx + r * 1.0, cy), Vector2(cx + r * 0.32, cy + r * 0.22),
+				Vector2(cx, cy + r * 1.0), Vector2(cx - r * 0.32, cy + r * 0.22),
+				Vector2(cx - r * 1.0, cy), Vector2(cx - r * 0.32, cy - r * 0.22)]), tint)
+		"devil":
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - r * 0.78, cy - r * 0.35), Vector2(cx + r * 0.78, cy - r * 0.35),
+				Vector2(cx, cy + r * 0.92)]), tint)
+			draw_line(Vector2(cx - r * 0.78, cy - r * 0.35), Vector2(cx - r * 1.0, cy - r * 1.0), tint, lw)
+			draw_line(Vector2(cx + r * 0.78, cy - r * 0.35), Vector2(cx + r * 1.0, cy - r * 1.0), tint, lw)
+			draw_circle(Vector2(cx - r * 0.28, cy - r * 0.05), maxf(0.9, r * 0.16), ink)
+			draw_circle(Vector2(cx + r * 0.28, cy - r * 0.05), maxf(0.9, r * 0.16), ink)
+		"key":
+			draw_arc(Vector2(cx - r * 0.30, cy - r * 0.30), r * 0.42, 0.0, TAU, 10, tint, lw * 1.15)
+			draw_line(Vector2(cx, cy), Vector2(cx + r * 0.86, cy + r * 0.86), tint, lw)
+			draw_line(Vector2(cx + r * 0.52, cy + r * 0.86), Vector2(cx + r * 0.86, cy + r * 0.52), tint, lw)
+		"crown":
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - r, cy + r * 0.48), Vector2(cx - r * 0.95, cy - r * 0.42),
+				Vector2(cx - r * 0.34, cy + r * 0.02), Vector2(cx, cy - r * 0.76),
+				Vector2(cx + r * 0.34, cy + r * 0.02), Vector2(cx + r * 0.95, cy - r * 0.42),
+				Vector2(cx + r, cy + r * 0.48)]), tint)
+			draw_rect(Rect2(cx - r * 0.95, cy + r * 0.58, r * 1.9, maxf(1.0, lw)), tint)
+		"cleared":
+			draw_line(Vector2(cx - r * 0.72, cy), Vector2(cx - r * 0.12, cy + r * 0.56), tint, lw * 1.15)
+			draw_line(Vector2(cx - r * 0.12, cy + r * 0.56), Vector2(cx + r * 0.78, cy - r * 0.55),
+				tint, lw * 1.15)
+		"battle":
+			draw_circle(Vector2(cx, cy), maxf(1.4, r * 0.34), tint)
+		_:
+			draw_circle(Vector2(cx, cy), maxf(1.2, r * 0.28), tint)
 
 func _draw_toast() -> void:
 	if GameState.itemToast.is_empty():
@@ -853,16 +997,23 @@ func _draw_pause_build() -> void:
 func _draw_minimap_legend(x0: float, y0: float) -> void:
 	var entries := [
 		["start", "起点"], ["boss", "Boss"], ["item", "道具"], ["treasure", "宝藏"], ["shop", "商店"],
-		["secret", "隐藏"], ["challenge", "挑战"], ["curse", "诅咒"], ["sacrifice", "牺牲"], ["deal", "交易"], ["vault", "宝库"],
-		["elite", "精英"],
+		["secret", "隐藏"], ["challenge", "挑战"], ["curse", "诅咒"], ["sacrifice", "牺牲"], ["deal", "交易"],
+		["vault", "宝库"], ["elite", "精英"], ["combat", "已清战斗"],
 	]
 	for i in range(entries.size()):
 		var ex := x0 + float(i % 5) * 80.0
-		var ey := y0 + float(int(i / 5)) * 19.0
-		var col: Color = Config.MINIMAP_COLORS.get(String(entries[i][0]), Color(0.47, 0.47, 0.60))
-		draw_rect(Rect2(ex, ey, 9, 9), col)
-		draw_rect(Rect2(ex, ey, 9, 9), Color(1, 1, 1, 0.25), false, 1.0)
-		_txt(String(entries[i][1]), ex + 13.0, ey - 1.0, 1.0, Color(0.82, 0.86, 0.94))
+		var ey := y0 + float(int(i / 5)) * 18.0
+		var rtype := String(entries[i][0])
+		var stub := {"type": rtype, "visited": true, "cleared": rtype == "combat"}
+		var col: Color = Config.MINIMAP_COLORS.get(rtype, Color(0.47, 0.47, 0.60))
+		draw_rect(Rect2(ex, ey, 13, 13), Color(col.r * 0.36 + 0.02, col.g * 0.36 + 0.02,
+			col.b * 0.40 + 0.03, 0.95))
+		draw_rect(Rect2(ex, ey, 13, 13), Color(minf(1.0, col.r * 0.88 + 0.10),
+			minf(1.0, col.g * 0.88 + 0.10), minf(1.0, col.b * 0.88 + 0.12), 0.90),
+			false, 1.0)
+		_draw_map_icon(String(MinimapView.icon_for(stub)), ex + 6.5, ey + 6.5, 15.0,
+			Color(1.0, 0.95, 0.82, 0.96), false)
+		_txt(String(entries[i][1]), ex + 17.0, ey, 0.92, Color(0.82, 0.86, 0.94))
 
 func _draw_death() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.055, 0.018, 0.03, 0.84))

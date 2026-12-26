@@ -1853,6 +1853,102 @@ func _suite_unit() -> void:
 			vault_ok2 = blocked_ok and gate_ok and paid_ok and reenter_ok
 	_ok("P3L-VAULT-02", vault_ok2, "宝库支付：无钥匙拒绝、有钥匙扣 1 把、首次发 2 基座、重入不再收费")
 
+	# ================= P5-M6：探索式小地图（纯表现层，不改 GameState/摘要） =================
+	var mw_s := _new_session(20261222)
+	var mw_world: Dictionary = GameState.world
+	var mw_rooms: Dictionary = mw_world["rooms"]
+	var mw_start: Dictionary = mw_world["start"]
+	var mw_v0: Dictionary = MinimapView.build(mw_world, mw_start)
+	var mw_v0_keys: Dictionary = {}
+	for mc in mw_v0["cells"]:
+		mw_v0_keys[String(mc["key"])] = mc
+	var mw_start_key := MinimapView.key(int(mw_start["gx"]), int(mw_start["gy"]))
+	var mw_expected := 1
+	for dn in DungeonGenerator.DIRS.keys():
+		if not bool((mw_start["doors"] as Dictionary).get(dn, false)):
+			continue
+		var mdv: Vector2i = DungeonGenerator.DIRS[dn]
+		var mnk := MinimapView.key(int(mw_start["gx"]) + mdv.x, int(mw_start["gy"]) + mdv.y)
+		if mw_rooms.has(mnk) and not bool((mw_rooms[mnk] as Dictionary).get("hiddenFromMap", false)):
+			mw_expected += 1
+	var mw_ok: bool = mw_v0["cells"].size() == mw_expected and int(mw_v0["visited"]) == 1 \
+		and mw_v0_keys.has(mw_start_key) and bool(mw_v0_keys[mw_start_key]["current"]) \
+		and mw_v0["cells"].size() < mw_rooms.size()
+	for mc2 in mw_v0["cells"]:
+		if String(mc2["key"]) != mw_start_key and bool(mc2["visited"]):
+			mw_ok = false
+		if bool((mc2["room"] as Dictionary).get("hiddenFromMap", false)):
+			mw_ok = false
+	_ok("P5-MAP-01", mw_ok,
+		"起点仅显示已访问起点+门连通邻房轮廓（%d/%d 房，已探 1）；隐藏房/远处房间不显示" % [
+			mw_v0["cells"].size(), mw_rooms.size()])
+
+	var syn_rooms: Dictionary = {
+		"0,0": {"gx": 0, "gy": 0, "type": "start", "doors": {"e": true, "s": true},
+			"visited": true, "cleared": false, "locked": false, "hiddenFromMap": false},
+		"1,0": {"gx": 1, "gy": 0, "type": "combat", "doors": {"w": true, "e": true, "s": true},
+			"visited": false, "cleared": false, "locked": false, "hiddenFromMap": false},
+		"2,0": {"gx": 2, "gy": 0, "type": "treasure", "doors": {"w": true},
+			"visited": false, "cleared": false, "locked": false, "hiddenFromMap": false},
+		"0,1": {"gx": 0, "gy": 1, "type": "shop", "doors": {"n": true},
+			"visited": false, "cleared": false, "locked": false, "hiddenFromMap": false},
+		"1,1": {"gx": 1, "gy": 1, "type": "secret", "doors": {"n": true},
+			"visited": false, "cleared": false, "locked": false, "hiddenFromMap": true},
+	}
+	var syn_world: Dictionary = {"rooms": syn_rooms}
+	var sv0: Dictionary = MinimapView.build(syn_world, syn_rooms["0,0"])
+	var keys0: Dictionary = {}
+	for msc in sv0["cells"]:
+		keys0[String(msc["key"])] = bool(msc["visited"])
+	var sv0_ok: bool = sv0["cells"].size() == 3 and keys0.has("0,0") and keys0.has("1,0") \
+		and keys0.has("0,1") and not keys0.has("2,0") and not keys0.has("1,1") \
+		and bool(keys0["0,0"]) and not bool(keys0["1,0"]) and not bool(keys0["0,1"])
+	syn_rooms["1,0"]["visited"] = true
+	syn_rooms["1,0"]["locked"] = true
+	var sv1: Dictionary = MinimapView.build(syn_world, syn_rooms["1,0"])
+	var keys1: Dictionary = {}
+	for msc in sv1["cells"]:
+		keys1[String(msc["key"])] = bool(msc["visited"])
+	var sv1_ok: bool = keys1.has("1,0") and bool(keys1["1,0"]) \
+		and not keys1.has("2,0") and not keys1.has("1,1")
+	syn_rooms["1,0"]["cleared"] = true
+	syn_rooms["1,0"]["locked"] = false
+	var sv2: Dictionary = MinimapView.build(syn_world, syn_rooms["1,0"])
+	var keys2: Dictionary = {}
+	for msc in sv2["cells"]:
+		keys2[String(msc["key"])] = bool(msc["visited"])
+	var sv2_ok: bool = keys2.has("2,0") and not bool(keys2["2,0"]) and not keys2.has("1,1")
+	syn_rooms["1,1"]["hiddenFromMap"] = false
+	var sv3: Dictionary = MinimapView.build(syn_world, syn_rooms["1,0"])
+	var keys3: Dictionary = {}
+	for msc in sv3["cells"]:
+		keys3[String(msc["key"])] = bool(msc["visited"])
+	var sv3_ok: bool = keys3.has("1,1") and not bool(keys3["1,1"])
+	var sv_links: Array = MinimapView.links(syn_world, sv3)
+	_ok("P5-MAP-02", sv0_ok and sv1_ok and sv2_ok and sv3_ok and sv_links.size() == 4,
+		"清房揭示相邻轮廓：战斗中不提前揭示，清房后宝箱房轮廓出现；隐藏房未发现不显示、解锁后显示轮廓；连廊 %d" % sv_links.size())
+
+	var icons_ok: bool = MinimapView.icon_for({"type": "treasure", "visited": true}) == "chest" \
+		and MinimapView.icon_for({"type": "boss", "visited": true}) == "skull" \
+		and MinimapView.icon_for({"type": "shop", "visited": true}) == "coin" \
+		and MinimapView.icon_for({"type": "vault", "visited": true}) == "key" \
+		and MinimapView.icon_for({"type": "challenge", "visited": true}) == "swords" \
+		and MinimapView.icon_for({"type": "sacrifice", "visited": true}) == "flame" \
+		and MinimapView.icon_for({"type": "deal", "visited": true, "dealType": "angel"}) == "angel" \
+		and MinimapView.icon_for({"type": "deal", "visited": true, "dealType": "devil"}) == "devil" \
+		and MinimapView.icon_for({"type": "curse", "visited": true}) == "eye" \
+		and MinimapView.icon_for({"type": "elite", "visited": true}) == "crown" \
+		and MinimapView.icon_for({"type": "start", "visited": true}) == "flag" \
+		and MinimapView.icon_for({"type": "secret", "visited": true}) == "question" \
+		and MinimapView.icon_for({"type": "combat", "visited": false}) == "question" \
+		and MinimapView.icon_for({"type": "combat", "visited": true, "cleared": true}) == "cleared" \
+		and MinimapView.icon_for({"type": "combat", "visited": true, "cleared": false}) == "battle"
+	var mpr := MinimapView.panel_rect()
+	var msize_ok: bool = mpr.size.x >= 180.0 and mpr.size.y >= 130.0 and int(sv0["cell"]) >= 24
+	_ok("P5-MAP-03", icons_ok and msize_ok,
+		"房型图标映射全（chest/skull/coin/key/swords/flame/angel/devil/eye/crown/flag/question/cleared/battle）；面板 %dx%d，3×3 图 cell=%d" % [
+			int(mpr.size.x), int(mpr.size.y), int(sv0["cell"])])
+
 # ---------------------------------------------------------------- scene
 func _suite_scene() -> void:
 	# 进房/锁门/清房

@@ -864,6 +864,20 @@ add('P5-M2～M5：角色 12 帧 / 场景道具与房型纹章 / 2× 资产与 2�
 	&& fx.includes('Color(0.80, 0.90, 0.98)') && fx.includes('SettingsStore.quality_level()'),
 	'hero 12 frames + 2x pack(306) + room props/foreground + 1920 output');
 
+add('P5-M6：探索式小地图（大面板 + 房型图标 + 邻房轮廓揭示 + 连廊）',
+	fs.existsSync(path.join(GAME_DIR, 'systems/minimap_view.gd'))
+	&& read('systems/minimap_view.gd').includes('SAFE_TYPES')
+	&& read('systems/minimap_view.gd').includes('static func is_anchor')
+	&& read('systems/minimap_view.gd').includes('hiddenFromMap')
+	&& read('systems/minimap_view.gd').includes('"chest"') && read('systems/minimap_view.gd').includes('"skull"')
+	&& read('systems/minimap_view.gd').includes('"angel"') && read('systems/minimap_view.gd').includes('"devil"')
+	&& read('systems/minimap_view.gd').includes('PANEL_W := 188.0') && read('systems/minimap_view.gd').includes('PANEL_H := 142.0')
+	&& hud.includes('MinimapView.build') && hud.includes('MinimapView.links')
+	&& hud.includes('func _draw_map_icon') && hud.includes('"chest"') && hud.includes('"skull"')
+	&& hud.includes('已探 %d') && hud.includes('MinimapView.icon_for')
+	&& !hud.includes('148.0 / cols') && !hud.includes('52.0 / rows'),
+	'large panel + room glyphs(chest/skull/coin/key...) + reveal anchors + hidden guard + links');
+
 /* ---------------- 输出 ---------------- */
 let failed = 0;
 for (const c of checks) {
