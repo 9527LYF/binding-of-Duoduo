@@ -1,6 +1,6 @@
-# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + P4 四阶段改进 + P5 视觉升级 M1–M5）
+# 质量报告（P1 确定性核心 + P2 测试金字塔/CI + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + P4 四阶段改进 + P5 视觉升级 M1–M5 + 探索式小地图 P5-M6）
 
-> 报告日期：2026-12-25 ｜ 阶段：P1/P2 + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + P4 四阶段改进 + **P5 视觉升级 M1–M5** ｜ 当前版本 `0.7.0` / `ruleset-p4-1` / `content-p4-1` / `snapshot-v6` / `digest-v6` / `replay-v6`（P5 仅表现层/资产，规则与格式未变）。**当前权威实测见 §17（P5）与 §16（P4）；§14 为 P3-L 历史；§13 为 P3 完整版历史（`ruleset-p3-5`），§12 为 GitHub Actions 远端 CI 修复记录，§11 为 Boss 阵容扩展历史（`ruleset-p3-4`），§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3-L 新增隐藏角色糖糖、宝库房、雷暴套装、凶暴房间词缀，并补齐 E2E-09～13、独立协同/被动断言与诅咒房进入支付场景；本轮 guards 135/135、runtime 110/110、sprites 246 张/27 组、hero-art 48/48、只读 Bridge 13/13。深层模式、AI 失败分诊、真人试玩/平衡与批量仿真重跑本轮未做，明确列为未验证。
+> 报告日期：2026-12-25 ｜ 阶段：P1/P2 + P3-S + P3-A + Boss 阵容扩展 + P3-B/C/D + P3-L + P4 四阶段改进 + **P5 视觉升级 M1–M5** ｜ 当前版本 `0.7.0` / `ruleset-p4-1` / `content-p4-1` / `snapshot-v6` / `digest-v6` / `replay-v6`（P5 仅表现层/资产，规则与格式未变）。**当前权威实测见 §18（P5-M6 探索式小地图）与 §17（P5 视觉 M1–M5）、§16（P4）；§14 为 P3-L 历史；§13 为 P3 完整版历史（`ruleset-p3-5`），§12 为 GitHub Actions 远端 CI 修复记录，§11 为 Boss 阵容扩展历史（`ruleset-p3-4`），§10 为 P3-A 历史（`ruleset-p3-3`），§9 为 P3-S 历史（`ruleset-p3-2`），§3–§8 为 P1/P2 历史。** P3-L 新增隐藏角色糖糖、宝库房、雷暴套装、凶暴房间词缀，并补齐 E2E-09～13、独立协同/被动断言与诅咒房进入支付场景；本轮 guards 135/135、runtime 110/110、sprites 246 张/27 组、hero-art 48/48、只读 Bridge 13/13。深层模式、AI 失败分诊、真人试玩/平衡与批量仿真重跑本轮未做，明确列为未验证。
 
 ## 1. 被测对象与环境
 
@@ -590,3 +590,42 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - 无头/960 视口下 2× 资产按半分辨率采样，极细像素可能与 1920 输出略有差异；原生窗口已设 1920×1080 覆盖且可缩放。
 - `verify:p1 --web` 200 局、真实 GPU/音频 RMS、nightly、跨平台确定性、真人试玩、实体手机触控仍按前文口径未执行/未验证。
 - M5 仅提升渲染分辨率与表现细节，不改逻辑坐标与 HUD 布局命中矩形；旧 `docs/art/presentation` 设计稿仍为历史素材，不作当前界面依据。
+
+---
+
+## 18. P5-M6 探索式小地图实测（2026-12-26，纯表现层 HUD，规则/状态/版本不变）
+
+### 18.1 用户需求与实现
+
+- **需求**：默认地图偏小；地图增加细节（宝箱房有宝箱图案、每种特殊房间有对应图案）；参考《以撒的结合》《元气骑士》，开局不显示完整地图，完成一个房间才解锁与它相邻的房间轮廓，营造探索感。
+- **实现位置**：新增纯逻辑表现层 `game/systems/minimap_view.gd`（`MinimapView`，只读 `GameState.world.rooms`）；`game/scenes/ui/hud.gd` 重写 `_draw_minimap`、新增 `_draw_map_icon`、升级 `_draw_minimap_legend`。未修改 `GameState` 字段、`DungeonGenerator`、`Digest`、`Replay`、规则/内容常量。
+- **尺寸与布局**：小地图面板逻辑 **188×142**（位置 `762,54`，1920×1080 输出为 376×284 物理像素），原来顶部 148×52 上限；房间格 `min(可用宽/列, 可用高/行)`，范围 8–34 逻辑像素（1920 下 16–68 物理像素）；仅以**可见房间**计算包围盒并居中，开局不会泄露整层范围。
+- **探索揭示规则**：
+  - 已访问（`visited=true`）房间：完整显示（暗色房型底 + 房型色描边 + 高亮图标）。
+  - 相邻轮廓：仅当某房间为探索锚点且门连通时，对其邻房显示轮廓。锚点 = `visited && (cleared || type ∈ {start,item,treasure,shop,vault,deal,secret,curse,sacrifice})`。战斗中锁门房（未清 combat/elite/challenge/boss）不算锚点，不提前揭示下一圈。
+  - 隐藏房：`hiddenFromMap=true` 且未访问时绝不显示；被 `_reveal_secret_neighbors` / 隐藏门爆破揭示后按普通轮廓显示；访问后完整显示。
+  - 起点房开局即锚点：初始只显示起点 + 门连通邻房轮廓；清房/进入安全房后逐圈揭示。
+- **房型图标（13 类 + 2 状态）**：`flag` 起点旗、`skull` Boss 骷髅、`chest` 宝藏房宝箱、`pedestal` 道具基座、`coin` 商店金币、`question` 隐藏/未探明问号、`swords` 挑战交叉剑、`eye` 诅咒之眼、`flame` 牺牲火焰、`angel` 天使交易四芒星、`devil` 恶魔交易角头、`key` 宝库钥匙、`crown` 精英王冠；普通战斗未清/进行中 `battle` 圆点、已清 `cleared` 对勾。
+- **地图细节**：可见房间间绘制铜色门连廊与门点；未探明格为房型色四角框 + 淡淡的房型图标（普通战斗为问号）；已探索房为暗底亮色图标、已清房右上绿点；当前房金色脉动外框；标题栏 `楼层码 地图` + `已探 N`；暂停-信息页图例升级为 13 项图标格（新增“已清战斗”）。
+- **不改状态/确定性**：绘制仅使用既有 `world.rooms` 的 `gx/gy/type/doors/visited/cleared/hiddenFromMap/dealType`，不写回、不消耗 RNG；示例回放/快照/摘要不变，版本仍 `0.7.0 / ruleset-p4-1 / content-p4-1 / snapshot-v6 / digest-v6 / replay-v6`。
+
+### 18.2 实测结果
+
+| 检查 | 命令 | 实测 |
+|---|---|---|
+| 静态守卫 | `npm run test:guards` | **147/147 PASS**（新增 P5-M6：minimap_view/SAFE_TYPES/is_anchor/hiddenFromMap/图标/188×142 面板/HUD 接线/旧 148×52 代码移除） |
+| 运行时 | `npm run test:runtime` | **128/128 PASS**（unit 101、scene 12、prop 5、boss 7、perf 3，0 引擎错误；unit 新增 3 项） |
+| 探索单测 | `P5-MAP-01` | PASS：seed 20261222 起点仅显示已访问起点 + 门连通邻房轮廓（5/16 房，已探 1），隐藏房/远处不显示 |
+| 轮廓揭示单测 | `P5-MAP-02` | PASS：合成地图中战斗中不提前揭示；清房后宝箱房轮廓出现；隐藏房 `hiddenFromMap=true` 不显示、解锁后显示轮廓；连廊 4 条 |
+| 图标与尺寸单测 | `P5-MAP-03` | PASS：14 项图标映射全（含 chest/skull/coin/key/swords/flame/angel/devil/eye/crown/flag/question/cleared/battle）；面板 188×142，3×3 图 cell=34 |
+| 实机视觉（1920×1080） | 真实游戏场景截图（seed 20261222） | 开局：仅起点 + 门连通邻房轮廓（`12_map_initial.png` 为 seed 20261222，可见宝藏房宝箱轮廓，已探 1；生产 `04_gameplay.png` seed 2027596 可见上方宝藏房宝箱轮廓与下方诅咒房眼轮廓）；全图强制探索：16 房全部图标/连廊显示，已探 16；暂停图例 13 项图标无溢出；`docs/art/screenshots/12_map_initial.png`、`13_map_full.png`、`05_pause_info.png` 及全部生产截图已重录为 1920×1080 |
+| Web 干净构建 | `build:web` / `build:web:qa` | commit `1b06068`（`gitDirty=false`）：生产 `Web` 9 产物 **45,417,334 B**、`bundleSha256=1065d9db5a378759e760aa2c7ded694e587eaa6669fac0737879b2bd2183dda9`；QA `WebQA` **45,417,354 B**、`bundleSha256=08bd1aff262e5fb6d2dbb452b913ed9d53992c6c880311bcf400bb5cc8f44b37`；`qa:bridge` **13/13 PASS** |
+| Web E2E | `npm run test:e2e` | **18/18 PASS**（在干净构建 `1b06068` 上复跑：critical 4 用例×3 连=12 + P3-D 5 + P4 鼠标 UI 1；`p3d_daily_history` 53.9s、`p4_mouse_ui` 11.6s、失败探针 PASS） |
+| 浏览器启动脚本 | `web_smoke` / `web_test_x` / `web_char_select` | 均在干净构建 8098 服务实测：`web_smoke` 0 控制台错误；`web_test_x` titleOk/playOk 2 项 PASS、errors 0；`web_char_select` 返回标题/可重选 PASS、0 错误 |
+| smoke / 回放 / 属性 | `test:smoke` / `replay example-v6` / `test:prop` | 逻辑未改；沿用并复核通过（smoke PASS、回放 final `f9bd149c…`、prop 500 种子×6 层 0 违反） |
+
+### 18.3 说明与未验证
+
+- 图标为 HUD 矢量像素绘制（非新增 PNG 精灵），不改变精灵总数（306）与资产包。
+- 隐藏房在被相邻房揭示 `hiddenFromMap=false` 后才会显示轮廓；若该相邻房正在战斗中，则需清房后才显示轮廓（符合“完成房间解锁相邻轮廓”）。
+- 未执行项沿用前文口径：真人试玩、实体手机触控、真实 GPU 帧率/音频 RMS、`verify:p1 --web`、nightly、跨平台确定性。小地图每次绘制重建小型可见集合/排序（≤ 整层房数），无头/SwiftShader E2E 已通过，但未做真实低端机帧率专项测试。

@@ -3,7 +3,7 @@
 > 更新时间：2026-12-25 ｜ 当前分支：`main`（以 `git log -1` 为准）
 > 当前版本：`GAME_VERSION=0.7.0`、`RULESET_VERSION=ruleset-p4-1`、`CONTENT_VERSION=content-p4-1`
 > 确定性格式：`snapshot-v6` / `digest-v6` / `replay-v6`
-> 阶段：**P0 + P1 + P2 + P3 完整版 + P3-L + P4 四阶段改进 + P5 视觉升级 M1–M5（2× 渲染密度/着色器/12 帧角色/场景道具/1920 输出）已完成并本机实测**。P4 见 §10、P5 见 §11 与 `docs/qa/quality-report.md` §17；**真人试玩、实体手机触控、`nightly` 与跨平台确定性未执行**。
+> 阶段：**P0 + P1 + P2 + P3 完整版 + P3-L + P4 四阶段改进 + P5 视觉升级 M1–M5 + 探索式小地图 P5-M6（更大面板/房型图标/清房解锁邻房轮廓/门连廊/图标图例）已完成并本机实测**。P4 见 §10、P5 视觉见 §11 与 `docs/qa/quality-report.md` §17、小地图见 §12 与质量报告 §18；**真人试玩、实体手机触控、`nightly` 与跨平台确定性未执行**。
 
 ---
 
@@ -198,3 +198,13 @@ node scripts/cli/replay.mjs qa/replay/example-replay-v5.json --out=qa/reports/p2
 - **Web 进房性能修复**：移除 `_floor_bg` 中 2× 分辨率逐像素暖光/边缘压暗循环（改由 post 着色器 + `_draw_room_ao`），解决软渲染下 `p3d_daily_history` 过门导航 25s 超时回归；修复后 E2E **18/18 PASS**。
 - **干净构建（`7e99a4f`，`gitDirty=false`）**：生产 `Web` 9 产物 **45,362,078 B**、`bundleSha256=5bcda8ce43ec96cd6b06d91c85fb001f754eec09b7e6161d8d2cc4285a5570cf`；QA `WebQA` 9 产物 **45,362,082 B**、`bundleSha256=a968c15943b5640c5896a03902974e1824ae2dadd4a45a559049f71637de3391`。
 - **最终复跑**：guards **146/146**；runtime **125/125**；prop PASS（3000 层）；smoke PASS；示例回放 PASS（`f9bd149c…`）；`qa:hero-art` PASS（96/96）；`qa:sprites` PASS（306 张、12/6 帧）；`qa:bridge` 13/13；`web_smoke`/`web_test_x`/`web_char_select` 0 错误；E2E **18/18**；1920×1080 截图已重录并更新 `docs/art/screenshots/`（`git` 仅跟踪资产与文档，构建产物仍不入库）。
+
+## 12. 探索式小地图 P5-M6（2026-12-26，纯表现层 HUD，commit `1b06068`）
+
+- **新增/修改**：`game/systems/minimap_view.gd`（纯只读视图：可见集合、锚点揭示、图标映射、包围盒/格子尺寸、连廊）；`game/scenes/ui/hud.gd`（重写 `_draw_minimap` 面板 188×142 逻辑 / 376×284@1920、新增 `_draw_map_icon` 14 种小图标、13 项图标图例 `_draw_minimap_legend`）；`qa_test_runner.gd` +3 单测；`config-guards.mjs` +P5-M6 守卫。
+- **规则**：已访问全显；门连通邻房在锚点（`visited && (cleared || SAFE_TYPES)`）旁显示轮廓与淡图标；战斗中锁门房不揭示下一圈；`hiddenFromMap` 未发现不显示；当前房脉动框、已清房绿点、已探计数、门连廊；开局仅起点+邻房轮廓。
+- **图标**：起点旗、Boss 骷髅、宝藏宝箱、道具基座、商店金币、隐藏问号、挑战交叉剑、诅咒眼、牺牲火焰、天使星/恶魔角、宝库钥匙、精英王冠、战斗进行中圆点/已清对勾。
+- **不变**：不改 `GameState`、快照/摘要/回放、规则/内容版本；版本仍 `0.7.0 / ruleset-p4-1 / content-p4-1 / snapshot-v6 / digest-v6 / replay-v6`。
+- **实测**：guards **147/147**；runtime **128/128**（unit 101 / scene 12 / prop 5 / boss 7 / perf 3）；E2E **18/18**；`qa:bridge` **13/13**；1920×1080 实机截图重录并新增 `docs/art/screenshots/12_map_initial.png`（开局仅邻房轮廓）、`13_map_full.png`（QA 强制全探索核对图标）；暂停图例无溢出。
+- **干净构建（`1b06068`，`gitDirty=false`）**：生产 `Web` **45,417,334 B** / `bundleSha256=1065d9db5a378759e760aa2c7ded694e587eaa6669fac0737879b2bd2183dda9`；QA `WebQA` **45,417,354 B** / `bundleSha256=08bd1aff262e5fb6d2dbb452b913ed9d53992c6c880311bcf400bb5cc8f44b37`。
+- **未验证**：沿用前文（真人试玩、实体手机、真实 GPU/音频 RMS、`verify:p1 --web`、nightly、跨平台、低端机小地图绘制帧率专项）。
