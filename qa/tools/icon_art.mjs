@@ -495,6 +495,27 @@ const ITEM = {
     box(c, 4, 9, 4, 1, P.S); disc(c, 10, 10, 2, P.C); put(c, 10, 9, P.W);
     box(c, 2, 2, 10, 1, P.Y); box(c, 2, 12, 10, 1, P.Y);
   },
+  tossglove(c) {
+    disc(c, 5, 8, 3, P.O); box(c, 7, 6, 4, 4, P.O); box(c, 5, 10, 6, 2, P.M);
+    line(c, 2, 3, 8, 3, P.Y, 2); put(c, 11, 3, P.Y); put(c, 12, 4, P.O); put(c, 4, 6, P.Y);
+  },
+  minerhelmet(c) {
+    ellipse(c, 7, 8, 5, 4, P.Y); box(c, 2, 10, 10, 2, P.O); box(c, 6, 2, 2, 3, P.M);
+    disc(c, 7, 5, 2, P.W); put(c, 7, 5, P.C); put(c, 4, 7, P.W);
+  },
+  thermite(c) {
+    line(c, 4, 3, 10, 3, P.Y, 2); box(c, 4, 5, 6, 7, P.O); box(c, 5, 6, 4, 3, P.Y);
+    disc(c, 7, 10, 1, P.R); put(c, 3, 12, P.R); put(c, 11, 12, P.R); put(c, 11, 2, P.C);
+  },
+  shockfuse(c) {
+    line(c, 3, 11, 8, 7, P.M, 2); line(c, 8, 7, 5, 5, P.Y, 1); line(c, 5, 5, 9, 3, P.Y, 1);
+    line(c, 9, 3, 7, 1, P.W, 1); put(c, 11, 9, P.C); put(c, 12, 8, P.W); put(c, 2, 4, P.C);
+  },
+  clusterfuse(c) {
+    disc(c, 7, 8, 4, P.K); box(c, 5, 2, 4, 3, P.M); box(c, 5, 4, 4, 1, P.S);
+    disc(c, 4, 7, 1, P.Y); disc(c, 10, 7, 1, P.Y); disc(c, 7, 10, 1, P.Y);
+    line(c, 9, 4, 12, 2, P.O, 1); put(c, 12, 1, P.Y);
+  },
 };
 
 const blitHero = (c, tmp, w, h, flip) => {

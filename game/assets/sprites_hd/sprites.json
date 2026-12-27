@@ -1688,5 +1688,30 @@
     "file": "itemIcons_soulpact.png",
     "w": 14,
     "h": 14
+  },
+  "itemIcons_thermite": {
+    "file": "itemIcons_thermite.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_tossglove": {
+    "file": "itemIcons_tossglove.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_minerhelmet": {
+    "file": "itemIcons_minerhelmet.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_shockfuse": {
+    "file": "itemIcons_shockfuse.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_clusterfuse": {
+    "file": "itemIcons_clusterfuse.png",
+    "w": 14,
+    "h": 14
   }
 }

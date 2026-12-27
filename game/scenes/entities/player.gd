@@ -36,6 +36,7 @@ static func _tick(p: Dictionary, dt: float) -> void:
 	p["hasteT"] = maxf(0.0, float(p.get("hasteT", 0.0)) - dt)
 	ItemEffects.tick_turret(p, dt)
 	_tick_trap(p, dt)
+	_tick_bomb_ember(p, dt)
 	if bool(p.get("dino", false)):
 		p["dinoT"] = float(p["dinoT"]) - dt
 		if float(p["dinoT"]) <= 0.0:
@@ -44,6 +45,26 @@ static func _tick(p: Dictionary, dt: float) -> void:
 			Effects.world_text(p["x"], p["y"] - 24.0, "变回原样")
 
 ## 泥沼陷阱主动：4 秒领域，每 0.25 秒对 60 范围内敌人造成 0.75 伤害并减速。
+## 热熔粉留下的灼烧区：2.5 秒，每 0.25 秒对范围内敌人造成 0.5 伤害（=2/秒）并减速。
+static func _tick_bomb_ember(p: Dictionary, dt: float) -> void:
+	var et := float(p.get("emberT", 0.0))
+	if et <= 0.0:
+		return
+	et = maxf(0.0, et - dt)
+	p["emberT"] = et
+	var ex := float(p.get("emberX", 0.0))
+	var ey := float(p.get("emberY", 0.0))
+	p["emberTick"] = float(p.get("emberTick", 0.0)) - dt
+	if float(p["emberTick"]) <= 0.0:
+		p["emberTick"] = 0.25
+		var tick_dmg := Config.BOMB_BURN_DPS * 0.25
+		for e in GameState.enemies:
+			if bool(e.get("dead", false)):
+				continue
+			if Rng.dist(ex, ey, float(e.get("x", 0.0)), float(e.get("y", 0.0))) < Config.BOMB_BURN_RADIUS + float(e.get("r", 0.0)):
+				e["slow"] = maxf(float(e.get("slow", 0.0)), 0.5)
+				Combat.apply_dot(e, tick_dmg)
+
 static func _tick_trap(p: Dictionary, dt: float) -> void:
 	var trap_t := float(p.get("trapT", 0.0))
 	if trap_t <= 0.0:

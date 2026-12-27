@@ -1,6 +1,6 @@
 {
   "strategy": "PD-16 soft pixel: 1px outline + bounded palette + 135-degree highlight",
-  "total": 188,
+  "total": 193,
   "rows": [
     {
       "key": "itemIcons_dmg",
@@ -406,6 +406,31 @@
       "key": "itemIcons_soulpact",
       "size": "14x14 -> 14x14",
       "colors": 5
+    },
+    {
+      "key": "itemIcons_tossglove",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_minerhelmet",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_thermite",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_shockfuse",
+      "size": "14x14 -> 14x14",
+      "colors": 2
+    },
+    {
+      "key": "itemIcons_clusterfuse",
+      "size": "14x14 -> 14x14",
+      "colors": 4
     },
     {
       "key": "heroDuoduo_0",

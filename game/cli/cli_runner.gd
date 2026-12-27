@@ -1315,7 +1315,12 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 					seen[nk3] = true
 					dist_map[nk3] = cur_d + 1
 					queue.append(nk3)
-		if seen.size() != rooms.size():
+		var hidden_unopened := 0
+		for rk_x in keys_in_order:
+			var rx: Dictionary = rooms[rk_x]
+			if String(rx.get("type", "")) == "secret" and bool(rx.get("hiddenFromMap", false)):
+				hidden_unopened += 1
+		if seen.size() != rooms.size() - hidden_unopened:
 			violations.append("房间图不连通: start=%s reachable=%d/%d" % [start_key, seen.size(), rooms.size()])
 	# Boss 必须是最远房之一，且与世界元数据一致。
 	var boss_keys: Array = []
@@ -1412,16 +1417,40 @@ static func _audit_floor(floor_n: int) -> Dictionary:
 				var fr: Dictionary = rooms[from_key]
 				if str(fr.get("type", "")) != "combat":
 					violations.append("隐藏门候选 from 不是普通房: %s" % from_key)
-				if not bool((fr.get("doors", {}) as Dictionary).get(sdir, false)) \
-						or not bool((sr.get("doors", {}) as Dictionary).get(to_dir, false)):
-					violations.append("隐藏门候选双向门缺失")
-				var fcell: Vector2i = DungeonGenerator.door_cell(fr, sdir)
-				var tcell: Vector2i = DungeonGenerator.door_cell(sr, to_dir)
-				var fc_arr: Array = sc.get("fromCell", [])
-				var tc_arr: Array = sc.get("toCell", [])
-				if fc_arr.size() != 2 or int(fc_arr[0]) != fcell.x or int(fc_arr[1]) != fcell.y \
-						or tc_arr.size() != 2 or int(tc_arr[0]) != tcell.x or int(tc_arr[1]) != tcell.y:
-					violations.append("隐藏门候选门格坐标不一致")
+				# P6.3 真隐藏房：初始两侧门均关闭（墙体），炸弹命中任意锚点裂纹门格才会开门。
+				for dc_x in DungeonGenerator.DIRS.keys():
+					if bool((sr.get("doors", {}) as Dictionary).get(dc_x, false)):
+						violations.append("隐藏房初始不应有门")
+						break
+				if bool((fr.get("doors", {}) as Dictionary).get(sdir, false)):
+					violations.append("隐藏门候选锚点门初始不应开启")
+				var sentries: Array = sc.get("entries", [])
+				if sentries.size() < RoomRules.SECRET_MIN_NORMAL_NEIGHBORS:
+					violations.append("隐藏门候选 entries 数量不足")
+				for raw_se in sentries:
+					if not (raw_se is Dictionary):
+						violations.append("隐藏门 entries 项非法")
+						continue
+					var se: Dictionary = raw_se
+					var se_from := String(se.get("from", ""))
+					var se_dir := String(se.get("dir", ""))
+					var se_tdir := String(se.get("toDir", ""))
+					if not rooms.has(se_from) or str((rooms[se_from] as Dictionary).get("type", "")) != "combat":
+						violations.append("隐藏门 entries from 非法: %s" % se_from)
+						continue
+					var se_fr: Dictionary = rooms[se_from]
+					if DungeonGenerator.OPPOSITE.get(se_dir, "") != se_tdir or not DungeonGenerator.DIRS.has(se_dir):
+						violations.append("隐藏门 entries 方向非法: %s/%s" % [se_dir, se_tdir])
+						continue
+					if bool((se_fr.get("doors", {}) as Dictionary).get(se_dir, false)):
+						violations.append("隐藏门 entries 锚点门初始不应开启: %s" % se_from)
+					var se_fc: Vector2i = DungeonGenerator.door_cell(se_fr, se_dir)
+					var se_tc: Vector2i = DungeonGenerator.door_cell(sr, se_tdir)
+					var se_f_arr: Array = se.get("fromCell", [])
+					var se_t_arr: Array = se.get("toCell", [])
+					if se_f_arr.size() != 2 or int(se_f_arr[0]) != se_fc.x or int(se_f_arr[1]) != se_fc.y \
+							or se_t_arr.size() != 2 or int(se_t_arr[0]) != se_tc.x or int(se_t_arr[1]) != se_tc.y:
+						violations.append("隐藏门 entries 门格坐标不一致: %s" % se_from)
 				var anchors: Array = sc.get("anchors", [])
 				if anchors.size() < RoomRules.SECRET_MIN_NORMAL_NEIGHBORS:
 					violations.append("隐藏门候选 anchors 数量不足")

@@ -278,6 +278,8 @@ func _draw() -> void:
 	_draw_room_ao()
 	_draw_decals()
 	_draw_trap_field()
+	_draw_bomb_ember_field()
+	_draw_secret_crack_hint()
 	_draw_door_hints()
 	_draw_wall_torches()
 	_draw_pedestals()
@@ -294,6 +296,7 @@ func _draw() -> void:
 	_draw_player()
 	_draw_player_orbit()
 	_draw_aim_reticle()
+	_draw_bomb_landing_hint()
 	_draw_chests()
 	_draw_sacrifice_hint()
 	_draw_shopkeeper()
@@ -2274,6 +2277,86 @@ func _draw_offer_tooltips() -> void:
 	if not preview_txt.is_empty():
 		BitmapFont.draw_outline(self, preview_txt, tx, py + 58.0, 0.92,
 			Color(0.68, 1.0, 0.76), false)
+
+## 抛投手套落点圆环（纯表现，位置由 PickupSystem.bomb_landing_point 同一函数计算）。
+func _draw_bomb_landing_hint() -> void:
+	if GameState.state != GameState.ST_PLAY:
+		return
+	var p: Dictionary = GameState.player
+	if p.is_empty() or bool(p.get("dead", false)) or int(p.get("bombs", 0)) <= 0:
+		return
+	if not (p.get("owned", {}) as Dictionary).has("tossglove"):
+		return
+	var land := PickupSystem.bomb_landing_point(p)
+	var s := _screen(land.x, land.y)
+	var pulse := 0.6 + 0.4 * sin(GameState.time * 6.0)
+	var rad := 9.0 * Config.SCALE
+	draw_arc(s, rad, 0.0, TAU, 20, Color(1.0, 0.84, 0.46, 0.35 + 0.35 * pulse), 2.0)
+	draw_circle(s, 2.0, Color(1.0, 0.9, 0.6, 0.75))
+	for k in range(4):
+		var a := float(k) * PI * 0.5 + PI * 0.25
+		draw_line(s + Vector2(cos(a), sin(a)) * (rad + 2.0), s + Vector2(cos(a), sin(a)) * (rad + 7.0),
+			Color(1.0, 0.84, 0.46, 0.65), 2.0)
+
+## 热熔粉灼烧区（余烬地面）：2.5 秒残留火焰（纯表现）。
+func _draw_bomb_ember_field() -> void:
+	var p: Dictionary = GameState.player
+	if p.is_empty():
+		return
+	var et := float(p.get("emberT", 0.0))
+	if et <= 0.0:
+		return
+	var s := _screen(float(p.get("emberX", 0.0)), float(p.get("emberY", 0.0)))
+	var a := clampf(et / Config.BOMB_BURN_TIME, 0.0, 1.0)
+	draw_circle(s, Config.BOMB_BURN_RADIUS * Config.SCALE, Color(1.0, 0.42, 0.16, 0.06 + 0.12 * a))
+	draw_arc(s, Config.BOMB_BURN_RADIUS * Config.SCALE, 0.0, TAU, 32, Color(1.0, 0.62, 0.26, 0.18 + 0.42 * a), 2.0)
+	for i in range(5):
+		var ang := float(i) * TAU / 5.0 + GameState.time * 1.4
+		var rad := (20.0 + 14.0 * sin(GameState.time * 3.0 + float(i))) * Config.SCALE * 0.5
+		draw_circle(s + Vector2(cos(ang), sin(ang)) * rad, 3.0,
+			Color(1.0, 0.66, 0.28, 0.18 + 0.5 * a))
+
+## P6.2 真隐藏房：在候选锚点房间的墙体门格上绘制裂纹；靠近时提示用炸弹炸开。
+func _draw_secret_crack_hint() -> void:
+	var room: Dictionary = GameState.room
+	if room.is_empty() or bool(GameState.world.get("secretOpened", false)):
+		return
+	var cand: Dictionary = GameState.world.get("secretCandidate", {})
+	if cand.is_empty():
+		return
+	var entries: Array = cand.get("entries", [])
+	if entries.is_empty():
+		entries = [{"from": cand.get("from", ""), "fromCell": cand.get("fromCell", [])}]
+	var here := DungeonGenerator.key(int(room.get("gx", 0)), int(room.get("gy", 0)))
+	var p: Dictionary = GameState.player
+	for raw_e in entries:
+		var e: Dictionary = raw_e
+		if String(e.get("from", "")) != here:
+			continue
+		var fc: Array = e.get("fromCell", [])
+		if fc.size() < 2:
+			continue
+		var fx := (float(fc[0]) + 0.5) * Config.TILE
+		var fy := (float(fc[1]) + 0.5) * Config.TILE
+		var s := _screen(fx, fy)
+		var pulse := 0.55 + 0.35 * sin(GameState.time * 4.5)
+		var ccol := Color(1.0, 0.86, 0.52, 0.45 + 0.35 * pulse)
+		var rr := 9.0 * Config.SCALE * 0.5
+		draw_line(s + Vector2(-rr, -rr * 0.8), s + Vector2(-rr * 0.2, -rr * 0.15), ccol, 2.4)
+		draw_line(s + Vector2(-rr * 0.2, -rr * 0.15), s + Vector2(rr * 0.25, rr * 0.2), ccol, 2.0)
+		draw_line(s + Vector2(-rr * 0.2, -rr * 0.15), s + Vector2(-rr * 0.35, rr * 0.6), ccol, 2.0)
+		draw_line(s + Vector2(rr * 0.25, rr * 0.2), s + Vector2(rr * 0.9, rr * 0.85), ccol, 2.4)
+		if GameState.state == GameState.ST_PLAY and not p.is_empty() and not bool(p.get("dead", false)):
+			if Rng.dist(float(p["x"]), float(p["y"]), fx, fy) < 48.0:
+				var label := "裂纹 · 用炸弹（B）炸开隐藏门"
+				var lw := BitmapFont.text_width(label, 0.92)
+				var box := Rect2(s.x - lw * 0.5 - 7.0, s.y - 30.0, lw + 14.0, 19.0)
+				box.position.x = clampf(box.position.x, 8.0, float(Config.CANVAS_W) - box.size.x - 8.0)
+				box.position.y = clampf(box.position.y, float(Config.HUD_H) + 6.0, float(Config.CANVAS_H) - 24.0)
+				draw_rect(box, Color(0.035, 0.03, 0.055, 0.86))
+				draw_rect(box, Color(0.62, 0.47, 0.30, 0.7), false, 1.0)
+				BitmapFont.draw_outline(self, label, box.position.x + 7.0, box.position.y + 4.0, 0.92,
+					Color(1.0, 0.86, 0.52), false)
 
 ## 泥沼陷阱（P6 主动）领域：位置/剩余时间来自玩家逻辑字段，纯表现。
 func _draw_trap_field() -> void:

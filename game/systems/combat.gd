@@ -265,10 +265,31 @@ static func explode_bomb(b: Dictionary) -> void:
 	var room: Dictionary = GameState.room
 	var bomb_r := Config.BOMB_RADIUS * float(p.get("bombRadiusMul", 1.0))
 	var bomb_d := Config.BOMB_DMG * float(p.get("bombDmgMul", 1.0))
-	DungeonGenerator.clear_rocks(room, bx, by, bomb_r)
+	var owned: Dictionary = p.get("owned", {})
+	# 热熔粉：固化危险地形并留下灼烧区
+	if bool(owned.get("thermite", false)):
+		DungeonGenerator.convert_hazards_at(room, bx, by, bomb_r)
+		p["emberT"] = Config.BOMB_BURN_TIME
+		p["emberX"] = bx
+		p["emberY"] = by
+		p["emberTick"] = 0.0
+	# 岩石清理 + 矿工帽资源掉落
+	var rock_positions: Array = DungeonGenerator.clear_rocks_at(room, bx, by, bomb_r)
+	if bool(owned.get("minerhelmet", false)):
+		for raw_rp in rock_positions:
+			var rp: Vector2 = raw_rp
+			if Rng.chance("loot", 0.35):
+				spawn_pickup("coin", rp.x, rp.y)
+			if Rng.chance("loot", 0.08):
+				spawn_pickup("bomb", rp.x, rp.y)
+			if Rng.chance("loot", 0.06):
+				spawn_pickup("key", rp.x, rp.y)
+			if Rng.chance("loot", 0.05):
+				spawn_draw("red", rp.x, rp.y)
 	if DungeonGenerator.open_secret_if_bomb(room, bx, by):
-		GameState.add_toast("隐藏门已炸开", "隐藏房已揭示，可进入探索")
+		GameState.add_toast("隐藏门已炸开", "隐藏房已揭开，可进入探索")
 		AudioDirector.charge_up()
+	var has_shock := bool(owned.get("shockfuse", false))
 	for e in GameState.enemies:
 		if e.get("dead", false):
 			continue
@@ -277,13 +298,48 @@ static func explode_bomb(b: Dictionary) -> void:
 			hit_enemy(e, bomb_d + float(p.get("plusDmg", 0.0)) * 0.4, a, false)
 			e["kbx"] = float(e.get("kbx", 0.0)) + cos(a) * 120.0
 			e["kby"] = float(e.get("kby", 0.0)) + sin(a) * 120.0
+			if has_shock and not bool(e.get("dead", false)):
+				var stun := Config.BOMB_STUN_BOSS if Enemies.is_boss(String(e["name"])) else Config.BOMB_STUN_TIME
+				e["stunT"] = maxf(float(e.get("stunT", 0.0)), stun)
+				e["state"] = "idle"
+				e["stateT"] = 0.0
+				e["traitState"] = "idle"
+				e["telegraph"] = false
+				e["telegraphKind"] = ""
+				e["telegraphAim"] = 0.0
+				e["ward"] = 0
+	# 集束雷管：6 发破片泪弹 + 连锁引爆范围内其他炸弹
+	if bool(owned.get("clusterfuse", false)):
+		var frag_dmg := ProjectileSystem.tear_damage_preview(p) * 0.6
+		for fi in range(6):
+			var fa := TAU * float(fi) / 6.0 + Rng.frnd("combat", 0.0, TAU / 6.0)
+			GameState.tears.append({
+				"id": GameState.next_id(), "x": bx + cos(fa) * 10.0, "y": by + sin(fa) * 10.0,
+				"vx": cos(fa) * 260.0, "vy": sin(fa) * 260.0, "r": 5.0,
+				"dmg": frag_dmg, "life": 0.5, "homing": false, "pierce": false,
+				"hit": {}, "dead": false, "spark": false, "bounce": false, "bounces": 0,
+				"explosive": false, "splitOnBounce": false, "splitDone": true, "trailT": 0.0,
+			})
+		for raw_ob in GameState.bombs:
+			if not (raw_ob is Dictionary):
+				continue
+			var ob: Dictionary = raw_ob
+			if int(ob.get("id", 0)) == int(b.get("id", 0)) or bool(ob.get("blasted", false)):
+				continue
+			if Rng.dist(bx, by, float(ob.get("x", 0.0)), float(ob.get("y", 0.0))) <= bomb_r + Config.TILE:
+				ob["t"] = minf(float(ob.get("t", 0.0)), 0.08)
+	# 宝箱：炸弹直接炸开并取得箱内道具（无道具时爆金币）
 	for c in GameState.chests:
 		if not bool(c.get("open", false)) and Rng.dist(bx, by, c["x"], c["y"]) < bomb_r + Config.TILE:
 			c["open"] = true
-			var coins := 2 + int(Rng.randf("loot") * 4.0)
-			for i in range(coins):
-				spawn_pickup("coin", float(c["x"]) + Rng.rnd("loot", -12.0, 12.0), float(c["y"]))
 			AudioDirector.charge_up()
+			if c.has("item") and c["item"] != null:
+				ItemEffects.apply_item(p, c["item"])
+				Effects.sparkle_pickup(float(c["x"]), float(c["y"]))
+			else:
+				var coins := 2 + int(Rng.randf("loot") * 4.0)
+				for i in range(coins):
+					spawn_pickup("coin", float(c["x"]) + Rng.rnd("loot", -12.0, 12.0), float(c["y"]))
 	if float(p.get("invincible", 0.0)) <= 0.0 and Rng.dist(bx, by, p["x"], p["y"]) < bomb_r:
 		hurt_player(1)
 	GameState.add_shake(7.0)

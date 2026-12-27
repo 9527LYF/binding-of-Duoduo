@@ -796,7 +796,6 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 			GameState.add_toast("诅咒房", "支付半心，获得风险奖励")
 		else:
 			Effects.world_text(float(p["x"]), float(p["y"]) - 22.0, "生命不足，诅咒房拒绝进入")
-	_reveal_secret_neighbors(room)
 	var alive: Array = []
 	for e in room["enemies"]:
 		if not e.get("dead", false):
@@ -884,14 +883,6 @@ func _populate_room(room: Dictionary) -> void:
 				room["enemies"].append(ee)
 	if bool(room.get("locked", false)) and type != "boss":
 		AudioDirector.door()
-
-func _reveal_secret_neighbors(room: Dictionary) -> void:
-	var rooms: Dictionary = GameState.world["rooms"]
-	for d in DungeonGenerator.DIRS.keys():
-		var np: Vector2i = Vector2i(int(room["gx"]), int(room["gy"])) + DungeonGenerator.DIRS[d]
-		var k := DungeonGenerator.key(np.x, np.y)
-		if rooms.has(k):
-			rooms[k]["hiddenFromMap"] = false
 
 ## 清房解锁：门闩退场动画与清房音效一起触发，避免「怪死完了门还红着」。
 func _unlock_room(room: Dictionary) -> void:

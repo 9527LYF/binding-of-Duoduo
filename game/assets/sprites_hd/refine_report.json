@@ -1,7 +1,7 @@
 {
   "strategy": "alpha-preserving luminance shading + actor edge lift + heart palette restore",
-  "total": 338,
-  "refined": 323,
+  "total": 343,
+  "refined": 328,
   "rows": [
     {
       "key": "heroDuoduo_0",
@@ -2368,6 +2368,41 @@
       "refined": true,
       "colorsBefore": 5,
       "colorsAfter": 5
+    },
+    {
+      "key": "itemIcons_thermite",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_tossglove",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
+    },
+    {
+      "key": "itemIcons_minerhelmet",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 5,
+      "colorsAfter": 5
+    },
+    {
+      "key": "itemIcons_shockfuse",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 2,
+      "colorsAfter": 2
+    },
+    {
+      "key": "itemIcons_clusterfuse",
+      "size": "14x14",
+      "refined": true,
+      "colorsBefore": 4,
+      "colorsAfter": 4
     }
   ]
 }

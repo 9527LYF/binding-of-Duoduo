@@ -860,6 +860,13 @@ func _draw_map_icon(kind: String, cx: float, cy: float, cell: float, tint: Color
 			draw_line(Vector2(cx - r * 0.72, cy), Vector2(cx - r * 0.12, cy + r * 0.56), tint, lw * 1.15)
 			draw_line(Vector2(cx - r * 0.12, cy + r * 0.56), Vector2(cx + r * 0.78, cy - r * 0.55),
 				tint, lw * 1.15)
+		"crack":
+			# 真隐藏房线索：墙上的裂纹
+			draw_line(Vector2(cx - r * 0.85, cy - r * 0.75), Vector2(cx - r * 0.12, cy - r * 0.10), tint, lw * 1.15)
+			draw_line(Vector2(cx - r * 0.12, cy - r * 0.10), Vector2(cx + r * 0.28, cy + r * 0.22), tint, lw)
+			draw_line(Vector2(cx - r * 0.12, cy - r * 0.10), Vector2(cx - r * 0.32, cy + r * 0.52), tint, lw)
+			draw_line(Vector2(cx + r * 0.28, cy + r * 0.22), Vector2(cx + r * 0.88, cy + r * 0.78), tint, lw * 1.15)
+			draw_line(Vector2(cx + r * 0.28, cy + r * 0.22), Vector2(cx + r * 0.82, cy + r * 0.02), tint, lw)
 		"battle":
 			# 普通战斗房：小怪物头像（双角 + 圆脸 + 双眼 + 嘴）
 			draw_colored_polygon(PackedVector2Array([
@@ -1129,7 +1136,7 @@ func _draw_pause_manual() -> void:
 		"第 2 层起可能出：挑战 / 诅咒 / 牺牲 / 精英 / 宝库。",
 		"挑战：两波清完得风险道具。诅咒房进门付 1 半心换风险道具与宝箱。",
 		"牺牲房最多献祭 4 次（每次 1 半心），第 4 次大奖。宝库用 1 把钥匙换 2 件道具。",
-		"隐藏房需贴邻两间普通房，在相邻房贴近隐藏门处放炸弹炸开。",
+		"隐藏房需贴邻两间普通房：清完相邻房后地图显示裂纹线索，在对应墙体裂纹处放炸弹炸开。",
 		"靠近商店老板按 E 花 5 金币刷新未购买商品；靠近商店/基座会提示协同与套装进度。",
 		"暂停构筑页可查看完整属性、协同与套装；每局从 80 件池中抽 36 件本局池。",
 	], 628.0, 68.0, 248.0)
@@ -1141,7 +1148,7 @@ func _draw_minimap_legend(x0: float, y0: float) -> void:
 		["start", "起点"], ["boss", "Boss"], ["item", "道具"], ["treasure", "宝藏"], ["shop", "商店"],
 		["secret", "隐藏(?)"], ["challenge", "挑战"], ["curse", "诅咒"], ["sacrifice", "牺牲"], ["vault", "宝库"],
 		["elite", "精英"], ["deal", "天使"], ["deal", "恶魔"],
-		["combat", "战斗（怪物）"], ["combat", "已清战斗"],
+		["combat", "战斗（怪物）"], ["combat", "已清战斗"], ["clue", "裂纹线索"],
 	]
 	for i in range(entries.size()):
 		var ex := x0 + float(i % 5) * 80.0
@@ -1150,13 +1157,15 @@ func _draw_minimap_legend(x0: float, y0: float) -> void:
 		var cleared := i == 14
 		var stub := {"type": rtype, "visited": true, "cleared": cleared,
 			"dealType": "angel" if i == 11 else "devil"}
-		var col: Color = Config.MINIMAP_COLORS.get(rtype, Color(0.47, 0.47, 0.60))
+		var col: Color = Config.MINIMAP_COLORS.get("secret" if rtype == "clue" else rtype,
+			Config.MINIMAP_COLORS["combat"])
 		draw_rect(Rect2(ex, ey, 13, 13), Color(col.r * 0.36 + 0.02, col.g * 0.36 + 0.02,
 			col.b * 0.40 + 0.03, 0.95))
 		draw_rect(Rect2(ex, ey, 13, 13), Color(minf(1.0, col.r * 0.88 + 0.10),
 			minf(1.0, col.g * 0.88 + 0.10), minf(1.0, col.b * 0.88 + 0.12), 0.90),
 			false, 1.0)
-		_draw_map_icon(String(MinimapView.icon_for(stub)), ex + 6.5, ey + 6.5, 15.0,
+		var lkind := "crack" if rtype == "clue" else String(MinimapView.icon_for(stub))
+		_draw_map_icon(lkind, ex + 6.5, ey + 6.5, 15.0,
 			Color(1.0, 0.95, 0.82, 0.96), false)
 		_txt(String(entries[i][1]), ex + 17.0, ey, 0.92, Color(0.82, 0.86, 0.94))
 

@@ -85,6 +85,12 @@ const DEFS := [
 	{"id": "goldmagnet", "kind": "active", "name": "Gold Bell", "cn": "招财铃", "desc": "主动·立刻收取当前房间的金币/钥匙/炸弹掉落", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "risk"], "cooldown": 12.0},
 	{"id": "bombfruit", "kind": "active", "name": "Bomb Fruit", "cn": "炸弹果", "desc": "主动·在脚下引爆一枚不消耗库存的炸弹", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil"], "cooldown": 10.0, "deal": "devil", "set": "blast_expert"},
 	{"id": "soulpact", "kind": "active", "name": "Soul Pact", "cn": "魂契", "desc": "主动·将 1 半格红心转为 2 半格魂心并获得 1 秒护盾", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "cooldown": 12.0, "deal": "angel"},
+	# ---- P6.3 炸弹扩充：5 件爆破主题被动（85 件池）----
+	{"id": "tossglove", "kind": "passive", "name": "Toss Glove", "cn": "抛投手套", "desc": "炸弹改为向瞄准方向投掷（最远 84px，撞墙/岩石停下），落点显示圆环", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "minerhelmet", "kind": "passive", "name": "Miner Helmet", "cn": "矿工帽", "desc": "炸弹炸开岩石时额外掉落资源（每块：35% 金币 / 8% 炸弹 / 6% 钥匙 / 5% 红心）", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "risk"]},
+	{"id": "thermite", "kind": "passive", "name": "Thermite", "cn": "热熔粉", "desc": "炸弹爆炸将范围内泥沼/冰面/熔岩变为普通地板，并留下 2.5 秒灼烧区（每秒 2 伤害）", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
+	{"id": "shockfuse", "kind": "passive", "name": "Shock Fuse", "cn": "震荡引信", "desc": "炸弹爆炸眩晕敌人 1.2 秒（Boss 0.6 秒），打断蓄力/冲锋并清空小恶魔/精英护盾层", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil", "risk"], "deal": "devil"},
+	{"id": "clusterfuse", "kind": "passive", "name": "Cluster Fuse", "cn": "集束雷管", "desc": "炸弹爆炸向四周射出 6 发破片泪弹（60% 单发伤害），并连锁引爆范围内其他炸弹", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil"], "deal": "devil"},
 ]
 
 const ACTIVE_COOLDOWN := {"mudspray": 4.0, "thunder": 3.0, "blink": 4.0, "purify": 6.0, "nova": 5.0,

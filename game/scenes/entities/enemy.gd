@@ -36,7 +36,7 @@ static func make_enemy(name: String, x: float, y: float) -> Dictionary:
 		"coreHp": 0.0, "coreMaxHp": 0.0, "coreActive": false,
 		"coreRespawnT": 0.0, "weakT": 0.0, "phaseInvuln": 0.0,
 		"telegraph": false, "telegraphKind": "", "telegraphAim": 0.0,
-		"burnT": 0.0, "burnAcc": 0.0, "burnRate": 0.0,
+		"burnT": 0.0, "burnAcc": 0.0, "burnRate": 0.0, "stunT": 0.0,
 	}
 	GameState.seenEnemies[name] = true
 	return e
@@ -111,6 +111,8 @@ static func update(dt: float) -> void:
 		_tick(e, dt)
 		if bool(e.get("dead", false)):
 			continue
+		if float(e.get("stunT", 0.0)) > 0.0:
+			continue
 		if float(e["frozen"]) > 0.0:
 			continue
 		var name := String(e["name"])
@@ -152,6 +154,7 @@ static func _tick(e: Dictionary, dt: float) -> void:
 	e["slow"] = maxf(0.0, float(e["slow"]) - dt)
 	e["frozen"] = maxf(0.0, float(e["frozen"]) - dt)
 	e["flash"] = maxf(0.0, float(e["flash"]) - dt)
+	e["stunT"] = maxf(0.0, float(e.get("stunT", 0.0)) - dt)
 	_tick_burn(e, dt)
 	if bool(e.get("dead", false)):
 		return

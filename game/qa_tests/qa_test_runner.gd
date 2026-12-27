@@ -275,8 +275,8 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION == "0.8.2" and Config.RULESET_VERSION == "ruleset-p6-3"
-		and Config.CONTENT_VERSION == "content-p6-3" and Config.TICK_RATE == 60,
+	_ok("CFG-01", Config.GAME_VERSION == "0.8.3" and Config.RULESET_VERSION == "ruleset-p6-4"
+		and Config.CONTENT_VERSION == "content-p6-4" and Config.TICK_RATE == 60,
 		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
 	_ok("CHAR-01", Characters.count() == 4 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
 		and String(Characters.by_id("landou")["id"]) == "landou"
@@ -360,8 +360,8 @@ func _suite_unit() -> void:
 		if not has_pool:
 			every_in_pool = false
 	var active_cnt := Items.active_ids().size()
-	_ok("P3-POOL-01", pools_ok and every_in_pool and active_cnt == 17 and Items.DEFS.size() == 80,
-		"5 池可解析（deal 含 devil/angel）；80 件池道具/17 主动；每件至少属 1 池")
+	_ok("P3-POOL-01", pools_ok and every_in_pool and active_cnt == 17 and Items.DEFS.size() == 85,
+		"5 池可解析（deal 含 devil/angel）；85 件池道具/17 主动；每件至少属 1 池")
 
 	var nw: Dictionary = ItemPools.normalized_weights("treasure")
 	var nw_sum := 0.0
@@ -1305,11 +1305,42 @@ func _suite_unit() -> void:
 	var hfrom: Dictionary = hrooms.get(hfrom_key, {})
 	var hidden_ok: bool = not hsec.is_empty() and not hfrom.is_empty() \
 		and bool(hsec.get("hiddenFromMap", false)) and String(hfrom.get("type", "")) == "combat"
+	# P6.3 真隐藏房：初始无门、hiddenFromMap 保持；清完相邻锚点后地图出现裂纹线索（crack），仍需炸弹开门
+	var hsec_doors_closed := true
+	for hdn in DungeonGenerator.DIRS.keys():
+		if bool((hsec.get("doors", {}) as Dictionary).get(hdn, false)):
+			hsec_doors_closed = false
+	hidden_ok = hidden_ok and hsec_doors_closed
+	var hclue_before := false
+	if hidden_ok:
+		var hmap0: Dictionary = MinimapView.build(hworld, GameState.room)
+		for hc0 in hmap0.get("cells", []):
+			if String(hc0.get("key", "")) == hsec_key and String(hc0.get("icon", "")) == "crack":
+				hclue_before = true
 	if hidden_ok:
 		main._enter_room(hfrom, "w")
-		hidden_ok = not bool(hsec.get("hiddenFromMap", true)) and not bool(hsec.get("visited", false))
+		hidden_ok = bool(hsec.get("hiddenFromMap", false)) and not bool(hsec.get("visited", false)) and not hclue_before
+		var hguard := 0
+		while hguard < 80:
+			var hfound := false
+			for hen in GameState.enemies:
+				if not bool(hen.get("dead", false)):
+					Combat.kill_enemy(hen)
+					hfound = true
+					break
+			hguard += 1
+			if not hfound:
+				break
+		var hmap1: Dictionary = MinimapView.build(hworld, GameState.room)
+		var hclue: Dictionary = {}
+		for hc1 in hmap1.get("cells", []):
+			if String(hc1.get("key", "")) == hsec_key:
+				hclue = hc1
+		hidden_ok = hidden_ok and not hclue.is_empty() and String(hclue.get("icon", "")) == "crack" \
+			and bool(hclue.get("clue", false)) and not bool(hclue.get("visited", true)) \
+			and not bool((hfrom.get("doors", {}) as Dictionary).get(String(hsc.get("dir", "")), false))
 	_ok("P3A-SECRET-01", hidden_ok,
-		"隐藏房开局不可见；进入相邻普通锚点 %s 后揭示（A 不执行爆破）" % hfrom_key)
+		"真隐藏房：开局无门不可进；清完相邻锚点 %s 后地图显示裂纹线索(crack)但门仍未开，需炸弹爆破" % hfrom_key)
 
 	var p3a_skel_ok: bool = Rooms.DEFS.size() == 13 and Rooms.label("curse") == "诅咒房" \
 		and Rooms.label("sacrifice") == "牺牲房" and Rooms.label("vault") == "宝库房" \
@@ -1361,7 +1392,7 @@ func _suite_unit() -> void:
 	# ---- P3-B：36 道具 / 24 协同 / 3 套装 / 角色初始被动
 	GameState.new_run("duoduo", 8801, {})
 	var p3b: Dictionary = GameState.player
-	var p3b_ok: bool = Items.DEFS.size() == 80 and Items.active_ids().size() == 17 \
+	var p3b_ok: bool = Items.DEFS.size() == 85 and Items.active_ids().size() == 17 \
 		and Synergies.DEFS.size() == 36 and Sets.DEFS.size() == 6
 	var all_pieces: Dictionary = {}
 	for sd in Sets.DEFS:
@@ -1388,7 +1419,7 @@ func _suite_unit() -> void:
 	p3b["shield"] = 0.0
 	BuildResolver.dispatch(p3b, "on_room_enter", {})
 	p3b_ok = p3b_ok and float(p3b["shield"]) >= 1.2
-	_ok("P3B-ITEMS-01", p3b_ok, "80 件池道具/17 主动/36 协同/6 套装（18 个唯一套件）；霜星/贪吃鬼/魂织/护身符与角色专属初始被动")
+	_ok("P3B-ITEMS-01", p3b_ok, "85 件池道具/17 主动/36 协同/6 套装（18 个唯一套件）；霜星/贪吃鬼/魂织/护身符与角色专属初始被动")
 
 	# ---- P3-B：3 个新主动道具真实执行
 	p3b["owned"] = {"mint": true, "battery": true}
@@ -1593,9 +1624,11 @@ func _suite_unit() -> void:
 		var cleared: int = DungeonGenerator.clear_rocks(from_room, Config.TILE * 1.5, Config.TILE * 1.5, Config.BOMB_RADIUS)
 		bomb_ok = bomb_ok and cleared >= 1 and int(from_room["grid"][1][1]) == Config.G_FLOOR
 		var fc: Array = cand["fromCell"]
+		var pre_closed := not bool((from_room["doors"] as Dictionary).get(String(cand["dir"]), false)) and bool(to_room.get("hiddenFromMap", false))
 		var bx := (float(fc[0]) + 0.5) * Config.TILE
 		var by := (float(fc[1]) + 0.5) * Config.TILE
 		var opened: bool = DungeonGenerator.open_secret_if_bomb(from_room, bx, by)
+		bomb_ok = bomb_ok and pre_closed and (cand.get("entries", []) as Array).size() >= 2
 		bomb_ok = bomb_ok and opened and not bool(to_room["hiddenFromMap"]) \
 			and bool((from_room["doors"] as Dictionary).get(String(cand["dir"]), false)) \
 			and bool((to_room["doors"] as Dictionary).get(String(cand["toDir"]), false))
@@ -1954,16 +1987,25 @@ func _suite_unit() -> void:
 	var keys2: Dictionary = {}
 	for msc in sv2["cells"]:
 		keys2[String(msc["key"])] = bool(msc["visited"])
-	var sv2_ok: bool = keys2.has("2,0") and not bool(keys2["2,0"]) and not keys2.has("1,1")
+	var c2map: Dictionary = {}
+	for msc2 in sv2["cells"]:
+		c2map[String(msc2["key"])] = msc2
+	var sv2_ok: bool = keys2.has("2,0") and not bool(keys2["2,0"]) and c2map.has("1,1") \
+		and bool(c2map["1,1"].get("clue", false)) and String(c2map["1,1"].get("icon", "")) == "crack" \
+		and not bool(c2map["1,1"].get("visited", true))
 	syn_rooms["1,1"]["hiddenFromMap"] = false
 	var sv3: Dictionary = MinimapView.build(syn_world, syn_rooms["1,0"])
 	var keys3: Dictionary = {}
 	for msc in sv3["cells"]:
 		keys3[String(msc["key"])] = bool(msc["visited"])
-	var sv3_ok: bool = keys3.has("1,1") and not bool(keys3["1,1"])
+	var c3map: Dictionary = {}
+	for msc3 in sv3["cells"]:
+		c3map[String(msc3["key"])] = msc3
+	var sv3_ok: bool = keys3.has("1,1") and not bool(keys3["1,1"]) \
+		and not bool(c3map["1,1"].get("clue", true)) and String(c3map["1,1"].get("icon", "")) == "question"
 	var sv_links: Array = MinimapView.links(syn_world, sv3)
 	_ok("P5-MAP-02", sv0_ok and sv1_ok and sv2_ok and sv3_ok and sv_links.size() == 4,
-		"清房揭示相邻轮廓：战斗中不提前揭示，清房后宝箱房轮廓出现；隐藏房未发现不显示、解锁后显示轮廓；连廊 %d" % sv_links.size())
+		"清房揭示相邻轮廓：战斗中不提前揭示，清房后宝箱房轮廓出现；隐藏房清房后显示裂纹线索(crack)、爆破后转普通轮廓(?)；连廊 %d" % sv_links.size())
 
 	var icons_ok: bool = MinimapView.icon_for({"type": "treasure", "visited": true}) == "chest" \
 		and MinimapView.icon_for({"type": "boss", "visited": true}) == "skull" \
@@ -2215,6 +2257,111 @@ func _suite_unit() -> void:
 	_ok("P6-AUDIT-03", aud_p0 == 12 and aud_p1 == Economy.shop_price(12, 5.0, BuildResolver.price_coupon(aud_shop_p)) \
 		and aud_p1 < aud_p0 and aud_p2 == 18,
 		"商店未购商品按当前幸运/折扣重算（%d→%d 金币），已购商品价格不变" % [aud_p0, aud_p1])
+
+	# P6-BOMB-01：抛投手套
+	GameState.new_run("duoduo", 9920, {})
+	GameState.room = GameState.world["start"]
+	var p6b_p: Dictionary = GameState.player
+	p6b_p["owned"] = {"tossglove": true}
+	BuildResolver.resolve(p6b_p)
+	p6b_p["x"] = 80.0
+	p6b_p["y"] = 88.0
+	p6b_p["aimAngle"] = 0.0
+	p6b_p["bombs"] = 3
+	var p6b_land := PickupSystem.bomb_landing_point(p6b_p)
+	var p6b_throw_ok: bool = p6b_land.x > float(p6b_p["x"]) + 20.0 and p6b_land.x <= float(p6b_p["x"]) + Config.BOMB_THROW_DIST + 0.01 and absf(p6b_land.y - float(p6b_p["y"])) < 0.01
+	GameState.bombs.clear()
+	PickupSystem.place_bomb(p6b_p)
+	p6b_throw_ok = p6b_throw_ok and GameState.bombs.size() == 1 and is_equal_approx(float(GameState.bombs[0]["x"]), p6b_land.x) and int(p6b_p["bombs"]) == 2
+	p6b_p["bombs"] = 1
+	p6b_p["y"] = DungeonGenerator.room_h(GameState.room) - 30.0
+	p6b_p["aimAngle"] = PI * 0.5
+	var p6b_land_wall := PickupSystem.bomb_landing_point(p6b_p)
+	p6b_throw_ok = p6b_throw_ok and p6b_land_wall.y <= DungeonGenerator.room_h(GameState.room) - Config.TILE and p6b_land_wall.y >= float(p6b_p["y"])
+	GameState.new_run("duoduo", 9921, {})
+	GameState.room = GameState.world["start"]
+	var p6b_p0: Dictionary = GameState.player
+	p6b_p0["x"] = 64.0
+	p6b_p0["y"] = 64.0
+	p6b_p0["aimAngle"] = 0.0
+	p6b_p0["bombs"] = 1
+	GameState.bombs.clear()
+	PickupSystem.place_bomb(p6b_p0)
+	p6b_throw_ok = p6b_throw_ok and GameState.bombs.size() == 1 and is_equal_approx(float(GameState.bombs[0]["x"]), 64.0) and is_equal_approx(float(GameState.bombs[0]["y"]), 64.0)
+	_ok("P6-BOMB-01", p6b_throw_ok, "抛投手套：落点=实际放置（<=84px，撞墙停止）；无手套仍放脚下")
+
+	# P6-BOMB-02：矿工帽 / 热熔粉 / 炸弹开箱直接获得道具
+	GameState.new_run("duoduo", 9922, {})
+	GameState.room = GameState.world["start"]
+	var p6b_p2: Dictionary = GameState.player
+	p6b_p2["owned"] = {"minerhelmet": true, "thermite": true}
+	BuildResolver.resolve(p6b_p2)
+	var p6b_room2: Dictionary = GameState.room
+	p6b_p2["x"] = 100.0
+	p6b_p2["y"] = 90.0
+	p6b_p2["invincible"] = 1.0
+	for p6b_rc in [[5, 3], [5, 4], [5, 5], [6, 3], [5, 6], [6, 4], [4, 4], [4, 5], [5, 2], [6, 2]]:
+		p6b_room2["grid"][int(p6b_rc[0])][int(p6b_rc[1])] = Config.G_ROCK
+	p6b_room2["grid"][6][5] = Config.G_MUD
+	p6b_room2["grid"][7][3] = Config.G_ICE
+	p6b_room2["grid"][7][4] = Config.G_LAVA
+	GameState.chests = [{"id": 992201, "x": 105.0, "y": 90.0, "open": false, "locked": true, "item": Items.by_id("dmg"), "room": p6b_room2}]
+	GameState.pickups.clear()
+	GameState.draws.clear()
+	GameState.tears.clear()
+	GameState.enemies = []
+	GameState.bombs = [{"id": 992202, "x": 100.0, "y": 90.0, "t": 0.0, "room": p6b_room2, "blasted": false}]
+	Combat.explode_bomb(GameState.bombs[0])
+	var p6b_rock_ok: bool = int(p6b_room2["grid"][5][3]) == Config.G_FLOOR and int(p6b_room2["grid"][5][4]) == Config.G_FLOOR and int(p6b_room2["grid"][4][4]) == Config.G_FLOOR
+	var p6b_hazard_ok: bool = int(p6b_room2["grid"][5][6]) == Config.G_FLOOR and int(p6b_room2["grid"][6][4]) == Config.G_FLOOR and int(p6b_room2["grid"][6][5]) == Config.G_FLOOR and int(p6b_room2["grid"][7][3]) == Config.G_FLOOR and int(p6b_room2["grid"][7][4]) == Config.G_FLOOR
+	var p6b_chest_ok: bool = bool(GameState.chests[0]["open"]) and (p6b_p2["owned"] as Dictionary).has("dmg")
+	var p6b_drop_n: int = GameState.pickups.size() + GameState.draws.size()
+	var p6b_miner_ok: bool = p6b_drop_n > 0
+	var p6b_ember_ok: bool = is_equal_approx(float(p6b_p2.get("emberT", 0.0)), Config.BOMB_BURN_TIME) and is_equal_approx(float(p6b_p2.get("emberX", 0.0)), 100.0)
+	var p6b_be: Dictionary = EnemySystem.make_enemy("piglet", 110.0, 100.0)
+	p6b_be["id"] = 992203
+	p6b_be["hp"] = 100.0
+	p6b_be["maxHp"] = 100.0
+	GameState.enemies = [p6b_be]
+	PlayerSystem._tick_bomb_ember(p6b_p2, 0.25)
+	p6b_ember_ok = p6b_ember_ok and float(p6b_be["hp"]) < 100.0 and float(p6b_be.get("slow", 0.0)) > 0.0
+	_ok("P6-BOMB-02", p6b_rock_ok and p6b_hazard_ok and p6b_chest_ok and p6b_miner_ok and p6b_ember_ok,
+		"炸弹清岩/热熔粉固化泥冰熔岩→地板；矿工帽掉落 %d 件资源；炸弹开箱直接获得道具；余烬区造成伤害+减速" % p6b_drop_n)
+
+	# P6-BOMB-03：震荡引信（眩晕/打断/破盾）与集束雷管（破片/连锁）
+	GameState.new_run("duoduo", 9923, {})
+	GameState.room = GameState.world["start"]
+	var p6b_p3: Dictionary = GameState.player
+	p6b_p3["owned"] = {"shockfuse": true, "clusterfuse": true}
+	BuildResolver.resolve(p6b_p3)
+	p6b_p3["x"] = 76.0
+	p6b_p3["y"] = 56.0
+	p6b_p3["invincible"] = 1.0
+	var p6b_room3: Dictionary = GameState.room
+	var p6b_e3: Dictionary = EnemySystem.make_enemy("golem", 92.0, 56.0)
+	p6b_e3["id"] = 992301
+	p6b_e3["hp"] = 200.0
+	p6b_e3["maxHp"] = 200.0
+	p6b_e3["ward"] = 2
+	p6b_e3["state"] = "slam_wind"
+	p6b_e3["stateT"] = 0.5
+	p6b_e3["telegraph"] = true
+	p6b_e3["telegraphKind"] = "circle"
+	GameState.enemies = [p6b_e3]
+	GameState.tears.clear()
+	GameState.bombs.clear()
+	var p6b_b3a := {"id": 992302, "x": 76.0, "y": 56.0, "t": 0.0, "room": p6b_room3, "blasted": false}
+	var p6b_b3b := {"id": 992303, "x": 92.0, "y": 56.0, "t": 1.0, "room": p6b_room3, "blasted": false}
+	GameState.bombs = [p6b_b3a, p6b_b3b]
+	Combat.explode_bomb(p6b_b3a)
+	var p6b_shock_ok: bool = float(p6b_e3.get("stunT", 0.0)) >= Config.BOMB_STUN_TIME - 0.01 and int(p6b_e3["ward"]) == 0 and String(p6b_e3["state"]) == "idle" and not bool(p6b_e3["telegraph"])
+	p6b_e3["cd"] = 0.0
+	GameState.bullets.clear()
+	EnemySystem.update(0.1)
+	p6b_shock_ok = p6b_shock_ok and float(p6b_e3["stunT"]) > 0.0 and String(p6b_e3["state"]) == "idle" and GameState.bullets.is_empty()
+	var p6b_cluster_ok: bool = GameState.tears.size() >= 6 and float(p6b_b3b["t"]) <= 0.08
+	_ok("P6-BOMB-03", p6b_shock_ok and p6b_cluster_ok,
+		"震荡引信：眩晕1.2s/打断砸地预警/清空2层护盾且眩晕期间不行动；集束雷管：6破片泪弹+连锁引爆邻近炸弹")
 
 	# P6：门洞通行走廊（偏移门中心也能通过；锁门时不生效）
 	GameState.new_run("duoduo", 9906, {})

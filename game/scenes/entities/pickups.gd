@@ -1,14 +1,52 @@
 class_name PickupSystem
 ## 拾取物、宝箱、商店（3 格）、恶魔交易、炸弹与出口的交互和结算（P3-S 半心模型）。
 
+## 抛投手套：预测炸弹落点（纯函数，无随机；未拥有手套返回玩家脚下）。
+static func bomb_landing_point(p: Dictionary) -> Vector2:
+	var px := float(p.get("x", 0.0))
+	var py := float(p.get("y", 0.0))
+	if not (p.get("owned", {}) as Dictionary).has("tossglove"):
+		return Vector2(px, py)
+	var room: Dictionary = GameState.room
+	if room.is_empty():
+		return Vector2(px, py)
+	var ang := float(p.get("aimAngle", -PI * 0.5))
+	var dx := cos(ang)
+	var dy := sin(ang)
+	var rw := DungeonGenerator.room_w(room)
+	var rh := DungeonGenerator.room_h(room)
+	var last := Vector2(px, py)
+	var d := 3.0
+	while d <= Config.BOMB_THROW_DIST + 0.001:
+		var nx := px + dx * d
+		var ny := py + dy * d
+		if nx < Config.INSET * 0.5 or ny < Config.INSET * 0.5 or nx > rw - Config.INSET * 0.5 or ny > rh - Config.INSET * 0.5:
+			break
+		if DungeonGenerator.point_hits_solid(room, nx, ny, false, false):
+			break
+		last = Vector2(nx, ny)
+		d += 3.0
+	return last
+
 static func place_bomb(p: Dictionary) -> void:
 	if int(p["bombs"]) <= 0:
 		return
 	p["bombs"] = int(p["bombs"]) - 1
+	var bx := float(p.get("x", 0.0))
+	var by := float(p.get("y", 0.0))
+	var thrown := false
+	if (p.get("owned", {}) as Dictionary).has("tossglove"):
+		var land := bomb_landing_point(p)
+		if land.x != bx or land.y != by:
+			bx = land.x
+			by = land.y
+			thrown = true
 	GameState.bombs.append({
-		"id": GameState.next_id(), "x": p["x"], "y": p["y"], "t": Config.BOMB_FUSE,
+		"id": GameState.next_id(), "x": bx, "y": by, "t": Config.BOMB_FUSE,
 		"room": GameState.room, "blasted": false,
 	})
+	if thrown:
+		Effects.ring_wave(bx, by, Color(1.0, 0.82, 0.46))
 	AudioDirector.charge_up()
 
 static func update_bombs(dt: float) -> void:

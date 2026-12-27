@@ -302,17 +302,29 @@ static func _combat_candidates(rooms: Dictionary, protected: Dictionary, main_pa
 	return out
 
 static func _secret_candidate_record(rooms: Dictionary, anchors: Array, sec: Dictionary, skey: String) -> Dictionary:
-	var from_key := String(anchors[0])
-	var ar: Dictionary = rooms[from_key]
-	var dname := _dir_between(ar, sec)
-	var from_cell: Vector2i = door_cell(ar, dname)
-	var back := String(OPPOSITE[dname])
-	var to_cell: Vector2i = door_cell(sec, back)
+	# P6.2：隐藏房初始不连通任何门；为每个锚点记录可炸开的裂纹门格（entries）。
+	var entries: Array = []
+	for raw_ak in anchors:
+		var ak := String(raw_ak)
+		if not rooms.has(ak):
+			continue
+		var ar: Dictionary = rooms[ak]
+		var dname := _dir_between(ar, sec)
+		if dname.is_empty():
+			continue
+		var from_cell: Vector2i = door_cell(ar, dname)
+		var back := String(OPPOSITE[dname])
+		var to_cell: Vector2i = door_cell(sec, back)
+		entries.append({
+			"from": ak, "dir": dname, "fromCell": [from_cell.x, from_cell.y],
+			"toDir": back, "toCell": [to_cell.x, to_cell.y],
+		})
+	var first: Dictionary = entries[0] if not entries.is_empty() else {}
 	return {
-		"from": from_key, "to": skey, "dir": dname,
-		"fromCell": [from_cell.x, from_cell.y],
-		"toDir": back, "toCell": [to_cell.x, to_cell.y],
-		"anchors": anchors.duplicate(),
+		"from": String(first.get("from", anchors[0] if not anchors.is_empty() else "")), "to": skey,
+		"dir": String(first.get("dir", "")), "fromCell": first.get("fromCell", []),
+		"toDir": String(first.get("toDir", "")), "toCell": first.get("toCell", []),
+		"anchors": anchors.duplicate(), "entries": entries,
 	}
 
 static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
@@ -365,12 +377,9 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 			var sec: Dictionary = make_room(sp.x, sp.y, "secret")
 			sec["hiddenFromMap"] = true
 			rooms[sk] = sec
-			for ak in anchors:
-				_link_rooms(rooms, rooms[ak], sec, _dir_between(rooms[ak], sec))
+			# P6.2：真隐藏房——初始保持墙体（不 _link_rooms），必须炸弹命中锚点门格裂纹才开门。
 			var bi := _select_boss(rooms, start, anchors, sk)
 			if bi.is_empty():
-				for ak in anchors:
-					_unlink_rooms(rooms[ak], sec, _dir_between(rooms[ak], sec))
 				rooms.erase(sk)
 				continue
 			secret_key = sk
@@ -394,9 +403,9 @@ static func gen_floor(floor_n: int, curse: Dictionary) -> Dictionary:
 			var sec3: Dictionary = make_room(np3.x, np3.y, "secret")
 			sec3["hiddenFromMap"] = true
 			rooms[sk3] = sec3
-			_link_rooms(rooms, rr, sec3, fd)
 			secret_key = sk3
 			secret_anchors = [rk]
+			secret_candidate = _secret_candidate_record(rooms, secret_anchors, sec3, sk3)
 			break
 		boss_info = _select_boss(rooms, start, secret_anchors, secret_key)
 		if boss_info.is_empty():
@@ -662,13 +671,14 @@ static func point_hits_solid(room: Dictionary, wx: float, wy: float, fly: bool =
 	return false
 
 ## 炸弹清岩：仅把爆炸半径内的 G_ROCK 变成 G_FLOOR，不伤墙/门/其他实体。
-static func clear_rocks(room: Dictionary, bx: float, by: float, radius: float) -> int:
+## 返回被清除岩石的中心坐标数组（矿工帽资源掉落用；顺序固定：列升序、行升序）。
+static func clear_rocks_at(room: Dictionary, bx: float, by: float, radius: float) -> Array:
 	var grid: Array = room.get("grid", [])
 	if grid.is_empty():
-		return 0
+		return []
 	var cols := room_cols(room)
 	var rows := room_rows(room)
-	var cleared := 0
+	var out: Array = []
 	for c in range(1, cols - 1):
 		for r in range(1, rows - 1):
 			if int(grid[c][r]) != Config.G_ROCK:
@@ -677,8 +687,31 @@ static func clear_rocks(room: Dictionary, bx: float, by: float, radius: float) -
 			var dy := (float(r) + 0.5) * Config.TILE - by
 			if dx * dx + dy * dy <= radius * radius:
 				grid[c][r] = Config.G_FLOOR
-				cleared += 1
-	return cleared
+				out.append(Vector2((float(c) + 0.5) * Config.TILE, (float(r) + 0.5) * Config.TILE))
+	return out
+
+static func clear_rocks(room: Dictionary, bx: float, by: float, radius: float) -> int:
+	return clear_rocks_at(room, bx, by, radius).size()
+
+## 热熔粉：把爆炸范围内泥沼/冰面/熔岩变为普通地板，返回转换格数。
+static func convert_hazards_at(room: Dictionary, bx: float, by: float, radius: float) -> int:
+	var grid: Array = room.get("grid", [])
+	if grid.is_empty():
+		return 0
+	var cols := room_cols(room)
+	var rows := room_rows(room)
+	var changed := 0
+	for c in range(1, cols - 1):
+		for r in range(1, rows - 1):
+			var t := int(grid[c][r])
+			if t != Config.G_MUD and t != Config.G_ICE and t != Config.G_LAVA:
+				continue
+			var dx := (float(c) + 0.5) * Config.TILE - bx
+			var dy := (float(r) + 0.5) * Config.TILE - by
+			if dx * dx + dy * dy <= radius * radius:
+				grid[c][r] = Config.G_FLOOR
+				changed += 1
+	return changed
 
 ## 隐藏门爆破：只有候选 from 房内的炸弹命中 fromCell 半径时才打通，且双向门/网格/隐藏状态一起更新。
 static func open_secret_if_bomb(room: Dictionary, bx: float, by: float) -> bool:
@@ -687,29 +720,51 @@ static func open_secret_if_bomb(room: Dictionary, bx: float, by: float) -> bool:
 		return false
 	if bool(GameState.world.get("secretOpened", false)):
 		return false
-	if key(int(room.get("gx", 0)), int(room.get("gy", 0))) != String(cand.get("from", "")):
-		return false
-	var fc: Array = cand.get("fromCell", [])
-	if fc.size() < 2:
-		return false
-	var cx := (float(fc[0]) + 0.5) * Config.TILE
-	var cy := (float(fc[1]) + 0.5) * Config.TILE
-	if Vector2(bx - cx, by - cy).length() > Config.BOMB_RADIUS:
+	var entries: Array = cand.get("entries", [])
+	if entries.is_empty():
+		entries = [{
+			"from": cand.get("from", ""), "dir": cand.get("dir", ""),
+			"fromCell": cand.get("fromCell", []), "toDir": cand.get("toDir", ""), "toCell": cand.get("toCell", []),
+		}]
+	var here := key(int(room.get("gx", 0)), int(room.get("gy", 0)))
+	var hit_entry: Dictionary = {}
+	for raw_e in entries:
+		var e: Dictionary = raw_e
+		if String(e.get("from", "")) != here:
+			continue
+		var fc: Array = e.get("fromCell", [])
+		if fc.size() < 2:
+			continue
+		var cx := (float(fc[0]) + 0.5) * Config.TILE
+		var cy := (float(fc[1]) + 0.5) * Config.TILE
+		if Vector2(bx - cx, by - cy).length() <= Config.BOMB_RADIUS:
+			hit_entry = e
+			break
+	if hit_entry.is_empty():
 		return false
 	var rooms: Dictionary = GameState.world.get("rooms", {})
 	var to_room: Dictionary = rooms.get(String(cand.get("to", "")), {})
 	if to_room.is_empty():
 		return false
-	var dir := String(cand.get("dir", ""))
-	var to_dir := String(cand.get("toDir", ""))
-	if dir.is_empty() or to_dir.is_empty():
+	var opened_any := false
+	for raw_e2 in entries:
+		var e2: Dictionary = raw_e2
+		var from_room: Dictionary = rooms.get(String(e2.get("from", "")), {})
+		var d1 := String(e2.get("dir", ""))
+		var d2 := String(e2.get("toDir", ""))
+		if from_room.is_empty() or d1.is_empty() or d2.is_empty():
+			continue
+		from_room["doors"][d1] = true
+		to_room["doors"][d2] = true
+		var fc2: Array = e2.get("fromCell", [])
+		if fc2.size() >= 2:
+			from_room["grid"][int(fc2[0])][int(fc2[1])] = Config.G_DOOR_OPEN
+		var tc2: Array = e2.get("toCell", [])
+		if tc2.size() >= 2:
+			to_room["grid"][int(tc2[0])][int(tc2[1])] = Config.G_DOOR_OPEN
+		opened_any = true
+	if not opened_any:
 		return false
-	room["doors"][dir] = true
-	to_room["doors"][to_dir] = true
-	room["grid"][int(fc[0])][int(fc[1])] = Config.G_DOOR_OPEN
-	var tc: Array = cand.get("toCell", [])
-	if tc.size() >= 2:
-		to_room["grid"][int(tc[0])][int(tc[1])] = Config.G_DOOR_OPEN
 	to_room["hiddenFromMap"] = false
 	GameState.world["secretOpened"] = true
 	return true

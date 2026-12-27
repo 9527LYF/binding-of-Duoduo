@@ -91,6 +91,30 @@ static func build(world: Dictionary, current_room: Dictionary) -> Dictionary:
 			if bool(nb.get("hiddenFromMap", false)):
 				continue
 			state[nk] = false
+	# P6.2 真隐藏房：未爆破时，已完成的相邻锚点旁显示裂纹线索（crack），仍不可进入。
+	var clue: Dictionary = {}
+	if not bool(world.get("secretOpened", false)):
+		var cand: Dictionary = world.get("secretCandidate", {})
+		var anchor_whitelist: Dictionary = {}
+		for raw_a in (cand.get("anchors", []) as Array):
+			anchor_whitelist[String(raw_a)] = true
+		for ak in anchors:
+			var aks := String(ak)
+			if not anchor_whitelist.is_empty() and not anchor_whitelist.has(aks):
+				continue
+			var ar: Dictionary = rooms[aks]
+			for d in DIR_ORDER:
+				var dv: Vector2i = DIRS[d]
+				var np2 := Vector2i(int(ar.get("gx", 0)) + dv.x, int(ar.get("gy", 0)) + dv.y)
+				var nk2 := key(np2.x, np2.y)
+				if not rooms.has(nk2) or state.has(nk2) or clue.has(nk2):
+					continue
+				var nb2: Dictionary = rooms[nk2]
+				if String(nb2.get("type", "")) != "secret":
+					continue
+				if not bool(nb2.get("hiddenFromMap", false)):
+					continue
+				clue[nk2] = true
 	var cur_x := int(current_room.get("gx", 0))
 	var cur_y := int(current_room.get("gy", 0))
 	var has_cur := not current_room.is_empty()
@@ -102,7 +126,8 @@ static func build(world: Dictionary, current_room: Dictionary) -> Dictionary:
 	var visited_n := 0
 	for rk in rooms.keys():
 		var sk := String(rk)
-		if not state.has(sk):
+		var is_clue := clue.has(sk)
+		if not state.has(sk) and not is_clue:
 			continue
 		var r2: Dictionary = rooms[rk]
 		var gx := int(r2.get("gx", 0))
@@ -111,13 +136,13 @@ static func build(world: Dictionary, current_room: Dictionary) -> Dictionary:
 		max_x = maxi(max_x, gx)
 		min_y = mini(min_y, gy)
 		max_y = maxi(max_y, gy)
-		var vis := bool(state[sk])
+		var vis := bool(state.get(sk, false))
 		if vis:
 			visited_n += 1
 		cells.append({
-			"key": sk, "room": r2, "visited": vis, "outline": not vis,
+			"key": sk, "room": r2, "visited": vis, "outline": not vis, "clue": is_clue,
 			"current": has_cur and gx == cur_x and gy == cur_y,
-			"icon": icon_for(r2), "gx": gx, "gy": gy,
+			"icon": ("crack" if is_clue else icon_for(r2)), "gx": gx, "gy": gy,
 		})
 	cells.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if bool(a["visited"]) != bool(b["visited"]):
