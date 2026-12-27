@@ -640,7 +640,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - 敌人逐层成长 + 第 3 章伤害 +半格 + 深层加强；角色/怒气/聚宝盆重做；商店 5 金币刷新；HUD 左侧属性与天使/恶魔概率面板；暂停属性面板与机制手册；标题/选角/图鉴信息透明；测试模式不再写入档案/历史/解锁；交易房 toast 修正；新锁定道具 3 件与 8 条解锁提示。
 - **P6.1 试玩反馈修复（0.8.1）**：取消连击/评级/连击奖励（HUD 连击改为房间计数，快照移除 combo 字段）；全部本局池道具获得后 32 件数值型被动可重复抽取并叠加（`itemStacks`；特殊/主动/唯一不叠加；无候选才余烬）；门洞 36px 通行走廊（不再需要 1px 对齐，修复反复卡门）；满心提示每次靠近只提示一次；小地图普通战斗房改怪物头像并扩展暂停图例（15 项，含天使/恶魔、战斗/已清）；牺牲房靠近祭坛显示献祭档位/生命不足/枯竭提示。
 
-### 19.2 本轮实测（P6.1，干净工作区 `cfa16ee`）
+### 19.2 本轮实测（P6.1，干净工作区 `a5ba5e1`）
 
 | 项 | 结果 |
 |---|---|
@@ -650,7 +650,7 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | `npm run test:smoke` | **PASS**（80 道具/36 协同/6 套装） |
 | `example-replay-v6.json` | 重录并回放 **PASS**（`ruleset-p6-2/content-p6-2`，final `326ac8c9416686a51d448fb326c228685f4a790ea623b04b2c2796b18a1bb643`，6 checkpoints） |
 | `npm run qa:sprites` / `qa:hero-art` | **PASS**：338 张（基线/HD/2× 各 338），0/338 超 32 色，角色 12 帧/敌人 6 帧 27 组；hero-art 96/96 |
-| `npm run build:web` / `build:web:qa` | **PASS**（生产 45,645,902 B / `87e6a4d1…`；QA 45,645,906 B / `ded0ecbb…`） |
+| `npm run build:web` / `build:web:qa` | **PASS**（生产 45,646,926 B / `486b2405…`；QA 45,646,930 B / `ff3be998…`） |
 | `npm run qa:bridge` | **13/13 PASS**（`0.8.1/ruleset-p6-2/content-p6-2/digest-v6/snapshot-v6`） |
 | `npm run test:e2e` | **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`） |
 | `npm run test:p3-balance` | 12 局 0 错误：0 通关 / 5 死亡 / 7 超时（GreedyBot） |
@@ -662,3 +662,9 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - **未执行**：正式真人试玩计划（`docs/qa/playtest-plan.md` 仍为计划/模板；本轮仅收到一轮试玩反馈并完成 P6.1 修复）、实体手机真机。
 - Bot 为确定性规则代理，不代表人类通关率/难度/手感；P6/P6.1 数值为代码推算 + Bot/属性测试结果，需真人反馈继续调。
 - 未纳入项（基础闪避、敌人寻路、标签式协同、新角色/真结局/每日榜）见 `docs/p6-gameplay-improvement-plan.md`。
+
+### 19.4 显示热修（`a5ba5e1`，0.8.1）
+
+- HUD 左侧/暂停构筑页“伤害/单发伤害”此前只显示 `p.damage`（道具固定加伤）；魂棱镜、守财奴、血怒、狂暴（辣椒酱）、暴食/套装倍率与暴击都不在该数字内，导致玩家看到“从 1.7 加到 2.0 后不再涨”。现改为 `ProjectileSystem.tear_damage_preview(p)` 实时计算同一发泪弹的实际伤害（未计暴击；暴击率×倍率仍单列）；`fire_tear` 复用该计算公式，回放摘要不变（`326ac8c9…`）。
+- 魂棱镜描述由“最多 +24%”改为“最多计 6 颗整心”（可叠加层数提高每颗 +4% 加成，实际可超过 24%）。
+- 该热修复重跑：unit 107/107、guards 140/140、example replay PASS（摘要不变）、smoke PASS、Web 两套干净构建（`a5ba5e1`：生产 45,646,926 B / `486b2405…`；QA 45,646,930 B / `ff3be998…`）、`qa:bridge` 13/13。**未重跑** E2E（仍为 `cfa16ee` 的 18/18）与其余浏览器附加脚本。

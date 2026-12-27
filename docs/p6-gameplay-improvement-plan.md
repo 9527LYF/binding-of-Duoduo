@@ -70,7 +70,7 @@
 | E3 | `npm run test:prop`：**PASS**（500 种子 × 6 层 = 3000 层 0 违反；fast-check 500 runs） | [x] |
 | E4 | `npm run test:smoke`：**PASS**（80 道具/36 协同/6 套装）；`example-replay-v6.json` 重录并回放 **PASS**（final `326ac8c9…`） | [x] |
 | E5 | `npm run test:p3-balance`：12 局 0 错误（0 通关/5 死亡/7 超时）；`npm run test:p3-sweep`：29 局 0 错误（0 通关/12 死亡/17 超时）；Bot 只是规则代理，不代表人类难度 | [x] |
-| E6 | `npm run build:web` / `build:web:qa`：干净工作区 `cfa16ee` 构建成功（生产 45,645,902 B / `87e6a4d1…`；QA 45,645,906 B / `ded0ecbb…`）；`qa:bridge` **13/13 PASS**；`test:e2e` **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`） | [x] |
+| E6 | `npm run build:web` / `build:web:qa`：干净工作区 `a5ba5e1` 构建成功（生产 45,646,926 B / `486b2405…`；QA 45,646,930 B / `ff3be998…`）；`qa:bridge` **13/13 PASS**；`test:e2e` **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`） | [x] |
 | E7 | 文档收口：README、architecture/determinism、item-catalog、quality-report/HANDOFF 更新版本与限制；每个工作包推送 `origin/main` | [x] |
 
 ## 工作包 F：P6.1 试玩反馈修复（0.8.1 / `ruleset-p6-2` / `content-p6-2`）
@@ -86,6 +86,7 @@
 | F5 | **小地图图标**：普通战斗房（未探明轮廓/进行中）改用怪物头像 `battle` 图标，与隐藏房 `?` 区分；已清战斗仍为对勾；暂停图例扩为 15 项（含天使/恶魔、战斗/已清） | [x] |
 | F6 | **牺牲房靠近提示**：靠近中央祭坛（46px 内）显示 `E 献祭 · -半格生命（档位/4）`、生命不足或“祭坛已枯竭”提示条 | [x] |
 | F7 | 版本/回放/测试：`0.8.1 / ruleset-p6-2 / content-p6-2`；示例回放重录（final `326ac8c9…`）；守卫 140/140、runtime 134/134（unit 107）、prop PASS、smoke PASS、Web 两套构建 `cfa16ee`、Bridge 13/13、E2E 18/18、balance/sweep 重跑 0 错误 | [x] |
+| F8 | 显示热修（`a5ba5e1`）：HUD/暂停“伤害/单发伤害”改用 `ProjectileSystem.tear_damage_preview` 实时计算（含魂棱镜/守财奴/血怒/狂暴/暴食/套装，未计暴击），修复“伤害加到 2.00 就不涨”的观感；魂棱镜描述改为最多计 6 颗整心；回放摘要不变（`326ac8c9…`），重跑 unit/guards/replay/smoke 与 Web 构建/Bridge | [x] |
 
 ## 未纳入本轮 / 后续候选（如实记录）
 
