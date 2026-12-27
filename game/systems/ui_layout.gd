@@ -83,6 +83,10 @@ static func archive_enemy_slot_at(pos: Vector2) -> int:
 static func archive_ending_rect(i: int) -> Rect2:
 	return Rect2(116.0 + float(i) * 242.0, 432.0, 236.0, 44.0)
 
+# ---------------- 暂停 / 构筑 ----------------
+const PAUSE_PAGES := 3
+const PAUSE_ITEMS_PER_PAGE := 8
+
 # ---------------- 设置 ----------------
 const SETTINGS_ROW_COUNT := 8
 

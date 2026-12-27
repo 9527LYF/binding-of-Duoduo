@@ -898,6 +898,9 @@ func _draw_pause() -> void:
 	if GameState.pausePage == 1:
 		_draw_pause_build()
 		return
+	if GameState.pausePage == 2:
+		_draw_pause_manual()
+		return
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.02, 0.02, 0.04, 0.72))
 	_panel_frame(Rect2(260, 112, 440, 368), Color(0.62, 0.47, 0.30, 0.78),
 		Color(0.045, 0.042, 0.075, 0.94))
@@ -926,7 +929,26 @@ func _draw_pause() -> void:
 	draw_rect(Rect2(300, 344, 360, 1), Color(0.62, 0.47, 0.30, 0.35))
 	_txt("小地图图例", 480, 352, 1.2, Color(0.82, 0.86, 0.94), true)
 	_draw_minimap_legend(288, 372)
-	_txt("Tab 构筑/物品 · 6 设置 · 空格 主动 · E 交互", 480, 456, 1.05, Color(1.0, 0.84, 0.42), true)
+	_txt("Tab 构筑/手册 · 6 设置 · 空格 主动 · E 交互", 480, 456, 1.05, Color(1.0, 0.84, 0.42), true)
+
+func _stat_rows() -> Array:
+	var p: Dictionary = GameState.player
+	var dmg := float(p.get("damage", 1.0))
+	var shots := maxi(1, int(p.get("multishot", 1)))
+	var cd := maxf(0.08, float(p.get("fireCd", 0.42)))
+	var dps := dmg * float(shots) / cd
+	var crit := float(p.get("critChance", 0.0))
+	var crit_mul := float(p.get("critMul", 2.0))
+	var luck := float(p.get("luck", 0.0))
+	var disc := Economy.shop_discount(luck, BuildResolver.price_coupon(p))
+	var soul_cap_h := Economy.soul_cap(p)
+	return [
+		["单发伤害", "%.2f" % dmg, "每秒伤害", "%.1f" % dps, "射击间隔", "%.2fs" % cd, "多重射击", "%d" % shots],
+		["移动速度", "%d" % int(p.get("moveSpeed", 0.0)), "射程", "%.2f" % float(p.get("range", 0.5)),
+			"弹速", "%d" % int(p.get("shotSpeed", 0.0)), "暴击", "%.0f%%×%.1f" % [crit * 100.0, crit_mul]],
+		["幸运", "%.1f" % luck, "商店折扣", "%.0f%%" % (disc * 100.0), "魂心上限", "%.1f 颗" % (float(soul_cap_h) * 0.5),
+			"魂心", "%d/%d 半格" % [int(p.get("soulHp", 0)), soul_cap_h]],
+	]
 
 func _draw_pause_build() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.02, 0.02, 0.04, 0.80))
@@ -934,43 +956,56 @@ func _draw_pause_build() -> void:
 		Color(0.04, 0.038, 0.068, 0.96))
 	_outline("构筑 / 物品栏", 480, 34, 2.4, Color(1, 0.84, 0.42), true)
 	var defs := _hud_owned_defs()
-	var per_page := 9
+	var per_page := UiLayout.PAUSE_ITEMS_PER_PAGE
 	var pages := maxi(1, int(ceil(float(defs.size()) / float(per_page))))
 	var page := clampi(GameState.pauseItemPage, 0, pages - 1)
 	_txt("道具 %d · 协同 %d/%d · 套装 %d/%d · 第 %d/%d 页" % [
 		defs.size(), Depth.synergy_count(), Synergies.DEFS.size(),
 		Sets.count(GameState.player), Sets.DEFS.size(), page + 1, pages],
-		480, 68, 1.15, Color(0.86, 0.9, 1.0), true)
-	var x0 := 92.0
-	var y0 := 88.0
-	var cw := 250.0
+		480, 66, 1.15, Color(0.86, 0.9, 1.0), true)
+	var x0 := 82.0
+	var y0 := 82.0
+	var cw := 190.0
 	var chh := 84.0
 	for slot in range(per_page):
 		var idx := page * per_page + slot
 		if idx >= defs.size():
 			break
 		var def: Dictionary = defs[idx]
-		var col := slot % 3
-		var row := int(slot / 3)
-		var cx := x0 + float(col) * (cw + 10.0)
+		var col := slot % 4
+		var row := int(slot / 4)
+		var cx := x0 + float(col) * (cw + 8.0)
 		var cy := y0 + float(row) * (chh + 6.0)
 		draw_rect(Rect2(cx, cy, cw, chh), Color(0.07, 0.065, 0.11, 0.92))
 		draw_rect(Rect2(cx, cy, cw, chh), Color(0.62, 0.47, 0.30, 0.42), false, 1.0)
 		var iid := String(def.get("id", ""))
-		_draw_item_icon(iid, cx + 8.0, cy + 8.0, 28.0)
-		_txt(String(def.get("cn", iid)), cx + 42.0, cy + 8.0, 1.1, Color(1.0, 0.92, 0.72))
+		_draw_item_icon(iid, cx + 7.0, cy + 7.0, 26.0)
+		_txt(String(def.get("cn", iid)), cx + 38.0, cy + 7.0, 1.0, Color(1.0, 0.92, 0.72))
 		var kind := String(def.get("kind", "passive"))
 		var kind_cn := "被动" if kind == "passive" else ("主动" if kind == "active" else "道具")
 		if String(def.get("set", "")) != "":
 			kind_cn += " · 套装件"
-		_txt(kind_cn, cx + 42.0, cy + 23.0, 0.85, Color(0.62, 0.72, 0.9))
-		var lines := _wrap_text(String(def.get("desc", "")), 0.85, cw - 20.0)
-		var ly := cy + 42.0
+		_txt(kind_cn, cx + 38.0, cy + 21.0, 0.78, Color(0.62, 0.72, 0.9))
+		var lines := _wrap_text(String(def.get("desc", "")), 0.78, cw - 16.0)
+		var ly := cy + 38.0
 		for li in range(mini(lines.size(), 3)):
-			_txt(String(lines[li]), cx + 10.0, ly, 0.85, Color(0.84, 0.86, 0.94))
+			_txt(String(lines[li]), cx + 8.0, ly, 0.78, Color(0.84, 0.86, 0.94))
 			ly += 13.0
 	if defs.is_empty():
-		_txt("尚未获得任何道具", 480, 190, 1.6, Color(0.65, 0.68, 0.8), true)
+		_txt("尚未获得任何道具", 480, 170, 1.4, Color(0.65, 0.68, 0.8), true)
+	# 属性面板
+	var box := Rect2(78, 262, 788, 88)
+	draw_rect(box, Color(0.055, 0.05, 0.088, 0.92))
+	draw_rect(box, Color(0.62, 0.47, 0.30, 0.35), false, 1.0)
+	_txt("角色属性", 88, 268, 0.9, Color(1.0, 0.84, 0.42))
+	var rows := _stat_rows()
+	for ri in range(rows.size()):
+		var row: Array = rows[ri]
+		for ci in range(4):
+			var tx := 88.0 + float(ci) * 194.0
+			var ty := 286.0 + float(ri) * 18.0
+			_txt(String(row[ci * 2]), tx, ty, 0.78, Color(0.68, 0.74, 0.9))
+			_txt(String(row[ci * 2 + 1]), tx + 68.0, ty, 0.84, Color(0.95, 0.95, 1.0))
 	# 协同列表
 	var syn_names: Array = []
 	var syn: Dictionary = GameState.player.get("synergies", {})
@@ -979,20 +1014,62 @@ func _draw_pause_build() -> void:
 		if not sd.is_empty():
 			syn_names.append(String(sd.get("cn", k)))
 	syn_names.sort()
-	draw_rect(Rect2(92, 372, 776, 1), Color(0.62, 0.47, 0.30, 0.35))
+	draw_rect(Rect2(92, 356, 776, 1), Color(0.62, 0.47, 0.30, 0.35))
 	var syn_line := "协同：无" if syn_names.is_empty() else "协同：" + " ｜ ".join(syn_names)
-	var syn_lines := _wrap_text(syn_line, 0.9, 760.0)
+	var syn_lines := _wrap_text(syn_line, 0.86, 760.0)
 	for i in range(mini(syn_lines.size(), 2)):
-		_txt(String(syn_lines[i]), 100, 380 + i * 13, 0.9, Color(0.95, 0.85, 0.62))
+		_txt(String(syn_lines[i]), 100, 364 + i * 13, 0.86, Color(0.95, 0.85, 0.62))
 	# 套装进度
 	var set_parts: Array = []
 	for sp in Sets.progress(GameState.player):
 		set_parts.append("%s %d/%d%s" % [String(sp["cn"]), int(sp["have"]), int(sp["need"]),
 			"已成形" if bool(sp["active"]) else ""])
-	_txt("套装：" + "  ".join(set_parts), 100, 410, 0.9, Color(0.72, 0.9, 0.78))
+	_txt("套装：" + "  ".join(set_parts), 100, 394, 0.86, Color(0.72, 0.9, 0.78))
 	_txt("魂心规则：魂心先扣、红心掉落/药水不回魂心；魂心完全吸收伤害不打断连击；玻璃心额外半格仅在红心受损时生效",
-		100, 430, 0.82, Color(0.66, 0.76, 0.92))
-	_txt("Tab 返回信息页 · A/D 翻页 · 6/O 设置 · P/ESC 继续", 480, 466, 1.05, Color(1.0, 0.84, 0.42), true)
+		100, 414, 0.8, Color(0.66, 0.76, 0.92))
+	_txt("Tab 下一页 · A/D 翻页 · 6/O 设置 · P/ESC 继续", 480, 466, 1.05, Color(1.0, 0.84, 0.42), true)
+
+func _draw_manual_column(title: String, lines: Array, x: float, y: float, w: float) -> void:
+	_txt(title, x, y, 1.0, Color(1.0, 0.84, 0.42))
+	var ly := y + 18.0
+	for raw in lines:
+		for wl in _wrap_text(String(raw), 0.82, w):
+			_txt(String(wl), x, ly, 0.82, Color(0.86, 0.88, 0.96))
+			ly += 13.0
+		ly += 3.0
+
+func _draw_pause_manual() -> void:
+	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.02, 0.02, 0.04, 0.80))
+	_panel_frame(Rect2(64, 22, 832, 496), Color(0.62, 0.47, 0.30, 0.80),
+		Color(0.04, 0.038, 0.068, 0.96))
+	_outline("机制手册", 480, 34, 2.4, Color(1, 0.84, 0.42), true)
+	_draw_manual_column("操作", [
+		"WASD 移动",
+		"方向键 / 鼠标左键 瞄准射击",
+		"R 怒气 · 空格 主动 · B 炸弹 · E 交互",
+		"P/ESC 暂停 · Tab 切换 信息/构筑/手册",
+		"C 复制种子 · M 静音 · T 音乐 · 6 设置",
+		"手柄：左摇杆移动，右摇杆瞄准，A 确认，X 主动，B 炸弹，Y 交互，RB 怒气，Start 暂停，Back 返回",
+	], 84.0, 68.0, 248.0)
+	_draw_manual_column("核心规则", [
+		"生命按半心计：红心容器决定红心上限；魂心先扣，红心掉落/药水只回红心。",
+		"敌人基础伤害 1 半格，第 3 章起 +1 半格；受伤后 2 秒无敌。",
+		"魂心完全吸收伤害不打断连击；红心实际受损才断连击。",
+		"怒气由造成伤害积累，按 R 释放角色大招；伤害随角色成长。",
+		"Boss 护核：核心激活时减伤，打破核心进入 3 秒虚弱（双倍伤害），8 秒后重建。",
+		"交易：清 Boss 后开启。天使免费二选一并附赠 1 颗魂心；恶魔支付红心容器换强力道具。",
+		"交易概率随本层无伤清房提升、随受击/已买恶魔降低；跳过交易也会累积天使倾向。",
+	], 356.0, 68.0, 248.0)
+	_draw_manual_column("房间与成长", [
+		"每层必出：起点 / 战斗 / Boss / 道具 / 宝藏 / 商店 / 隐藏。",
+		"第 2 层起可能出：挑战 / 诅咒 / 牺牲 / 精英 / 宝库。",
+		"挑战：两波清完得风险道具。诅咒房进门付 1 半心换风险道具与宝箱。",
+		"牺牲房最多献祭 4 次（每次 1 半心），第 4 次大奖。宝库用 1 把钥匙换 2 件道具。",
+		"隐藏房需贴邻两间普通房，在相邻房贴近隐藏门处放炸弹炸开。",
+		"每局从 80 件池中抽 36 件本局池；每日模式由日期固定种子与池子。",
+		"靠近商店/基座会提示将激活的协同与套装进度；暂停构筑页可查看完整属性。",
+	], 628.0, 68.0, 248.0)
+	_txt("Tab 下一页 · 6/O 设置 · P/ESC 继续", 480, 466, 1.05, Color(1.0, 0.84, 0.42), true)
 
 func _draw_minimap_legend(x0: float, y0: float) -> void:
 	var entries := [
@@ -1123,22 +1200,28 @@ func _draw_title() -> void:
 	var meta_parts: Array = []
 	var contract_detail := ""
 	if not GameState.titleChallenge.is_empty():
-		meta_parts.append("挑战 · " + String(Challenges.def(GameState.titleChallenge).get("cn", GameState.titleChallenge)))
+		var chd: Dictionary = Challenges.def(GameState.titleChallenge)
+		meta_parts.append("挑战 · " + String(chd.get("cn", GameState.titleChallenge)))
+		contract_detail = "规则：" + String(chd.get("desc", ""))
 	elif not GameState.titleContracts.is_empty():
-		meta_parts.append("契约 · " + ",".join(GameState.titleContracts))
+		var cnames: Array = []
+		for cid in GameState.titleContracts:
+			var cdef: Dictionary = Contracts.def(String(cid))
+			cnames.append("%s(%d)" % [String(cdef.get("cn", cid)), int(cdef.get("points", 0))])
+		meta_parts.append("契约 · " + " + ".join(cnames))
 		meta_parts.append("契约点 %d" % Contracts.total_points(GameState.titleContracts))
 		var cm: Dictionary = Modifiers.resolve(GameState.titleContracts, GameState.titleChallenge)
 		var cbits: Array = []
 		if not is_equal_approx(float(cm.get("enemyHpMul", 1.0)), 1.0):
 			cbits.append("敌HP×%.2f" % float(cm["enemyHpMul"]))
 		if int(cm.get("enemyDmgAdd", 0)) != 0:
-			cbits.append("敌伤+%d" % int(cm["enemyDmgAdd"]))
+			cbits.append("敌伤+%d半格" % int(cm["enemyDmgAdd"]))
 		if not is_equal_approx(float(cm.get("coinDropMul", 1.0)), 1.0):
 			cbits.append("金币×%.2f" % float(cm["coinDropMul"]))
 		if int(cm.get("startBombsDelta", 0)) != 0:
 			cbits.append("炸弹%+d" % int(cm["startBombsDelta"]))
 		if int(cm.get("redContainersDelta", 0)) != 0:
-			cbits.append("红心容器%+d" % int(cm["redContainersDelta"]))
+			cbits.append("红心容器%+d半格" % int(cm["redContainersDelta"]))
 		if not is_equal_approx(float(cm.get("damageMul", 1.0)), 1.0):
 			cbits.append("伤害×%.2f" % float(cm["damageMul"]))
 		if bool(cm.get("curseFromFloor1", false)):
@@ -1147,7 +1230,7 @@ func _draw_title() -> void:
 			cbits.append("精英+%d" % int(cm["eliteExtra"]))
 		if not is_equal_approx(float(cm.get("eliteHpMul", 1.0)), 1.0):
 			cbits.append("精英HP×%.2f" % float(cm["eliteHpMul"]))
-		contract_detail = "  ".join(cbits)
+		contract_detail = "效果：" + "  ".join(cbits)
 	if not GameState.titleDaily.is_empty():
 		meta_parts.append("每日 · " + GameState.titleDaily)
 	if GameState.titleSeedOverride >= 0:
@@ -1238,6 +1321,18 @@ func _draw_select() -> void:
 		int(sel["maxHearts"]), float(sel["damage"]), float(sel["fireCd"]), int(sel["moveSpeed"])],
 		480, 394, 1.4, Color(0.85, 0.85, 0.92), true)
 	_txt(String(sel["rageDesc"]), 480, 428, 1.5, Color(0.75, 0.75, 0.85), true)
+	var kit_parts: Array = []
+	var start_passive: Variant = sel.get("startPassive", null)
+	if start_passive is Dictionary:
+		var pd: Dictionary = start_passive
+		kit_parts.append("被动 · %s：%s" % [String(pd.get("cn", "")),
+			String(pd.get("desc", "")).replace("专属初始被动：", "")])
+	var start_active: Variant = sel.get("startActive", null)
+	if start_active is Dictionary:
+		var ad: Dictionary = start_active
+		kit_parts.append("主动 · %s：%s" % [String(ad.get("cn", "")), String(ad.get("desc", ""))])
+	if not kit_parts.is_empty():
+		_txt("初始 · " + " ｜ ".join(kit_parts), 480, 446, 0.88, Color(0.72, 0.86, 0.98), true)
 	var _nav_hint := "A/D 或点击箭头换角色" if _forced.is_empty() else "固定角色（不可切换）"
 	_txt("%s · 点击角色 / 回车开始 · Esc / Q 返回主菜单" % _nav_hint, 480, 470, 1.2, Color(0.72, 0.76, 0.9), true)
 
@@ -1385,9 +1480,28 @@ func _draw_archive_items(prof: Dictionary) -> void:
 		_txt("套装：" + Sets.cn(set_id), dx, dy + 70.0, 0.82, Color(0.7, 0.95, 0.8))
 	var desc_lines := _wrap_text(String(dsel.get("desc", "")), 0.88, dr.size.x - 20.0)
 	var ly := dy + 88.0
-	for li in range(mini(desc_lines.size(), 6)):
+	for li in range(mini(desc_lines.size(), 4)):
 		_txt(String(desc_lines[li]), dx, ly, 0.88, Color(0.9, 0.9, 0.96))
 		ly += 14.0
+	# 相关协同（配方 + 当前对局是否已激活）
+	var syns := Synergies.involving(sid)
+	if not syns.is_empty():
+		_txt("相关协同", dx, ly + 3.0, 0.82, Color(1.0, 0.82, 0.5))
+		ly += 17.0
+		var shown := 0
+		for si in range(syns.size()):
+			if shown >= 3:
+				break
+			var sd: Dictionary = syns[si]
+			var need_txt := Synergies.need_cn(sd.get("need", []))
+			var on_text := "（已激活）" if Synergies.has_syn(GameState.player, String(sd["key"])) else ""
+			for wl_s in _wrap_text("· %s：%s%s" % [String(sd.get("cn", "")), need_txt, on_text], 0.76, dr.size.x - 20.0):
+				_txt(String(wl_s), dx, ly, 0.76, Color(0.86, 0.88, 0.98))
+				ly += 12.0
+			shown += 1
+		if syns.size() > 3:
+			_txt("…另有 %d 组" % (syns.size() - 3), dx, ly, 0.72, Color(0.72, 0.74, 0.86))
+			ly += 12.0
 	var status_y := maxf(ly + 6.0, dr.position.y + dr.size.y - 66.0)
 	if not s_unlocked:
 		_txt("未解锁", dx, status_y, 0.9, Color(1.0, 0.55, 0.55))

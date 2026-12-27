@@ -266,12 +266,12 @@ func _update_pause() -> void:
 		_open_settings()
 		return
 	if Controls.is_action_just_pressed("pause_page"):
-		GameState.pausePage = 1 - clampi(GameState.pausePage, 0, 1)
+		GameState.pausePage = int(posmod(GameState.pausePage + 1, UiLayout.PAUSE_PAGES))
 		GameState.pauseItemPage = 0
 		AudioDirector.ui_move()
 		return
 	if GameState.pausePage == 1:
-		var max_page := maxi(0, int(ceil(float(_owned_item_defs().size()) / 9.0)) - 1)
+		var max_page := maxi(0, int(ceil(float(_owned_item_defs().size()) / float(UiLayout.PAUSE_ITEMS_PER_PAGE))) - 1)
 		if Controls.is_action_just_pressed("select_left") or Controls.is_action_just_pressed("move_left"):
 			GameState.pauseItemPage = int(posmod(GameState.pauseItemPage - 1, max_page + 1))
 			AudioDirector.ui_move()
@@ -355,6 +355,8 @@ func start_run_explicit(character_id: String, run_seed: int, cfg: Dictionary = {
 		test_mode: bool = false) -> void:
 	var c: Dictionary = Characters.by_id(character_id)
 	GameState.new_run(String(c["id"]), run_seed, cfg)
+	if test_mode:
+		GameState.run_config["testMode"] = true
 	Controls.stop_text_input()
 	_meta_recorded_run = false
 	GameState.set_state(GameState.ST_FLOOR)
@@ -371,6 +373,9 @@ func start_run_explicit(character_id: String, run_seed: int, cfg: Dictionary = {
 
 func _record_meta_run() -> void:
 	_meta_recorded_run = true
+	# 测试模式（标题 X 开局或局内 X 满道具）只用于调试：不写档案/历史/解锁/结局。
+	if bool(GameState.player.get("testMode", false)) or bool(GameState.run_config.get("testMode", false)):
+		return
 	var p: Dictionary = GameState.player
 	var items: Array = []
 	for id in (p.get("owned", {}) as Dictionary).keys():

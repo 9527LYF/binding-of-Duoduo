@@ -139,8 +139,11 @@ static func activate_boss_exit() -> void:
 	for rk in rooms.keys():
 		var dr: Dictionary = rooms[rk]
 		if String(dr.get("type", "")) == "deal" and bool(dr.get("sealed", false)):
+			if String(dr.get("dealType", "")) == "angel":
+				GameState.add_toast("天使交易房已开启", "免费二选一，并附带 1 颗魂心")
+			else:
+				GameState.add_toast("恶魔交易房已开启", "支付红心容器换取强力道具")
 			dr["sealed"] = false
-			GameState.add_toast("恶魔交易房已开启", "支付红心容器换取强力道具")
 
 static func loot_multiplier() -> float:
 	return Curses.num(GameState.curse, "lootMul", 1.0) * Depth.loot_mult()

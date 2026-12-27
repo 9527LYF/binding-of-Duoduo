@@ -76,3 +76,69 @@ static func has_syn(p: Dictionary, key: String) -> bool:
 static func count(p: Dictionary) -> int:
 	var syn: Dictionary = p.get("synergies", {})
 	return syn.size()
+
+## 某件道具参与的全部协同（图鉴「相关协同」与拾取预览用；纯只读）。
+static func involving(item_id: String) -> Array:
+	var out: Array = []
+	for d in DEFS:
+		if (d["need"] as Array).has(item_id):
+			out.append(d)
+	return out
+
+static func need_cn(need: Array) -> String:
+	var names: Array = []
+	for raw in need:
+		var nid := String(raw)
+		var label := nid
+		if Items.has_id(nid):
+			label = String(Items.by_id(nid).get("cn", nid))
+		names.append(label)
+	return " + ".join(names)
+
+## 拾取/购买前预览：如果获得 item_id 会新激活哪些协同/套装，或让套装进度到几件。
+## 返回空串表示没有可提示内容。只读、不消费随机数、不写玩家状态。
+static func preview_for(p: Dictionary, item_id: String) -> String:
+	if item_id.is_empty() or not Items.has_id(item_id):
+		return ""
+	var owned: Dictionary = (p.get("owned", {}) as Dictionary).duplicate()
+	if owned.has(item_id):
+		return ""
+	owned[item_id] = true
+	var have_syn: Dictionary = p.get("synergies", {})
+	var new_syn: Array = []
+	for d in DEFS:
+		var key := String(d["key"])
+		if have_syn.has(key) or not (d["need"] as Array).has(item_id):
+			continue
+		var ok := true
+		for nid in d["need"]:
+			if not owned.has(String(nid)):
+				ok = false
+				break
+		if ok:
+			new_syn.append(String(d["cn"]))
+	var have_sets: Dictionary = p.get("sets", {})
+	var new_sets: Array = []
+	var near_sets: Array = []
+	for sd in Sets.DEFS:
+		if not (sd["pieces"] as Array).has(item_id):
+			continue
+		var skey := String(sd["key"])
+		if have_sets.has(skey):
+			continue
+		var have := 0
+		for piece in sd["pieces"]:
+			if owned.has(String(piece)):
+				have += 1
+		if have >= (sd["pieces"] as Array).size():
+			new_sets.append(String(sd["cn"]))
+		elif have >= 2:
+			near_sets.append("%s %d/%d" % [String(sd["cn"]), have, (sd["pieces"] as Array).size()])
+	var parts: Array = []
+	if not new_syn.is_empty():
+		parts.append("将激活协同：" + "、".join(new_syn))
+	if not new_sets.is_empty():
+		parts.append("将集齐套装：" + "、".join(new_sets))
+	elif not near_sets.is_empty():
+		parts.append("套装进度：" + "、".join(near_sets))
+	return " · ".join(parts)

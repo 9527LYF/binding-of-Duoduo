@@ -2241,8 +2241,10 @@ func _draw_offer_tooltips() -> void:
 	var w_title := BitmapFont.text_width(title_txt, 1.35)
 	var w_desc := BitmapFont.text_width(desc, 1.0)
 	var w_foot := BitmapFont.text_width(price_txt, 1.05) + 18.0 + BitmapFont.text_width(action_txt, 1.05)
-	var panel_w := clampf(maxf(maxf(w_title, w_desc), w_foot) + 26.0, 170.0, 456.0)
-	var panel_h := 60.0
+	var preview_txt := Synergies.preview_for(GameState.player, String(item.get("id", "")))
+	var w_preview := BitmapFont.text_width(preview_txt, 0.92) if not preview_txt.is_empty() else 0.0
+	var panel_w := clampf(maxf(maxf(w_title, w_desc), maxf(w_foot, w_preview)) + 26.0, 170.0, 480.0)
+	var panel_h := 60.0 + (18.0 if not preview_txt.is_empty() else 0.0)
 	var s := _screen(float(best["x"]), float(best["y"]))
 	var px := clampf(s.x - panel_w * 0.5, 8.0, float(Config.CANVAS_W) - panel_w - 8.0)
 	var py := s.y - 50.0 - panel_h
@@ -2267,6 +2269,9 @@ func _draw_offer_tooltips() -> void:
 	var aw := BitmapFont.text_width(action_txt, 1.05)
 	BitmapFont.draw_outline(self, action_txt, px + panel_w - aw - 12.0, py + 42.0, 1.05,
 		Color(0.62, 1.0, 0.62), false)
+	if not preview_txt.is_empty():
+		BitmapFont.draw_outline(self, preview_txt, tx, py + 58.0, 0.92,
+			Color(0.68, 1.0, 0.76), false)
 
 ## 星轨环表现：位置完全由玩家的 orbitAngle 逻辑字段推导，不在绘制层自转。
 func _draw_player_orbit() -> void:

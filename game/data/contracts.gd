@@ -3,7 +3,7 @@ class_name Contracts
 
 const DEFS := {
 	"CT-01": {
-		"cn": "硬化", "desc": "敌人生命 +25%，敌人伤害 +1", "points": 2,
+		"cn": "硬化", "desc": "敌人生命 +25%，敌人伤害 +半格", "points": 2,
 		"params": {"enemyHpMul": 1.25, "enemyDmgAdd": 1},
 	},
 	"CT-02": {
