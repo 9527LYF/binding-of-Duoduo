@@ -526,7 +526,7 @@ try {
 	const cpOK = ex.checkpoints.length >= 1 && ex.checkpoints.every((c, i) => Number.isInteger(c.tick) && hex64.test(c.digest) && (i === 0 || c.tick > ex.checkpoints[i - 1].tick));
 	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v6' && ex.digestVersion === 'digest-v6'
 		&& ex.snapshotVersion === 'snapshot-v6' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
-		&& ex.rulesetVersion === 'ruleset-p6-2' && ex.contentVersion === 'content-p6-2'
+		&& ex.rulesetVersion === 'ruleset-p6-3' && ex.contentVersion === 'content-p6-3'
 		&& hex64.test(ex.initialDigest) && hex64.test(ex.final.digest) && inputsOK && cpOK;
 	replayDetail = `${ex.inputs.length} inputs / ${ex.checkpoints.length} checkpoints`;
 } catch (e) { replayDetail = `解析失败: ${e.message}`; }
@@ -674,12 +674,12 @@ add('P3 Boss：6 Boss（3 原 + 3 新）各 3 个数据表招式且走权重/冷
 	&& enemyGd.includes('static func _update_boss4') && enemyGd.includes('static func _update_boss5') && enemyGd.includes('static func _update_boss6')
 	&& projGd.includes('"novaHasteT"') && playerGd.includes('func _update_orbit'), `cdMin=${(bossGd.match(/"cdMin":/g) || []).length}`);
 
-add('P3 版本与快照：ruleset-p6-2 / content-p6-2 / snapshot-v6 / digest-v6',
-	/const GAME_VERSION := "0\.8\.1"/.test(cfg) && /const RULESET_VERSION := "ruleset-p6-2"/.test(cfg) && /const CONTENT_VERSION := "content-p6-2"/.test(cfg)
+add('P3 版本与快照：ruleset-p6-3 / content-p6-3 / snapshot-v6 / digest-v6',
+	/const GAME_VERSION := "0\.8\.2"/.test(cfg) && /const RULESET_VERSION := "ruleset-p6-3"/.test(cfg) && /const CONTENT_VERSION := "content-p6-3"/.test(cfg)
 	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v6"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v6"')
 	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken')
 	&& digestGd.includes('"dealsSkipped": GameState.dealsSkipped') && digestGd.includes('"ending": GameState.ending')
-	&& digestGd.includes('"vaultPaid"') && digestGd.includes('"deepMode": GameState.deep_mode'), 'v0.8.1');
+	&& digestGd.includes('"vaultPaid"') && digestGd.includes('"deepMode": GameState.deep_mode'), 'v0.8.2');
 
 /* ---------------- 7. P3-A：3 章 6 层 / 生成器 v2 / 房间生态 ---------------- */
 const floorsCount = (floorsGd.match(/"floorIndex":/g) || []).length;

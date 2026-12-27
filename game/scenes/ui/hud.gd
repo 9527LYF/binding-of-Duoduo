@@ -359,10 +359,10 @@ func _draw_player_stats_panel() -> void:
 	var fixed_type := Deals.resolved_type_current_floor()
 	var rows: Array = [
 		["伤害", "%.2f" % ProjectileSystem.tear_damage_preview(p)],
-		["射速", "%.2f/s" % (1.0 / maxf(0.08, float(p.get("fireCd", 0.42))))],
+		["射速", "%.2f/s" % (1.0 / ProjectileSystem.tear_interval_preview(p))],
 		["移动", "%d" % int(p.get("moveSpeed", 0.0))],
 		["射程", "%.2f" % float(p.get("range", 0.5))],
-		["多重", "%d" % maxi(1, int(p.get("multishot", 1)))],
+		["多重", "%d" % ProjectileSystem.tear_count_preview(p)],
 		["暴击", "%.0f%%×%.1f" % [float(p.get("critChance", 0.0)) * 100.0, float(p.get("critMul", 2.0))]],
 		["幸运", "%.1f" % float(p.get("luck", 0.0))],
 		["折扣", "%.0f%%" % (Economy.shop_discount(float(p.get("luck", 0.0)), BuildResolver.price_coupon(p)) * 100.0)],
@@ -990,8 +990,8 @@ func _draw_pause() -> void:
 func _stat_rows() -> Array:
 	var p: Dictionary = GameState.player
 	var dmg := ProjectileSystem.tear_damage_preview(p)
-	var shots := maxi(1, int(p.get("multishot", 1)))
-	var cd := maxf(0.08, float(p.get("fireCd", 0.42)))
+	var shots := ProjectileSystem.tear_count_preview(p)
+	var cd := ProjectileSystem.tear_interval_preview(p)
 	var dps := dmg * float(shots) / cd
 	var crit := float(p.get("critChance", 0.0))
 	var crit_mul := float(p.get("critMul", 2.0))

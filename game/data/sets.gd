@@ -16,7 +16,7 @@ const DEFS := [
 	{
 		"key": "glutton", "cn": "贪吃鬼",
 		"pieces": ["luckycat", "magnet", "soulshard"],
-		"desc": "3 件：拾取红心/魂心后 3 秒内伤害 +20%、射速 +20%（可刷新不叠加）",
+		"desc": "3 件：拾取红心/魂心后 3 秒内伤害 +20%、射速 +25%（可刷新不叠加）",
 	},
 	{
 		"key": "storm", "cn": "雷暴",
@@ -26,12 +26,12 @@ const DEFS := [
 	{
 		"key": "soul_weave", "cn": "魂织",
 		"pieces": ["soulbloom", "soulprism", "soulcage"],
-		"desc": "3 件：魂心上限再 +2 颗；每拥有一整颗魂心额外获得 2% 伤害加成",
+		"desc": "3 件：魂心上限再 +2 颗；每拥有一整颗魂心额外获得 2% 伤害加成（最多计 6 颗整心）",
 	},
 	{
 		"key": "blast_expert", "cn": "爆破专家",
 		"pieces": ["blastpowder", "pepper", "bombfruit"],
-		"desc": "3 件：炸弹与爆炸伤害 +30%，爆炸半径 +25%",
+		"desc": "3 件：炸弹伤害 +30%，炸弹爆炸半径 +25%",
 	},
 ]
 

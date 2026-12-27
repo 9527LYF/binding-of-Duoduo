@@ -787,6 +787,8 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 		room["visited"] = true
 		GameState.roomsSeen += 1
 		_populate_room(room)
+	if String(room.get("type", "")) == "shop":
+		ShopSystem.refresh_prices(room, p)
 	if String(room.get("type", "")) == "curse" and not bool(room.get("cursePaid", false)):
 		if Economy.pay_half_heart(p):
 			room["cursePaid"] = true

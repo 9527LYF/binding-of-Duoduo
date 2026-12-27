@@ -203,6 +203,8 @@ static func resolve(p: Dictionary) -> Dictionary:
 					bomb_drop_bonus += 0.10
 				"meat":
 					red_drop_bonus += 0.06
+				"greedy":
+					coin_drop_bonus += 0.08
 				"miser":
 					coin_dmg_cap = maxf(coin_dmg_cap, 1.2)
 				"berserk":

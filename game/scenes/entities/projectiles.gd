@@ -18,12 +18,24 @@ static func tear_damage_preview(p: Dictionary) -> float:
 	var base_dmg := maxf(0.0, float(p.get("damage", 1.0)) + dyn_add) * dyn_mul
 	return base_dmg * (2.0 if dino else 1.0) * dmg_mul 		* (1.2 if glutton else 1.0) * float(p.get("synDmgMult", 1.0))
 
-static func fire_tear(p: Dictionary) -> void:
+static func tear_count_preview(p: Dictionary) -> int:
+	var dino := bool(p.get("dino", false))
+	var haste := Synergies.has_syn(p, "supernova") and float(p.get("novaHasteT", 0.0)) > 0.0
+	return int(p.get("multishot", 1)) + (1 if dino else 0) + (1 if haste else 0)
+
+## 当前实际射击间隔（秒）：基础 fireCd × 恐龙/超新星/暴食/狂暴/疾风糖等动态倍率。
+static func tear_interval_preview(p: Dictionary) -> float:
 	var dino := bool(p.get("dino", false))
 	var haste := Synergies.has_syn(p, "supernova") and float(p.get("novaHasteT", 0.0)) > 0.0
 	var glutton := float(p.get("gluttonT", 0.0)) > 0.0
 	var frenzy := float(p.get("frenzyT", 0.0)) > 0.0
-	var count: int = int(p["multishot"]) + (1 if dino else 0) + (1 if haste else 0)
+	var iv := float(p.get("fireCd", 0.42)) * (0.5 if dino else (0.5 if haste else 1.0)) * (0.8 if glutton else 1.0) \
+		* (0.5 if frenzy else 1.0) * (0.74 if float(p.get("hasteT", 0.0)) > 0.0 else 1.0)
+	return maxf(0.01, iv)
+
+static func fire_tear(p: Dictionary) -> void:
+	var dino := bool(p.get("dino", false))
+	var count: int = tear_count_preview(p)
 	var spread := 0.16 * float(p.get("spreadMul", 1.0))
 	var spd := float(p["shotSpeed"]) * (1.0 + Rng.frnd("combat", -0.03, 0.03))
 	var base_ang := float(p["aimAngle"])
@@ -49,8 +61,7 @@ static func fire_tear(p: Dictionary) -> void:
 			"splitOnBounce": Synergies.has_syn(p, "mirror"), "splitDone": false,
 			"trailT": 0.0,
 		})
-	p["fireT"] = float(p["fireCd"]) * (0.5 if dino else (0.5 if haste else 1.0)) * (0.8 if glutton else 1.0) \
-		* (0.5 if frenzy else 1.0) * (0.74 if float(p.get("hasteT", 0.0)) > 0.0 else 1.0)
+	p["fireT"] = tear_interval_preview(p)
 	var tint: Color = Config.HERO_ACCENTS.get(String(p["id"]), Color(1.0, 0.94, 0.72))
 	Effects.shot_kick(float(p["x"]), float(p["y"]), base_ang, tint)
 	GameState.add_shake(0.8)

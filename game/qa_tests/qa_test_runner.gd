@@ -275,8 +275,8 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION == "0.8.1" and Config.RULESET_VERSION == "ruleset-p6-2"
-		and Config.CONTENT_VERSION == "content-p6-2" and Config.TICK_RATE == 60,
+	_ok("CFG-01", Config.GAME_VERSION == "0.8.2" and Config.RULESET_VERSION == "ruleset-p6-3"
+		and Config.CONTENT_VERSION == "content-p6-3" and Config.TICK_RATE == 60,
 		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
 	_ok("CHAR-01", Characters.count() == 4 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
 		and String(Characters.by_id("landou")["id"]) == "landou"
@@ -2145,6 +2145,76 @@ func _suite_unit() -> void:
 		and (p6_prof["unlockedItems"] as Array).has("blastpowder") \
 		and (p6_prof["unlockedItems"] as Array).has("soulpact")
 	_ok("P6-META-01", p6_meta_ok, "新增 3 件锁定道具（3 胜/2 结局/6 局）与 8 条解锁提示；达成后自动解锁")
+
+	# P6-AUDIT-01：描述数值真实生效（贪心偶像金币掉落）+ 预览射速/多重与实际发射一致
+	GameState.new_run("duoduo", 9910, {})
+	var aud: Dictionary = GameState.player
+	aud["owned"] = {"greedy": true}
+	BuildResolver.resolve(aud)
+	var aud_greedy_ok: bool = is_equal_approx(float(aud["coinDropBonus"]), 0.08) \
+		and is_equal_approx(BuildResolver.price_coupon(aud), 0.10)
+	aud["owned"] = {"greedy": true, "lifesteal": true}
+	BuildResolver.resolve(aud)
+	aud_greedy_ok = aud_greedy_ok and Synergies.has_syn(aud, "bloodgreed") \
+		and is_equal_approx(float(aud["coinDropBonus"]), 0.16) \
+		and is_equal_approx(BuildResolver.price_coupon(aud), 0.15)
+	aud["owned"] = {"rate": true, "fan": true}
+	BuildResolver.resolve(aud)
+	aud["frenzyT"] = 1.0
+	aud["hasteT"] = 1.0
+	aud["gluttonT"] = 1.0
+	aud["aimAngle"] = 0.0
+	GameState.tears.clear()
+	ProjectileSystem.fire_tear(aud)
+	var aud_iv := ProjectileSystem.tear_interval_preview(aud)
+	var aud_cnt := ProjectileSystem.tear_count_preview(aud)
+	var aud_preview_ok: bool = is_equal_approx(float(aud["fireT"]), aud_iv) and GameState.tears.size() == aud_cnt \
+		and int(aud_cnt) == 2 and is_equal_approx(aud_iv, float(aud["fireCd"]) * 0.8 * 0.5 * 0.74)
+	_ok("P6-AUDIT-01", aud_greedy_ok and aud_preview_ok,
+		"贪心偶像金币掉落+8%（血金合计+16%、折扣10%/+5%）；狂暴/疾风糖/暴食下的预览射速与多重与实际发射一致")
+
+	# P6-AUDIT-02：交易概率面板 = 公式 = 掷出阈值；已定后显示 100%/0%
+	GameState.new_run("duoduo", 9911, {})
+	GameState.devilDealsTaken = 0
+	GameState.dealsSkipped = 1
+	GameState.floorNoHitRooms = 3
+	GameState.floorHits = 1
+	var aud_exp_angel := Deals.angel_chance(0, 1, 3, 1)
+	var aud_display_live := Deals.display_angel_chance()
+	Rng.reset_run(424242)
+	var aud_sample := Rng.randf("generation")
+	Rng.reset_run(424242)
+	var aud_rolled := Deals.roll_type(0, 1, 3, 1)
+	var aud_roll_ok: bool = aud_rolled == ("angel" if aud_sample < aud_exp_angel else "devil")
+	var aud_deal_room: Dictionary = _find_room("deal")
+	var aud_fixed_ok := false
+	if not aud_deal_room.is_empty():
+		aud_deal_room["dealType"] = "angel"
+		var fa := Deals.display_angel_chance()
+		aud_deal_room["dealType"] = "devil"
+		var fd := Deals.display_angel_chance()
+		aud_fixed_ok = is_equal_approx(fa, 1.0) and is_equal_approx(fd, 0.0)
+	_ok("P6-AUDIT-02", is_equal_approx(aud_exp_angel, 0.61) and is_equal_approx(aud_display_live, 0.61) \
+		and aud_roll_ok and aud_fixed_ok,
+		"交易概率面板=公式=掷出阈值（0.61）；天使/恶魔已定后显示100%%/0%%")
+
+	# P6-AUDIT-03：商店刷新价格与当前折扣一致（购买幸运道具/重进商店后）
+	GameState.new_run("duoduo", 9912, {})
+	var aud_shop_p: Dictionary = GameState.player
+	var aud_shop_room := {"type": "shop", "shopItems": [
+		{"basePrice": 12, "price": 12, "bought": false},
+		{"basePrice": 18, "price": 18, "bought": true},
+	]}
+	aud_shop_p["luck"] = 0.0
+	ShopSystem.refresh_prices(aud_shop_room, aud_shop_p)
+	var aud_p0 := int(aud_shop_room["shopItems"][0]["price"])
+	aud_shop_p["luck"] = 5.0
+	ShopSystem.refresh_prices(aud_shop_room, aud_shop_p)
+	var aud_p1 := int(aud_shop_room["shopItems"][0]["price"])
+	var aud_p2 := int(aud_shop_room["shopItems"][1]["price"])
+	_ok("P6-AUDIT-03", aud_p0 == 12 and aud_p1 == Economy.shop_price(12, 5.0, BuildResolver.price_coupon(aud_shop_p)) \
+		and aud_p1 < aud_p0 and aud_p2 == 18,
+		"商店未购商品按当前幸运/折扣重算（%d→%d 金币），已购商品价格不变" % [aud_p0, aud_p1])
 
 	# P6：门洞通行走廊（偏移门中心也能通过；锁门时不生效）
 	GameState.new_run("duoduo", 9906, {})

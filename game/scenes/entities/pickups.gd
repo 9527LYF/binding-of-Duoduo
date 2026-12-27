@@ -139,6 +139,7 @@ static func try_buy_shop_item(p: Dictionary) -> void:
 		p["coins"] = int(p["coins"]) - price
 		it["bought"] = true
 		ItemEffects.apply_item(p, item)
+		ShopSystem.refresh_prices(GameState.room, p)
 		EventBus.shop_purchased.emit(it)
 		AudioDirector.pickup()
 		Effects.sparkle_pickup(it["x"], it["y"])

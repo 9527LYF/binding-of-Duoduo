@@ -4,6 +4,17 @@ class_name ShopSystem
 
 const SHOP_X_OFFSETS := [-48.0, 0.0, 48.0]
 
+## 按当前幸运/折扣重算未购商品价格（离开/重进商店或购得幸运道具后调用，保证价格与折扣面板一致）。
+static func refresh_prices(room: Dictionary, p: Dictionary) -> void:
+	if String(room.get("type", "")) != "shop":
+		return
+	var luck := float(p.get("luck", 0.0))
+	var coupon := BuildResolver.price_coupon(p)
+	for it in room.get("shopItems", []):
+		if bool(it.get("bought", false)) or not it.has("basePrice"):
+			continue
+		it["price"] = Economy.shop_price(int(it["basePrice"]), luck, coupon)
+
 static func populate_shop(room: Dictionary, p: Dictionary) -> void:
 	var cx := DungeonGenerator.room_w(room) * 0.5
 	var cy := DungeonGenerator.room_h(room) * 0.5
