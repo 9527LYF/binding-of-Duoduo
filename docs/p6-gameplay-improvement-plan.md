@@ -1,7 +1,7 @@
 # P6 玩法与整体体验改进方案（执行记录）
 
 > 起始日期：2026-12-27 ｜ 基线：`0.7.0 / ruleset-p4-1 / content-p4-1 / snapshot-v6 / digest-v6 / replay-v6`
-> 当前版本：`0.8.1 / ruleset-p6-2 / content-p6-2 / snapshot-v6 / digest-v6 / replay-v6`（P6 初版 0.8.0/ruleset-p6-1 + P6.1 试玩反馈修复）
+> 当前版本：`0.8.2 / ruleset-p6-3 / content-p6-3 / snapshot-v6 / digest-v6 / replay-v6`（P6 初版 0.8.0/ruleset-p6-1 + P6.1 试玩反馈修复）
 > 执行方式：逐项落地，每个工作包完成并本地验证后提交推送 `origin/main`。
 > 本文件不出现受版权保护作品的名称；玩法结构参考经典地牢射击。
 
@@ -28,7 +28,7 @@
 | A8 | 新增 3 件锁定道具（泥扇 3 胜 / 火药桶 2 结局 / 魂契 6 局），局外成长不止前 3 局 | [x] |
 | A9 | 修复历史文档中的版权作品名称导致配置守卫失败的问题（基线 147/147 恢复） | [x] |
 
-## 工作包 B：数值与难度曲线（`ruleset-p6-2`）
+## 工作包 B：数值与难度曲线（`ruleset-p6-3`）
 
 | 项 | 内容 | 状态 |
 |---|---|---|
@@ -39,7 +39,7 @@
 | B5 | 聚宝盆重做：主动 · **每层首次使用**获得 6 金币（单层限一次，不再 7 秒无限刷钱）；`mint_charge` 协同改为首次额外 +2 金币 | [x] |
 | B6 | 金币出口：靠近商店老板按 E 花 5 金币**刷新**未购买商品（可重复，金币不足拒绝），世界内显示“E 刷新 -5 金币”提示 | [x] |
 
-## 工作包 C：交易房与魂心体系（`ruleset-p6-2`）
+## 工作包 C：交易房与魂心体系（`ruleset-p6-3`）
 
 | 项 | 内容 | 状态 |
 |---|---|---|
@@ -66,14 +66,14 @@
 | 项 | 内容 | 状态 |
 |---|---|---|
 | E1 | `npm run test:guards`：**140/140 PASS**（静态检查；移除连击接线/旧断言并更新 P6 计数、图标、版本） | [x] |
-| E2 | `npm run test:runtime`：**134/134 PASS**（unit 107、scene 12、prop 5、boss 7、perf 3），0 引擎错误；新增 `P6-DOOR-01` | [x] |
+| E2 | `npm run test:runtime`：**137/137 PASS**（unit 110、scene 12、prop 5、boss 7、perf 3），0 引擎错误；新增 `P6-DOOR-01`、`P6-AUDIT-01/02/03` | [x] |
 | E3 | `npm run test:prop`：**PASS**（500 种子 × 6 层 = 3000 层 0 违反；fast-check 500 runs） | [x] |
-| E4 | `npm run test:smoke`：**PASS**（80 道具/36 协同/6 套装）；`example-replay-v6.json` 重录并回放 **PASS**（final `326ac8c9…`） | [x] |
+| E4 | `npm run test:smoke`：**PASS**（80 道具/36 协同/6 套装）；`example-replay-v6.json` 重录并回放 **PASS**（final `7b946a3d…`） | [x] |
 | E5 | `npm run test:p3-balance`：12 局 0 错误（0 通关/5 死亡/7 超时）；`npm run test:p3-sweep`：29 局 0 错误（0 通关/12 死亡/17 超时）；Bot 只是规则代理，不代表人类难度 | [x] |
-| E6 | `npm run build:web` / `build:web:qa`：干净工作区 `a5ba5e1` 构建成功（生产 45,646,926 B / `486b2405…`；QA 45,646,930 B / `ff3be998…`）；`qa:bridge` **13/13 PASS**；`test:e2e` **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`） | [x] |
+| E6 | `npm run build:web` / `build:web:qa`：干净工作区 `e475630` 构建成功（生产 45,657,390 B / `0e9c4b64…`；QA 45,657,394 B / `41737a58…`）；`qa:bridge` **13/13 PASS**；`test:e2e` **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`） | [x] |
 | E7 | 文档收口：README、architecture/determinism、item-catalog、quality-report/HANDOFF 更新版本与限制；每个工作包推送 `origin/main` | [x] |
 
-## 工作包 F：P6.1 试玩反馈修复（0.8.1 / `ruleset-p6-2` / `content-p6-2`）
+## 工作包 F：P6.1 试玩反馈修复（0.8.2 / `ruleset-p6-3` / `content-p6-3`）
 
 > 来源：2026-12-27 用户试玩截图与反馈。本阶段优先修复影响体验的 6 项；规则/内容变化同时使摘要变化。
 
@@ -85,8 +85,21 @@
 | F4 | **满心提示只提示一次**：`PickupSystem.collect_nearby` 用 `GameState.fx.heartHintShown` 记录本次靠近是否已提示，离开满心范围后重置；每次靠近只显示一次“红心已满/魂心已满” | [x] |
 | F5 | **小地图图标**：普通战斗房（未探明轮廓/进行中）改用怪物头像 `battle` 图标，与隐藏房 `?` 区分；已清战斗仍为对勾；暂停图例扩为 15 项（含天使/恶魔、战斗/已清） | [x] |
 | F6 | **牺牲房靠近提示**：靠近中央祭坛（46px 内）显示 `E 献祭 · -半格生命（档位/4）`、生命不足或“祭坛已枯竭”提示条 | [x] |
-| F7 | 版本/回放/测试：`0.8.1 / ruleset-p6-2 / content-p6-2`；示例回放重录（final `326ac8c9…`）；守卫 140/140、runtime 134/134（unit 107）、prop PASS、smoke PASS、Web 两套构建 `cfa16ee`、Bridge 13/13、E2E 18/18、balance/sweep 重跑 0 错误 | [x] |
-| F8 | 显示热修（`a5ba5e1`）：HUD/暂停“伤害/单发伤害”改用 `ProjectileSystem.tear_damage_preview` 实时计算（含魂棱镜/守财奴/血怒/狂暴/暴食/套装，未计暴击），修复“伤害加到 2.00 就不涨”的观感；魂棱镜描述改为最多计 6 颗整心；回放摘要不变（`326ac8c9…`），重跑 unit/guards/replay/smoke 与 Web 构建/Bridge | [x] |
+| F7 | 版本/回放/测试：`0.8.2 / ruleset-p6-3 / content-p6-3`；示例回放重录（final `7b946a3d…`）；守卫 140/140、runtime 137/137（unit 110）、prop PASS、smoke PASS、Web 两套构建 `cfa16ee`、Bridge 13/13、E2E 18/18、balance/sweep 重跑 0 错误 | [x] |
+| F8 | 显示热修（`e475630`）：HUD/暂停“伤害/单发伤害”改用 `ProjectileSystem.tear_damage_preview` 实时计算（含魂棱镜/守财奴/血怒/狂暴/暴食/套装，未计暴击），修复“伤害加到 2.00 就不涨”的观感；魂棱镜描述改为最多计 6 颗整心；回放摘要不变（`7b946a3d…`），重跑 unit/guards/replay/smoke 与 Web 构建/Bridge | [x] |
+
+## 工作包 G：P6.2 数值真实性审计（0.8.2 / `ruleset-p6-3` / `content-p6-3`）
+
+> 来源：用户要求检查面板、交易概率与道具拾取后的数值是否“真实有效”。逐项对照实现与显示后发现并修复：
+
+| 项 | 内容 | 状态 |
+|---|---|---|
+| G1 | 「贪心偶像」描述`金币掉落概率 +8%`此前只实现商店折扣 10%，未写 `coin_drop_bonus`；已在 `BuildResolver` 补 `coin_drop_bonus += 0.08`（与「血金」合计 +16%、折扣 10%+5%），`P6-AUDIT-01` 覆盖 | [x] |
+| G2 | HUD/暂停射速、多重、DPS 只看静态 `fireCd/multishot`，未含狂暴/超速/暴食/疾风糖/超新星/恐龙动态；新增 `ProjectileSystem.tear_interval_preview` 与 `tear_count_preview`，`fire_tear` 复用；射速/多重/单发伤害/DPS 与真实发射完全一致（`P6-AUDIT-01`） | [x] |
+| G3 | 商店价格在首次进房时烘焙，重进或买幸运道具后折扣面板变化但价格不变；新增 `ShopSystem.refresh_prices`，进店与购得道具后重算未购商品价格（已购不变）（`P6-AUDIT-03`） | [x] |
+| G4 | 文案校准到真实实现：超频射速 +25%、贪吃鬼射速 +25%、护身符+弹簧拳套护盾 2.2 秒、爆破专家/火药桶仅影响炸弹伤害与炸弹半径、冰上芭蕾 +14% 冰冻（不限于弹射泪弹）、锐牙/利爪/暴击本能为暴击倍率 +0.5/+0.25、魂织与魂棱镜最多计 6 颗整心 | [x] |
+| G5 | 交易概率核对：`Deals.display_angel_chance`（HUD/暂停）= `Deals.angel_chance` 公式值 = `roll_type` 掷出阈值；测试固定 0.61 情景，且 Boss 清场确定类型后显示 100%/0%（`P6-AUDIT-02`） | [x] |
+| G6 | 验证：guards **140/140**、runtime **137/137**（unit 110/scene 12/prop 5/boss 7/perf 3）、prop 3000 层 0 违反、smoke PASS、example replay-v6 重录 PASS（final `7b946a3d…`）、`qa:sprites` 338/hero-art 96、Web 两套干净构建 `e475630`（生产 45,657,390 B / `0e9c4b64…`；QA 45,657,394 B / `41737a58…`）、Bridge 13/13、E2E 18/18、balance/sweep 0 错误 | [x] |
 
 ## 未纳入本轮 / 后续候选（如实记录）
 
@@ -101,5 +114,5 @@
 - 配置守卫是静态源码/配置/资产检查，不是单元测试。
 - 运行时套件以 `npm run test:runtime` 实际输出为准；属性以 `npm run test:prop` 实际输出为准。
 - 未执行项必须标注“未执行”，不得写成通过。
-- 新规则/内容的数值平衡尚未经完整真人试玩验证；`ruleset-p6-2` 是在一次试玩反馈后的迭代版（取消连击、可叠加被动、门洞走廊等），数值仍需后续真人反馈再调。
-- 快照/摘要/回放格式仍为 `snapshot-v6 / digest-v6 / replay-v6`；示例回放已按新版本字段重录（`ruleset-p6-2 / content-p6-2`）。
+- 新规则/内容的数值平衡尚未经完整真人试玩验证；`ruleset-p6-3` 是在一次试玩反馈后的迭代版（取消连击、可叠加被动、门洞走廊等），数值仍需后续真人反馈再调。
+- 快照/摘要/回放格式仍为 `snapshot-v6 / digest-v6 / replay-v6`；示例回放已按新版本字段重录（`ruleset-p6-3 / content-p6-3`）。
