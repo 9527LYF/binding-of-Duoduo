@@ -70,7 +70,8 @@
 | E3 | `npm run test:prop`：**PASS**（500 种子 × 6 层 = 3000 层 0 违反；fast-check 500 runs） | [x] |
 | E4 | `npm run test:smoke`：**PASS**（80 道具/36 协同/6 套装）；`example-replay-v6.json` 重录并回放 **PASS**（final `706869e3…`） | [x] |
 | E5 | `npm run test:p3-balance`：12 局 0 错误（0 通关/7 死亡/5 超时）；`npm run test:p3-sweep`：29 局 0 错误（0 通关/16 死亡/13 超时）；Bot 只是规则代理，不代表人类难度 | [x] |
-| E6 | 文档收口：README、architecture/determinism、item-catalog、quality-report/HANDOFF 更新版本与限制；每个工作包推送 `origin/main` | [x] |
+| E6 | `npm run build:web` / `build:web:qa`：干净工作区 `491b6ba` 构建成功（生产 45,606,642 B / `97277c1e…`；QA 45,635,698 B / `000bed06…`）；`qa:bridge` **13/13 PASS**；`test:e2e` **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`） | [x] |
+| E7 | 文档收口：README、architecture/determinism、item-catalog、quality-report/HANDOFF 更新版本与限制；每个工作包推送 `origin/main` | [x] |
 
 ## 未纳入本轮 / 后续候选（如实记录）
 
@@ -78,7 +79,7 @@
 - **敌人网格寻路（流场）**：未在本轮加；保持现有直线追踪 + 滑动 + 脱困兜底。
 - **标签式协同重构**：保留既有 30 组配方并新增 6 组，不重构为标签系统。
 - **新角色 / 真结局 / 每日排行榜**：本轮只新增 3 件锁定道具与解锁提示；角色仍为 4 名，结局仍为 3 种。
-- **Web 构建 / E2E / Bridge / 真人试玩**：本轮改动后未重新构建 Web 包、未重跑 Playwright E2E/浏览器桥接；`docs/qa/playtest-plan.md` 的真人试玩仍未执行。所有 Bot 样本不代表人类难度或手感。
+- **未重拍的截图 / 未跑的浏览器附加脚本 / 真人试玩**：P6 已重跑两套 Web 构建、Bridge、Playwright E2E；但 `docs/art/screenshots/` 仍为 P5 时点截图（含 P6 HUD 左侧面板/暂停手册的截图未重拍），`web_smoke`/`web_visual`/`web_char_select`/`web_test_x`/GPU/音频/性能脚本未重跑；`docs/qa/playtest-plan.md` 的真人试玩仍未执行。所有 Bot 样本不代表人类难度或手感。
 
 ## 验证口径与限制
 

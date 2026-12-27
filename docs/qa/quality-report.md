@@ -653,10 +653,13 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 | `npm run qa:hero-art` | **PASS**：96/96（8 朝向 × 12 帧） |
 | `npm run test:p3-balance` | 12 局 0 错误：0 通关 / 7 死亡 / 5 超时（GreedyBot） |
 | `npm run test:p3-sweep` | 29 局 0 错误：0 通关 / 16 死亡 / 13 超时（ExplorerBot） |
+| Web 构建（`build:web` / `build:web:qa`） | **PASS**（干净工作区 `491b6ba`：生产 45,606,642 B / `97277c1e…`；QA 45,635,698 B / `000bed06…`） |
+| `npm run qa:bridge` | **13/13 PASS**（`0.8.0/ruleset-p6-1/content-p6-1/digest-v6/snapshot-v6`） |
+| `npm run test:e2e` | **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`；修复 `p3d_hud_readability` 套装数量断言 5→6） |
 
 ### 19.3 限制与未验证
 
-- **未重跑**：Web 生产/QA 构建、Playwright E2E、QA Bridge、1920×1080 截图重拍、`verify:p1 --web`、`ci:quick/ci:full`、nightly、真实 GPU/音频、跨平台确定性。
+- **未重跑**：1920×1080 截图重拍、`verify:p1 --web`、`ci:quick/ci:full`、nightly、真实 GPU/音频、浏览器附加脚本（`web_smoke`/`web_visual_qa`/`web_char_select`/`web_test_x`/`qa:perf`）、跨平台确定性。
 - **未执行**：真人试玩（`docs/qa/playtest-plan.md` 仍为计划/模板）、实体手机真机。
 - Bot 为确定性规则代理，不代表人类通关率/难度/手感；P6 所有数值为代码推算 + Bot/属性测试的首版，需真人反馈再调。
 - 未纳入项（基础闪避、敌人寻路、标签式协同、新角色/真结局/每日榜）见 `docs/p6-gameplay-improvement-plan.md`。
