@@ -45,7 +45,7 @@ const DEFS := [
 	{"id": "ricochet", "kind": "passive", "name": "Marble", "cn": "弹珠", "desc": "泪弹每次弹射后伤害 +35%", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss"]},
 	{"id": "bigtear", "kind": "passive", "name": "Big Tear", "cn": "大泪滴", "desc": "泪弹变大、伤害 +0.8，但射击间隔 ×1.15", "weight": 4, "tier": "rare", "pools": ["treasure", "shop", "boss", "deal_devil"], "deal": "devil", "stack": true},
 	{"id": "soulbloom", "kind": "passive", "name": "Soul Bloom", "cn": "魂花", "desc": "每清空 2 个房间获得半格魂心，魂织套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel", "set": "soul_weave"},
-	{"id": "soulprism", "kind": "passive", "name": "Soul Prism", "cn": "魂棱镜", "desc": "每拥有一整颗魂心，伤害 +4%（最多 +24%）；获得时获得 1 颗魂心；魂织套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel", "set": "soul_weave", "stack": true},
+	{"id": "soulprism", "kind": "passive", "name": "Soul Prism", "cn": "魂棱镜", "desc": "每拥有一整颗魂心，伤害 +4%（最多计 6 颗整心）；获得时获得 1 颗魂心；魂织套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel", "set": "soul_weave", "stack": true},
 	{"id": "soulcage", "kind": "passive", "name": "Soul Cage", "cn": "魂笼", "desc": "魂心上限 +2 颗；获得时获得 1 颗魂心；带魂心进新房间获得 0.5 秒护盾；魂织套装件", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "deal_angel"], "deal": "angel", "set": "soul_weave", "stack": true},
 	{"id": "frenzy", "kind": "active", "name": "Chili Sauce", "cn": "辣椒酱", "desc": "主动·3 秒内射速翻倍、伤害 +25%", "weight": 3, "tier": "rare", "pools": ["treasure", "shop", "boss"], "cooldown": 8.0},
 	{"id": "jackpot", "kind": "passive", "name": "Lucky Coin", "cn": "招财金币", "desc": "拾取金币时 15% 概率额外获得 2 金币", "weight": 4, "tier": "common", "pools": ["treasure", "shop", "risk"]},

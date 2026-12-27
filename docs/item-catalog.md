@@ -51,7 +51,7 @@
 | ricochet | 弹珠 | 被动 | rare(稀有) | T,S,B | — | 泪弹每次弹射后伤害 +35% |
 | bigtear | 大泪滴 | 被动 | rare(稀有) | T,S,B,DD | — | 泪弹变大、伤害 +0.8，但射击间隔 ×1.15 |
 | soulbloom | 魂花 | 被动 | rare(稀有) | T,S,DA | soul_weave | 每清空 2 个房间获得半格魂心，魂织套装件 |
-| soulprism | 魂棱镜 | 被动 | rare(稀有) | T,S,DA | soul_weave | 每拥有一整颗魂心，伤害 +4%（最多 +24%）；获得时获得 1 颗魂心；魂织套装件 |
+| soulprism | 魂棱镜 | 被动 | rare(稀有) | T,S,DA | soul_weave | 每拥有一整颗魂心，伤害 +4%（最多计 6 颗整心）；获得时获得 1 颗魂心；魂织套装件 |
 | soulcage | 魂笼 | 被动 | rare(稀有) | T,S,DA | soul_weave | 魂心上限 +2 颗；获得时获得 1 颗魂心；带魂心进新房间获得 0.5 秒护盾；魂织套装件 |
 | frenzy | 辣椒酱 | 主动 | rare(稀有) | T,S,B | — | 主动·3 秒内射速翻倍、伤害 +25% |
 | jackpot | 招财金币 | 被动 | common(普通) | T,S,R | — | 拾取金币时 15% 概率额外获得 2 金币 |

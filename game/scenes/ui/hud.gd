@@ -358,7 +358,7 @@ func _draw_player_stats_panel() -> void:
 	var chance := Deals.display_angel_chance()
 	var fixed_type := Deals.resolved_type_current_floor()
 	var rows: Array = [
-		["伤害", "%.2f" % float(p.get("damage", 1.0))],
+		["伤害", "%.2f" % ProjectileSystem.tear_damage_preview(p)],
 		["射速", "%.2f/s" % (1.0 / maxf(0.08, float(p.get("fireCd", 0.42))))],
 		["移动", "%d" % int(p.get("moveSpeed", 0.0))],
 		["射程", "%.2f" % float(p.get("range", 0.5))],
@@ -989,7 +989,7 @@ func _draw_pause() -> void:
 
 func _stat_rows() -> Array:
 	var p: Dictionary = GameState.player
-	var dmg := float(p.get("damage", 1.0))
+	var dmg := ProjectileSystem.tear_damage_preview(p)
 	var shots := maxi(1, int(p.get("multishot", 1)))
 	var cd := maxf(0.08, float(p.get("fireCd", 0.42)))
 	var dps := dmg * float(shots) / cd

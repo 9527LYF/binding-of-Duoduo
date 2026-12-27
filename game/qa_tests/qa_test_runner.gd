@@ -2019,7 +2019,7 @@ func _suite_unit() -> void:
 	var tear_full: Dictionary = GameState.tears[0]
 	var exp_full := (float(p6n["damage"]) + minf(floorf(100.0 / 10.0) * 0.12, float(p6n["coinDmgCap"]))) \
 		* float(p6n["synDmgMult"])
-	var p6_dyn_ok: bool = is_equal_approx(float(tear_full["dmg"]), exp_full)
+	var p6_dyn_ok: bool = is_equal_approx(float(tear_full["dmg"]), exp_full) 		and is_equal_approx(ProjectileSystem.tear_damage_preview(p6n), exp_full)
 	p6n["redHp"] = 1
 	GameState.tears.clear()
 	ProjectileSystem.fire_tear(p6n)

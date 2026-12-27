@@ -1,6 +1,23 @@
 class_name ProjectileSystem
 ## 玩家泪弹与敌方弹幕的移动、碰撞与生命周期。
 
+## 单发泪弹伤害预览（不含暴击/随机）：与 fire_tear 使用同一公式，
+## 供 HUD 左侧属性面板与暂停构筑页显示实时伤害（含魂棱镜/守财奴/血怒/狂暴/套装/动态倍率）。
+static func tear_damage_preview(p: Dictionary) -> float:
+	var dino := bool(p.get("dino", false))
+	var glutton := float(p.get("gluttonT", 0.0)) > 0.0
+	var frenzy := float(p.get("frenzyT", 0.0)) > 0.0
+	var soul_bonus := minf(6.0, floor(float(p.get("soulHp", 0)) / 2.0)) * float(p.get("soulDmgPerHeart", 0.0))
+	var dmg_mul := (1.25 if frenzy else 1.0) * (1.0 + soul_bonus)
+	var dyn_add := 0.0
+	if (p.get("owned", {}) as Dictionary).has("miser") and float(p.get("coinDmgCap", 0.0)) > 0.0:
+		dyn_add = minf(floorf(float(p.get("coins", 0)) / 10.0) * 0.12, float(p.get("coinDmgCap", 0.0)))
+	var dyn_mul := 1.0
+	if (p.get("owned", {}) as Dictionary).has("berserk") and int(p.get("redHp", 0)) < int(p.get("redContainers", 0)):
+		dyn_mul = float(p.get("lowHpDmgMul", 1.25))
+	var base_dmg := maxf(0.0, float(p.get("damage", 1.0)) + dyn_add) * dyn_mul
+	return base_dmg * (2.0 if dino else 1.0) * dmg_mul 		* (1.2 if glutton else 1.0) * float(p.get("synDmgMult", 1.0))
+
 static func fire_tear(p: Dictionary) -> void:
 	var dino := bool(p.get("dino", false))
 	var haste := Synergies.has_syn(p, "supernova") and float(p.get("novaHasteT", 0.0)) > 0.0
@@ -12,15 +29,7 @@ static func fire_tear(p: Dictionary) -> void:
 	var base_ang := float(p["aimAngle"])
 	var extra_bounces := (1 if bool(p.get("setSticky", false)) else 0)
 	var size_bonus := float(p.get("tearSizeBonus", 0.0))
-	var soul_bonus := minf(6.0, floor(float(p.get("soulHp", 0)) / 2.0)) * float(p.get("soulDmgPerHeart", 0.0))
-	var dmg_mul := (1.25 if frenzy else 1.0) * (1.0 + soul_bonus)
-	var dyn_add := 0.0
-	if (p.get("owned", {}) as Dictionary).has("miser") and float(p.get("coinDmgCap", 0.0)) > 0.0:
-		dyn_add = minf(floorf(float(p.get("coins", 0)) / 10.0) * 0.12, float(p.get("coinDmgCap", 0.0)))
-	var dyn_mul := 1.0
-	if (p.get("owned", {}) as Dictionary).has("berserk") and int(p.get("redHp", 0)) < int(p.get("redContainers", 0)):
-		dyn_mul = float(p.get("lowHpDmgMul", 1.25))
-	var base_dmg := maxf(0.0, float(p["damage"]) + dyn_add) * dyn_mul
+	var shot_dmg := tear_damage_preview(p)
 	for i in range(count):
 		var off := (float(i) - float(count - 1) * 0.5) * spread
 		var ang := base_ang + off
@@ -30,8 +39,7 @@ static func fire_tear(p: Dictionary) -> void:
 			"y": float(p["y"]) + sin(base_ang) * 12.0,
 			"vx": cos(ang) * spd, "vy": sin(ang) * spd,
 			"r": (8.0 if dino else 5.0) + size_bonus,
-			"dmg": (base_dmg * (2.0 if dino else 1.0) * dmg_mul
-				* (1.2 if glutton else 1.0) * float(p.get("synDmgMult", 1.0))),
+			"dmg": shot_dmg,
 			"life": float(p["range"]),
 			"homing": bool(p["homing"]), "pierce": bool(p["pierce"]),
 			"hit": {}, "dead": false, "spark": false,
