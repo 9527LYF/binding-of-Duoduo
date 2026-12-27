@@ -238,7 +238,10 @@ static func open_chest(c: Dictionary) -> void:
 static func collect_nearby(p: Dictionary, dt: float) -> void:
 	var room: Dictionary = GameState.room
 	var radius_mult := maxf(1.0, float(p.get("pickupRadiusMul", 1.0)))
-	# 红心 / 魂心掉落：只回对应池；满值时不消耗、留在地上
+	# 红心 / 魂心掉落：只回对应池；满值时不消耗、留在地上（每次靠近只提示一次）
+	var full_hint_text := ""
+	var full_hint_x := 0.0
+	var full_hint_y := 0.0
 	for i in range(GameState.draws.size() - 1, -1, -1):
 		var d: Dictionary = GameState.draws[i]
 		if Rng.dist(p["x"], p["y"], d["x"], d["y"]) >= 14.0 * radius_mult:
@@ -250,16 +253,26 @@ static func collect_nearby(p: Dictionary, dt: float) -> void:
 				Effects.sparkle_pickup(d["x"], d["y"])
 				_on_heart_picked(p)
 				GameState.draws.remove_at(i)
-			else:
-				Effects.world_text(d["x"], d["y"] - 12.0, "魂心已满")
+			elif full_hint_text.is_empty():
+				full_hint_text = "魂心已满"
+				full_hint_x = float(d["x"])
+				full_hint_y = float(d["y"])
 		else:
 			if Economy.consume_red_heart(p) > 0:
 				AudioDirector.pickup()
 				Effects.sparkle_pickup(d["x"], d["y"])
 				_on_heart_picked(p)
 				GameState.draws.remove_at(i)
-			else:
-				Effects.world_text(d["x"], d["y"] - 12.0, "红心已满")
+			elif full_hint_text.is_empty():
+				full_hint_text = "红心已满"
+				full_hint_x = float(d["x"])
+				full_hint_y = float(d["y"])
+	if not full_hint_text.is_empty():
+		if not bool(GameState.fx.get("heartHintShown", false)):
+			GameState.fx["heartHintShown"] = true
+			Effects.world_text(full_hint_x, full_hint_y - 12.0, full_hint_text)
+	else:
+		GameState.fx["heartHintShown"] = false
 	# 金币 / 钥匙 / 炸弹
 	for i in range(GameState.pickups.size() - 1, -1, -1):
 		var pk: Dictionary = GameState.pickups[i]

@@ -127,9 +127,6 @@ static func state_snapshot() -> Dictionary:
 		"runConfig": GameState.run_config.duplicate(true),
 		"run": {
 			"kills": GameState.kills,
-			"combo": GameState.combo,
-			"comboT": GameState.comboT,
-			"bestCombo": GameState.bestCombo,
 			"damageDealt": GameState.damageDealt,
 			"itemsTaken": GameState.itemsTaken,
 			"itemCounts": GameState.itemCounts.duplicate(),

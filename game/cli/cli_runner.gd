@@ -1131,9 +1131,9 @@ static func _run_smoke(main: Node, opts: Dictionary) -> int:
 			if GameState.state == GameState.ST_DEATH or GameState.state == GameState.ST_WIN:
 				break
 		session.finalize()
-		print("[smoke] end: state=%s floor=%d kills=%d bestCombo=%d synergies=%d sets=%d grade=%s enemies=%d maxBullets=%d hp=%.1f tears=%d bullets=%d parts=%d" % [
-			GameState.state, GameState.floor, GameState.kills, GameState.bestCombo,
-			Depth.synergy_count(), Sets.count(GameState.player), Depth.grade(), GameState.enemies.size(), max_bullets,
+		print("[smoke] end: state=%s floor=%d kills=%d synergies=%d sets=%d enemies=%d maxBullets=%d hp=%.1f tears=%d bullets=%d parts=%d" % [
+			GameState.state, GameState.floor, GameState.kills,
+			Depth.synergy_count(), Sets.count(GameState.player), GameState.enemies.size(), max_bullets,
 			(float(GameState.player.get("redHp", 0)) + float(GameState.player.get("soulHp", 0))) * 0.5,
 			GameState.tears.size(), GameState.bullets.size(), GameState.parts.size()])
 		if GameState.floor != 1:

@@ -275,8 +275,8 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION == "0.8.0" and Config.RULESET_VERSION == "ruleset-p6-1"
-		and Config.CONTENT_VERSION == "content-p6-1" and Config.TICK_RATE == 60,
+	_ok("CFG-01", Config.GAME_VERSION == "0.8.1" and Config.RULESET_VERSION == "ruleset-p6-2"
+		and Config.CONTENT_VERSION == "content-p6-2" and Config.TICK_RATE == 60,
 		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
 	_ok("CHAR-01", Characters.count() == 4 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
 		and String(Characters.by_id("landou")["id"]) == "landou"
@@ -307,15 +307,37 @@ func _suite_unit() -> void:
 	_ok("BUILD-02", pool_ok and only_run_pool and pool_seen.size() == Config.RUN_POOL_SIZE \
 		and (GameState.run_pool as Array).size() == Config.RUN_POOL_SIZE and int(GameState.poolExhausted) == 0,
 		"run pool %d items; draws exhaust exactly run pool without replacement: %d" % [int(Config.RUN_POOL_SIZE), pool_seen.size()])
-	var fallback: Dictionary = GameState.roll_item("item")
-	_ok("BUILD-03", String(fallback["id"]) == "fallback" and int(GameState.poolExhausted) == 1,
-		"exhausted pool explicit fallback=%s poolExhausted=%d" % [String(fallback["id"]), int(GameState.poolExhausted)])
+	# P6：全部本局池道具获得后，可叠加被动允许重复出现（不再直接只出余烬）
+	var stk_dup_it: Dictionary = GameState.roll_item("item")
+	var stk_dup_id := String(stk_dup_it.get("id", ""))
+	var stk_dup_ok: bool = stk_dup_id != "fallback" and (GameState.run_pool as Array).has(stk_dup_id) 		and bool(Items.by_id(stk_dup_id).get("stack", false)) and int(GameState.poolExhausted) == 0
+	GameState.new_run("duoduo", 112, {})
+	var stk_p: Dictionary = GameState.player
+	stk_p["owned"] = {"dmg": true}
+	stk_p["itemStacks"] = {"dmg": 1}
+	BuildResolver.resolve(stk_p)
+	var stk_dmg1 := float(stk_p["damage"])
+	ItemEffects.apply_item(stk_p, Items.by_id("dmg"), true)
+	var stk_stack_ok: bool = int((stk_p["itemStacks"] as Dictionary).get("dmg", 0)) == 2 		and is_equal_approx(float(stk_p["damage"]), stk_dmg1 + 1.2)
+	stk_p["owned"]["triple"] = true
+	stk_p["itemStacks"]["triple"] = 1
+	BuildResolver.resolve(stk_p)
+	var stk_ms1 := int(stk_p["multishot"])
+	ItemEffects.apply_item(stk_p, Items.by_id("triple"), true)
+	var stk_unique_ok: bool = int(stk_p["multishot"]) == stk_ms1 		and int((stk_p["itemStacks"] as Dictionary).get("triple", 1)) == 1
+	# 没有任何可叠加候选时才降级余烬
+	GameState.new_run("duoduo", 113, {})
+	GameState.run_pool = []
+	GameState.items = [{"id": "triple", "_used": true}]
+	var stk_fallback: Dictionary = GameState.roll_item("item")
+	_ok("BUILD-03", stk_dup_ok and stk_stack_ok and stk_unique_ok and String(stk_fallback["id"]) == "fallback" 		and int(GameState.poolExhausted) == 1,
+		"all owned -> duplicate stackable %s; dmg stack 1.7→2.9; unique triple not stacked; no stackable -> fallback=%s poolExhausted=%d" % [
+			stk_dup_id, String(stk_fallback["id"]), int(GameState.poolExhausted)])
 	GameState.new_run("duoduo", 111, {})
 	GameState.kills = 5
-	GameState.combo = 4
 	GameState.enemies.append({"id": 999})
 	GameState.new_run("duoduo", 111, {})
-	_ok("FLOW-01", GameState.kills == 0 and GameState.combo == 0 and GameState.enemies.is_empty()
+	_ok("FLOW-01", GameState.kills == 0 and GameState.enemies.is_empty()
 		and String(GameState.player["id"]) == "duoduo" and not GameState.world.is_empty(), "new_run resets run state")
 	var fl0 := GameState.floor
 	GameState.goto_next_floor()
@@ -538,15 +560,13 @@ func _suite_unit() -> void:
 	var p4a: Dictionary = GameState.player
 	p4a["redHp"] = 4
 	p4a["soulHp"] = 2
-	GameState.combo = 7
-	GameState.comboT = 3.0
 	p4a["invincible"] = 0.0
 	p4a["shield"] = 0.0
 	Combat.hurt_player(1)
-	var p4a_ok: bool = int(p4a["soulHp"]) == 1 and int(p4a["redHp"]) == 4 and int(GameState.combo) == 7
+	var p4a_ok: bool = int(p4a["soulHp"]) == 1 and int(p4a["redHp"]) == 4
 	p4a["invincible"] = 0.0
 	Combat.hurt_player(2)
-	p4a_ok = p4a_ok and int(p4a["soulHp"]) == 0 and int(p4a["redHp"]) == 3 and int(GameState.combo) == 0
+	p4a_ok = p4a_ok and int(p4a["soulHp"]) == 0 and int(p4a["redHp"]) == 3
 	# 玻璃心：魂心完全吸收的伤害不追加额外半格；穿透到红心才 +1 半格
 	GameState.new_run("duoduo", 7102, {})
 	var p4b: Dictionary = GameState.player
@@ -561,7 +581,7 @@ func _suite_unit() -> void:
 	Combat.hurt_player(2)
 	var glass_red_ok: bool = int(p4b["soulHp"]) == 0 and int(p4b["redHp"]) == 2
 	_ok("P4-HP-01", p4a_ok and glass_soul_ok and glass_red_ok,
-		"魂心完全吸收不破连击；穿透红心才破连击并触发玻璃心额外 +1 半格（红 4→2）")
+		"魂心优先扣除；玻璃心额外 +1 半格仅在穿透红心时生效（红 4→2）")
 
 	GameState.new_run("duoduo", 7103, {})
 	var p4c: Dictionary = GameState.player
@@ -787,7 +807,7 @@ func _suite_unit() -> void:
 	var tear0: Dictionary = GameState.tears[0]
 	var base_dmg := float(p4i3["damage"])
 	var expect_dmg := base_dmg * (1.25 if float(p4i3["frenzyT"]) > 0.0 else 1.0) \
-		* (1.0 + float(p4i3["soulDmgPerHeart"]) * 2.0) * float(p4i3["synDmgMult"]) * Depth.damage_mult()
+		* (1.0 + float(p4i3["soulDmgPerHeart"]) * 2.0) * float(p4i3["synDmgMult"])
 	var tear_ok: bool = is_equal_approx(float(tear0["r"]), 8.0) \
 		and is_equal_approx(float(tear0["dmg"]), expect_dmg) \
 		and is_equal_approx(float(p4i3["fireT"]), float(p4i3["fireCd"]) * 0.5)
@@ -1957,7 +1977,7 @@ func _suite_unit() -> void:
 		and MinimapView.icon_for({"type": "elite", "visited": true}) == "crown" \
 		and MinimapView.icon_for({"type": "start", "visited": true}) == "flag" \
 		and MinimapView.icon_for({"type": "secret", "visited": true}) == "question" \
-		and MinimapView.icon_for({"type": "combat", "visited": false}) == "question" \
+		and MinimapView.icon_for({"type": "combat", "visited": false}) == "battle" \
 		and MinimapView.icon_for({"type": "combat", "visited": true, "cleared": true}) == "cleared" \
 		and MinimapView.icon_for({"type": "combat", "visited": true, "cleared": false}) == "battle"
 	var mpr := MinimapView.panel_rect()
@@ -1998,7 +2018,7 @@ func _suite_unit() -> void:
 	ProjectileSystem.fire_tear(p6n)
 	var tear_full: Dictionary = GameState.tears[0]
 	var exp_full := (float(p6n["damage"]) + minf(floorf(100.0 / 10.0) * 0.12, float(p6n["coinDmgCap"]))) \
-		* float(p6n["synDmgMult"]) * Depth.damage_mult()
+		* float(p6n["synDmgMult"])
 	var p6_dyn_ok: bool = is_equal_approx(float(tear_full["dmg"]), exp_full)
 	p6n["redHp"] = 1
 	GameState.tears.clear()
@@ -2126,6 +2146,20 @@ func _suite_unit() -> void:
 		and (p6_prof["unlockedItems"] as Array).has("soulpact")
 	_ok("P6-META-01", p6_meta_ok, "新增 3 件锁定道具（3 胜/2 结局/6 局）与 8 条解锁提示；达成后自动解锁")
 
+	# P6：门洞通行走廊（偏移门中心也能通过；锁门时不生效）
+	GameState.new_run("duoduo", 9906, {})
+	var door_room: Dictionary = GameState.world["start"]
+	var dcell: Vector2i = DungeonGenerator.door_cell(door_room, "w")
+	var dcx := (float(dcell.x) + 0.5) * Config.TILE
+	var dcy := (float(dcell.y) + 0.5) * Config.TILE
+	var door_no_grace := DungeonGenerator.point_hits_solid(door_room, dcx, dcy + 9.0, false, false)
+	var door_grace := DungeonGenerator.point_hits_solid(door_room, dcx, dcy + 9.0, false, true)
+	door_room["locked"] = true
+	var door_locked := DungeonGenerator.point_hits_solid(door_room, dcx, dcy + 9.0, false, true)
+	door_room["locked"] = false
+	_ok("P6-DOOR-01", door_no_grace and not door_grace and door_locked,
+		"门洞通行走廊：偏移 9px 无宽限撞墙 / 有宽限可过 / 锁门仍阻挡")
+
 func _suite_scene() -> void:
 	# 进房/锁门/清房
 	var s := _new_session(1201)
@@ -2143,16 +2177,13 @@ func _suite_scene() -> void:
 		_ok("SCENE-02", false, "no combat room generated")
 		_ok("SCENE-03", false, "no combat room generated")
 
-	# 连击与评级
+	# P6：连击/评级机制已移除（击杀不再累积连击或评级）
 	s = _new_session(1202)
-	Depth.reset_run()
-	GameState.bestCombo = 0
-	GameState.combo = 0
-	GameState.comboT = 0.0
 	var p: Dictionary = GameState.player
 	for i in range(4):
 		Depth.on_kill(EnemySystem.make_enemy("piglet", float(p["x"]) + 10.0, float(p["y"])))
-	_ok("SCENE-04", GameState.bestCombo >= 4 and Depth.grade() != "D", "combo=%d grade=%s" % [GameState.bestCombo, Depth.grade()])
+	_ok("SCENE-04", GameState.get("combo") == null and GameState.get("bestCombo") == null, "combo/grade removed")
+
 
 	# Boss 核心周期：破核 -> 虚弱双倍 -> 重建
 	s = _new_session(1203)
@@ -2216,10 +2247,9 @@ func _suite_scene() -> void:
 	s = _new_session(1205)
 	_to_play(s, 120)
 	GameState.kills = 3
-	GameState.combo = 2
 	GameState.set_state(GameState.ST_DEATH)
 	s.tick({"confirm": true})
-	_ok("SCENE-10", GameState.state == GameState.ST_FLOOR and GameState.kills == 0 and GameState.combo == 0,
+	_ok("SCENE-10", GameState.state == GameState.ST_FLOOR and GameState.kills == 0,
 		"restart after death: state=%s tick=%d" % [GameState.state, GameState.tick])
 
 	# 第 3 层 Boss 击破 → 出口 → 通关

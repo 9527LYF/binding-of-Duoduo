@@ -625,9 +625,35 @@ static func tile_at(room: Dictionary, wx: float, wy: float) -> int:
 		return Config.G_WALL
 	return int(room["grid"][c][r])
 
-static func point_hits_solid(room: Dictionary, wx: float, wy: float, fly: bool = false) -> bool:
+## P6：开放门洞的通行走廊（只对玩家碰撞生效；锁定房间不走走廊）。
+## 视觉门洞只有 1 格宽（16px），而玩家半径 7px，原本需要上下对齐在 2px 内才能进门；
+## 这里把门洞两侧的墙在门中心 ±DOOR_PASS_HALF 的范围内视作可通行，消除反复卡门。
+static func in_open_door_corridor(room: Dictionary, wx: float, wy: float) -> bool:
+	if room.is_empty() or bool(room.get("locked", false)):
+		return false
+	var doors: Dictionary = room.get("doors", {})
+	if doors.is_empty():
+		return false
+	for dname in DIRS.keys():
+		if not bool(doors.get(dname, false)):
+			continue
+		var dc: Vector2i = door_cell(room, dname)
+		var cx := (float(dc.x) + 0.5) * float(Config.TILE)
+		var cy := (float(dc.y) + 0.5) * float(Config.TILE)
+		if dname == "e" or dname == "w":
+			if absf(wy - cy) <= Config.DOOR_PASS_HALF and absf(wx - cx) <= float(Config.TILE) * 1.5:
+				return true
+		else:
+			if absf(wx - cx) <= Config.DOOR_PASS_HALF and absf(wy - cy) <= float(Config.TILE) * 1.5:
+				return true
+	return false
+
+static func point_hits_solid(room: Dictionary, wx: float, wy: float, fly: bool = false,
+		door_grace: bool = false) -> bool:
 	var t := tile_at(room, wx, wy)
 	if t == Config.G_WALL:
+		if door_grace and in_open_door_corridor(room, wx, wy):
+			return false
 		return true
 	if t == Config.G_DOOR_OPEN and bool(room.get("locked", false)):
 		return true

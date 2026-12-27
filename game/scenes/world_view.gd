@@ -295,6 +295,7 @@ func _draw() -> void:
 	_draw_player_orbit()
 	_draw_aim_reticle()
 	_draw_chests()
+	_draw_sacrifice_hint()
 	_draw_shopkeeper()
 	_draw_deal_keeper()
 	_draw_pickups()
@@ -2407,6 +2408,38 @@ func _draw_deal_keeper() -> void:
 	_blit(SpriteFactory.tex("dealKeeper"), x, y + bob, 16 * Config.SCALE, 20 * Config.SCALE)
 	var ns := _screen(x, y - 24.0 + bob * 0.4)
 	BitmapFont.draw_outline(self, "契约商人", ns.x, ns.y, 1.0, Color(1.0, 0.64, 0.76), true)
+
+## 牺牲房祭坛靠近提示（P6）：靠近中央祭坛时显示可献祭档位/生命不足/已枯竭。
+func _draw_sacrifice_hint() -> void:
+	if GameState.state != GameState.ST_PLAY:
+		return
+	var room: Dictionary = GameState.room
+	if String(room.get("type", "")) != "sacrifice":
+		return
+	var p: Dictionary = GameState.player
+	if p.is_empty() or bool(p.get("dead", false)):
+		return
+	var cx := DungeonGenerator.room_w(room) * 0.5
+	var cy := DungeonGenerator.room_h(room) * 0.5
+	if Rng.dist(float(p["x"]), float(p["y"]), cx, cy) >= 46.0:
+		return
+	var st: Dictionary = room.get("sacrifice", {})
+	var tier := int(st.get("tier", 0))
+	var max_tier := int(st.get("maxTier", Rooms.SACRIFICE_MAX_TIER))
+	var label := "E 献祭 · -半格生命（%d/%d）" % [tier, max_tier]
+	var col := Color(1.0, 0.76, 0.42)
+	if tier >= max_tier:
+		label = "祭坛已枯竭（%d/%d）" % [max_tier, max_tier]
+		col = Color(0.78, 0.78, 0.88)
+	elif not Economy.can_pay_half_heart(p):
+		label = "E 献祭 · 生命不足（至少保留半心）"
+		col = Color(1.0, 0.58, 0.58)
+	var s := _screen(cx, cy - 18.0)
+	var lw := BitmapFont.text_width(label, 0.95)
+	var box := Rect2(s.x - lw * 0.5 - 7.0, s.y - 16.0, lw + 14.0, 19.0)
+	draw_rect(box, Color(0.035, 0.03, 0.055, 0.84))
+	draw_rect(box, Color(0.62, 0.47, 0.30, 0.65), false, 1.0)
+	BitmapFont.draw_outline(self, label, s.x - lw * 0.5, s.y - 12.0, 0.95, col, false)
 
 func _draw_shopkeeper() -> void:
 	var sk: Dictionary = GameState.room.get("shopkeep", {})

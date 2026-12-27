@@ -31,7 +31,7 @@ static func fire_tear(p: Dictionary) -> void:
 			"vx": cos(ang) * spd, "vy": sin(ang) * spd,
 			"r": (8.0 if dino else 5.0) + size_bonus,
 			"dmg": (base_dmg * (2.0 if dino else 1.0) * dmg_mul
-				* (1.2 if glutton else 1.0) * float(p.get("synDmgMult", 1.0)) * Depth.damage_mult()),
+				* (1.2 if glutton else 1.0) * float(p.get("synDmgMult", 1.0))),
 			"life": float(p["range"]),
 			"homing": bool(p["homing"]), "pierce": bool(p["pierce"]),
 			"hit": {}, "dead": false, "spark": false,

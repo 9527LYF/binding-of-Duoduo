@@ -59,7 +59,7 @@ static func consume_red_heart(p: Dictionary) -> int:
 static func consume_soul_heart(p: Dictionary) -> int:
 	return heal_soul_half(p, SOUL_HEART_HALF)
 
-## 旧版“1 颗心”的效果（如连击里程碑/药水）：只作用于红心，满值返回 false 且不改动。
+## 旧版“1 颗心”的效果（如药水）：只作用于红心，满值返回 false 且不改动。
 static func full_heart_heal(p: Dictionary) -> bool:
 	if int(p.get("redHp", 0)) >= int(p.get("redContainers", 0)):
 		return false

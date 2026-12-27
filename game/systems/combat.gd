@@ -245,9 +245,6 @@ static func hurt_player(dmg_half: int = 1, _ang: float = 0.0) -> void:
 	Economy.hurt_player_half(p, d)
 	GameState.floorHits += 1
 	GameState.roomHits += 1
-	# 魂心完全吸收伤害不打断连击；只有红心实际受损才触发 on_hurt 连击中断。
-	if d > soul_before:
-		Depth.on_hurt()
 	p["invincible"] = Config.HURT_INVULN
 	p["flashHit"] = 0.25
 	GameState.add_shake(5.0)

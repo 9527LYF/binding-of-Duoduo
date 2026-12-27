@@ -91,139 +91,144 @@ static func resolve(p: Dictionary) -> Dictionary:
 	var extra_shot := 0
 	var extra_orbit := 0
 
+	var stack_counts: Dictionary = p.get("itemStacks", {})
 	for id in _sorted_keys(owned):
 		if not bool(owned.get(id, false)):
 			continue
-		match id:
-			"dmg":
-				damage += 1.2
-				plus_dmg += 1.2
-			"speed":
-				move_speed += 22.0
-			"rate":
-				fire_cd *= 0.75
-			"range":
-				shot_range += 0.25
-			"homing":
-				homing = true
-			"triple":
-				has_triple = true
-			"pierce":
-				pierce = true
-			"explosive":
-				explosive = true
-			"lifesteal":
-				lifesteal = true
-			"freeze":
-				freeze_chance += 0.16
-			"lucky":
-				luck += 1.0
-			"wings":
-				fly = true
-				move_speed += 22.0
-			"glass":
-				glass = true
-			"bounce":
-				bounce = true
-			"farsight":
-				shot_range += 0.2
-				damage += 0.3
-				plus_dmg += 0.3
-			"sprout":
-				has_sprout = true
-			"orbit":
-				has_orbit = true
-			"knockback":
-				kb_mult *= 1.5
-			"battery":
-				active_cd_mult *= 0.75
-			"magnet":
-				pickup_radius_mult *= 1.6
-			"luckycat":
-				luck += 0.5
-				coin_drop_bonus += 0.08
-			"snowbloom":
-				freeze_chance += 0.08
-			"bond_flower":
-				start_bounces += 1
-				move_speed += 8.0
-			"bond_horn":
-				kb_mult *= 1.5
-				damage += 0.2
-				plus_dmg += 0.2
-			"bond_candy":
-				move_speed += 12.0
-			"bigtear":
-				damage += 0.8
-				plus_dmg += 0.8
-				fire_cd *= 1.15
-				tear_size_bonus += 3.0
-			"echo":
-				echo_chance = maxf(echo_chance, 0.25)
-			"splash":
-				splash_radius = 36.0
-			"ricochet":
-				ricochet_mul = 1.35
-			"slowfield":
-				slowfield = true
-			"soulprism":
-				soul_dmg_per_heart += 0.04
-			"soulcage":
-				soul_cap_bonus += 4
-			"slingshot":
-				shot_speed += 90.0
-				shot_range += 0.12
-			"luckyboot":
-				move_speed += 16.0
-				luck += 0.6
-			"soulamber":
-				soul_cap_bonus += 2
-			"crit":
-				crit_chance += 0.15
-			"claw":
-				crit_chance += 0.10
-				crit_mul += 0.5
-			"syrup":
-				tear_slow = maxf(tear_slow, 0.8)
-			"pepper":
-				burn_time = maxf(burn_time, 3.0)
-			"frostskin":
-				freeze_dur_mul *= 1.4
-			"blastpowder":
-				bomb_dmg_mul *= 1.5
-				bomb_radius_mul *= 1.2
-			"keyring":
-				key_drop_bonus += 0.08
-			"scrapmetal":
-				bomb_drop_bonus += 0.10
-			"meat":
-				red_drop_bonus += 0.06
-			"miser":
-				coin_dmg_cap = maxf(coin_dmg_cap, 1.2)
-			"berserk":
-				low_hp_dmg_mul = maxf(low_hp_dmg_mul, 1.25)
-			"focus":
-				spread_mul *= 0.45
-				shot_range += 0.15
-			"fan":
-				extra_shot += 1
-				spread_mul *= 1.6
-			"spikeball":
-				extra_orbit += 1
-			"boulder":
-				damage += 0.7
-				plus_dmg += 0.7
-				tear_size_bonus += 2.0
-				kb_mult *= 1.3
-			"magnetite":
-				pickup_radius_mult *= 1.4
-				coin_drop_bonus += 0.04
-			"gilded":
-				gild_chance = maxf(gild_chance, 0.10)
-			"capacitor":
-				active_cd_mult *= 0.82
-			_:
-				pass
+		var reps := 1
+		if Items.has_id(id) and bool(Items.by_id(id).get("stack", false)):
+			reps = maxi(1, int(stack_counts.get(id, 1)))
+		for _rep in range(reps):
+			match id:
+				"dmg":
+					damage += 1.2
+					plus_dmg += 1.2
+				"speed":
+					move_speed += 22.0
+				"rate":
+					fire_cd *= 0.75
+				"range":
+					shot_range += 0.25
+				"homing":
+					homing = true
+				"triple":
+					has_triple = true
+				"pierce":
+					pierce = true
+				"explosive":
+					explosive = true
+				"lifesteal":
+					lifesteal = true
+				"freeze":
+					freeze_chance += 0.16
+				"lucky":
+					luck += 1.0
+				"wings":
+					fly = true
+					move_speed += 22.0
+				"glass":
+					glass = true
+				"bounce":
+					bounce = true
+				"farsight":
+					shot_range += 0.2
+					damage += 0.3
+					plus_dmg += 0.3
+				"sprout":
+					has_sprout = true
+				"orbit":
+					has_orbit = true
+				"knockback":
+					kb_mult *= 1.5
+				"battery":
+					active_cd_mult *= 0.75
+				"magnet":
+					pickup_radius_mult *= 1.6
+				"luckycat":
+					luck += 0.5
+					coin_drop_bonus += 0.08
+				"snowbloom":
+					freeze_chance += 0.08
+				"bond_flower":
+					start_bounces += 1
+					move_speed += 8.0
+				"bond_horn":
+					kb_mult *= 1.5
+					damage += 0.2
+					plus_dmg += 0.2
+				"bond_candy":
+					move_speed += 12.0
+				"bigtear":
+					damage += 0.8
+					plus_dmg += 0.8
+					fire_cd *= 1.15
+					tear_size_bonus += 3.0
+				"echo":
+					echo_chance = maxf(echo_chance, 0.25)
+				"splash":
+					splash_radius = 36.0
+				"ricochet":
+					ricochet_mul = 1.35
+				"slowfield":
+					slowfield = true
+				"soulprism":
+					soul_dmg_per_heart += 0.04
+				"soulcage":
+					soul_cap_bonus += 4
+				"slingshot":
+					shot_speed += 90.0
+					shot_range += 0.12
+				"luckyboot":
+					move_speed += 16.0
+					luck += 0.6
+				"soulamber":
+					soul_cap_bonus += 2
+				"crit":
+					crit_chance += 0.15
+				"claw":
+					crit_chance += 0.10
+					crit_mul += 0.5
+				"syrup":
+					tear_slow = maxf(tear_slow, 0.8)
+				"pepper":
+					burn_time = maxf(burn_time, 3.0)
+				"frostskin":
+					freeze_dur_mul *= 1.4
+				"blastpowder":
+					bomb_dmg_mul *= 1.5
+					bomb_radius_mul *= 1.2
+				"keyring":
+					key_drop_bonus += 0.08
+				"scrapmetal":
+					bomb_drop_bonus += 0.10
+				"meat":
+					red_drop_bonus += 0.06
+				"miser":
+					coin_dmg_cap = maxf(coin_dmg_cap, 1.2)
+				"berserk":
+					low_hp_dmg_mul = maxf(low_hp_dmg_mul, 1.25)
+				"focus":
+					spread_mul *= 0.45
+					shot_range += 0.15
+				"fan":
+					extra_shot += 1
+					spread_mul *= 1.6
+				"spikeball":
+					extra_orbit += 1
+				"boulder":
+					damage += 0.7
+					plus_dmg += 0.7
+					tear_size_bonus += 2.0
+					kb_mult *= 1.3
+				"magnetite":
+					pickup_radius_mult *= 1.4
+					coin_drop_bonus += 0.04
+				"gilded":
+					gild_chance = maxf(gild_chance, 0.10)
+				"capacitor":
+					active_cd_mult *= 0.82
+				_:
+					pass
 
 	var shots := 1 + (2 if has_triple else 0) + (1 if has_sprout else 0) + extra_shot
 

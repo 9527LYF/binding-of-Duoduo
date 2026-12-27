@@ -18,28 +18,39 @@ static func apply_item(p: Dictionary, def: Dictionary, silent: bool = false) -> 
 	GameState.mark_item_used(id)
 	if not p.has("owned"):
 		p["owned"] = {}
+	if not p.has("itemStacks"):
+		p["itemStacks"] = {}
 	var owned: Dictionary = p["owned"]
+	var stacks: Dictionary = p["itemStacks"]
 	var is_active := String(def.get("kind", "")) == "active"
 	var is_new := not owned.has(id)
+	var stackable := bool(def.get("stack", false)) and not is_active
 	if is_new:
 		owned[id] = true
+		stacks[id] = 1
 		# 有状态的红心容器收益（只发一次；不在 resolve 中重算）
 		if id == "heartup":
 			Economy.add_red_containers(p, 2, 2)
 		elif id == "glass":
 			Economy.add_red_containers(p, 4, 4)
+	elif stackable:
+		# P6：可叠加被动重复获得时层数 +1；特殊/唯一道具不叠加。
+		stacks[id] = int(stacks.get(id, 1)) + 1
 	if is_active:
 		GameState.equip_active(p, def)
 	var info: Dictionary = BuildResolver.resolve(p)
 	if is_new and (id == "soulcage" or id == "soulprism"):
 		# P6：魂系道具自带 1 颗魂心，避免没有魂心来源时效果落空。
 		Economy.heal_soul_half(p, 2)
-	if not is_new:
+	if not is_new and not stackable:
 		return
 	if not silent:
 		GameState.itemCounts[id] = int(GameState.itemCounts.get(id, 0)) + 1
 		GameState.itemsTaken += 1
-		GameState.add_toast(String(def["cn"]), String(def["desc"]))
+		var shown_name := String(def["cn"])
+		if not is_new:
+			shown_name += " ×%d" % int(stacks.get(id, 1))
+		GameState.add_toast(shown_name, String(def["desc"]))
 		Effects.sparkle_pickup(float(p["x"]), float(p["y"]))
 		AudioDirector.pickup()
 		EventBus.item_picked.emit(id)
@@ -199,7 +210,7 @@ static func use_active(p: Dictionary) -> void:
 			Effects.ring_wave(px, py, Color(0.86, 0.94, 1.0))
 			AudioDirector.charge_up()
 		"sprayfan":
-			var fan_dmg := float(p["damage"]) * float(p.get("synDmgMult", 1.0)) * Depth.damage_mult() * 0.6
+			var fan_dmg := float(p["damage"]) * float(p.get("synDmgMult", 1.0)) * 0.6
 			for fi in range(8):
 				var fa := TAU * float(fi) / 8.0 + Rng.frnd("combat", -0.06, 0.06)
 				GameState.tears.append({

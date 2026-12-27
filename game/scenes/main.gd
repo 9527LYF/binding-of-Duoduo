@@ -154,8 +154,6 @@ func _handle_global_input() -> void:
 			GameState.set_state(GameState.ST_TITLE)
 			AudioDirector.stop_music()
 			GameState.itemToast = {}
-			GameState.combo = 0
-			GameState.comboT = 0.0
 			GameState.pausePage = 0
 			GameState.pauseItemPage = 0
 			GameState.settingsOpen = false
@@ -710,8 +708,7 @@ func _update_world(dt: float) -> void:
 		PickupSystem.update_bombs(dt)
 		EnemySystem.update(dt)
 		RoomRules.tick_between(GameState.room, dt)
-		Depth.tick(dt)
-	Effects.update(dt)
+		Effects.update(dt)
 	GameState.doorT = maxf(0.0, GameState.doorT - dt)
 	_advance_door_transition()
 	GameState.bossBarT = maxf(0.0, GameState.bossBarT - dt)

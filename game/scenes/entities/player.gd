@@ -55,7 +55,7 @@ static func _tick_trap(p: Dictionary, dt: float) -> void:
 	p["trapTick"] = float(p.get("trapTick", 0.0)) - dt
 	if float(p["trapTick"]) <= 0.0:
 		p["trapTick"] = 0.25
-		var tick_dmg := 0.75 * Depth.damage_mult()
+		var tick_dmg := 0.75
 		for e in GameState.enemies:
 			if bool(e.get("dead", false)):
 				continue
@@ -95,7 +95,7 @@ static func _move(p: Dictionary, dt: float) -> void:
 			v = Vector2(float(p.get("slideX", 0.0)), float(p.get("slideY", 0.0)))
 	var boost := 1.4 if float(p.get("speedBoostT", 0.0)) > 0.0 else 1.0
 	var ice_mul := 1.12 if on_ice else 1.0
-	var speed := float(p["moveSpeed"]) * (0.72 if mud else 1.0) * ice_mul * Depth.move_mult() * boost
+	var speed := float(p["moveSpeed"]) * (0.72 if mud else 1.0) * ice_mul * boost
 	var dx := v.x * speed * dt
 	var dy := v.y * speed * dt
 	var r := float(p["r"])
@@ -158,7 +158,7 @@ static func _can_be_at(x: float, y: float, r: float, fly: bool) -> bool:
 	var room: Dictionary = GameState.room
 	for ox in [-r, r]:
 		for oy in [-r, r]:
-			if DungeonGenerator.point_hits_solid(room, x + ox, y + oy, fly):
+			if DungeonGenerator.point_hits_solid(room, x + ox, y + oy, fly, true):
 				return false
 	return true
 

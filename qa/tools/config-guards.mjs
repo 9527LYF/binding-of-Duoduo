@@ -96,18 +96,12 @@ const wires = [
 	['systems/item_effects.gd', 'BuildResolver.resolve(p)'],
 	['systems/combat.gd', 'BuildResolver.dispatch'],
 	['systems/combat.gd', 'Depth.on_kill(e)'],
-	['systems/combat.gd', 'Depth.on_hurt()'],
 	['systems/combat.gd', 'Depth.loot_mult()'],
-	['scenes/entities/projectiles.gd', 'Depth.damage_mult()'],
-	['scenes/entities/player.gd', 'Depth.move_mult()'],
 	['scenes/entities/enemy.gd', 'EliteTraits.roll()'],
 	['scenes/entities/enemy.gd', 'RoomAffixes.apply_spawn(room, e)'],
 	['systems/dungeon_generator.gd', 'RoomAffixes.roll(floor_n)'],
-	['scenes/main.gd', 'Depth.tick(dt)'],
 	['scenes/main.gd', 'Depth.on_room_enter(room)'],
 	['scenes/world_view.gd', 'EliteTraits.color(tr)'],
-	['scenes/ui/hud.gd', 'Depth.grade()'],
-	['autoload/game_state.gd', 'var bestCombo: int'],
 ];
 for (const [f, needle] of wires) add(`接线 ${f} :: ${needle}`, read(f).includes(needle));
 
@@ -157,9 +151,8 @@ add('推箱房布置已移除', !main.includes('"pushbox":') && !main.includes('
 add('主循环保持单步 _process', main.includes('func _process(delta: float)') && !main.includes('func _physics_process'));
 
 const depth = read('systems/depth.gd');
-add('连击里程碑 5/10/20', depth.includes('func _grant_milestone') && depth.includes('c != 5 and c != 10 and c != 20')
-	&& depth.includes('Combat.spawn_draw("red"') && depth.includes('Combat.spawn_pickup("key"'));
-add('连击断裂反馈', depth.includes('func _break_feedback') && depth.includes('连击超时') && depth.includes('连击中断'));
+add('P6 连击机制已移除', !depth.includes('bestCombo') && !depth.includes('_grant_milestone')
+	&& !depth.includes('grade()') && !depth.includes('连击'));
 
 const combat = read('systems/combat.gd');
 add('Boss 核心与无敌闸门', combat.includes('phaseInvuln') && combat.includes('coreActive')
@@ -533,7 +526,7 @@ try {
 	const cpOK = ex.checkpoints.length >= 1 && ex.checkpoints.every((c, i) => Number.isInteger(c.tick) && hex64.test(c.digest) && (i === 0 || c.tick > ex.checkpoints[i - 1].tick));
 	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v6' && ex.digestVersion === 'digest-v6'
 		&& ex.snapshotVersion === 'snapshot-v6' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
-		&& ex.rulesetVersion === 'ruleset-p6-1' && ex.contentVersion === 'content-p6-1'
+		&& ex.rulesetVersion === 'ruleset-p6-2' && ex.contentVersion === 'content-p6-2'
 		&& hex64.test(ex.initialDigest) && hex64.test(ex.final.digest) && inputsOK && cpOK;
 	replayDetail = `${ex.inputs.length} inputs / ${ex.checkpoints.length} checkpoints`;
 } catch (e) { replayDetail = `解析失败: ${e.message}`; }
@@ -681,12 +674,12 @@ add('P3 Boss：6 Boss（3 原 + 3 新）各 3 个数据表招式且走权重/冷
 	&& enemyGd.includes('static func _update_boss4') && enemyGd.includes('static func _update_boss5') && enemyGd.includes('static func _update_boss6')
 	&& projGd.includes('"novaHasteT"') && playerGd.includes('func _update_orbit'), `cdMin=${(bossGd.match(/"cdMin":/g) || []).length}`);
 
-add('P3 版本与快照：ruleset-p6-1 / content-p6-1 / snapshot-v6 / digest-v6',
-	/const GAME_VERSION := "0\.8\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p6-1"/.test(cfg) && /const CONTENT_VERSION := "content-p6-1"/.test(cfg)
+add('P3 版本与快照：ruleset-p6-2 / content-p6-2 / snapshot-v6 / digest-v6',
+	/const GAME_VERSION := "0\.8\.1"/.test(cfg) && /const RULESET_VERSION := "ruleset-p6-2"/.test(cfg) && /const CONTENT_VERSION := "content-p6-2"/.test(cfg)
 	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v6"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v6"')
 	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken')
 	&& digestGd.includes('"dealsSkipped": GameState.dealsSkipped') && digestGd.includes('"ending": GameState.ending')
-	&& digestGd.includes('"vaultPaid"') && digestGd.includes('"deepMode": GameState.deep_mode'), 'v0.8.0');
+	&& digestGd.includes('"vaultPaid"') && digestGd.includes('"deepMode": GameState.deep_mode'), 'v0.8.1');
 
 /* ---------------- 7. P3-A：3 章 6 层 / 生成器 v2 / 房间生态 ---------------- */
 const floorsCount = (floorsGd.match(/"floorIndex":/g) || []).length;
@@ -785,8 +778,8 @@ add('P4 每日固定全 36 件池且不被档案解锁哈希覆盖',
 add('P4 死亡判定同时看红心与魂心；半心支付至少保留 1 半格',
 	combatGd.includes('if int(p["redHp"]) <= 0 and int(p["soulHp"]) <= 0:')
 	&& economyGd.includes('return int(p.get("soulHp", 0)) + int(p.get("redHp", 0)) >= 2')
-	&& combatGd.includes('if d > soul_before:'),
-	'death + pay floor + soul combo');
+	&& combatGd.includes('and d > soul_before:'),
+	'death + pay floor + soul');
 add('P4 拾魂罐仅清房回魂心（on_kill 无 souljar）；挑战初始道具标记 used',
 	(resolverGd.match(/if key == "souljar":/g) || []).length === 1
 	&& resolverGd.includes('"on_room_clear":') && resolverGd.includes('if key == "souljar":')

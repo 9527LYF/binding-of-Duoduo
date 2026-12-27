@@ -48,9 +48,10 @@ static func icon_for(room: Dictionary) -> String:
 		"vault": return "key"
 		"elite": return "crown"
 		"combat":
-			if not bool(room.get("visited", false)):
-				return "question"
-			return "cleared" if bool(room.get("cleared", false)) else "battle"
+			# P6：普通战斗房使用怪物头像图标（未探明轮廓也用淡图标），不再与隐藏房共用 "?"。
+			if bool(room.get("visited", false)) and bool(room.get("cleared", false)):
+				return "cleared"
+			return "battle"
 		_:
 			if not bool(room.get("visited", false)):
 				return "question"

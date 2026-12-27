@@ -1,8 +1,8 @@
 {
   "schemaVersion": "replay-v6",
-  "gameVersion": "0.8.0",
-  "rulesetVersion": "ruleset-p6-1",
-  "contentVersion": "content-p6-1",
+  "gameVersion": "0.8.1",
+  "rulesetVersion": "ruleset-p6-2",
+  "contentVersion": "content-p6-2",
   "godotVersion": "4.7.2.stable.official.ed1daf0bf",
   "digestVersion": "digest-v6",
   "snapshotVersion": "snapshot-v6",
@@ -196,36 +196,36 @@
       "pressed": true
     }
   ],
-  "initialDigest": "49c9455b89fb80bb18054d1a9b6e1fba04ae7970cefb30dc83d9ee595c410c5f",
+  "initialDigest": "f6a0866821711d30ec82319da6fb5b26068db107795145d9437d62061a1a65bb",
   "checkpoints": [
     {
       "tick": 60,
-      "digest": "3db969f1a3833d2a0d66e33e5d81fcb56bdae1c473d88d03f67bb11001e72f85"
+      "digest": "a5378474da572de825edc62f23ef6000c51c06b4286fb48ac3286409da6967e3"
     },
     {
       "tick": 120,
-      "digest": "9522cb840792741b4e8f1236ffbce795175b9d664585ae637f2b719fd0b81e1a"
+      "digest": "9cf0f0e0d1873bbe03d300e45eb0bba9e54d99d9686fb4094a2b89ff04d69e27"
     },
     {
       "tick": 180,
-      "digest": "6aebd266e32da22d88ed3108b64f50510e1b9697e19fcfca17ec03842e306a7d"
+      "digest": "362827748d4c257ddcd5b05408868c0372b3753ec2bd33d7dc293e41ed316e91"
     },
     {
       "tick": 240,
-      "digest": "3de02e7061603c5c349a1e71ae34b4000800e7a84aa18760f1e37b0dacd3c997"
+      "digest": "bb3854e88cd1e1d2d4002eb6c616bdec2b018c89de6dd03b36129dbdd1da2aca"
     },
     {
       "tick": 300,
-      "digest": "67363bf93af11635adf64c6d318b01611ba0f6dfec37a605d866d4bf950cd310"
+      "digest": "5378bd8163f5d80435e15605e4f6e2c8a45d58b9de7476be20e1ef71eabfa1f2"
     },
     {
       "tick": 360,
-      "digest": "706869e373f3dc39cfebaf54e691adfc3622dd38cd3b6d5c9f7e82fe1fbe98b0"
+      "digest": "326ac8c9416686a51d448fb326c228685f4a790ea623b04b2c2796b18a1bb643"
     }
   ],
   "final": {
     "tick": 360,
-    "digest": "706869e373f3dc39cfebaf54e691adfc3622dd38cd3b6d5c9f7e82fe1fbe98b0",
+    "digest": "326ac8c9416686a51d448fb326c228685f4a790ea623b04b2c2796b18a1bb643",
     "result": "timeout",
     "floor": 1,
     "ending": "timeout"

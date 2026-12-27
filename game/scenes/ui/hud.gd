@@ -3,13 +3,11 @@ extends Node2D
 
 ## 纯表现：界面脉冲计时（不参与玩法，不进 digest）。
 var _last_hp := -1.0
-var _last_combo := 0
 var _last_coins := -1
 var _last_bombs := -1
 var _last_keys := -1
 var _last_items := -1
 var _hurt_at := -99.0
-var _combo_at := -99.0
 var _coin_at := -99.0
 ## 拾取飞入 HUD 的图标（纯视图状态）与事件横幅。
 var _flyers: Array = []
@@ -153,7 +151,6 @@ func _on_state_changed(_from: String, to: String) -> void:
 	_flyers.clear()
 	_rage_full_at = -99.0
 	_last_hp = -1.0
-	_last_combo = 0
 	_last_coins = -1
 	_last_bombs = -1
 	_last_keys = -1
@@ -228,8 +225,6 @@ func _draw_hud() -> void:
 	var playing := GameState.state == GameState.ST_PLAY
 	if _last_hp >= 0.0 and hp_now < _last_hp - 0.001:
 		_hurt_at = now
-	if _last_combo > 0 and GameState.combo > _last_combo:
-		_combo_at = now
 	if _last_coins >= 0 and coins_now > _last_coins:
 		_coin_at = now
 	if playing and not p.is_empty():
@@ -248,14 +243,12 @@ func _draw_hud() -> void:
 			var hint := clampi(int(ceilf(float(int(p["redHp"])) * 0.5)) - 1, 0, max_slots - 1)
 			_spawn_flyers("heartFull", 1, from_pt, Vector2(25.0 + hint * 30.0, 22.0))
 	_last_hp = hp_now
-	_last_combo = GameState.combo
 	_last_coins = coins_now
 	_last_bombs = bombs_now
 	_last_keys = keys_now
 	_last_items = items_now
 	var hurt_pulse := clampf(1.0 - (now - _hurt_at) / 0.35, 0.0, 1.0)
 	var coin_pulse := clampf(1.0 - (now - _coin_at) / 0.30, 0.0, 1.0)
-	var combo_pulse := clampf(1.0 - (now - _combo_at) / 0.22, 0.0, 1.0)
 	# HUD 石质底 + 铜边外框（纯表现）
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.HUD_H), Config.HUD_BG)
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, 18), Color(0.10, 0.10, 0.145, 0.50))
@@ -347,8 +340,7 @@ func _draw_hud() -> void:
 	_txt("楼层 %s" % Floors.code_for(GameState.floor), _sx, _sy + _rh, 1.1, Color(0.85, 0.85, 0.92))
 	_txt("击杀 %d" % GameState.kills, _sx, _sy + _rh * 2.0, 1.1, Color(0.85, 0.85, 0.92))
 	_txt("道具 %d" % GameState.itemsTaken, _cx, _sy, 1.1, Color(0.85, 0.85, 0.92))
-	_txt("连击 %d %s" % [GameState.combo, Depth.grade()], _cx, _sy + _rh, 1.1 + combo_pulse * 0.15,
-		Color(1.0, 0.84, 0.42).lerp(Color.WHITE, combo_pulse * 0.5))
+	_txt("房间 %d" % GameState.roomsSeen, _cx, _sy + _rh, 1.1, Color(0.85, 0.85, 0.92))
 	_txt("种子 %d" % GameState.seed, _cx, _sy + _rh * 2.0, 1.0, Color(0.72, 0.84, 1.0))
 	if bool(GameState.player.get("testMode", false)):
 		_txt("测试", 566, _sy + _rh * 2.0, 0.95, Color(1.0, 0.55, 0.55))
@@ -869,7 +861,18 @@ func _draw_map_icon(kind: String, cx: float, cy: float, cell: float, tint: Color
 			draw_line(Vector2(cx - r * 0.12, cy + r * 0.56), Vector2(cx + r * 0.78, cy - r * 0.55),
 				tint, lw * 1.15)
 		"battle":
-			draw_circle(Vector2(cx, cy), maxf(1.4, r * 0.34), tint)
+			# 普通战斗房：小怪物头像（双角 + 圆脸 + 双眼 + 嘴）
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - r * 0.66, cy - r * 0.38), Vector2(cx - r * 0.92, cy - r * 1.05),
+				Vector2(cx - r * 0.22, cy - r * 0.62)]), tint)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx + r * 0.66, cy - r * 0.38), Vector2(cx + r * 0.92, cy - r * 1.05),
+				Vector2(cx + r * 0.22, cy - r * 0.62)]), tint)
+			draw_circle(Vector2(cx, cy + r * 0.02), maxf(1.6, r * 0.78), tint)
+			draw_circle(Vector2(cx - r * 0.3, cy - r * 0.08), maxf(0.8, r * 0.19), ink)
+			draw_circle(Vector2(cx + r * 0.3, cy - r * 0.08), maxf(0.8, r * 0.19), ink)
+			draw_line(Vector2(cx - r * 0.32, cy + r * 0.42), Vector2(cx + r * 0.32, cy + r * 0.42),
+				ink, maxf(1.0, lw * 0.8))
 		_:
 			draw_circle(Vector2(cx, cy), maxf(1.2, r * 0.28), tint)
 
@@ -1037,7 +1040,11 @@ func _draw_pause_build() -> void:
 		draw_rect(Rect2(cx, cy, cw, chh), Color(0.62, 0.47, 0.30, 0.42), false, 1.0)
 		var iid := String(def.get("id", ""))
 		_draw_item_icon(iid, cx + 7.0, cy + 7.0, 26.0)
-		_txt(String(def.get("cn", iid)), cx + 38.0, cy + 7.0, 1.0, Color(1.0, 0.92, 0.72))
+		var nm := String(def.get("cn", iid))
+		var st_n := int((GameState.player.get("itemStacks", {}) as Dictionary).get(iid, 1))
+		if st_n > 1:
+			nm += " ×%d" % st_n
+		_txt(nm, cx + 38.0, cy + 7.0, 1.0, Color(1.0, 0.92, 0.72))
 		var kind := String(def.get("kind", "passive"))
 		var kind_cn := "被动" if kind == "passive" else ("主动" if kind == "active" else "道具")
 		if String(def.get("set", "")) != "":
@@ -1082,7 +1089,7 @@ func _draw_pause_build() -> void:
 		set_parts.append("%s %d/%d%s" % [String(sp["cn"]), int(sp["have"]), int(sp["need"]),
 			"已成形" if bool(sp["active"]) else ""])
 	_txt("套装：" + "  ".join(set_parts), 100, 396, 0.86, Color(0.72, 0.9, 0.78))
-	_txt("魂心规则：魂心先扣、红心掉落/药水不回魂心；魂心完全吸收伤害不打断连击；玻璃心额外半格仅在红心受损时生效",
+	_txt("魂心规则：魂心先扣、红心掉落/药水不回魂心；玻璃心额外半格仅在红心受损时生效",
 		100, 414, 0.8, Color(0.66, 0.76, 0.92))
 	_txt("Tab 下一页 · A/D 翻页 · 6/O 设置 · P/ESC 继续", 480, 466, 1.05, Color(1.0, 0.84, 0.42), true)
 
@@ -1111,7 +1118,7 @@ func _draw_pause_manual() -> void:
 	_draw_manual_column("核心规则", [
 		"生命按半心计：红心容器决定红心上限；魂心先扣，红心掉落/药水只回红心。",
 		"敌人基础伤害 1 半格，第 3 章起 +1 半格；受伤后 2 秒无敌。",
-		"魂心完全吸收伤害不打断连击；红心实际受损才断连击。",
+		"魂心优先扣除；红心掉落/药水只回红心。",
 		"怒气由造成伤害积累，按 R 释放角色大招；伤害随角色成长。",
 		"Boss 护核：核心激活时减伤，打破核心进入 3 秒虚弱（双倍伤害），8 秒后重建。",
 		"交易：清 Boss 后开启。天使免费二选一并附赠 1 颗魂心；恶魔支付红心容器换强力道具。",
@@ -1129,16 +1136,20 @@ func _draw_pause_manual() -> void:
 	_txt("Tab 下一页 · 6/O 设置 · P/ESC 继续", 480, 466, 1.05, Color(1.0, 0.84, 0.42), true)
 
 func _draw_minimap_legend(x0: float, y0: float) -> void:
-	var entries := [
+	# P6：战斗房（怪物头像）与已清战斗（对勾）分开列出；交易房区分天使/恶魔。
+	var entries: Array = [
 		["start", "起点"], ["boss", "Boss"], ["item", "道具"], ["treasure", "宝藏"], ["shop", "商店"],
-		["secret", "隐藏"], ["challenge", "挑战"], ["curse", "诅咒"], ["sacrifice", "牺牲"], ["deal", "交易"],
-		["vault", "宝库"], ["elite", "精英"], ["combat", "已清战斗"],
+		["secret", "隐藏(?)"], ["challenge", "挑战"], ["curse", "诅咒"], ["sacrifice", "牺牲"], ["vault", "宝库"],
+		["elite", "精英"], ["deal", "天使"], ["deal", "恶魔"],
+		["combat", "战斗（怪物）"], ["combat", "已清战斗"],
 	]
 	for i in range(entries.size()):
 		var ex := x0 + float(i % 5) * 80.0
 		var ey := y0 + float(int(i / 5)) * 18.0
 		var rtype := String(entries[i][0])
-		var stub := {"type": rtype, "visited": true, "cleared": rtype == "combat"}
+		var cleared := i == 14
+		var stub := {"type": rtype, "visited": true, "cleared": cleared,
+			"dealType": "angel" if i == 11 else "devil"}
 		var col: Color = Config.MINIMAP_COLORS.get(rtype, Color(0.47, 0.47, 0.60))
 		draw_rect(Rect2(ex, ey, 13, 13), Color(col.r * 0.36 + 0.02, col.g * 0.36 + 0.02,
 			col.b * 0.40 + 0.03, 0.95))
@@ -1520,6 +1531,8 @@ func _draw_archive_items(prof: Dictionary) -> void:
 	var kind_cn := "被动" if kind == "passive" else ("主动" if kind == "active" else "道具")
 	var tier := String(dsel.get("tier", "common"))
 	var tier_cn := "普通" if tier == "common" else ("稀有" if tier == "rare" else ("史诗" if tier == "epic" else tier))
+	if bool(dsel.get("stack", false)):
+		kind_cn += " · 可叠加"
 	_txt("%s · %s" % [kind_cn, tier_cn], dx, dy + 38.0, 0.9, Color(0.72, 0.8, 0.96))
 	var pool_names: Array = []
 	for pid in (dsel.get("pools", []) as Array):
@@ -1702,7 +1715,7 @@ func _draw_tutorial() -> void:
 	_txt("WASD 移动 · 方向键 或 鼠标左键 射击 · R 怒气 · 空格 主动 · B 炸弹 · E 交互",
 		108, 100, 0.95, Color(0.9, 0.92, 0.98, a))
 	_txt("P/Esc 暂停 · Tab 构筑页 · 6 设置 · Q 返回主菜单（暂停/结算页）", 108, 118, 0.9, Color(0.78, 0.84, 0.96, a))
-	_txt("魂心先扣且不回红心；魂心吸收伤害不破连击；红心受损才断连击", 108, 136, 0.9, Color(0.72, 0.86, 0.96, a))
+	_txt("魂心先扣且红心掉落/药水不回魂心；按 R 释放角色怒气大招", 108, 136, 0.9, Color(0.72, 0.86, 0.96, a))
 
 func _draw_settings() -> void:
 	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), Color(0.015, 0.012, 0.03, 0.86))

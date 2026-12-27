@@ -56,7 +56,7 @@ const elapsedS = ((Date.now() - started) / 1000).toFixed(1);
 const pct = (n) => count ? `${((n / count) * 100).toFixed(1)}%` : '0%';
 const summary = {
 	schema: 'p3-balance-sample-v1', generatedAt: new Date().toISOString(), seeds, maxTicks,
-	bot: 'greedy', character: 'rotate', rulesetVersion: 'ruleset-p6-1', runs: count,
+	bot: 'greedy', character: 'rotate', rulesetVersion: 'ruleset-p6-2', runs: count,
 	elapsedSeconds: Number(elapsedS), errors, byResult, byFloor, byCharacter, wins, timeouts,
 	setsFormed, devilDealsTaken: deals, itemFreq: sortObj(itemFreq), synFreq: sortObj(synFreq),
 	note: 'GreedyBot 是规则代理，只说明确定性与健壮性/大致经济分布；不代表人类通关率、难度或手感。',

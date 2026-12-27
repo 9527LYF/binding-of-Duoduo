@@ -15,9 +15,6 @@ var next_id_counter: int = 0
 var run_config: Dictionary = {}
 var floor: int = 1
 var kills: int = 0
-var combo: int = 0
-var comboT: float = 0.0
-var bestCombo: int = 0
 var damageDealt: float = 0.0
 var itemsTaken: int = 0
 var itemCounts: Dictionary = {}
@@ -153,9 +150,6 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	floor = 1
 	deep_mode = bool(cfg.get("deep", false))
 	kills = 0
-	combo = 0
-	comboT = 0.0
-	bestCombo = 0
 	damageDealt = 0.0
 	time = 0.0
 	itemsTaken = 0
@@ -319,8 +313,25 @@ func roll_item(where: String = "", exclude: Array = []) -> Dictionary:
 				continue
 			candidates.append(it)
 		if candidates.is_empty():
+			# P6：全部本局池道具已获得后，允许「可叠加被动」重复出现（优先当前池），不再直接只出余烬。
+			var dup_pool: Array = []
+			var dup_any: Array = []
+			for it in items:
+				var iid3 := String(it.get("id", ""))
+				if excluded.has(iid3) or not run_pool.has(iid3):
+					continue
+				if not Items.has_id(iid3) or not bool(Items.by_id(iid3).get("stack", false)):
+					continue
+				dup_any.append(it)
+				if allowed.has(iid3):
+					dup_pool.append(it)
+			var dup_cands: Array = dup_pool if not dup_pool.is_empty() else dup_any
+			if not dup_cands.is_empty():
+				var dup_idx := ItemPools.weighted_index(pool_id if not dup_pool.is_empty() else "treasure",
+					dup_cands, Rng.randf("loot"))
+				return dup_cands[maxi(dup_idx, 0)]
 			poolExhausted += 1
-			print("[pool] %s 池已抽空且全部道具均已获得 -> 余烬补偿" % pool_id)
+			print("[pool] %s 池已抽空且无可叠加道具 -> 余烬补偿" % pool_id)
 			return Items.FALLBACK.duplicate(true)
 		fallback_pool = true
 	var idx := ItemPools.weighted_index("treasure" if fallback_pool else pool_id, candidates, Rng.randf("loot"))
@@ -361,7 +372,7 @@ func make_player(char_id: String) -> Dictionary:
 		"dead": false, "dieT": 0.0,
 		"active": {}, "activeReady": false, "activeCharge": 1.0,
 		"rageMult": 1.0,
-		"owned": {}, "synergies": {}, "sets": {}, "synDmgMult": 1.0,
+		"owned": {}, "itemStacks": {}, "synergies": {}, "sets": {}, "synDmgMult": 1.0,
 		"synHeal": 0.0, "synBounces": 0, "testMode": false,
 		"orbitCount": 0, "orbitAngle": 0.0, "orbitCd": {},
 		"novaHasteT": 0.0, "speedBoostT": 0.0, "setSticky": false,

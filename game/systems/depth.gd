@@ -1,29 +1,12 @@
 class_name Depth
-## 深潜协议门面：协同 / 房间词缀 / 精英 / 连击的统一接线点。
-## 不持有实例状态（除连锁爆炸的递归保护），所有持久状态存于 GameState 与实体 Dictionary。
-
-const COMBO_WINDOW := 4.0
-const COMBO_CAP := 20
-const GRADE_STEPS := [0, 3, 6, 10, 15, 20]
-const GRADE_NAMES := ["D", "C", "B", "A", "S", "S+"]
+## 深潜协议门面：协同 / 房间词缀 / 精英 / 击杀特效的统一接线点。
+## P6：旧的连续击杀计数/评级/里程碑奖励机制已移除（用户反馈对玩法无帮助），本模块只保留
+## on_kill 的精英词缀（分裂）与「连锁反应」协同爆炸，以及 loot/dark 房间词缀读取。
 
 static var _blast_depth := 0
 
 static func reset_run() -> void:
 	_blast_depth = 0
-
-static func damage_mult() -> float:
-	return 1.0 + minf(float(GameState.combo), float(COMBO_CAP)) * 0.02
-
-static func move_mult() -> float:
-	return 1.0 + minf(float(GameState.combo), float(COMBO_CAP)) * 0.006
-
-static func grade() -> String:
-	var g := "D"
-	for i in range(GRADE_STEPS.size()):
-		if GameState.combo >= int(GRADE_STEPS[i]):
-			g = String(GRADE_NAMES[i])
-	return g
 
 static func synergy_count() -> int:
 	return Synergies.count(GameState.player)
@@ -36,27 +19,6 @@ static func loot_mult() -> float:
 
 static func room_dark() -> bool:
 	return String(GameState.room.get("affix", "")) == "pitch"
-
-static func tick(dt: float) -> void:
-	if GameState.combo <= 0:
-		return
-	GameState.comboT = maxf(0.0, GameState.comboT - dt)
-	if GameState.comboT <= 0.0:
-		if GameState.combo >= 3:
-			_break_feedback("连击超时")
-		GameState.combo = 0
-
-static func on_hurt() -> void:
-	if GameState.combo >= 3:
-		_break_feedback("连击中断")
-	GameState.combo = 0
-	GameState.comboT = 0.0
-
-static func _break_feedback(text: String) -> void:
-	var p: Dictionary = GameState.player
-	if not p.is_empty():
-		Effects.world_text(p["x"], float(p["y"]) - 28.0, text, false, Color(1.0, 0.55, 0.60))
-	AudioDirector.denied()
 
 static func on_item_picked(p: Dictionary, info: Dictionary = {}) -> void:
 	# 协同/套装由 BuildResolver.resolve 统一重算；这里只负责新激活项的提示与音效。
@@ -87,15 +49,6 @@ static func on_room_enter(room: Dictionary) -> void:
 		GameState.add_toast("词缀 · " + String(d["cn"]), String(d["desc"]))
 
 static func on_kill(e: Dictionary) -> void:
-	GameState.combo += 1
-	GameState.comboT = COMBO_WINDOW
-	GameState.bestCombo = maxi(GameState.bestCombo, GameState.combo)
-	if GameState.combo % 5 == 0:
-		Effects.world_text(e["x"], float(e["y"]) - 20.0,
-			"%d 连击 · %s" % [GameState.combo, grade()], true, Color(1.0, 0.84, 0.42))
-		Effects.ring_wave(e["x"], e["y"], Color(1.0, 0.55, 0.30))
-		AudioDirector.charge_up()
-		_grant_milestone(e)
 	if bool(e.get("crown", false)):
 		var tr := String(e.get("trait", ""))
 		if not tr.is_empty():
@@ -105,7 +58,7 @@ static func on_kill(e: Dictionary) -> void:
 			EnemySystem.spawn_splitlings(e)
 	if has_syn("chainreaction") and _blast_depth < 2:
 		_blast_depth += 1
-		var dmg := 6.0 * damage_mult()
+		var dmg := 6.0
 		for o in GameState.enemies:
 			if o.get("dead", false) or int(o["id"]) == int(e["id"]):
 				continue
@@ -114,18 +67,3 @@ static func on_kill(e: Dictionary) -> void:
 		Effects.burst(e["x"], e["y"], Color(1.0, 0.55, 0.25), 12, 110.0)
 		Effects.ring_wave(e["x"], e["y"], Color(1.0, 0.55, 0.25))
 		_blast_depth -= 1
-
-static func _grant_milestone(e: Dictionary) -> void:
-	var c := GameState.combo
-	if c != 5 and c != 10 and c != 20:
-		return
-	var x := float(e["x"])
-	var y := float(e["y"])
-	var gained := ""
-	if c == 5 or c == 20:
-		Combat.spawn_draw("red", x, y)
-		gained = "心"
-	if c == 10 or c == 20:
-		Combat.spawn_pickup("key", x + 10.0, y)
-		gained = "心 + 钥匙" if c == 20 else "钥匙"
-	Effects.world_text(x, y - 32.0, "连击奖励 · " + gained, false, Color(0.62, 1.0, 0.62))
