@@ -1,11 +1,11 @@
 # 平衡 / 健壮性样本报告（P6 小样本）
 
-> 生成时间：2026-12-27T10:50:02.206Z ｜ 脚本：`scripts/cli/p3_balance_sample.mjs` ｜ 规则版本：`ruleset-p6-3` ｜ 原始日志：`qa/reports/p3/balance-sample.jsonl`（被忽略）
-> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P6 阶段规则（6 层/6 独立 Boss/生成器 v2 房间/80 件池+36 本局池/36 协同/6 套装/新协同与主动/交易概率与魂心来源/敌人逐层成长/商店刷新/挑战/契约/结局/深层模式）在连续对局中不崩溃、不产生非法值。更大矩阵见 `docs/qa/p3-sweep-report.md`。
+> 生成时间：2026-12-27T11:52:57.777Z ｜ 脚本：`scripts/cli/p3_balance_sample.mjs` ｜ 规则版本：`ruleset-p6-4` ｜ 原始日志：`qa/reports/p3/balance-sample.jsonl`（被忽略）
+> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P6 阶段规则（6 层/6 独立 Boss/生成器 v2 房间/85 件池+36 本局池/36 协同/6 套装/新协同与主动/交易概率与魂心来源/敌人逐层成长/商店刷新/挑战/契约/结局/深层模式）在连续对局中不崩溃、不产生非法值。更大矩阵见 `docs/qa/p3-sweep-report.md`。
 
 ## 矩阵与环境
 
-- 种子：`1-12`（`--character=rotate`，3 角色轮换）｜ Bot：`greedy` ｜ 最大 tick：18000 ｜ 局数：12 ｜ 用时：85.8s
+- 种子：`1-12`（`--character=rotate`，3 角色轮换）｜ Bot：`greedy` ｜ 最大 tick：18000 ｜ 局数：12 ｜ 用时：42.9s
 - 环境：win32 x64，Node v24.13.0，Godot 4.7.2；渲染层无头跳过（CLI）。
 
 ## 实测汇总
@@ -13,17 +13,17 @@
 | 指标 | 实测 |
 |---|---|
 | 对局数 / 运行错误 | 12 / 0 |
-| 结果分布 | timeout=7（58.3%）；death=5（41.7%） |
-| 结束楼层分布 | floor2=4；floor5=2；floor1=5；floor3=1 |
+| 结果分布 | timeout=5（41.7%）；death=7（58.3%） |
+| 结束楼层分布 | floor1=5；floor2=5；floor3=2 |
 | 击败最终 Boss（胜利） | 0（0.0%） |
-| 到时超时 | 7（58.3%） |
-| 集齐任意套装的局数 | 2 |
+| 到时超时 | 5（41.7%） |
+| 集齐任意套装的局数 | 0 |
 | 交易成交次数（恶魔+天使） | 0 |
 
 ## 道具与协同出现频次（按持有/达成次数）
 
-- 道具：magnetite×4 / bandage×3 / bigtear×3 / bond_candy×3 / bond_flower×3 / bond_horn×3 / explosive×3 / heartup×3 / mint×3 / soulprism×3 / aegis×2 / battery×2
-- 协同：mint_charge×2 / bigbang×1 / caramel×1 / echoes×1 / glasscannon×1 / goldrush×1 / overclock×1 / shardstorm×1 / shred×1 / snowstorm×1 / stormchain×1 / thornburst×1
+- 道具：bandage×3 / bond_candy×3 / bond_flower×3 / bond_horn×3 / meat×3 / soulshard×3 / aegis×2 / focus×2 / frostskin×2 / keyring×2 / mint×2 / scrapmetal×2
+- 协同：sharpshooter×1
 
 ## 限制（不得写成已验证）
 

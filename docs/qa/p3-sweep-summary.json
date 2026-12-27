@@ -1,13 +1,13 @@
 {
   "meta": {
     "schemaVersion": "p6-sweep-v1",
-    "generatedAt": "2026-12-27T10:52:50.709Z",
-    "commit": "e475630",
+    "generatedAt": "2026-12-27T11:55:57.867Z",
+    "commit": "5c9dcb6",
     "dirty": true,
     "matrix": "qa/sim/matrix.json",
     "maxTicks": 18000,
     "rawPath": "qa/reports/p3/sweep-raw.jsonl",
-    "rawSha256": "20fb7339731f472557a7dbd236031ac1974d7b56809c03a37946b3ae2277515a",
+    "rawSha256": "b03bcb150243c56344a98bc4c2100d5914920b6c20e057b76a9e7855731740d1",
     "environment": {
       "node": "v24.13.0",
       "platform": "win32",
@@ -24,73 +24,75 @@
       "death": 5,
       "timeout": 10,
       "errors": 0,
-      "avgRooms": 9.13,
-      "avgFloor": 1.2,
-      "avgKills": 17.2,
-      "avgItems": 4.47,
-      "avgSets": 0,
-      "setRate": 0,
-      "avgSynergies": 0,
-      "synergyRate": 0,
-      "avgTicks": 13989.5,
+      "avgRooms": 11.93,
+      "avgFloor": 1.4,
+      "avgKills": 26.13,
+      "avgItems": 7.67,
+      "avgSets": 0.07,
+      "setRate": 0.067,
+      "avgSynergies": 0.93,
+      "synergyRate": 0.267,
+      "avgTicks": 14347,
       "medianTicks": 18000,
       "avgDealsTaken": 0,
       "endings": {
-        "death": 5,
-        "timeout": 10
+        "timeout": 10,
+        "death": 5
       },
       "byFloor": {
-        "1": 12,
-        "2": 3
+        "1": 11,
+        "2": 2,
+        "3": 2
       }
     },
     "challenge": {
       "runs": 6,
       "victory": 0,
-      "death": 3,
-      "timeout": 3,
+      "death": 2,
+      "timeout": 4,
       "errors": 0,
-      "avgRooms": 13.17,
-      "avgFloor": 1.83,
-      "avgKills": 32,
-      "avgItems": 9.5,
+      "avgRooms": 18,
+      "avgFloor": 2.5,
+      "avgKills": 62.83,
+      "avgItems": 10.67,
       "avgSets": 0,
       "setRate": 0,
       "avgSynergies": 1.33,
       "synergyRate": 0.333,
-      "avgTicks": 11416.5,
+      "avgTicks": 13635.3,
       "medianTicks": 18000,
       "avgDealsTaken": 0,
       "endings": {
-        "death": 3,
-        "timeout": 3
+        "timeout": 4,
+        "death": 2
       },
       "byFloor": {
         "1": 3,
-        "2": 2,
-        "4": 1
+        "2": 1,
+        "4": 1,
+        "6": 1
       }
     },
     "contract": {
       "runs": 5,
       "victory": 0,
-      "death": 3,
-      "timeout": 2,
+      "death": 4,
+      "timeout": 1,
       "errors": 0,
-      "avgRooms": 12.6,
+      "avgRooms": 8.8,
       "avgFloor": 1.2,
-      "avgKills": 25.8,
-      "avgItems": 5.4,
+      "avgKills": 18.6,
+      "avgItems": 3.2,
       "avgSets": 0,
       "setRate": 0,
       "avgSynergies": 0,
       "synergyRate": 0,
-      "avgTicks": 9566,
-      "medianTicks": 5329,
+      "avgTicks": 8708,
+      "medianTicks": 9751,
       "avgDealsTaken": 0,
       "endings": {
-        "timeout": 2,
-        "death": 3
+        "death": 4,
+        "timeout": 1
       },
       "byFloor": {
         "1": 4,
@@ -100,55 +102,55 @@
     "daily": {
       "runs": 3,
       "victory": 0,
-      "death": 1,
-      "timeout": 2,
+      "death": 0,
+      "timeout": 3,
       "errors": 0,
-      "avgRooms": 8,
-      "avgFloor": 1.33,
-      "avgKills": 14.67,
-      "avgItems": 4.33,
+      "avgRooms": 13.33,
+      "avgFloor": 2,
+      "avgKills": 34.33,
+      "avgItems": 9,
       "avgSets": 0,
       "setRate": 0,
-      "avgSynergies": 0,
-      "synergyRate": 0,
-      "avgTicks": 13673.7,
+      "avgSynergies": 1,
+      "synergyRate": 0.333,
+      "avgTicks": 18000,
       "medianTicks": 18000,
       "avgDealsTaken": 0,
       "endings": {
-        "timeout": 2,
-        "death": 1
+        "timeout": 3
       },
       "byFloor": {
-        "1": 2,
-        "2": 1
+        "2": 3
       }
     }
   },
   "overall": {
     "runs": 29,
     "victory": 0,
-    "death": 12,
-    "timeout": 17,
+    "death": 11,
+    "timeout": 18,
     "errors": 0,
-    "avgRooms": 10.45,
-    "avgFloor": 1.34,
-    "avgKills": 21.48,
-    "avgItems": 5.66,
-    "avgSets": 0,
-    "setRate": 0,
-    "avgSynergies": 0.28,
-    "synergyRate": 0.069,
-    "avgTicks": 12661.8,
+    "avgRooms": 12.79,
+    "avgFloor": 1.66,
+    "avgKills": 33.28,
+    "avgItems": 7.66,
+    "avgSets": 0.03,
+    "setRate": 0.034,
+    "avgSynergies": 0.86,
+    "synergyRate": 0.241,
+    "avgTicks": 13605.4,
     "medianTicks": 18000,
     "avgDealsTaken": 0,
     "endings": {
-      "death": 12,
-      "timeout": 17
+      "timeout": 18,
+      "death": 11
     },
     "byFloor": {
-      "1": 21,
+      "1": 18,
       "2": 7,
-      "4": 1
+      "3": 2,
+      "4": 1,
+      "6": 1
     }
   }
 }

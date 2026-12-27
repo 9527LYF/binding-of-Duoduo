@@ -662,3 +662,38 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - **未执行**：正式真人试玩计划（`docs/qa/playtest-plan.md` 仍为计划/模板；本轮仅收到一轮试玩反馈并完成 P6.1/P6.2 修复）、实体手机真机。
 - Bot 为确定性规则代理，不代表人类通关率/难度/手感；P6 数值为代码推算 + Bot/属性测试结果，需真人反馈继续调。
 - 未纳入项（基础闪避、敌人寻路、标签式协同、新角色/真结局/每日榜）见 `docs/p6-gameplay-improvement-plan.md`。
+
+## 20. P6.3 真隐藏房与炸弹玩法扩展（v0.8.3 / ruleset-p6-4 / content-p6-4 / snapshot-v6 / digest-v6 / replay-v6，2026-12-27）
+
+### 20.1 完成内容
+
+- **真隐藏房**：隐藏房开局不连门、不可进入且 `hiddenFromMap=true`；生成器为每个相邻普通锚点记录可爆破 `entries`（锚点、方向、锚点门格、隐藏房对向门格）。清完锚点后小地图只显示裂纹线索 `crack`（未访问、`clue=true`），世界内墙面绘制裂纹并在 48px 内提示“用炸弹（B）炸开隐藏门”；炸弹命中任一裂纹门格才打开双向门、清裂纹，地图转为普通 `?` 轮廓。
+- **5 件炸弹道具（池道具 80→85；17 主动 + 68 被动；图标键 338→343）**：
+  - `tossglove` 抛投手套：炸弹沿瞄准方向投掷（最远 84px，撞墙/岩石停下），落点圆环与实际落点一致。
+  - `minerhelmet` 矿工帽：每块被炸岩石独立掉落资源（35% 金币 / 8% 炸弹 / 6% 钥匙 / 5% 红心）；炸弹可直接炸开半径 +1 格内宝箱并取得道具。
+  - `thermite` 热熔粉：爆炸固化范围内泥沼/冰面/熔岩为地板，留下 2.5 秒灼烧区（每 0.25 秒约 2 DPS 并减速）。
+  - `shockfuse` 震荡引信：爆炸眩晕敌人 1.2 秒（Boss 0.6 秒），打断蓄力/冲锋/砸地预警并清空护盾层；眩晕期间敌人不行动。
+  - `clusterfuse` 集束雷管：爆炸射出 6 发 60% 当前单发伤害的破片泪弹，并将半径 +1 格内其他炸弹引信压到 0.08 秒连锁引爆。
+- **生成审计与测试**：`cli_runner` 连通性豁免未开启隐藏房并校验 `entries`（锚点/方向/门格/初始无门）；`MinimapView` 输出裂纹线索；运行时新增 `P6-BOMB-01/02/03`，更新 `P3A-SECRET-01`/`P3C-BOMB-01`/`P5-MAP-02/03` 与道具/资产计数；配置守卫更新到 85 道具 / 343 资产且通过。
+
+### 20.2 最终实测（0.8.3，干净工作区 `5c9dcb6`）
+
+| 项 | 结果 |
+|---|---|
+| `npm run test:guards` | **140/140 PASS** |
+| `npm run test:runtime` | **140/140 PASS**：unit 113 / scene 12 / prop 5 / boss 7 / perf 3，0 引擎错误；新增 `P6-BOMB-01/02/03` |
+| `npm run test:prop` | **PASS**：500 种子×6 层=3000 层 0 违反，fast-check 500 runs |
+| `npm run test:smoke` | **PASS**（85 道具/36 协同/6 套装） |
+| `example-replay-v6.json` | 重录并回放 **PASS**（`ruleset-p6-4/content-p6-4`，initial `aeada42e…`，final `a4cd78cc3c2d554f6e240e33aec959e63d00d3843b571ba200c526420b72084b`，6 checkpoints，result=timeout） |
+| `npm run qa:sprites` / `qa:hero-art` | **PASS**：343 张（基线/HD/2× 各 343），0/343 超 32 色，27 组帧序列；hero-art 96/96 |
+| `npm run build:web` / `build:web:qa` | **PASS**（生产 45,732,494 B / `a9cf09f09cb224c4a364ae72038120f4939221d180c658ba84786523b3ba51cd`；QA 45,732,498 B / `af3999a1112de287f956bede456e752b05c67f01f29b92f5b64b1452d02f9f24`） |
+| `npm run qa:bridge` | **13/13 PASS**（`0.8.3/ruleset-p6-4/content-p6-4/digest-v6/snapshot-v6`） |
+| `npm run test:e2e` | **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`） |
+| `npm run test:p3-balance` | 12 局 0 错误：0 通关 / 7 死亡 / 5 超时（GreedyBot） |
+| `npm run test:p3-sweep` | 29 局 0 错误：0 通关 / 11 死亡 / 18 超时（ExplorerBot，生成时工作区因已更新 balance 报告而有改动） |
+
+### 20.3 限制与未验证
+
+- 沿用既有口径：**未重跑** 1920×1080 截图重拍、`verify:p1 --web`、`ci:quick/ci:full`、nightly、真实 GPU/音频、浏览器附加脚本（`web_smoke`/`web_visual_qa`/`web_char_select`/`web_test_x`/`qa:perf`）、跨平台确定性；**未执行** 正式真人试玩与实体手机真机。
+- 隐藏房裂纹线索仅在小地图与墙面表现层呈现；隐藏房开启后只影响房间连通与既有奖励，不改变快照/摘要/回放字段，因此示例回放重录主要因版本号与生成/道具池内容变化。
+- 5 件炸弹道具为 `ruleset-p6-4` 新内容，Bot 代理样本不代表人类强度或手感；仍需真人试玩反馈调平衡。
