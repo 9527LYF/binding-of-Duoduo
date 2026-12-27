@@ -32,7 +32,15 @@ static func _family(pool_id: String) -> String:
 		return "deal"
 	return pool_id
 
+## P6 恶魔/天使分池权重：恶魔偏稀有/史诗让“拿容器换力量”成立；天使偏普通+魂心体系。
+const DEVIL_TIER_WEIGHTS := {"common": 1.5, "rare": 5.0, "epic": 3.2}
+const ANGEL_TIER_WEIGHTS := {"common": 3.0, "rare": 5.0, "epic": 2.0}
+
 static func tier_weights(pool_id: String) -> Dictionary:
+	if pool_id == "deal_devil":
+		return DEVIL_TIER_WEIGHTS
+	if pool_id == "deal_angel":
+		return ANGEL_TIER_WEIGHTS
 	var fam := _family(pool_id)
 	if not POOLS.has(fam):
 		return {}
@@ -75,6 +83,36 @@ static func normalized_weights(pool_id: String) -> Dictionary:
 		return {}
 	for k in out.keys():
 		out[k] = float(out[k]) / total
+	return out
+
+## P6：每局 36 件「本局池」由种子确定性抽取（纯整数哈希，不消费 Rng 玩法流，跨局稳定）。
+static func _str_hash(s: String) -> int:
+	var h := 2166136261
+	for i in range(s.length()):
+		h = ((h ^ s.unicode_at(i)) * 16777619) & 0xFFFFFFFF
+	return h
+
+static func _mix_hash(a: int, b: int) -> int:
+	var x := (a ^ (b * 2654435761)) & 0xFFFFFFFF
+	x = ((x ^ (x >> 16)) * 2246822519) & 0xFFFFFFFF
+	x = ((x ^ (x >> 13)) * 3266489917) & 0xFFFFFFFF
+	return (x ^ (x >> 16)) & 0xFFFFFFFF
+
+static func roll_run_pool(run_seed: int, all_ids: Array, size: int) -> Array:
+	var scored: Array = []
+	var seed_u := run_seed & 0x7FFFFFFF
+	for raw in all_ids:
+		var id := String(raw)
+		scored.append({"id": id, "score": _mix_hash(seed_u, _str_hash(id))})
+	scored.sort_custom(func(a, b):
+		if int(a["score"]) != int(b["score"]):
+			return int(a["score"]) < int(b["score"])
+		return String(a["id"]) < String(b["id"]))
+	var out: Array = []
+	var take := mini(size, scored.size())
+	for i in range(take):
+		out.append(String(scored[i]["id"]))
+	out.sort()
 	return out
 
 ## 从候选数组按池权重加权抽取下标；r 为 [0,1) 的已采样随机数，纯函数便于测试。

@@ -3,18 +3,23 @@ class_name EnemySystem
 
 static func make_enemy(name: String, x: float, y: float) -> Dictionary:
 	var d: Dictionary = Enemies.def(name).duplicate()
+	var floor_n := GameState.floor
+	var is_boss := Enemies.is_boss(name)
 	var hp := float(d["hp"])
-	if Enemies.is_boss(name):
-		hp = Enemies.boss_hp(name, GameState.floor)
-	hp *= Modifiers.num("enemyHpMul", 1.0)
-	var deep_n := maxi(0, GameState.floor - Config.MAX_FLOOR) if GameState.deep_mode else 0
-	var dmg_extra := Modifiers.int_param("enemyDmgAdd", 0) + (1 if deep_n >= 3 else 0)
+	if is_boss:
+		hp = Enemies.boss_hp(name, floor_n)
+	else:
+		hp *= Enemies.floor_hp_mul(floor_n)
+	var deep_n := Enemies.deep_index(floor_n, GameState.deep_mode)
+	var dmg_extra := Modifiers.int_param("enemyDmgAdd", 0) + Enemies.floor_dmg_bonus_half(floor_n) \
+		+ (1 if deep_n >= Enemies.DEEP_DMG_STEP else 0)
 	if deep_n > 0:
-		hp *= 1.0 + 0.18 * float(deep_n)
+		hp *= Enemies.deep_hp_mul(deep_n)
+	hp *= Modifiers.num("enemyHpMul", 1.0)
 	var e: Dictionary = {
 		"id": GameState.next_id(), "name": name, "x": x, "y": y,
 		"r": float(d["r"]), "hp": hp, "maxHp": hp,
-		"speed": float(d["speed"]) * (1.0 + 0.03 * float(mini(deep_n, 6))), "dmg": int(d.get("dmg", 1)) + dmg_extra,
+		"speed": float(d["speed"]) * Enemies.deep_speed_mul(deep_n), "dmg": int(d.get("dmg", 1)) + dmg_extra,
 		"cost": int(d["cost"]),
 		"fly": bool(d.get("fly", false)),
 		"leaper": bool(d.get("leaper", false)),
@@ -31,6 +36,7 @@ static func make_enemy(name: String, x: float, y: float) -> Dictionary:
 		"coreHp": 0.0, "coreMaxHp": 0.0, "coreActive": false,
 		"coreRespawnT": 0.0, "weakT": 0.0, "phaseInvuln": 0.0,
 		"telegraph": false, "telegraphKind": "", "telegraphAim": 0.0,
+		"burnT": 0.0, "burnAcc": 0.0, "burnRate": 0.0,
 	}
 	GameState.seenEnemies[name] = true
 	return e
@@ -103,6 +109,8 @@ static func update(dt: float) -> void:
 		if bool(e["dead"]):
 			continue
 		_tick(e, dt)
+		if bool(e.get("dead", false)):
+			continue
 		if float(e["frozen"]) > 0.0:
 			continue
 		var name := String(e["name"])
@@ -115,12 +123,38 @@ static func update(dt: float) -> void:
 			if Rng.dist(e["x"], e["y"], p["x"], p["y"]) < float(e["r"]) + float(p["r"]):
 				Combat.hurt_player(int(e["dmg"]), Rng.ang_to(e["x"], e["y"], p["x"], p["y"]))
 
+static func _tick_burn(e: Dictionary, dt: float) -> void:
+	var bt := float(e.get("burnT", 0.0))
+	if bt <= 0.0:
+		return
+	e["burnT"] = maxf(0.0, bt - dt)
+	var rate := float(e.get("burnRate", 0.0))
+	var acc := float(e.get("burnAcc", 0.0)) + rate * dt
+	if bool(e.get("dead", false)):
+		e["burnAcc"] = acc
+		return
+	if float(e["burnT"]) <= 0.0:
+		if acc > 0.0:
+			Combat.apply_dot(e, acc)
+		e["burnAcc"] = 0.0
+	elif acc >= 0.5:
+		var chunk := floorf(acc * 2.0) / 2.0
+		if chunk > 0.0:
+			Combat.apply_dot(e, chunk)
+			acc -= chunk
+		e["burnAcc"] = acc
+	else:
+		e["burnAcc"] = acc
+
 static func _tick(e: Dictionary, dt: float) -> void:
 	e["t"] = float(e["t"]) + dt
 	e["cd"] = float(e["cd"]) - dt
 	e["slow"] = maxf(0.0, float(e["slow"]) - dt)
 	e["frozen"] = maxf(0.0, float(e["frozen"]) - dt)
 	e["flash"] = maxf(0.0, float(e["flash"]) - dt)
+	_tick_burn(e, dt)
+	if bool(e.get("dead", false)):
+		return
 	var decay := pow(0.001, dt)
 	e["kbx"] = float(e["kbx"]) * decay
 	e["kby"] = float(e["kby"]) * decay

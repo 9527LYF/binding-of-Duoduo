@@ -6,14 +6,21 @@ static func fire_tear(p: Dictionary) -> void:
 	var haste := Synergies.has_syn(p, "supernova") and float(p.get("novaHasteT", 0.0)) > 0.0
 	var glutton := float(p.get("gluttonT", 0.0)) > 0.0
 	var frenzy := float(p.get("frenzyT", 0.0)) > 0.0
-	var count: int = int(p["multishot"]) + (2 if dino else 0) + (1 if haste else 0)
-	var spread := 0.16
+	var count: int = int(p["multishot"]) + (1 if dino else 0) + (1 if haste else 0)
+	var spread := 0.16 * float(p.get("spreadMul", 1.0))
 	var spd := float(p["shotSpeed"]) * (1.0 + Rng.frnd("combat", -0.03, 0.03))
 	var base_ang := float(p["aimAngle"])
 	var extra_bounces := (1 if bool(p.get("setSticky", false)) else 0)
 	var size_bonus := float(p.get("tearSizeBonus", 0.0))
 	var soul_bonus := minf(6.0, floor(float(p.get("soulHp", 0)) / 2.0)) * float(p.get("soulDmgPerHeart", 0.0))
 	var dmg_mul := (1.25 if frenzy else 1.0) * (1.0 + soul_bonus)
+	var dyn_add := 0.0
+	if (p.get("owned", {}) as Dictionary).has("miser") and float(p.get("coinDmgCap", 0.0)) > 0.0:
+		dyn_add = minf(floorf(float(p.get("coins", 0)) / 10.0) * 0.12, float(p.get("coinDmgCap", 0.0)))
+	var dyn_mul := 1.0
+	if (p.get("owned", {}) as Dictionary).has("berserk") and int(p.get("redHp", 0)) < int(p.get("redContainers", 0)):
+		dyn_mul = float(p.get("lowHpDmgMul", 1.25))
+	var base_dmg := maxf(0.0, float(p["damage"]) + dyn_add) * dyn_mul
 	for i in range(count):
 		var off := (float(i) - float(count - 1) * 0.5) * spread
 		var ang := base_ang + off
@@ -23,7 +30,7 @@ static func fire_tear(p: Dictionary) -> void:
 			"y": float(p["y"]) + sin(base_ang) * 12.0,
 			"vx": cos(ang) * spd, "vy": sin(ang) * spd,
 			"r": (8.0 if dino else 5.0) + size_bonus,
-			"dmg": (float(p["damage"]) * (2.5 if dino else 1.0) * dmg_mul
+			"dmg": (base_dmg * (2.0 if dino else 1.0) * dmg_mul
 				* (1.2 if glutton else 1.0) * float(p.get("synDmgMult", 1.0)) * Depth.damage_mult()),
 			"life": float(p["range"]),
 			"homing": bool(p["homing"]), "pierce": bool(p["pierce"]),
@@ -34,7 +41,8 @@ static func fire_tear(p: Dictionary) -> void:
 			"splitOnBounce": Synergies.has_syn(p, "mirror"), "splitDone": false,
 			"trailT": 0.0,
 		})
-	p["fireT"] = float(p["fireCd"]) * (0.4 if dino else (0.5 if haste else 1.0)) * (0.8 if glutton else 1.0) * (0.5 if frenzy else 1.0)
+	p["fireT"] = float(p["fireCd"]) * (0.5 if dino else (0.5 if haste else 1.0)) * (0.8 if glutton else 1.0) \
+		* (0.5 if frenzy else 1.0) * (0.74 if float(p.get("hasteT", 0.0)) > 0.0 else 1.0)
 	var tint: Color = Config.HERO_ACCENTS.get(String(p["id"]), Color(1.0, 0.94, 0.72))
 	Effects.shot_kick(float(p["x"]), float(p["y"]), base_ang, tint)
 	GameState.add_shake(0.8)
@@ -143,7 +151,24 @@ static func _update_tears(dt: float) -> void:
 				var ang := atan2(float(t["vy"]), float(t["vx"]))
 				var pl: Dictionary = GameState.player
 				var hit_dmg := float(t["dmg"])
+				var crit_chance := float(pl.get("critChance", 0.0))
+				if crit_chance > 0.0 and Rng.chance("combat", crit_chance):
+					hit_dmg *= float(pl.get("critMul", 2.0))
+					Effects.world_text(float(e["x"]), float(e["y"]) - float(e.get("r", 0.0)) - 12.0,
+						"暴击", true, Color(1.0, 0.86, 0.36))
 				Combat.hit_enemy(e, hit_dmg, ang, bool(t["pierce"]))
+				if not bool(e.get("dead", false)):
+					var slow_t := float(pl.get("tearSlow", 0.0))
+					if slow_t > 0.0:
+						e["slow"] = maxf(float(e.get("slow", 0.0)), slow_t)
+					var burn_t := float(pl.get("burnTime", 0.0))
+					if burn_t > 0.0:
+						e["burnT"] = maxf(float(e.get("burnT", 0.0)), burn_t)
+						e["burnRate"] = maxf(float(e.get("burnRate", 0.0)), 4.0 / 3.0)
+				var gild := float(pl.get("gildChance", 0.0))
+				if gild > 0.0 and Rng.chance("loot", gild):
+					Combat.spawn_pickup("coin", float(e["x"]) + Rng.rnd("loot", -6.0, 6.0),
+						float(e["y"]) + Rng.rnd("loot", -6.0, 6.0))
 				if bool(t["explosive"]):
 					AudioDirector.boom()
 					Effects.burst(t["x"], t["y"], Color(1.0, 0.72, 0.30), 10, 90.0)

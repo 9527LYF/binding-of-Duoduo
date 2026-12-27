@@ -359,6 +359,142 @@ const ITEM = {
     put(c, 6, 5, P.K); put(c, 8, 5, P.K); put(c, 7, 8, P.Y);
     box(c, 4, 10, 6, 2, P.O); put(c, 2, 12, P.Y); put(c, 12, 2, P.Y); put(c, 11, 12, P.W);
   },
+  // ---- P6：32 件新池道具图标 ----
+  slingshot(c) {
+    line(c, 3, 12, 5, 5, P.M, 2); line(c, 10, 12, 8, 5, P.M, 2);
+    line(c, 5, 5, 8, 5, P.R, 1); line(c, 3, 12, 4, 7, P.G, 1);
+    disc(c, 7, 6, 1, P.Y);
+  },
+  luckyboot(c) {
+    box(c, 3, 5, 4, 6, P.N); box(c, 6, 6, 4, 2, P.N); box(c, 7, 8, 4, 3, P.N);
+    box(c, 2, 11, 10, 2, P.K); put(c, 5, 4, P.G); disc(c, 10, 2, 1, P.Y);
+  },
+  bandage(c) {
+    box(c, 3, 6, 8, 3, P.W); box(c, 5, 4, 4, 7, P.G);
+    box(c, 6, 7, 2, 2, P.R); box(c, 2, 7, 10, 1, P.D);
+  },
+  soulamber(c) {
+    disc(c, 7, 7, 4, P.B); disc(c, 7, 7, 2, P.C);
+    put(c, 5, 5, P.W); put(c, 7, 10, P.V); box(c, 6, 3, 2, 1, P.W);
+  },
+  crit(c) {
+    line(c, 4, 2, 7, 11, P.R, 2); line(c, 7, 11, 10, 2, P.P, 2);
+    box(c, 4, 2, 6, 2, P.W); put(c, 7, 7, P.Y);
+  },
+  claw(c) {
+    line(c, 3, 3, 5, 11, P.Y, 1); line(c, 6, 2, 7, 12, P.W, 1);
+    line(c, 10, 3, 8, 11, P.O, 1); box(c, 3, 11, 7, 2, P.S);
+  },
+  syrup(c) {
+    box(c, 5, 2, 4, 2, P.M); box(c, 4, 4, 6, 8, P.O); box(c, 5, 5, 4, 4, P.Y);
+    put(c, 7, 2, P.W); put(c, 3, 10, P.O); put(c, 11, 11, P.O);
+  },
+  pepper(c) {
+    line(c, 4, 2, 6, 4, P.N, 2); line(c, 5, 4, 8, 10, P.R, 3);
+    line(c, 8, 10, 10, 12, P.R, 2); put(c, 4, 2, P.G); put(c, 9, 8, P.P);
+  },
+  frostskin(c) {
+    line(c, 7, 2, 7, 12, P.C, 1); line(c, 2, 7, 12, 7, P.C, 1);
+    line(c, 4, 4, 10, 10, P.B, 1); line(c, 10, 4, 4, 10, P.B, 1);
+    put(c, 7, 7, P.W);
+  },
+  blastpowder(c) {
+    box(c, 3, 5, 8, 7, P.S); box(c, 4, 6, 6, 5, P.M); box(c, 3, 7, 8, 1, P.K);
+    box(c, 3, 9, 8, 1, P.K); line(c, 10, 4, 12, 2, P.Y, 1); put(c, 12, 1, P.O);
+  },
+  keyring(c) {
+    ring(c, 4, 4, 2, P.Y); ring(c, 9, 8, 2, P.B); box(c, 9, 4, 1, 5, P.Y);
+    box(c, 10, 6, 2, 1, P.Y); box(c, 10, 8, 2, 1, P.Y); put(c, 4, 4, P.W);
+  },
+  scrapmetal(c) {
+    disc(c, 7, 7, 4, P.M); disc(c, 7, 7, 2, P.K); box(c, 6, 1, 2, 2, P.M);
+    box(c, 6, 11, 2, 2, P.M); box(c, 1, 6, 2, 2, P.M); box(c, 11, 6, 2, 2, P.M);
+  },
+  meat(c) {
+    ellipse(c, 6, 8, 4, 3, P.R); disc(c, 10, 5, 2, P.O); line(c, 10, 5, 12, 2, P.W, 2);
+    put(c, 12, 1, P.G); put(c, 4, 7, P.P);
+  },
+  miser(c) {
+    ellipse(c, 7, 9, 4, 4, P.M); box(c, 5, 3, 4, 2, P.S); box(c, 5, 5, 4, 1, P.Y);
+    disc(c, 7, 9, 1, P.Y); put(c, 3, 11, P.D);
+  },
+  berserk(c) {
+    ellipse(c, 7, 7, 5, 3, P.R); disc(c, 7, 7, 2, P.K); put(c, 7, 7, P.Y);
+    line(c, 2, 4, 6, 6, P.P, 1); line(c, 12, 4, 8, 6, P.P, 1);
+  },
+  focus(c) {
+    ring(c, 7, 7, 4, P.B); ring(c, 7, 7, 2, P.C);
+    line(c, 10, 10, 12, 12, P.M, 2); put(c, 5, 5, P.W);
+  },
+  fan(c) {
+    ellipse(c, 7, 10, 6, 4, P.Y); line(c, 2, 10, 7, 4, P.O, 1);
+    line(c, 5, 7, 7, 3, P.W, 1); line(c, 7, 6, 7, 3, P.O, 1);
+    line(c, 9, 7, 7, 3, P.W, 1); line(c, 12, 10, 7, 4, P.O, 1); box(c, 6, 11, 2, 2, P.S);
+  },
+  spikeball(c) {
+    ring(c, 7, 7, 4, P.M); disc(c, 7, 7, 2, P.K); box(c, 6, 1, 2, 2, P.G);
+    box(c, 6, 11, 2, 2, P.G); box(c, 1, 6, 2, 2, P.G); box(c, 11, 6, 2, 2, P.G);
+  },
+  boulder(c) {
+    ellipse(c, 6, 9, 5, 4, P.M); ellipse(c, 9, 7, 4, 4, P.G);
+    put(c, 5, 6, P.W); put(c, 9, 5, P.W); line(c, 3, 12, 11, 12, P.S);
+  },
+  magnetite(c) {
+    line(c, 3, 3, 5, 8, P.R, 2); line(c, 11, 3, 9, 8, P.B, 2);
+    line(c, 5, 8, 9, 8, P.M, 2); put(c, 3, 2, P.W); put(c, 11, 2, P.W);
+  },
+  leech(c) {
+    ellipse(c, 7, 8, 3, 4, P.N); disc(c, 7, 5, 2, P.G);
+    put(c, 6, 5, P.K); put(c, 8, 5, P.K); put(c, 7, 7, P.R); box(c, 4, 11, 6, 1, P.N);
+  },
+  gilded(c) {
+    disc(c, 7, 9, 4, P.Y); box(c, 6, 3, 2, 3, P.Y);
+    put(c, 7, 2, P.W); put(c, 5, 8, P.W); put(c, 7, 10, P.O);
+  },
+  capacitor(c) {
+    box(c, 4, 3, 6, 9, P.B); box(c, 5, 4, 4, 3, P.C); box(c, 5, 8, 4, 3, P.B);
+    box(c, 6, 1, 2, 2, P.Y); box(c, 9, 1, 2, 2, P.Y); put(c, 7, 6, P.Y);
+  },
+  aegis(c) {
+    box(c, 3, 3, 8, 5, P.B); box(c, 4, 4, 6, 3, P.C); box(c, 5, 8, 4, 3, P.B);
+    box(c, 7, 9, 2, 3, P.C); put(c, 7, 6, P.Y);
+  },
+  sprayfan(c) {
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI * 0.9 + i * Math.PI * 0.2;
+      put(c, 7 + Math.cos(a) * 5, 10 + Math.sin(a) * 5, i % 2 ? P.C : P.B);
+    }
+    disc(c, 7, 11, 2, P.O);
+  },
+  syrupspeed(c) {
+    box(c, 5, 3, 4, 8, P.O); box(c, 6, 4, 2, 4, P.Y); box(c, 6, 1, 2, 2, P.M);
+    line(c, 1, 5, 3, 5, P.C, 1); line(c, 1, 8, 3, 8, P.C, 1); line(c, 1, 11, 3, 11, P.C, 1);
+  },
+  mudtrap(c) {
+    ellipse(c, 7, 9, 5, 3, P.O); disc(c, 5, 8, 2, P.Y); disc(c, 9, 10, 2, P.M);
+    ring(c, 7, 9, 3, P.Y, 1); put(c, 7, 6, P.C);
+  },
+  holywater(c) {
+    box(c, 5, 1, 4, 2, P.M); box(c, 4, 3, 6, 2, P.W); box(c, 3, 5, 8, 7, P.C);
+    box(c, 4, 6, 6, 5, P.B); box(c, 6, 7, 2, 5, P.W); box(c, 4, 9, 6, 1, P.W); put(c, 5, 6, P.W);
+  },
+  ironhide(c) {
+    box(c, 3, 2, 8, 7, P.M); box(c, 4, 3, 6, 5, P.G); box(c, 5, 9, 4, 3, P.M);
+    box(c, 7, 10, 2, 2, P.G); box(c, 3, 2, 8, 1, P.W); put(c, 7, 5, P.R);
+  },
+  goldmagnet(c) {
+    ellipse(c, 7, 7, 4, 4, P.Y); box(c, 5, 11, 4, 2, P.O); box(c, 6, 3, 2, 1, P.W);
+    disc(c, 7, 8, 1, P.O); put(c, 11, 3, P.W); put(c, 2, 4, P.C); put(c, 12, 10, P.Y);
+  },
+  bombfruit(c) {
+    disc(c, 7, 8, 4, P.K); disc(c, 5, 7, 1, P.S); line(c, 9, 5, 11, 3, P.G, 1);
+    put(c, 11, 3, P.Y); put(c, 6, 5, P.R); box(c, 9, 9, 2, 2, P.R);
+  },
+  soulpact(c) {
+    box(c, 3, 3, 8, 9, P.W); box(c, 4, 4, 6, 2, P.G); box(c, 4, 7, 6, 1, P.S);
+    box(c, 4, 9, 4, 1, P.S); disc(c, 10, 10, 2, P.C); put(c, 10, 9, P.W);
+    box(c, 2, 2, 10, 1, P.Y); box(c, 2, 12, 10, 1, P.Y);
+  },
 };
 
 const blitHero = (c, tmp, w, h, flip) => {

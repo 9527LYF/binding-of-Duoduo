@@ -277,6 +277,7 @@ func _draw() -> void:
 	_draw_wall_decor()
 	_draw_room_ao()
 	_draw_decals()
+	_draw_trap_field()
 	_draw_door_hints()
 	_draw_wall_torches()
 	_draw_pedestals()
@@ -2273,6 +2274,24 @@ func _draw_offer_tooltips() -> void:
 		BitmapFont.draw_outline(self, preview_txt, tx, py + 58.0, 0.92,
 			Color(0.68, 1.0, 0.76), false)
 
+## 泥沼陷阱（P6 主动）领域：位置/剩余时间来自玩家逻辑字段，纯表现。
+func _draw_trap_field() -> void:
+	var p: Dictionary = GameState.player
+	if p.is_empty():
+		return
+	var tt := float(p.get("trapT", 0.0))
+	if tt <= 0.0:
+		return
+	var s := _screen(float(p.get("trapX", 0.0)), float(p.get("trapY", 0.0)))
+	var a := clampf(tt / 4.0, 0.0, 1.0)
+	draw_circle(s, 60.0 * Config.SCALE, Color(0.36, 0.28, 0.16, 0.06 + 0.14 * a))
+	draw_arc(s, 60.0 * Config.SCALE, 0.0, TAU, 40, Color(0.86, 0.7, 0.42, 0.16 + 0.48 * a), 2.0)
+	for i in range(6):
+		var ang := float(i) * TAU / 6.0 + GameState.time * 0.8
+		var rad := 26.0 + 12.0 * sin(GameState.time * 2.0 + float(i))
+		draw_circle(s + Vector2(cos(ang), sin(ang)) * rad * Config.SCALE * 0.55, 3.0,
+			Color(0.6, 0.48, 0.28, 0.14 + 0.42 * a))
+
 ## 星轨环表现：位置完全由玩家的 orbitAngle 逻辑字段推导，不在绘制层自转。
 func _draw_player_orbit() -> void:
 	var p: Dictionary = GameState.player
@@ -2394,6 +2413,18 @@ func _draw_shopkeeper() -> void:
 	if not sk.is_empty():
 		_blit(SpriteFactory.tex("shopKeeper"), sk["x"], sk["y"],
 			16 * Config.SCALE, 20 * Config.SCALE)
+		var p: Dictionary = GameState.player
+		if GameState.state == GameState.ST_PLAY and not p.is_empty():
+			var any_open := false
+			for it in GameState.room.get("shopItems", []):
+				if not bool(it.get("bought", false)):
+					any_open = true
+			if any_open and Rng.dist(float(p["x"]), float(p["y"]), float(sk["x"]), float(sk["y"])) < 34.0:
+				var sc := _screen(float(sk["x"]), float(sk["y"]) - 16.0)
+				var label := "E 刷新 -%d 金币" % int(Config.SHOP_REROLL_COST)
+				var lw := BitmapFont.text_width(label, 0.9)
+				BitmapFont.draw_outline(self, label, sc.x - lw * 0.5, sc.y - 14.0, 0.9,
+					Color(1.0, 0.84, 0.42), false)
 
 func _draw_pickups() -> void:
 	var keys := {"coin": "coin", "key": "key", "bomb": "bombPickup"}

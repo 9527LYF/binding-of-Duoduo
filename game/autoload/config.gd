@@ -21,16 +21,16 @@ const ROOM_W := 272
 const ROOM_H := 176
 const DT := 1.0 / 60.0
 ## 版本与时间基线（P3-L：隐藏角色糖糖 + 宝库房 + 雷暴套装/凶暴词缀；历史见 docs/determinism.md）
-const GAME_VERSION := "0.7.0"
-const RULESET_VERSION := "ruleset-p4-1"
-const CONTENT_VERSION := "content-p4-1"
+const GAME_VERSION := "0.8.0"
+const RULESET_VERSION := "ruleset-p6-1"
+const CONTENT_VERSION := "content-p6-1"
 const TICK_RATE := 60
 const MAX_HEARTS := 12          # 整心上限（显示/兼容口径）；半心模型上限见 MAX_RED_HALF
 const MAX_RED_HALF := 24        # 红心容器上限（半心单位 = 12 整心）
 const SOUL_CAP_HALF := 12       # 魂心上限（半心单位 = 6 颗整心）
 
 const RAGE_MAX := 100.0
-const DINO_DURATION := 8.0
+const DINO_DURATION := 5.0
 ## 楼层总数从 Floors 数据表派生；6 层 = 3 章 × 2 层。
 const MAX_FLOOR := Floors.MAX_FLOOR
 const DEEP_MAX_FLOOR := 12
@@ -94,8 +94,13 @@ const BOMB_RADIUS := 52.0
 const BOMB_DMG := 6.0
 const CHEST_OPEN_DIST := 30.0
 const COIN_DROP_BASE := 0.32
+const HEART_DROP_BASE := 0.12
 const KEY_DROP_BASE := 0.04
 const BOMB_DROP_BASE := 0.05
+const SOUL_DROP_ROOM_CLEAR_CHANCE := 0.08
+const SOUL_DROP_ELITE_CHANCE := 0.35
+const SHOP_REROLL_COST := 5
+const RUN_POOL_SIZE := 36
 const HURT_INVULN := 2.0
 
 const MID_COL := 8

@@ -2,28 +2,39 @@
 
 原创像素 Roguelike 地牢射击游戏，Godot 4.7.2 工程，可导出为桌面 Web 版；渲染分辨率 1920×1080（逻辑画布 960×540，2× 渲染密度 + 2× 资产/缓存），仓库同时包含确定性固定 tick / 命名流 RNG / 回放与失败现场包、无头仿真 CLI 与 Bot、静态配置守卫、像素资产 QA、浏览器 E2E 与性能/音频测试。
 
-> **当前版本：`0.7.0 / ruleset-p4-1 / content-p4-1 / snapshot-v6 / digest-v6 / replay-v6`（P4 四阶段改进 + P5 视觉升级 M1–M5 + 探索式小地图完成；规则/内容/快照格式未变）**
+> **当前版本：`0.8.0 / ruleset-p6-1 / content-p6-1 / snapshot-v6 / digest-v6 / replay-v6`（P6 玩法与整体体验改进：80 件池 + 每局 36 件本局池、交易/魂心/难度曲线/角色/经济重配、HUD 左侧属性与交易概率、暂停机制手册；快照/摘要/回放格式仍为 v6）**
 >
-> P4 在 P3-L（糖糖 / 宝库房 / 雷暴套装 / 凶暴词缀）基础上：修复每日固定池/魂心死亡判定/挑战初始道具/占位文案/选角与文案不一致等缺陷；重排 HUD 并加入暂停“构筑/物品栏”、设置页（音量/震动/全屏/测试模式）、新手提示、鼠标瞄准 + 手柄支持、暂停与选角页音效、按章节/Boss 的 BGM 变奏；新增 6 种敌人行为、6 个 Boss 二阶段差异化、房间布局模板与冰面/熔岩章节地形、12 件道具（池 48 件 / 9 主动）、6 组协同（30 组）、魂织套装（5 套 15 件）；新增深层模式（通关解锁，标题 `7` 切换，最多 12 层）；升级 Bot、重跑 29 局矩阵与 12 局平衡样本，并补真人试玩计划（**本轮未执行真人试玩**）。
+> P6 在 P4/P5 基础上：池道具扩到 **80 件**（17 主动 + 63 被动）并为每局按种子抽 **36 件本局池**；新增 6 组协同（**36**）、1 套套装（**6** 套「爆破专家」）；加入暴击/减速/灼烧/散布/金币增伤/低血增伤/炸弹强化等新机制与 8 个新主动；交易概率改为与无伤清房/受击/跳过/恶魔交易挂钩（恶魔不再永久清零天使），新增精英/清房/天使魂心来源与恶魔池独立品质权重；常规敌人逐层成长、第 3 章伤害 +半格、深层加强；角色/怒气重配；聚宝盆改为每层首次 6 金币并新增商店 5 金币刷新；HUD 左侧常驻属性与天使/恶魔概率面板、暂停新增机制手册与属性面板、图鉴相关协同/购买协同预览；修复交易房 toast 固定恶魔文案、测试模式写档案、半格文案等缺陷。**本轮未执行真人试玩、未重跑 Web 构建/E2E/Bridge**。
 
 ![主菜单](docs/art/screenshots/01_title.png)
 
 ## 游戏是什么
 
-俯视角像素地牢射击：`WASD` 移动，方向键或鼠标左键/手柄右摇杆瞄准射击，清光当前房间的敌人后房门解锁，逐层深入；3 章 6 层（深层模式可继续循环到 12 层）、规则化房间图与章节地形、6 个各不相同的 Boss、48 件池道具（9 主动 + 39 被动）、30 组协同、5 个三件套、楼层诅咒、房间词缀与精英词缀、交易/爆破/诅咒/牺牲/宝库房组成每局变化。
+俯视角像素地牢射击：`WASD` 移动，方向键或鼠标左键/手柄右摇杆瞄准射击，清光当前房间的敌人后房门解锁，逐层深入；3 章 6 层（深层模式可继续循环到 12 层）、规则化房间图与章节地形、6 个各不相同的 Boss、80 件池道具（17 主动 + 63 被动，每局抽 36 件本局池）、36 组协同、6 个三件套、楼层诅咒、房间词缀与精英词缀、交易/爆破/诅咒/牺牲/宝库房组成每局变化。
 
 - 3 名基础原创角色：**朵朵**（均衡，怒气「泥团震击」）、**蓝豆**（重击/高容器，怒气「蛮牛冲撞」）、**卷卷**（高射速/低基础伤害，怒气「云绒屏障」）；隐藏角色 **糖糖**（小男孩，通关任意结局解锁，怒气「糖潮回响」）。
 - 3 章 6 层（`1-1`～`3-2`）、6 个独立 Boss：**泥沼巨像**（`boss`，1-1）、**腐沼巨蟾**（`boss4`，1-2）、**霜铃守卫**（`boss2`，2-1）、**霜羽雪鸮**（`boss5`，2-2）、**熔核暴君**（`boss3`，3-1）、**熔心炎兽**（`boss6`，3-2）；P4 为 6 个 Boss 各加入二阶段专属招式层/视觉变化（1-1 Boss 也补齐二阶段）。
 - 19 个敌人定义（13 小怪 + 6 Boss）：第 2/3 章不再是换皮——`bat/orbiter`（环绕射击）、`wraith/phaser`（瞬移）、`golem/slammer`（预警砸地）、`cinder/bomber`（死亡弹幕）、`imp/shielded`（周期护盾）、`magma/charger`（冲锋预警）。
-- 48 件池道具（9 主动）、5 个权重池、30 组协同、5 个三件套（黏黏家族/霜星/贪吃鬼/雷暴/魂织，15 个唯一套件）、4 种楼层诅咒、7 种房间词缀、4 种精英词缀；角色专属初始被动/主动不进池。
+- 80 件池道具（17 主动）、5 个权重池（+deal_devil/deal_angel 子池）、36 组协同、6 个三件套（黏黏家族/霜星/贪吃鬼/雷暴/魂织/爆破专家，18 个唯一套件）、4 种楼层诅咒、7 种房间词缀、4 种精英词缀；角色专属初始被动/主动不进池；每局从 80 件中按种子抽 36 件本局池。
 - 半心整数生命（红心容器/魂心，1 整心 = 2 半格）：P4 强化魂心差异——魂心先扣、红心掉落/药水不回魂心；**魂心完全吸收伤害不打断连击**；玻璃心额外 +半格只在红心受损时生效；诅咒/牺牲支付后至少保留 1 半格；魂织套装扩展魂心上限并提供按魂心数量增伤。
 - 3 章地形与房间模板：第 1 章泥沼减速，第 2 章冰面滑行加速，第 3 章熔岩踩踏伤害；普通/精英/诅咒/牺牲/宝库/隐藏/Boss 房均带布局模板，门与中央安全区不被阻断。
 - 商店 3 格（2 道具 + 1 消耗品）与幸运折扣；安全宝藏房、2 波挑战房、Boss 清场后按概率开启天使/恶魔交易房、炸弹破岩与隐藏门爆破、诅咒房半心支付+风险奖励、牺牲房 4 档支付/奖励。
 - 深层模式：通关任意结局解锁，标题 `7` 切换；第 6 层后循环 1-6 层主题/Boss 数据并放大敌人与 Boss 血量/速度/伤害，第 12 层 Boss 胜利结算；局外成长含 3 件锁定道具、糖糖、深层模式与图鉴/解锁条件展示。
 
+### P6 玩法改进要点（0.8.0）
+
+- **道具池 80 件 + 本局 36 件池**：`GameState.run_pool` 按种子（纯整数哈希）抽取 36 件，所有池抽取只在本局池内不放回；每日模式同种子同池。
+- **交易房**：天使/恶魔概率实时显示于 HUD 左侧并计入无伤清房（+4%/房，上限 +32%）、受击（−6%/次，上限 −24%）、跳过交易（+15%/次）、已买恶魔（−18%/次，不再永久清零）；交易类型在 Boss 清场时掷出；天使免费二选一并附带 1 颗魂心；恶魔池独立权重（common 1.5 / rare 5.0 / epic 3.2）。
+- **魂心来源**：Boss 1 颗、精英 35%、非 Boss 清房 8%、天使交易 1 颗、`soulbloom` 每 2 房半格、`soulcage`/`soulprism` 拾取时各注入 1 颗。
+- **难度与角色**：普怪 HP × `(1 + 0.15 × (floor-1))`、第 3 章伤害 +半格、深层额外 HP/速度/伤害成长；朵朵 1.7/0.40/152、卷卷 4 心、蓝豆 dino 5s/×2.0/额外 1 弹；怒气伤害随 `damage` 成长。
+- **HUD/信息**：画面左侧常驻角色属性 + 天使/恶魔概率；暂停页新增属性面板与机制手册（操作/核心规则/房间/成长）；标题挑战/契约说明、选角初始物展示；商店/基座 tooltip 预览将激活协同与套装进度；图鉴显示相关协同。
+- **经济**：聚宝盆改为每层首次 +6 金币（`mint_charge` 再 +2）；靠近商店老板按 E 花 5 金币刷新未购买商品。
+- **新机制道具**：暴击、命中减速、灼烧 DoT、聚焦/折扇散布、金币动态增伤、低血增伤、炸弹强化、掉落加成、镀金掉币、冻结延长等；8 个新主动（泥扇/疾风糖/泥沼陷阱/圣水/铁皮/招财铃/炸弹果/魂契）。
+- **缺陷修复**：交易房 toast 按实际类型显示；测试模式（X）不再写入档案/历史/解锁/结局；契约/词缀伤害单位统一“+半格”。
+
 ### 视觉与画质设置（P5）
 
-- **2× 渲染密度**：逻辑画布保持 960×540，桌面窗口默认 1920×1080；角色/敌人/Boss 使用 `assets/sprites_2x`（306 键 EPX 2× + 角色边缘补光），地板/墙体/门洞缓存按 2× 分辨率烘焙，2× 地砖与程序化裂纹/苔藓/水洼/砂砾独立烘焙。
+- **2× 渲染密度**：逻辑画布保持 960×540，桌面窗口默认 1920×1080；角色/敌人/Boss 使用 `assets/sprites_2x`（338 键 EPX 2× + 角色边缘补光），地板/墙体/门洞缓存按 2× 分辨率烘焙，2× 地砖与程序化裂纹/苔藓/水洼/砂砾独立烘焙。
 - **章节调色与光影**：`game/shaders/post_grade.gdshader` 全屏后期（三章 shadow/mid/high 染色、对比/饱和、暗角、轻颗粒、熔核热浪、濒死红晕）；动态光池（熔岩脉动/泪弹拖光/角色主色晕/爆炸）；章节环境粒子（泥沼浮尘/霜铃飘雪/熔核余烬）；冰/熔岩/泥沼危险地形动态。
 - **角色/敌人/Boss**：8 个角色朝向各 **12 帧**（行走 4 + 攻击 2 + 受击 1 + 待机 2 + 特殊/倒地 3）；角色签名浮游微粒、狂暴/闪现残影、多层护盾气泡；精英金冠；Boss 二阶段暖红染色/光环。
 - **场景与房型**：`RoomLayouts` 布局模板 + 房型地面纹章（Boss/挑战/诅咒/牺牲/天使/恶魔/宝库/商店/隐藏/精英）、章节道具（木箱/骨堆/蘑菇/树根、冰晶/霜罐/雪堆、黑曜石/火盆/焦骨/熔岩块）、墙面挂饰（藤蔓/冰棱/锁链/房型挂旗）、前景遮挡层（顶部垂挂藤蔓/冰棱/锁链）。
@@ -41,7 +52,7 @@
 
 - 键盘：`WASD` 移动 ｜ 方向键 瞄准/射击 ｜ 鼠标移动瞄准 + 左键射击（LIVE）｜ `R` 怒气 ｜ `空格` 主动道具 ｜ `B` 放炸弹 ｜ `E` 交互/开箱/购买 ｜ `P` / `Esc` 暂停 ｜ `Tab` 暂停/构筑页切换 ｜ `Q` 暂停/结算页返回主菜单 ｜ `C` 复制种子（档案内清空历史需二次确认）｜ `X` 测试模式（可在设置里关闭）｜ `M` 静音 ｜ `T` 音乐开关 ｜ `6`/`O` 设置（主菜单/暂停）｜ `7` 深层模式（通关后，主菜单）。
 - 主菜单（**全部选项支持鼠标悬停高亮 + 左键点击**）：`1` 契约 ｜ `2` 挑战 ｜ `3` 每日 ｜ `4` 档案/图鉴 ｜ `5` 种子码 ｜ `6` 设置 ｜ `7` 深层；`回车`/`空格` 进入角色选择。角色选择：`A/D` 或方向键切换角色，或**点击左右箭头换角色、点击中间角色开始**；`回车`/`空格` 开始、`Esc`/`Q` 返回主菜单；每日/挑战模式固定角色并锁定选择。
-- 档案/图鉴（**鼠标操作**）：点击页签切换“历史 / 解锁 / 道具图鉴 / 敌人与结局”；道具图鉴每页 24 件（共 48 件，2 页），点击条目查看右侧详情（名称/类型/品质/所属池/套装/描述/未解锁条件/发现状态），点击“上一页/下一页”、使用滚轮或 A/D 切页；敌人图鉴 19 个条目含立绘、生命/移速/伤害/特性/行为说明与 Boss 楼层；结局三格显示条件与达成状态；右上角“关闭”或点击面板外关闭；历史页可点击“清空历史”二次确认。
+- 档案/图鉴（**鼠标操作**）：点击页签切换“历史 / 解锁 / 道具图鉴 / 敌人与结局”；道具图鉴每页 24 件（共 80 件，4 页），点击条目查看右侧详情（名称/类型/品质/所属池/套装/描述/未解锁条件/发现状态），点击“上一页/下一页”、使用滚轮或 A/D 切页；敌人图鉴 19 个条目含立绘、生命/移速/伤害/特性/行为说明与 Boss 楼层；结局三格显示条件与达成状态；右上角“关闭”或点击面板外关闭；历史页可点击“清空历史”二次确认。
 - 设置页支持鼠标点击音量条（按位置设定 0–100%）与开关行，也保留键盘 ↑↓/←→/Enter。
 - 手柄（P4 运行时映射）：左摇杆/十字键移动，右摇杆瞄准，A 确认，X 主动，B 炸弹，Y 交互，RB 怒气，Start 暂停，Back 返回。
 - 设置页（`user://settings.json`）：主音量/音乐/音效、画质（高/中/低）、屏幕震动、全屏（仅桌面，Web 用浏览器全屏键）、测试模式开关、首次运行新手提示。
@@ -56,17 +67,18 @@
 | P4 内容（房间模板 + 冰/熔岩地形、6 种新敌人行为、Boss 二阶段、12 新道具/6 新协同/魂织套装、图鉴分页、深层模式） | 已完成；`P4-ITEMS-01/02`、`P4-SYNERGY-01`、`P4-TERRAIN-01`、`P4-ENEMY-01`、`P4-DEEP-01` |
 | P4 工具链（固定守卫 144 项、运行时 125 项、属性 500 种子×6 层、Bot 弹幕/预警规避、29 局 sweep、12 局 balance、真人试玩计划） | 已完成并本机实测；**真人试玩未执行**（仅有计划/模板 `docs/qa/playtest-plan.md`） |
 | P4 追加：鼠标主菜单/选角/档案图鉴/设置；道具图鉴分页 24 件×2 页 + 详情面板（48 件/敌人 19 个/Boss/结局/解锁条件）；修复 48 项图鉴溢出面板 | 已完成；`P4-UI-01`、E2E `p4_mouse_ui`、`test:e2e` 18/18；截图更新至 `docs/art/screenshots/` |
-| **P5 视觉升级（M1–M5）**：整数像素缩放；全屏章节调色 shader + 动态光 + 环境粒子 + 危险地形动态 + 伤害/拾取 VFX；角色 12 帧 + 精英金冠/残影/护盾；房型纹章/章节道具/墙面挂饰/前景遮挡；画质 高/中/低；2× 资产包 `sprites_2x`（306 键）+ 2× 地板/墙体/门洞缓存 + 1920×1080 输出窗口 | 已完成并本机实测；`qa:hero-art` **96/96（12 帧）**、`qa:sprites` **306 张**、guards **147/147**、runtime **128/128**、E2E **18/18**、示例回放与 smoke/prop PASS；1920×1080 截图更新至 `docs/art/screenshots/` |
+| **P6 玩法/体验改进（0.8.0）**：80 件池+36 本局池；交易概率/恶魔权重/魂心来源；敌人逐层成长/角色与怒气/深层加强；聚宝盆与商店刷新；8 主动+24 被动/6 协同/1 套装；HUD 左侧属性+交易概率；暂停手册/属性、图鉴协同/购买预览、标题/选角信息；测试模式不写档 | 已完成并本机实测；guards **147/147**、runtime **133/133**（unit 106/scene 12/prop 5/boss 7/perf 3）、prop 3000 层 0 违反、smoke PASS、example replay-v6 PASS（final `706869e3…`）、`qa:sprites` **338 张**、`qa:hero-art` 96/96；sweep 29 局/balance 12 局 0 错误（Bot 代理）；**Web 构建/E2E/Bridge/真人试玩未重跑** |
+| **P5 视觉升级（M1–M5）**：整数像素缩放；全屏章节调色 shader + 动态光 + 环境粒子 + 危险地形动态 + 伤害/拾取 VFX；角色 12 帧 + 精英金冠/残影/护盾；房型纹章/章节道具/墙面挂饰/前景遮挡；画质 高/中/低；2× 资产包 `sprites_2x`（P6 已扩为 338 键）+ 2× 地板/墙体/门洞缓存 + 1920×1080 输出窗口 | P5 时点完成并实测；P6 当前资产为 **338 张**（含 80 个道具图标），`qa:sprites` 0 超 32 色/帧序列 PASS、`qa:hero-art` **96/96（12 帧）**；guards **147/147**、runtime **133/133**（含 P6 新断言）；截图仍为 P5 时点 1920×1080 |
 | 静态配置守卫 `npm run test:guards` | **147/147 通过**（静态源码/配置/资产/去 IP/格式/内容/鼠标 UI/P5 视觉契约检查，**不是单元测试**） |
 | 无头运行时套件 `npm run test:runtime` | **128/128**：unit 101（含 `P5-MAP-01/02/03`）、scene 12、prop 5、boss 7、perf 3，0 引擎错误（本机实测） |
 | 500 种子属性 `npm run test:prop` | **PASS**：500 种子 × 6 层 = 3000 层 0 违反，fast-check 500 runs |
-| 示例回放 `qa/replay/example-replay-v6.json` | 重录并通过（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p4-1`；旧 `example-replay-v5.json` 保留为版本不匹配拒绝样本） |
-| 精灵/角色 QA | `qa:sprites`：**306 张**（基线+HD 各 306）、角色 12 帧/敌人 6 帧（27 组）、48 个池道具图标 PASS；`qa:hero-art`：**96/96 PASS**（8 朝向 × 12 帧、剪影差异 PASS）；`assets/sprites_2x`：306 键 2× 物理尺寸覆盖 |
-| Web 构建与 Bridge | 生产 `Web` 与 `QA WebQA` 均构建成功（干净工作区 `1b06068`：`Web` 45,417,334 B / `1065d9db…`；`WebQA` 45,417,354 B / `08bd1aff…`）；`qa:bridge` **13/13 PASS**（`0.7.0/ruleset-p4-1/content-p4-1/digest-v6/snapshot-v6`） |
+| 示例回放 `qa/replay/example-replay-v6.json` | 按 P6 重录并通过（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p6-1` / final `706869e3…`；旧 `example-replay-v5.json` 保留为版本不匹配拒绝样本） |
+| 精灵/角色 QA | `qa:sprites`：**338 张**（基线+HD+2× 各 338）、角色 12 帧/敌人 6 帧（27 组）、80 个池道具图标 PASS、0/338 超 32 色；`qa:hero-art`：**96/96 PASS**（8 朝向 × 12 帧、剪影差异 PASS）；`assets/sprites_2x`：338 键 2× 物理尺寸覆盖（P6 实跑 PASS） |
+| Web 构建与 Bridge | **P5 时点记录（P6 未重新构建/未重跑 E2E 与 Bridge）**：生产 `Web` 与 `QA WebQA` 均构建成功（`1b06068`：`Web` 45,417,334 B / `1065d9db…`；`WebQA` 45,417,354 B / `08bd1aff…`）；`qa:bridge` **13/13 PASS**（`0.7.0/ruleset-p4-1/content-p4-1/digest-v6/snapshot-v6`） |
 | 浏览器 E2E / 关键脚本 | **E2E 18/18 PASS**（critical 4 用例×3 连=12 + P3-D 5 用例 + P4 鼠标 UI 1 用例）；`web_smoke`/`web_test_x`/`web_char_select` 0 控制台错误 |
 | **探索式小地图（P5-M6）** | 更大面板 188×142 + 房型图标（宝藏宝箱/商店金币/Boss 骷髅/交易天使恶魔/宝库钥匙等）+ 清房解锁邻房轮廓 + 隐藏房保护 + 门连廊 + 暂停图例图标；`P5-MAP-01/02/03` 与守卫 P5-M6；截图为 `docs/art/screenshots/12_map_initial.png`、`13_map_full.png` |
 | 仿真样本 | `docs/qa/p3-sweep-report.md`：29 局 0 通关 / 14 死亡 / 15 超时 / 0 错误（Bot 规则代理，maxTicks=18000）；`docs/qa/balance-report.md`：GreedyBot 12 局 0 通关 / 5 死亡 / 7 超时 / 0 错误；**不代表人类难度** |
-| 已知未验证 | 真人试玩/听觉盲测、实体手机真机、跨平台确定性、夜间 CI（nightly）与 100% 浏览器全矩阵；详见质量报告限制 |
+| 已知未验证 | 真人试玩/听觉盲测、实体手机真机、跨平台确定性、夜间 CI（nightly）与 100% 浏览器全矩阵；**P6 改动后的 Web 构建/E2E/Bridge/截图未重跑/未重拍**；详见质量报告限制与 P6 方案 |
 
 > 配置守卫是**静态源码检查**，用来防止配置、接线、资产、命名与确定性契约回退，**不是单元测试**，也不能证明玩法逻辑正确。确定性只在本机 Windows + Godot 4.7.2 + 本机 Chromium 实测范围内声明；未做跨平台一致性验证。
 
@@ -102,7 +114,7 @@ npm ci
 ```powershell
 npm run test:guards     # 143 项静态检查（RNG/Input/tick/v6 摘要/回放/WebQA/6 帧资产/P4 内容/去IP 等）
 npm run qa:hero-art     # 角色 HD 96 帧 QA（24×26、8 朝向 × 12 帧、剪影差异）
-npm run qa:sprites      # 306 张精灵、角色 12 帧 / 敌人 6 帧、48 个池道具图标与 HUD 缩放 QA
+npm run qa:sprites      # 338 张精灵、角色 12 帧 / 敌人 6 帧、80 个池道具图标与 HUD 缩放 QA
 ```
 
 ### 3. 无头 `--smoke`（断言冒烟）
@@ -219,14 +231,14 @@ npm run ci:full
 binding-of-Duoduo/
 ├─ game/                          Godot 4.7.2 工程（project.godot 含 Input Map / export_presets.cfg 含 Web + WebQA）
 │  ├─ autoload/                   Config / Rng / Controls / EventBus / GameState / SpriteFactory / AudioDirector / QaBridge
-│  ├─ data/                       角色（4，含隐藏糖糖）、36 件道具、5 池（item_pools）、4 套装（sets）、消耗品、敌人、Boss 招式表（bosses）、诅咒、24 组协同、房间词缀（7）、精英词缀、房间规则（room_rules）、楼层表（floors）、房间类型表（rooms）、契约（contracts）、挑战（challenges）、交易（deals）
+│  ├─ data/                       角色（4，含隐藏糖糖）、80 件道具、5 池（item_pools）、6 套装（sets）、消耗品、敌人、Boss 招式表（bosses）、诅咒、36 组协同、房间词缀（7）、精英词缀、房间规则（room_rules）、楼层表（floors）、房间类型表（rooms）、契约（contracts）、挑战（challenges）、交易（deals）
 │  ├─ systems/                    战斗、道具效果、构筑解析（build_resolver）、经济/半心（economy）、商店/交易（shop_system）、地牢生成器 v2、房间布局模板（room_layouts）、小地图表现层（minimap_view）、深潜协议、modifiers、endings、seed_codec、daily、meta_store、settings_store、digest（快照/摘要 v6）、replay（v6）、failure_bundle、位图字体
 │  ├─ scenes/                     主场景、世界绘制、HUD、实体（player/enemy/pickups/projectiles）与特效
 │  ├─ cli/                        cli_main.tscn（轻量无头场景）、cli_runner.gd、run_session.gd、bots.gd
 │  ├─ qa_tests/                   P2 运行时测试场景与断言（unit/scene/prop/boss/perf）
-│  ├─ assets/sprites/             306 张基线像素精灵（含角色 12 帧/敌人 6 帧与 48 个池道具图标）+ sprites.json
-│  ├─ assets/sprites_hd/          306 张高分辨率/精修精灵 + 报告
-│  ├─ assets/sprites_2x/          306 张 2× 渲染密度资产包（EPX 2× + 角色边缘补光）+ sprites.json
+│  ├─ assets/sprites/             338 张基线像素精灵（含角色 12 帧/敌人 6 帧与 80 个池道具图标）+ sprites.json
+│  ├─ assets/sprites_hd/          338 张高分辨率/精修精灵 + 报告
+│  ├─ assets/sprites_2x/          338 张 2× 渲染密度资产包（EPX 2× + 角色边缘补光）+ sprites.json
 │  ├─ shaders/post_grade.gdshader 全屏章节调色/暗角/颗粒/热浪/濒死红晕
 │  ├─ assets/font/                Fusion Pixel 12px TTF + OFL 许可 + ASCII 5x7 位图字模
 │  ├─ web/serve.mjs               零依赖本地静态服务器（支持端口与 --dir）
@@ -286,12 +298,12 @@ binding-of-Duoduo/
 ## 字体、素材与 AI 声明
 
 - **字体**：中文使用 TakWolf 的 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font) `12px proportional zh_Hans`（release `2026.11.10`），许可为 **SIL OFL 1.1**。字体文件与原始许可文本随包放在 `game/assets/font/`（`fusion-pixel-12px-proportional-zh_hans.ttf`、`FusionPixel-OFL.txt`、`FusionPixel-LICENSES/` 下的第三方 OFL/Galmuri 许可、`NOTICE.md`）。旧的中文黑体 `SimHei.ttf` 已移除。ASCII 使用仓库内 5x7 位图字模 `bitmap5x7.json`。
-- **像素素材**：`game/assets/sprites/`、`assets/sprites_hd/` 与 `assets/sprites_2x/` 下各 **306 张** PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修/EPX 2× 提升（含 48 个池道具图标与契约商人 NPC、Boss 扩展 boss4/5/6 各 6 帧、糖糖 12 帧、P4 新增 12 个道具图标；P5 为 8 个角色朝向新增待机/攻击蓄力/受击/倒地 6 帧，共 12 帧，并以 2× 资产与 2× 缓存支持 1920×1080 渲染）；敌人/Boss 27 组中的 19 组保持 6 帧（行走 0..3 / 攻击 4 / 受击 5）。P0 用新的原创角色设计重绘三角色 HD 帧与对应基线图；P3-L 新增糖糖；P4 新增 12 个程序化道具图标（回声铃/溅射水珠/弹珠/大泪滴/魂花/魂棱镜/魂笼/辣椒酱/招财金币/苔藓/凝霜领域/贪心偶像）。
+- **像素素材**：`game/assets/sprites/`、`assets/sprites_hd/` 与 `assets/sprites_2x/` 下各 **338 张** PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修/EPX 2× 提升（含 80 个池道具图标与契约商人 NPC、Boss 扩展 boss4/5/6 各 6 帧、糖糖 12 帧、P4 新增 12 个道具图标；P5 为 8 个角色朝向新增待机/攻击蓄力/受击/倒地 6 帧，共 12 帧，并以 2× 资产与 2× 缓存支持 1920×1080 渲染）；敌人/Boss 27 组中的 19 组保持 6 帧（行走 0..3 / 攻击 4 / 受击 5）。P0 用新的原创角色设计重绘三角色 HD 帧与对应基线图；P3-L 新增糖糖；P4 新增 12 个程序化道具图标（回声铃/溅射水珠/弹珠/大泪滴/魂花/魂棱镜/魂笼/辣椒酱/招财金币/苔藓/凝霜领域/贪心偶像）。
 - **音频**：仓库不含任何外部音频文件，音效/BGM 由 `game/autoload/audio_director.gd` 运行时合成。
 - **AI 使用**：代码、像素绘制算法、工具脚本与文档在 AI 编程助手辅助下生成/改写，由用户给出需求、视觉取舍与验收结论；未使用文生图/图生视频模型。详见 [`docs/ai-usage.md`](docs/ai-usage.md) 与 [`docs/asset-sources.md`](docs/asset-sources.md)。
 - **授权说明**：仓库目前未附整体开源许可证（`package.json` 标为 `UNLICENSED`），代码与原创美术的授权方式待作者确认；字体按 OFL 1.1 随附许可。公开前请自行完成名称查重与商标/著作权风险评估。
 
-## 实机截图（P5，v0.7.0）
+## 实机截图（P5 时点，v0.7.0；P6 新增 HUD 左侧面板/机制手册尚未重拍）
 
 以下均为当前生产 Web 构建的真实截图（**1920×1080**，Chromium headless + SwiftShader，0 控制台错误），归档于 `docs/art/screenshots/`：
 
@@ -302,7 +314,7 @@ binding-of-Duoduo/
 | ![tutorial](docs/art/screenshots/03_tutorial_gameplay.png) | ![gameplay](docs/art/screenshots/04_gameplay.png) |
 | **暂停 · 信息页** | **暂停 · 构筑/物品栏** |
 | ![pause](docs/art/screenshots/05_pause_info.png) | ![build](docs/art/screenshots/06_pause_build.png) |
-| **设置页（鼠标点击音量条/开关）** | **道具图鉴（分页 24/页 + 详情面板）** |
+| **设置页（鼠标点击音量条/开关）** | **道具图鉴（分页 24/页 + 详情面板；P6 为 80 件 4 页并显示相关协同）** |
 | ![settings](docs/art/screenshots/07_settings.png) | ![archive](docs/art/screenshots/09_archive_items.png) |
 | **敌人图鉴（立绘/属性/行为说明）** | **结局与解锁** |
 | ![enemies](docs/art/screenshots/10_archive_enemies.png) | ![unlock](docs/art/screenshots/08_archive_history.png) |
@@ -325,8 +337,9 @@ binding-of-Duoduo/
 - [docs/qa/balance-report.md](docs/qa/balance-report.md) — P3 小样本健壮性/平衡冒烟报告（GreedyBot 规则代理；v0.5.0 历史）
 - [docs/qa/p3-sweep-report.md](docs/qa/p3-sweep-report.md) — P4 小矩阵批量仿真报告（ExplorerBot；29 局，0 通关 / 14 死亡 / 15 超时 / 0 错误；Bot 规则代理不代表人类）
 - [docs/qa/playtest-plan.md](docs/qa/playtest-plan.md) — 真人试玩计划与记录模板（本轮未执行真人试玩）
-- [IMPROVEMENT-PLAN.md](IMPROVEMENT-PLAN.md) — P4 四阶段改进方案与逐项完成清单
-- [docs/item-catalog.md](docs/item-catalog.md) — 36 件池道具、24 协同、4 套装与角色初始物目录
+- [docs/p6-gameplay-improvement-plan.md](docs/p6-gameplay-improvement-plan.md) — P6 玩法与体验改进方案、执行记录与未纳入项
+- [IMPROVEMENT-PLAN.md](IMPROVEMENT-PLAN.md) — P4 四阶段改进方案与逐项完成清单（历史）
+- [docs/item-catalog.md](docs/item-catalog.md) — 80 件池道具、36 协同、6 套装与角色初始物目录
 - [docs/adr/0001-p3-s-item-pools-and-build.md](docs/adr/0001-p3-s-item-pools-and-build.md) / [0002-p3-s-half-heart-shop-and-deal.md](docs/adr/0002-p3-s-half-heart-shop-and-deal.md) — P3-S 设计与取舍
 - [docs/adr/0004-map-generation-rules.md](docs/adr/0004-map-generation-rules.md) — P3-A 楼层表、生成器 v2 与房间生态骨架
 - [docs/adr/0005-p3-a-extra-bosses.md](docs/adr/0005-p3-a-extra-bosses.md) — P3-A+ 额外 Boss 阵容

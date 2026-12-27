@@ -629,3 +629,34 @@ PASS P1-WEB-01 Web QA Bridge 验收（生产无 Bridge / QA 构建只读 Bridge 
 - 图标为 HUD 矢量像素绘制（非新增 PNG 精灵），不改变精灵总数（306）与资产包。
 - 隐藏房在被相邻房揭示 `hiddenFromMap=false` 后才会显示轮廓；若该相邻房正在战斗中，则需清房后才显示轮廓（符合“完成房间解锁相邻轮廓”）。
 - 未执行项沿用前文口径：真人试玩、实体手机触控、真实 GPU 帧率/音频 RMS、`verify:p1 --web`、nightly、跨平台确定性。小地图每次绘制重建小型可见集合/排序（≤ 整层房数），无头/SwiftShader E2E 已通过，但未做真实低端机帧率专项测试。
+
+## 19. P6 玩法/体验改进（v0.8.0 / ruleset-p6-1 / content-p6-1 / snapshot-v6 / digest-v6 / replay-v6，2026-12-27）
+
+### 19.1 本轮完成
+
+- 池道具 48→80（24 新被动 + 8 新主动；总 17 主动/63 被动），新图标基线+HD+2× 各 32 张，资产索引 306→338；每局种子抽取 36 件本局池（纯整数哈希，不消费玩法 RNG）。
+- 新机制：暴击、命中减速、灼烧 DoT、聚焦/折扇散布、金币动态增伤、低血增伤、炸弹强化、掉落加成、冻结延长等；新主动 8 件；新协同 6 组（36）与新套装「爆破专家」（6 套/18 唯一套件）。
+- 交易概率改版（表现挂钩、恶魔不再永久清零），`dealType` 在 Boss 清场掷出；魂心新增精英 35%/清房 8%/天使 1 颗/`soulbloom` 每 2 房/魂笼魂棱镜拾取注入；恶魔池独立品质权重。
+- 敌人逐层成长 + 第 3 章伤害 +半格 + 深层加强；角色/怒气/聚宝盆重做；商店 5 金币刷新；HUD 左侧属性与天使/恶魔概率面板；暂停属性面板与机制手册；标题/选角/图鉴信息透明；测试模式不再写入档案/历史/解锁；交易房 toast 修正。
+- 新锁定道具 3 件（3 胜/2 结局/6 局）与 8 条解锁提示。
+
+### 19.2 本轮实测
+
+| 项 | 结果 |
+|---|---|
+| `npm run test:guards` | **147/147 PASS**（静态源码/配置/资产检查） |
+| `npm run test:runtime` | **133/133 PASS**：unit 106 / scene 12 / prop 5 / boss 7 / perf 3，0 引擎错误 |
+| `npm run test:prop` | **PASS**：500 种子×6 层=3000 层 0 违反，fast-check 500 runs |
+| `npm run test:smoke` | **PASS**（80 道具/36 协同/6 套装） |
+| `example-replay-v6.json` | 重录并回放 **PASS**（final `706869e373f3dc39cfebaf54e691adfc3622dd38cd3b6d5c9f7e82fe1fbe98b0`，6 checkpoints） |
+| `npm run qa:sprites` | **PASS**：338 张（基线/HD/2× 各 338），0/338 超 32 色，角色 12 帧/敌人 6 帧 27 组 |
+| `npm run qa:hero-art` | **PASS**：96/96（8 朝向 × 12 帧） |
+| `npm run test:p3-balance` | 12 局 0 错误：0 通关 / 7 死亡 / 5 超时（GreedyBot） |
+| `npm run test:p3-sweep` | 29 局 0 错误：0 通关 / 16 死亡 / 13 超时（ExplorerBot） |
+
+### 19.3 限制与未验证
+
+- **未重跑**：Web 生产/QA 构建、Playwright E2E、QA Bridge、1920×1080 截图重拍、`verify:p1 --web`、`ci:quick/ci:full`、nightly、真实 GPU/音频、跨平台确定性。
+- **未执行**：真人试玩（`docs/qa/playtest-plan.md` 仍为计划/模板）、实体手机真机。
+- Bot 为确定性规则代理，不代表人类通关率/难度/手感；P6 所有数值为代码推算 + Bot/属性测试的首版，需真人反馈再调。
+- 未纳入项（基础闪避、敌人寻路、标签式协同、新角色/真结局/每日榜）见 `docs/p6-gameplay-improvement-plan.md`。

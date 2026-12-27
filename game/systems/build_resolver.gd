@@ -73,6 +73,23 @@ static func resolve(p: Dictionary) -> Dictionary:
 	var splash_mul := 0.3
 	var ricochet_mul := 1.0
 	var frenzy_bonus_t := 0.0
+	# P6 新机制字段
+	var crit_chance := 0.0
+	var crit_mul := 2.0
+	var tear_slow := 0.0
+	var burn_time := 0.0
+	var spread_mul := 1.0
+	var freeze_dur_mul := 1.0
+	var bomb_dmg_mul := 1.0
+	var bomb_radius_mul := 1.0
+	var key_drop_bonus := 0.0
+	var bomb_drop_bonus := 0.0
+	var red_drop_bonus := 0.0
+	var gild_chance := 0.0
+	var low_hp_dmg_mul := 1.0
+	var coin_dmg_cap := 0.0
+	var extra_shot := 0
+	var extra_orbit := 0
 
 	for id in _sorted_keys(owned):
 		if not bool(owned.get(id, false)):
@@ -153,10 +170,62 @@ static func resolve(p: Dictionary) -> Dictionary:
 				soul_dmg_per_heart += 0.04
 			"soulcage":
 				soul_cap_bonus += 4
+			"slingshot":
+				shot_speed += 90.0
+				shot_range += 0.12
+			"luckyboot":
+				move_speed += 16.0
+				luck += 0.6
+			"soulamber":
+				soul_cap_bonus += 2
+			"crit":
+				crit_chance += 0.15
+			"claw":
+				crit_chance += 0.10
+				crit_mul += 0.5
+			"syrup":
+				tear_slow = maxf(tear_slow, 0.8)
+			"pepper":
+				burn_time = maxf(burn_time, 3.0)
+			"frostskin":
+				freeze_dur_mul *= 1.4
+			"blastpowder":
+				bomb_dmg_mul *= 1.5
+				bomb_radius_mul *= 1.2
+			"keyring":
+				key_drop_bonus += 0.08
+			"scrapmetal":
+				bomb_drop_bonus += 0.10
+			"meat":
+				red_drop_bonus += 0.06
+			"miser":
+				coin_dmg_cap = maxf(coin_dmg_cap, 1.2)
+			"berserk":
+				low_hp_dmg_mul = maxf(low_hp_dmg_mul, 1.25)
+			"focus":
+				spread_mul *= 0.45
+				shot_range += 0.15
+			"fan":
+				extra_shot += 1
+				spread_mul *= 1.6
+			"spikeball":
+				extra_orbit += 1
+			"boulder":
+				damage += 0.7
+				plus_dmg += 0.7
+				tear_size_bonus += 2.0
+				kb_mult *= 1.3
+			"magnetite":
+				pickup_radius_mult *= 1.4
+				coin_drop_bonus += 0.04
+			"gilded":
+				gild_chance = maxf(gild_chance, 0.10)
+			"capacitor":
+				active_cd_mult *= 0.82
 			_:
 				pass
 
-	var shots := 1 + (2 if has_triple else 0) + (1 if has_sprout else 0)
+	var shots := 1 + (2 if has_triple else 0) + (1 if has_sprout else 0) + extra_shot
 
 	# 协同：只读 owned，按 Synergies.DEFS 固定顺序汇总
 	var syn: Dictionary = {}
@@ -210,6 +279,24 @@ static func resolve(p: Dictionary) -> Dictionary:
 			"overdrive":
 				active_cd_mult *= 0.8
 				frenzy_bonus_t += 1.5
+			"triggerhappy":
+				crit_chance += 0.08
+				crit_mul += 0.25
+			"caramel":
+				tear_slow += 0.4
+				burn_time += 2.0
+			"sharpshooter":
+				spread_mul *= 0.6
+				shot_speed *= 1.15
+			"soulwell":
+				soul_cap_bonus += 2
+			"blastcore":
+				bomb_dmg_mul *= 1.25
+				if owned.has("berserk"):
+					low_hp_dmg_mul = maxf(low_hp_dmg_mul, 1.40)
+			"miserly":
+				coin_dmg_cap += 0.6
+				gild_chance += 0.06
 			_:
 				pass
 
@@ -220,13 +307,17 @@ static func resolve(p: Dictionary) -> Dictionary:
 	var glutton_set := sets.has("glutton")
 	var storm_set := sets.has("storm")
 	var soul_weave_set := sets.has("soul_weave")
+	var blast_expert_set := sets.has("blast_expert")
 	if sticky_set:
 		syn_dmg_mult *= 1.15
 	if soul_weave_set:
 		soul_cap_bonus += 4
 		soul_dmg_per_heart += 0.02
+	if blast_expert_set:
+		bomb_dmg_mul *= 1.3
+		bomb_radius_mul *= 1.25
 
-	var orbit_count := (2 if has_orbit else 0) + (1 if syn.has("twinorbit") else 0)
+	var orbit_count := (2 if has_orbit else 0) + extra_orbit + (1 if syn.has("twinorbit") else 0)
 
 	p["damage"] = damage
 	p["shotSpeed"] = shot_speed
@@ -270,6 +361,21 @@ static func resolve(p: Dictionary) -> Dictionary:
 	p["ricochetMul"] = ricochet_mul
 	p["frenzyBonusT"] = frenzy_bonus_t
 	p["setSoulweave"] = soul_weave_set
+	p["setBlastExpert"] = blast_expert_set
+	p["critChance"] = crit_chance
+	p["critMul"] = crit_mul
+	p["tearSlow"] = tear_slow
+	p["burnTime"] = burn_time
+	p["spreadMul"] = spread_mul
+	p["freezeDurMul"] = freeze_dur_mul
+	p["bombDmgMul"] = bomb_dmg_mul
+	p["bombRadiusMul"] = bomb_radius_mul
+	p["keyDropBonus"] = key_drop_bonus
+	p["bombDropBonus"] = bomb_drop_bonus
+	p["redDropBonus"] = red_drop_bonus
+	p["gildChance"] = gild_chance
+	p["lowHpDmgMul"] = low_hp_dmg_mul
+	p["coinDmgCap"] = coin_dmg_cap
 	p["synergies"] = syn
 	p["sets"] = sets
 	if not p.has("frenzyT"):
@@ -288,6 +394,16 @@ static func resolve(p: Dictionary) -> Dictionary:
 		p["turretT"] = 0.0
 	if not p.has("turretCd"):
 		p["turretCd"] = 0.0
+	if not p.has("hasteT"):
+		p["hasteT"] = 0.0
+	if not p.has("trapT"):
+		p["trapT"] = 0.0
+	if not p.has("trapTick"):
+		p["trapTick"] = 0.0
+	if not p.has("trapX"):
+		p["trapX"] = 0.0
+	if not p.has("trapY"):
+		p["trapY"] = 0.0
 
 	var new_syn: Array = []
 	for k in _sorted_keys(syn):
@@ -349,12 +465,17 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 				return true
 			if key == "soulbloom":
 				p["soulbloomCount"] = int(p.get("soulbloomCount", 0)) + 1
-				if int(p["soulbloomCount"]) % 3 == 0:
+				if int(p["soulbloomCount"]) % 2 == 0:
 					Economy.heal_soul_half(p, 1)
 				return true
 			if key == "moss":
 				p["mossCount"] = int(p.get("mossCount", 0)) + 1
 				if int(p["mossCount"]) % 4 == 0:
+					Economy.heal_red_half(p, 1)
+				return true
+			if key == "bandage":
+				p["bandageCount"] = int(p.get("bandageCount", 0)) + 1
+				if int(p["bandageCount"]) % 2 == 0:
 					Economy.heal_red_half(p, 1)
 				return true
 		"on_room_enter":
@@ -368,6 +489,9 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 			if key == "syn:bulwark":
 				p["shield"] = maxf(float(p.get("shield", 0.0)), 2.2)
 				return true
+			if key == "aegis":
+				p["shield"] = maxf(float(p.get("shield", 0.0)), 0.6)
+				return true
 			if key == "bond_candy":
 				p["shield"] = maxf(float(p.get("shield", 0.0)), 0.8)
 				return true
@@ -377,6 +501,10 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 		"on_kill":
 			if key == "lifesteal":
 				Economy.heal_red_half(p, 1 + int(p.get("synHeal", 0)))
+				return true
+			if key == "leech":
+				if Rng.chance("combat", 0.06):
+					Economy.heal_soul_half(p, 1)
 				return true
 			if key == "coil":
 				return _chain_lightning(p, ctx.get("enemy", {}), 1, 5.0)
@@ -411,6 +539,10 @@ static func _run_handler(hook: String, key: String, p: Dictionary, ctx: Dictiona
 				p["shield"] = maxf(float(p.get("shield", 0.0)), sh_dur)
 				return true
 			if key == "syn:soul_fortress":
+				if int(p.get("soulHp", 0)) < Economy.soul_cap(p):
+					Economy.heal_soul_half(p, 1)
+					return true
+			if key == "syn:soulwell":
 				if int(p.get("soulHp", 0)) < Economy.soul_cap(p):
 					Economy.heal_soul_half(p, 1)
 					return true

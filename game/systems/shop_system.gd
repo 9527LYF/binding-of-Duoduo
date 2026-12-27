@@ -35,7 +35,11 @@ static func populate_shop(room: Dictionary, p: Dictionary) -> void:
 static func populate_deal(room: Dictionary, _p: Dictionary) -> void:
 	var cx := DungeonGenerator.room_w(room) * 0.5
 	var cy := DungeonGenerator.room_h(room) * 0.5
-	var deal_type := String(room.get("dealType", "devil"))
+	var deal_type := String(room.get("dealType", ""))
+	if deal_type.is_empty():
+		deal_type = Deals.roll_type(GameState.devilDealsTaken, GameState.dealsSkipped,
+			GameState.floorNoHitRooms, GameState.floorHits)
+		room["dealType"] = deal_type
 	if deal_type != "angel":
 		deal_type = "devil"
 	room["dealType"] = deal_type

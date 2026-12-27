@@ -1,6 +1,6 @@
 {
   "strategy": "PD-16 soft pixel: 1px outline + bounded palette + 135-degree highlight",
-  "total": 156,
+  "total": 188,
   "rows": [
     {
       "key": "itemIcons_dmg",
@@ -246,6 +246,166 @@
       "key": "itemIcons_greedy",
       "size": "14x14 -> 14x14",
       "colors": 4
+    },
+    {
+      "key": "itemIcons_slingshot",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_luckyboot",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_bandage",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_soulamber",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_crit",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_claw",
+      "size": "14x14 -> 14x14",
+      "colors": 2
+    },
+    {
+      "key": "itemIcons_syrup",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_pepper",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_frostskin",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_blastpowder",
+      "size": "14x14 -> 14x14",
+      "colors": 2
+    },
+    {
+      "key": "itemIcons_keyring",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_scrapmetal",
+      "size": "14x14 -> 14x14",
+      "colors": 2
+    },
+    {
+      "key": "itemIcons_meat",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_miser",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_berserk",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_focus",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_fan",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_spikeball",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_boulder",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_magnetite",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_leech",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_gilded",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_capacitor",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_aegis",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_sprayfan",
+      "size": "14x14 -> 14x14",
+      "colors": 2
+    },
+    {
+      "key": "itemIcons_syrupspeed",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_mudtrap",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_holywater",
+      "size": "14x14 -> 14x14",
+      "colors": 5
+    },
+    {
+      "key": "itemIcons_ironhide",
+      "size": "14x14 -> 14x14",
+      "colors": 4
+    },
+    {
+      "key": "itemIcons_goldmagnet",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_bombfruit",
+      "size": "14x14 -> 14x14",
+      "colors": 3
+    },
+    {
+      "key": "itemIcons_soulpact",
+      "size": "14x14 -> 14x14",
+      "colors": 5
     },
     {
       "key": "heroDuoduo_0",

@@ -43,13 +43,24 @@ static func hit_enemy(e: Dictionary, dmg: float, ang: float, pierce: bool) -> vo
 	var p: Dictionary = GameState.player
 	if float(p.get("freezeChance", 0.0)) > 0.0 and not Enemies.is_boss(String(e["name"])):
 		if Rng.randf("combat") < float(p["freezeChance"]):
-			e["frozen"] = 1.6
+			e["frozen"] = 1.6 * float(p.get("freezeDurMul", 1.0))
 	AudioDirector.hit()
 	if float(e["hp"]) <= 0.0:
 		kill_enemy(e)
 
 static func damage_enemy(e: Dictionary, dmg: float, ang: float = 0.0) -> void:
 	hit_enemy(e, dmg, ang, false)
+
+## P6：持续伤害（灼烧等）直接扣血，不施加击退/不触发命中特效，死亡走正常 kill_enemy。
+static func apply_dot(e: Dictionary, dmg: float) -> void:
+	if e.get("dead", false) or dmg <= 0.0:
+		return
+	e["hp"] = float(e["hp"]) - dmg
+	e["flash"] = maxf(float(e.get("flash", 0.0)), 0.05)
+	GameState.damageDealt += dmg
+	Effects.hit_spark(float(e["x"]), float(e["y"]), 0.0)
+	if float(e["hp"]) <= 0.0:
+		kill_enemy(e)
 
 static func kill_enemy(e: Dictionary) -> void:
 	if e.get("dead", false):
@@ -103,9 +114,16 @@ static func check_room_clear() -> void:
 	r["cleared"] = true
 	r["locked"] = false
 	r["unlockT"] = Config.DOOR_UNLOCK_T
+	# P6 交易概率：无伤清房计数（本房未受击 +1）；非 Boss 房 8% 掉落 1 颗魂心。
+	if GameState.roomHits == 0:
+		GameState.floorNoHitRooms += 1
+	var empty_cx := DungeonGenerator.room_w(r) * 0.5
+	var empty_cy := DungeonGenerator.room_h(r) * 0.5
+	if int(r.get("bossId", -1)) < 0 and String(r.get("type", "")) != "boss":
+		if Rng.chance("loot", Config.SOUL_DROP_ROOM_CLEAR_CHANCE):
+			spawn_draw("soul", empty_cx + Rng.rnd("loot", -22.0, 22.0), empty_cy + Rng.rnd("loot", -16.0, 16.0))
 	AudioDirector.clear()
-	Effects.ring_wave(DungeonGenerator.room_w(r) * 0.5,
-		DungeonGenerator.room_h(r) * 0.5, Color(0.55, 1.0, 0.72))
+	Effects.ring_wave(empty_cx, empty_cy, Color(0.55, 1.0, 0.72))
 	EventBus.room_cleared.emit(r)
 	BuildResolver.dispatch(GameState.player, "on_room_clear", {"room": r})
 	if String(r.get("type", "")) == "boss":
@@ -139,7 +157,11 @@ static func activate_boss_exit() -> void:
 	for rk in rooms.keys():
 		var dr: Dictionary = rooms[rk]
 		if String(dr.get("type", "")) == "deal" and bool(dr.get("sealed", false)):
-			if String(dr.get("dealType", "")) == "angel":
+			# P6：到 Boss 清场时按当前层表现掷出交易类型（HUD 左侧实时显示概率）。
+			if String(dr.get("dealType", "")).is_empty():
+				dr["dealType"] = Deals.roll_type(GameState.devilDealsTaken, GameState.dealsSkipped,
+					GameState.floorNoHitRooms, GameState.floorHits)
+			if String(dr.get("dealType", "devil")) == "angel":
 				GameState.add_toast("天使交易房已开启", "免费二选一，并附带 1 颗魂心")
 			else:
 				GameState.add_toast("恶魔交易房已开启", "支付红心容器换取强力道具")
@@ -156,21 +178,23 @@ static func drop_loot(e: Dictionary) -> void:
 	if elite:
 		for i in range(2):
 			spawn_pickup("coin", float(e["x"]) + (i * 12.0 - 6.0), float(e["y"]))
+		if Rng.chance("loot", Config.SOUL_DROP_ELITE_CHANCE):
+			spawn_draw("soul", float(e["x"]) + 2.0, float(e["y"]))
 		if Rng.chance("loot", 0.5):
 			var cspot := DungeonGenerator.safe_point(GameState.room, float(e["x"]), float(e["y"]) + 14.0)
 			GameState.chests.append({
 				"id": GameState.next_id(), "x": cspot.x, "y": cspot.y, "open": false,
 				"item": GameState.roll_item("chest"), "room": GameState.room,
 			})
-	if Rng.chance("loot", 0.12):
+	if Rng.chance("loot", (Config.HEART_DROP_BASE + float(p.get("redDropBonus", 0.0))) * mul):
 		spawn_draw("red", float(e["x"]), float(e["y"]))
 	if Rng.chance("loot", (Config.COIN_DROP_BASE + luck * 0.05 + float(p.get("coinDropBonus", 0.0))) * mul * float(Modifiers.num("coinDropMul", 1.0))):
 		spawn_pickup("coin", e["x"], e["y"])
 		if Rng.chance("loot", 0.18 * mul):
 			spawn_pickup("coin", float(e["x"]) + 8.0, float(e["y"]))
-	if Rng.chance("loot", (Config.KEY_DROP_BASE + luck * 0.02) * mul):
+	if Rng.chance("loot", (Config.KEY_DROP_BASE + luck * 0.02 + float(p.get("keyDropBonus", 0.0))) * mul):
 		spawn_pickup("key", float(e["x"]) + 6.0, e["y"])
-	if Rng.chance("loot", Config.BOMB_DROP_BASE * mul):
+	if Rng.chance("loot", (Config.BOMB_DROP_BASE + float(p.get("bombDropBonus", 0.0))) * mul):
 		spawn_pickup("bomb", float(e["x"]) - 6.0, e["y"])
 
 static func drop_boss_loot(b: Dictionary) -> void:
@@ -219,6 +243,8 @@ static func hurt_player(dmg_half: int = 1, _ang: float = 0.0) -> void:
 	if bool(p.get("glass", false)) and d > soul_before:
 		d += 1
 	Economy.hurt_player_half(p, d)
+	GameState.floorHits += 1
+	GameState.roomHits += 1
 	# 魂心完全吸收伤害不打断连击；只有红心实际受损才触发 on_hurt 连击中断。
 	if d > soul_before:
 		Depth.on_hurt()
@@ -240,26 +266,28 @@ static func explode_bomb(b: Dictionary) -> void:
 	var bx := float(b["x"])
 	var by := float(b["y"])
 	var room: Dictionary = GameState.room
-	DungeonGenerator.clear_rocks(room, bx, by, Config.BOMB_RADIUS)
+	var bomb_r := Config.BOMB_RADIUS * float(p.get("bombRadiusMul", 1.0))
+	var bomb_d := Config.BOMB_DMG * float(p.get("bombDmgMul", 1.0))
+	DungeonGenerator.clear_rocks(room, bx, by, bomb_r)
 	if DungeonGenerator.open_secret_if_bomb(room, bx, by):
 		GameState.add_toast("隐藏门已炸开", "隐藏房已揭示，可进入探索")
 		AudioDirector.charge_up()
 	for e in GameState.enemies:
 		if e.get("dead", false):
 			continue
-		if Rng.dist(bx, by, e["x"], e["y"]) < Config.BOMB_RADIUS + float(e["r"]):
+		if Rng.dist(bx, by, e["x"], e["y"]) < bomb_r + float(e["r"]):
 			var a := Rng.ang_to(bx, by, e["x"], e["y"])
-			hit_enemy(e, Config.BOMB_DMG + float(p.get("plusDmg", 0.0)) * 0.4, a, false)
+			hit_enemy(e, bomb_d + float(p.get("plusDmg", 0.0)) * 0.4, a, false)
 			e["kbx"] = float(e.get("kbx", 0.0)) + cos(a) * 120.0
 			e["kby"] = float(e.get("kby", 0.0)) + sin(a) * 120.0
 	for c in GameState.chests:
-		if not bool(c.get("open", false)) and Rng.dist(bx, by, c["x"], c["y"]) < Config.BOMB_RADIUS + Config.TILE:
+		if not bool(c.get("open", false)) and Rng.dist(bx, by, c["x"], c["y"]) < bomb_r + Config.TILE:
 			c["open"] = true
 			var coins := 2 + int(Rng.randf("loot") * 4.0)
 			for i in range(coins):
 				spawn_pickup("coin", float(c["x"]) + Rng.rnd("loot", -12.0, 12.0), float(c["y"]))
 			AudioDirector.charge_up()
-	if float(p.get("invincible", 0.0)) <= 0.0 and Rng.dist(bx, by, p["x"], p["y"]) < Config.BOMB_RADIUS:
+	if float(p.get("invincible", 0.0)) <= 0.0 and Rng.dist(bx, by, p["x"], p["y"]) < bomb_r:
 		hurt_player(1)
 	GameState.add_shake(7.0)
 	AudioDirector.boom()

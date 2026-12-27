@@ -1528,5 +1528,165 @@
     "file": "heroTangtangF_11.png",
     "w": 24,
     "h": 26
+  },
+  "itemIcons_slingshot": {
+    "file": "itemIcons_slingshot.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_luckyboot": {
+    "file": "itemIcons_luckyboot.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_bandage": {
+    "file": "itemIcons_bandage.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_soulamber": {
+    "file": "itemIcons_soulamber.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_crit": {
+    "file": "itemIcons_crit.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_claw": {
+    "file": "itemIcons_claw.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_syrup": {
+    "file": "itemIcons_syrup.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_pepper": {
+    "file": "itemIcons_pepper.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_frostskin": {
+    "file": "itemIcons_frostskin.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_blastpowder": {
+    "file": "itemIcons_blastpowder.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_keyring": {
+    "file": "itemIcons_keyring.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_scrapmetal": {
+    "file": "itemIcons_scrapmetal.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_meat": {
+    "file": "itemIcons_meat.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_miser": {
+    "file": "itemIcons_miser.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_berserk": {
+    "file": "itemIcons_berserk.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_focus": {
+    "file": "itemIcons_focus.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_fan": {
+    "file": "itemIcons_fan.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_spikeball": {
+    "file": "itemIcons_spikeball.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_boulder": {
+    "file": "itemIcons_boulder.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_magnetite": {
+    "file": "itemIcons_magnetite.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_leech": {
+    "file": "itemIcons_leech.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_gilded": {
+    "file": "itemIcons_gilded.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_capacitor": {
+    "file": "itemIcons_capacitor.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_aegis": {
+    "file": "itemIcons_aegis.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_sprayfan": {
+    "file": "itemIcons_sprayfan.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_syrupspeed": {
+    "file": "itemIcons_syrupspeed.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_mudtrap": {
+    "file": "itemIcons_mudtrap.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_holywater": {
+    "file": "itemIcons_holywater.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_ironhide": {
+    "file": "itemIcons_ironhide.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_goldmagnet": {
+    "file": "itemIcons_goldmagnet.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_bombfruit": {
+    "file": "itemIcons_bombfruit.png",
+    "w": 14,
+    "h": 14
+  },
+  "itemIcons_soulpact": {
+    "file": "itemIcons_soulpact.png",
+    "w": 14,
+    "h": 14
   }
 }

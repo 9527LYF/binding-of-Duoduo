@@ -56,17 +56,17 @@ const elapsedS = ((Date.now() - started) / 1000).toFixed(1);
 const pct = (n) => count ? `${((n / count) * 100).toFixed(1)}%` : '0%';
 const summary = {
 	schema: 'p3-balance-sample-v1', generatedAt: new Date().toISOString(), seeds, maxTicks,
-	bot: 'greedy', character: 'rotate', rulesetVersion: 'ruleset-p4-1', runs: count,
+	bot: 'greedy', character: 'rotate', rulesetVersion: 'ruleset-p6-1', runs: count,
 	elapsedSeconds: Number(elapsedS), errors, byResult, byFloor, byCharacter, wins, timeouts,
 	setsFormed, devilDealsTaken: deals, itemFreq: sortObj(itemFreq), synFreq: sortObj(synFreq),
 	note: 'GreedyBot 是规则代理，只说明确定性与健壮性/大致经济分布；不代表人类通关率、难度或手感。',
 };
 fs.writeFileSync(path.join(reportDir, 'balance-sample-summary.json'), JSON.stringify(summary, null, 2) + '\n');
 const lines = [
-	'# 平衡 / 健壮性样本报告（P4 小样本）',
+	'# 平衡 / 健壮性样本报告（P6 小样本）',
 	'',
-	`> 生成时间：${summary.generatedAt} ｜ 脚本：\`scripts/cli/p3_balance_sample.mjs\` ｜ 规则版本：\`ruleset-p4-1\` ｜ 原始日志：\`qa/reports/p3/balance-sample.jsonl\`（被忽略）`,
-	'> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P4 阶段规则（6 层/6 独立 Boss/生成器 v2 房间/48 件池/30 协同/5 套装/魂心差异/商店/挑战/天使与恶魔交易/契约/结局/深层模式）在连续对局中不崩溃、不产生非法值。更大矩阵见 `docs/qa/p3-sweep-report.md`。',
+	`> 生成时间：${summary.generatedAt} ｜ 脚本：\`scripts/cli/p3_balance_sample.mjs\` ｜ 规则版本：\`ruleset-p6-1\` ｜ 原始日志：\`qa/reports/p3/balance-sample.jsonl\`（被忽略）`,
+	'> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P6 阶段规则（6 层/6 独立 Boss/生成器 v2 房间/80 件池+36 本局池/36 协同/6 套装/新协同与主动/交易概率与魂心来源/敌人逐层成长/商店刷新/挑战/契约/结局/深层模式）在连续对局中不崩溃、不产生非法值。更大矩阵见 `docs/qa/p3-sweep-report.md`。',
 	'',
 	'## 矩阵与环境',
 	'',

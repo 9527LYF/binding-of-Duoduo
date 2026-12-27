@@ -275,8 +275,8 @@ func _suite_unit() -> void:
 	_ok("ITEM-01", bool(p["activeReady"]) and is_equal_approx(float(p["activeCharge"]), 1.0), "active item charge reaches ready")
 
 	# ---- BUILD / CFG / CHAR / FLOW
-	_ok("CFG-01", Config.GAME_VERSION == "0.7.0" and Config.RULESET_VERSION == "ruleset-p4-1"
-		and Config.CONTENT_VERSION == "content-p4-1" and Config.TICK_RATE == 60,
+	_ok("CFG-01", Config.GAME_VERSION == "0.8.0" and Config.RULESET_VERSION == "ruleset-p6-1"
+		and Config.CONTENT_VERSION == "content-p6-1" and Config.TICK_RATE == 60,
 		"%s / %s / %s / %dHz" % [Config.GAME_VERSION, Config.RULESET_VERSION, Config.CONTENT_VERSION, Config.TICK_RATE])
 	_ok("CHAR-01", Characters.count() == 4 and String(Characters.by_id("duoduo")["id"]) == "duoduo"
 		and String(Characters.by_id("landou")["id"]) == "landou"
@@ -291,15 +291,22 @@ func _suite_unit() -> void:
 	GameState.new_run("duoduo", 111, {})
 	var pool_seen := {}
 	var pool_ok := true
-	for i in range(Items.DEFS.size()):
+	var run_pool_set := {}
+	for rp in GameState.run_pool:
+		run_pool_set[String(rp)] = true
+	var only_run_pool := true
+	for i in range(Config.RUN_POOL_SIZE):
 		var it: Dictionary = GameState.roll_item("item")
 		var iid := String(it["id"])
+		if not run_pool_set.has(iid):
+			only_run_pool = false
 		if pool_seen.has(iid):
 			pool_ok = false
 		pool_seen[iid] = true
 		GameState.mark_item_used(iid)   # ruleset-p3-2：真正获得时才从不放回池移除
-	_ok("BUILD-02", pool_ok and pool_seen.size() == Items.DEFS.size() and int(GameState.poolExhausted) == 0,
-		"treasure pool draws %d unique items; acquire marks used (no replacement): %d" % [Items.DEFS.size(), pool_seen.size()])
+	_ok("BUILD-02", pool_ok and only_run_pool and pool_seen.size() == Config.RUN_POOL_SIZE \
+		and (GameState.run_pool as Array).size() == Config.RUN_POOL_SIZE and int(GameState.poolExhausted) == 0,
+		"run pool %d items; draws exhaust exactly run pool without replacement: %d" % [int(Config.RUN_POOL_SIZE), pool_seen.size()])
 	var fallback: Dictionary = GameState.roll_item("item")
 	_ok("BUILD-03", String(fallback["id"]) == "fallback" and int(GameState.poolExhausted) == 1,
 		"exhausted pool explicit fallback=%s poolExhausted=%d" % [String(fallback["id"]), int(GameState.poolExhausted)])
@@ -331,8 +338,8 @@ func _suite_unit() -> void:
 		if not has_pool:
 			every_in_pool = false
 	var active_cnt := Items.active_ids().size()
-	_ok("P3-POOL-01", pools_ok and every_in_pool and active_cnt == 9 and Items.DEFS.size() == 48,
-		"5 池可解析（deal 含 devil/angel）；48 件池道具/9 主动；每件至少属 1 池")
+	_ok("P3-POOL-01", pools_ok and every_in_pool and active_cnt == 17 and Items.DEFS.size() == 80,
+		"5 池可解析（deal 含 devil/angel）；80 件池道具/17 主动；每件至少属 1 池")
 
 	var nw: Dictionary = ItemPools.normalized_weights("treasure")
 	var nw_sum := 0.0
@@ -378,20 +385,20 @@ func _suite_unit() -> void:
 		BuildResolver.resolve(p3)
 		if not Synergies.has_syn(p3, String(d["key"])):
 			syn_all_ok = false
-	_ok("P3-SYN-01", Synergies.DEFS.size() == 30 and syn_all_ok and Sets.count(p3) == Sets.count(p3),
-		"30 组协同逐组仅凭 need 即可激活（顺序无关/只走 BuildResolver）")
+	_ok("P3-SYN-01", Synergies.DEFS.size() == 36 and syn_all_ok and Sets.count(p3) == Sets.count(p3),
+		"36 组协同逐组仅凭 need 即可激活（顺序无关/只走 BuildResolver）")
 
 	# 旧 18 件对照（数值按原规则迁移到半心/整数口径）
 	p3["owned"] = {"dmg": true, "rate": true}
 	BuildResolver.resolve(p3)
-	var old_a: bool = is_equal_approx(float(p3["damage"]), 2.7) and is_equal_approx(float(p3["fireCd"]), 0.42 * 0.75) \
+	var old_a: bool = is_equal_approx(float(p3["damage"]), 2.9) and is_equal_approx(float(p3["fireCd"]), 0.40 * 0.75) \
 		and bool(p3["pierce"]) and is_equal_approx(float(p3["synDmgMult"]), 1.2)
 	p3["owned"] = {"glass": true, "dmg": true}
 	BuildResolver.resolve(p3)
-	var old_b: bool = is_equal_approx(float(p3["damage"]), 4.05) and is_equal_approx(float(p3["plusDmg"]), 1.8) and bool(p3["glass"])
+	var old_b: bool = is_equal_approx(float(p3["damage"]), 4.35) and is_equal_approx(float(p3["plusDmg"]), 1.8) and bool(p3["glass"])
 	p3["owned"] = {"rate": true, "speed": true}
 	BuildResolver.resolve(p3)
-	var old_c: bool = is_equal_approx(float(p3["fireCd"]), 0.42 * 0.75 * 0.8) and is_equal_approx(float(p3["moveSpeed"]), 182.0) \
+	var old_c: bool = is_equal_approx(float(p3["fireCd"]), 0.40 * 0.75 * 0.8) and is_equal_approx(float(p3["moveSpeed"]), 184.0) \
 		and is_equal_approx(float(p3["shotSpeed"]), 360.0)
 	p3["owned"] = {"triple": true, "bounce": true}
 	BuildResolver.resolve(p3)
@@ -416,7 +423,7 @@ func _suite_unit() -> void:
 	p3["owned"].erase("sprout")
 	BuildResolver.resolve(p3)
 	var set_off: bool = (p3["sets"] as Dictionary).is_empty() and not bool(p3["setSticky"])
-	_ok("P3-SET-01", Sets.DEFS.size() == 5 and Sets.pieces_of("sticky_family").size() == 3 and set_before and set_after and set_idem and set_off,
+	_ok("P3-SET-01", Sets.DEFS.size() == 6 and Sets.pieces_of("sticky_family").size() == 3 and set_before and set_after and set_idem and set_off,
 		"5 套装；黏黏家族 3 件：未齐不触发/集齐幂等/移件关闭，newSets=%s" % str(si2["newSets"]))
 
 	# ---- 构筑顺序无关 + 应用道具（容器收益）
@@ -623,10 +630,12 @@ func _suite_unit() -> void:
 	GameState.titleDaily = day_str
 	main._start_run(false)
 	var live_snap1 := Digest.state_digest()
-	var live_pool_all: bool = true
+	var live_pool_ok: bool = (GameState.run_pool as Array).size() == Config.RUN_POOL_SIZE
+	var used_count := 0
 	for it2 in GameState.items:
-		if bool(it2.get("_used", false)):
-			live_pool_all = false
+		if not bool(it2.get("_used", false)):
+			used_count += 1
+	live_pool_ok = live_pool_ok and used_count == Config.RUN_POOL_SIZE
 	var live_cfg_hash := str(GameState.run_config.get("unlockSetHash", ""))
 	var cli_cfg: Dictionary = {"dailyDate": day_str, "unlockSetHash": str(dcfg["unlockSetHash"])}
 	GameState.titleDaily = ""
@@ -643,9 +652,9 @@ func _suite_unit() -> void:
 	var live_snap2 := Digest.state_digest()
 	GameState.titleDaily = ""
 	MetaStore.reset_base_dir()
-	_ok("P4-DAILY-01", live_pool_all and live_snap1 == cli_snap and live_snap1 == live_snap2 \
+	_ok("P4-DAILY-01", live_pool_ok and live_snap1 == cli_snap and live_snap1 == live_snap2 \
 		and live_cfg_hash == str(dcfg["unlockSetHash"]),
-		"每日固定 36 件池且 LIVE/CLI/高解锁档案初始摘要一致 hash=%s" % live_cfg_hash)
+		"每日固定 36 件本局池（种子决定）且 LIVE/CLI/高解锁档案初始摘要一致 hash=%s" % live_cfg_hash)
 
 	# ---- P4：设置持久化与音量/震动应用
 	SettingsStore.set_base_dir("user://qa_settings_test/")
@@ -708,7 +717,7 @@ func _suite_unit() -> void:
 	p4i1["owned"] = {"bigtear": true, "soulprism": true, "soulcage": true, "slowfield": true, "greedy": true}
 	BuildResolver.resolve(p4i1)
 	var p4i1_ok: bool = is_equal_approx(float(p4i1["tearSizeBonus"]), 3.0) \
-		and is_equal_approx(float(p4i1["fireCd"]), 0.42 * 1.15) \
+		and is_equal_approx(float(p4i1["fireCd"]), 0.40 * 1.15) \
 		and bool(p4i1["slowfield"]) and is_equal_approx(float(p4i1["soulDmgPerHeart"]), 0.04) \
 		and int(p4i1["soulCapBonus"]) == 4 and is_equal_approx(Economy.soul_cap(p4i1), 16.0) \
 		and is_equal_approx(BuildResolver.price_coupon(p4i1), 0.10)
@@ -932,13 +941,13 @@ func _suite_unit() -> void:
 		and not Controls.live_mouse_clicked() and Controls.live_mouse_wheel() == 0 \
 		and Controls.live_mouse_pos() == Vector2(-1, -1) \
 		and UiLayout.settings_row_at(UiLayout.settings_row_rect(2).get_center()) == 2
-	# 图鉴分页：48 件 / 24 件每页 = 2 页，最末页不越界；档案页签与布局矩形均在面板内
-	ui_ok = ui_ok and int(ceil(float(Items.DEFS.size()) / float(UiLayout.ARCHIVE_ITEM_PER_PAGE))) == 2 \
+	# 图鉴分页：80 件 / 24 件每页 = 4 页，最末页不越界；档案页签与布局矩形均在面板内
+	ui_ok = ui_ok and int(ceil(float(Items.DEFS.size()) / float(UiLayout.ARCHIVE_ITEM_PER_PAGE))) == 4 \
 		and UiLayout.archive_item_cell(23).end.y <= 430.0 \
 		and UiLayout.archive_enemy_cell(19).end.y <= 430.0 \
 		and UiLayout.archive_ending_rect(2).end.y <= 480.0
 	_ok("P4-UI-01", ui_ok,
-		"主菜单 7 项+开始/选角箭头与角色区/档案页签/道具 24 格每页/敌人 20 格/设置行命中；SCRIPT 模式鼠标无效")
+		"主菜单 7 项+开始/选角箭头与角色区/档案页签/道具 24 格每页(80件4页)/敌人 20 格/设置行命中；SCRIPT 模式鼠标无效")
 
 	# ---- 商店公式 / 3 格 / 折扣 / 不重 roll
 	var price_ok: bool = Economy.shop_price(12, 0.0) == 12 and Economy.shop_price(12, 2.0) == 11 \
@@ -1103,6 +1112,7 @@ func _suite_unit() -> void:
 	var deal_room: Dictionary = _find_room("deal")
 	var boss_room13: Dictionary = _find_room("boss")
 	var deal_initial: bool = not deal_room.is_empty() and bool(deal_room.get("sealed", false)) and (deal_room.get("dealOffers", []) as Array).is_empty()
+	deal_room["dealType"] = "devil"   # 固定本测试为恶魔房，验证容器支付边界
 	main._enter_room(boss_room13, "w")
 	var gkill := 0
 	while gkill < 30:
@@ -1331,15 +1341,15 @@ func _suite_unit() -> void:
 	# ---- P3-B：36 道具 / 24 协同 / 3 套装 / 角色初始被动
 	GameState.new_run("duoduo", 8801, {})
 	var p3b: Dictionary = GameState.player
-	var p3b_ok: bool = Items.DEFS.size() == 48 and Items.active_ids().size() == 9 \
-		and Synergies.DEFS.size() == 30 and Sets.DEFS.size() == 5
+	var p3b_ok: bool = Items.DEFS.size() == 80 and Items.active_ids().size() == 17 \
+		and Synergies.DEFS.size() == 36 and Sets.DEFS.size() == 6
 	var all_pieces: Dictionary = {}
 	for sd in Sets.DEFS:
 		if (sd["pieces"] as Array).size() != 3:
 			p3b_ok = false
 		for pid in sd["pieces"]:
 			all_pieces[String(pid)] = true
-	p3b_ok = p3b_ok and all_pieces.size() == 15
+	p3b_ok = p3b_ok and all_pieces.size() == 18
 	p3b_ok = p3b_ok and (p3b["owned"] as Dictionary).has("bond_flower") and int(p3b.get("startBounces", 0)) == 1
 	p3b["owned"] = {"lullaby": true, "snowbloom": true, "freeze": true}
 	BuildResolver.resolve(p3b)
@@ -1358,7 +1368,7 @@ func _suite_unit() -> void:
 	p3b["shield"] = 0.0
 	BuildResolver.dispatch(p3b, "on_room_enter", {})
 	p3b_ok = p3b_ok and float(p3b["shield"]) >= 1.2
-	_ok("P3B-ITEMS-01", p3b_ok, "48 件池道具/9 主动/30 协同/5 套装（15 个唯一套件）；霜星/贪吃鬼/魂织/护身符与角色专属初始被动")
+	_ok("P3B-ITEMS-01", p3b_ok, "80 件池道具/17 主动/36 协同/6 套装（18 个唯一套件）；霜星/贪吃鬼/魂织/护身符与角色专属初始被动")
 
 	# ---- P3-B：3 个新主动道具真实执行
 	p3b["owned"] = {"mint": true, "battery": true}
@@ -1367,7 +1377,11 @@ func _suite_unit() -> void:
 	p3b["activeReady"] = true
 	p3b["coins"] = 0
 	ItemEffects.use_active(p3b)
-	var mint_ok: bool = int(p3b["coins"]) == 6 and not bool(p3b["activeReady"])
+	var mint_first := int(p3b["coins"])
+	var mint_first_used := not bool(p3b["activeReady"])
+	p3b["activeReady"] = true
+	ItemEffects.use_active(p3b)
+	var mint_ok: bool = mint_first == 8 and mint_first_used and int(p3b["coins"]) == 8 and bool(p3b["activeReady"])
 	p3b["active"] = {"def": Items.by_id("turret")}
 	p3b["activeReady"] = true
 	ItemEffects.use_active(p3b)
@@ -1380,7 +1394,7 @@ func _suite_unit() -> void:
 	ItemEffects.use_active(p3b)
 	var lullaby_ok: bool = float(dummy["slow"]) >= 2.0 and float(dummy["frozen"]) >= 1.0
 	_ok("P3B-ACTIVE-01", mint_ok and turret_ok and lullaby_ok,
-		"聚宝盆+发条电池 4+2 金币；泡塔 turretT>=6；安眠铃冻结/减速全场")
+		"聚宝盆每层首次 6+2 金币且同层第二次拒绝；泡塔 turretT>=6；安眠铃冻结/减速全场")
 
 	# ---- P3-B：新道具独立行为（P3 质量缺口）
 	GameState.new_run("duoduo", 8810, {})
@@ -1462,7 +1476,7 @@ func _suite_unit() -> void:
 	q3["activeReady"] = true
 	q3["coins"] = 0
 	ItemEffects.use_active(q3)
-	syn2_ok = syn2_ok and Synergies.has_syn(q3, "mint_charge") and int(q3["coins"]) == 6 \
+	syn2_ok = syn2_ok and Synergies.has_syn(q3, "mint_charge") and int(q3["coins"]) == 8 \
 		and float(q3["activeCdMul"]) <= 0.8
 	q3["owned"] = {"snowbloom": true, "freeze": true}
 	BuildResolver.resolve(q3)
@@ -1513,10 +1527,12 @@ func _suite_unit() -> void:
 	# ---- P3-C：天使/恶魔交易概率、二选一、跳过计数
 	GameState.new_run("duoduo", 8802, {})
 	var p3c: Dictionary = GameState.player
-	var deal_ok: bool = is_equal_approx(Deals.angel_chance(0, 0), 0.5) \
-		and is_equal_approx(Deals.angel_chance(0, 1), 0.7) \
-		and is_equal_approx(Deals.angel_chance(0, 10), 0.9) \
-		and is_equal_approx(Deals.angel_chance(1, 4), 0.0)
+	var deal_ok: bool = is_equal_approx(Deals.angel_chance(0, 0), 0.40) \
+		and is_equal_approx(Deals.angel_chance(0, 1), 0.55) \
+		and is_equal_approx(Deals.angel_chance(0, 0, 8, 0), 0.72) \
+		and is_equal_approx(Deals.angel_chance(0, 0, 0, 4), 0.16) \
+		and is_equal_approx(Deals.angel_chance(5, 0, 0, 0), 0.05) \
+		and is_equal_approx(Deals.angel_chance(1, 2), 0.52)
 	var p3c_deal_room: Dictionary = {}
 	for rr in (GameState.world.get("rooms", {}) as Dictionary).values():
 		if String(rr.get("type", "")) == "deal":
@@ -1532,10 +1548,11 @@ func _suite_unit() -> void:
 		p3c["x"] = float(off0["x"])
 		p3c["y"] = float(off0["y"])
 		GameState.room = p3c_deal_room
+		p3c["soulHp"] = 0
 		var angel_pick: bool = PickupSystem.try_buy_deal(p3c)
 		deal_ok = deal_ok and angel_pick and bool(p3c_deal_room["dealPicked"]) \
 			and bool(p3c_deal_room["dealOffers"][0]["bought"]) and bool(p3c_deal_room["dealOffers"][1]["bought"]) \
-			and GameState.floorDealBought and int(GameState.angelDealsTaken) == 1
+			and GameState.floorDealBought and int(GameState.angelDealsTaken) == 1 and int(p3c["soulHp"]) >= 2
 		deal_ok = deal_ok and not PickupSystem.try_buy_deal(p3c)
 	else:
 		deal_ok = false
@@ -1543,7 +1560,7 @@ func _suite_unit() -> void:
 	var skip0 := int(GameState.dealsSkipped)
 	GameState.goto_next_floor()
 	deal_ok = deal_ok and int(GameState.dealsSkipped) == skip0 + 1
-	_ok("P3C-DEAL-01", deal_ok, "天使概率 50%/+20%封顶90%/恶魔后0；天使 2 选 1 唯一；离层跳过计数+1")
+	_ok("P3C-DEAL-01", deal_ok, "交易概率新公式（基础40%/跳过+15%/无伤+4%上限32%/恶魔-18%/受击-6%上限24%/夹取5-95%）；天使 2 选 1 唯一并附赠魂心；离层跳过计数+1")
 
 	# ---- P3-C：炸弹清岩 + 隐藏门爆破（幂等）
 	GameState.new_run("duoduo", 20261222, {})
@@ -1613,7 +1630,7 @@ func _suite_unit() -> void:
 		and int((GameState.run_config["modifiers"] as Dictionary).get("startBombsDelta", 0)) == -1
 	GameState.new_run("duoduo", 8807, {"contracts": [], "challenge": "glasscannon"})
 	mod_ok = mod_ok and int(GameState.player["redContainers"]) == 2 \
-		and is_equal_approx(float(GameState.player["base"]["damage"]), 3.0) \
+		and is_equal_approx(float(GameState.player["base"]["damage"]), float(Characters.by_id("duoduo")["damage"]) * 2.0) \
 		and String(GameState.run_config["challenge"]) == "glasscannon"
 	GameState.new_run("duoduo", 8808, {"contracts": [], "challenge": "notrade"})
 	mod_ok = mod_ok and Modifiers.flag("dealsDisabled") and Challenges.DEFS.size() == 6 and Contracts.DEFS.size() == 5
@@ -1746,7 +1763,7 @@ func _suite_unit() -> void:
 	var ad: Dictionary = {"dmg": 1, "speed": 1.0}
 	RoomAffixes.apply_spawn({"affix": "fierce"}, ad)
 	aff_ok = aff_ok and int(ad["dmg"]) == 2
-	_ok("P3L-AFFIX-01", aff_ok, "凶暴词缀：min_floor=2，敌人伤害 +1")
+	_ok("P3L-AFFIX-01", aff_ok, "凶暴词缀：min_floor=2，敌人伤害 +半格")
 
 	# 宝库：搜索含宝库的确定性种子，校验生成约束
 	var vault_seed := 0
@@ -1950,6 +1967,165 @@ func _suite_unit() -> void:
 			int(mpr.size.x), int(mpr.size.y), int(sv0["cell"])])
 
 # ---------------------------------------------------------------- scene
+	# ================= P6：80 道具 / 36 本局池 / 新机制 / 交易与魂心 / 经济 / 局外 =================
+	GameState.new_run("duoduo", 9901, {})
+	var rp_a: Array = GameState.run_pool.duplicate()
+	GameState.new_run("duoduo", 9901, {})
+	var rp_b: Array = GameState.run_pool.duplicate()
+	var p6_pool_ok: bool = (rp_a as Array).size() == Config.RUN_POOL_SIZE and rp_a == rp_b
+	for rpid in rp_a:
+		if not Items.has_id(String(rpid)):
+			p6_pool_ok = false
+	GameState.new_run("duoduo", 9902, {})
+	GameState.room = GameState.world["start"]
+	var p6n: Dictionary = GameState.player
+	p6n["owned"] = {"crit": true, "claw": true, "syrup": true, "pepper": true, "focus": true, "slingshot": true,
+		"miser": true, "gilded": true, "fan": true, "berserk": true, "blastpowder": true, "bombfruit": true}
+	BuildResolver.resolve(p6n)
+	var p6_pass_ok: bool = Synergies.has_syn(p6n, "triggerhappy") and Synergies.has_syn(p6n, "caramel") \
+		and Synergies.has_syn(p6n, "sharpshooter") and Synergies.has_syn(p6n, "miserly") \
+		and Sets.has_set(p6n, "blast_expert") and is_equal_approx(float(p6n["critChance"]), 0.33) \
+		and is_equal_approx(float(p6n["critMul"]), 2.75) and is_equal_approx(float(p6n["tearSlow"]), 1.2) \
+		and is_equal_approx(float(p6n["burnTime"]), 5.0) and is_equal_approx(float(p6n["spreadMul"]), 0.45 * 1.6 * 0.6) \
+		and is_equal_approx(float(p6n["coinDmgCap"]), 1.8) and is_equal_approx(float(p6n["gildChance"]), 0.16) \
+		and int(p6n["multishot"]) == 2 and float(p6n["shotSpeed"]) > 440.0 \
+		and is_equal_approx(float(p6n["lowHpDmgMul"]), 1.40) and is_equal_approx(float(p6n["bombDmgMul"]), 1.5 * 1.3 * 1.25)
+	# 金币动态增伤 + 红心未满增伤（狂暴）：直接验证泪弹伤害公式
+	p6n["coins"] = 100
+	p6n["redHp"] = p6n["redContainers"]
+	p6n["aimAngle"] = 0.0
+	GameState.tears.clear()
+	ProjectileSystem.fire_tear(p6n)
+	var tear_full: Dictionary = GameState.tears[0]
+	var exp_full := (float(p6n["damage"]) + minf(floorf(100.0 / 10.0) * 0.12, float(p6n["coinDmgCap"]))) \
+		* float(p6n["synDmgMult"]) * Depth.damage_mult()
+	var p6_dyn_ok: bool = is_equal_approx(float(tear_full["dmg"]), exp_full)
+	p6n["redHp"] = 1
+	GameState.tears.clear()
+	ProjectileSystem.fire_tear(p6n)
+	var tear_low: Dictionary = GameState.tears[0]
+	p6_dyn_ok = p6_dyn_ok and is_equal_approx(float(tear_low["dmg"]), exp_full * 1.40)
+	# 暴击/减速/灼烧/镀金：用固定种子只验证命中后状态与概率字段接线
+	var p6_tgt: Dictionary = EnemySystem.make_enemy("piglet", float(p6n["x"]) + 30.0, float(p6n["y"]))
+	p6_tgt["id"] = 99501
+	p6_tgt["hp"] = 500.0
+	p6_tgt["maxHp"] = 500.0
+	GameState.enemies = [p6_tgt]
+	GameState.tears = [{
+		"id": GameState.next_id(), "x": float(p6_tgt["x"]) - 2.0, "y": float(p6_tgt["y"]),
+		"vx": 300.0, "vy": 0.0, "r": 5.0, "dmg": 5.0, "life": 0.5,
+		"homing": false, "pierce": false, "hit": {}, "dead": false, "spark": false,
+		"bounce": false, "bounces": 0, "explosive": false, "splitOnBounce": false, "splitDone": true, "trailT": 0.0,
+	}]
+	ProjectileSystem.update(1.0 / 60.0)
+	p6_dyn_ok = p6_dyn_ok and (float(p6_tgt["hp"]) < 500.0) and float(p6_tgt.get("slow", 0.0)) > 0.5 \
+		and float(p6_tgt.get("burnT", 0.0)) > 4.0 and float(p6_tgt.get("burnRate", 0.0)) > 1.0
+	_ok("P6-ITEMS-01", p6_pool_ok and p6_pass_ok and p6_dyn_ok,
+		"80 件池/36 本局池种子确定；新被动暴击/减速/灼烧/散布/金币增伤/血怒/爆破套装与协同数值正确")
+
+	# 8 件新主动真实执行
+	GameState.new_run("duoduo", 9903, {})
+	GameState.room = GameState.world["start"]
+	var p6_act_p: Dictionary = GameState.player
+	p6_act_p["owned"] = {"bombfruit": true, "blastpowder": true, "pepper": true}
+	BuildResolver.resolve(p6_act_p)
+	var p6_active_ok := true
+	# 泥扇：8 发泪弹
+	GameState.tears.clear()
+	ItemEffects.use_active_with(p6_act_p, "sprayfan")
+	p6_active_ok = p6_active_ok and GameState.tears.size() == 8
+	# 疾风糖：移速+射速计时
+	ItemEffects.use_active_with(p6_act_p, "syrupspeed")
+	p6_active_ok = p6_active_ok and float(p6_act_p.get("speedBoostT", 0.0)) >= 3.0 and float(p6_act_p.get("hasteT", 0.0)) >= 3.0
+	# 泥沼陷阱：trapT 4 秒
+	ItemEffects.use_active_with(p6_act_p, "mudtrap")
+	p6_active_ok = p6_active_ok and float(p6_act_p.get("trapT", 0.0)) >= 4.0
+	# 圣水：回半格红心 + 清弹
+	p6_act_p["redHp"] = 3
+	GameState.bullets = [{"id": 1, "x": 0.0, "y": 0.0, "r": 4.0, "vx": 0.0, "vy": 0.0, "life": 1.0, "dead": false}]
+	ItemEffects.use_active_with(p6_act_p, "holywater")
+	p6_active_ok = p6_active_ok and int(p6_act_p["redHp"]) == 4 and GameState.bullets.is_empty()
+	# 铁皮：2 秒护盾并震退
+	p6_act_p["shield"] = 0.0
+	var p6_iron_e: Dictionary = EnemySystem.make_enemy("piglet", float(p6_act_p["x"]) + 40.0, float(p6_act_p["y"]))
+	p6_iron_e["id"] = 99502
+	p6_iron_e["kbx"] = 0.0
+	GameState.enemies = [p6_iron_e]
+	ItemEffects.use_active_with(p6_act_p, "ironhide")
+	p6_active_ok = p6_active_ok and float(p6_act_p["shield"]) >= 2.0 and absf(float(p6_iron_e["kbx"])) > 1.0
+	# 招财铃：吸取金币/钥匙/炸弹
+	p6_act_p["coins"] = 0; p6_act_p["keys"] = 0; p6_act_p["bombs"] = 0
+	GameState.pickups = [
+		{"id": GameState.next_id(), "kind": "coin", "x": 20.0, "y": 20.0, "t": 0.0},
+		{"id": GameState.next_id(), "kind": "coin", "x": 30.0, "y": 20.0, "t": 0.0},
+		{"id": GameState.next_id(), "kind": "key", "x": 40.0, "y": 20.0, "t": 0.0},
+		{"id": GameState.next_id(), "kind": "bomb", "x": 50.0, "y": 20.0, "t": 0.0},
+	]
+	ItemEffects.use_active_with(p6_act_p, "goldmagnet")
+	p6_active_ok = p6_active_ok and int(p6_act_p["coins"]) == 2 and int(p6_act_p["keys"]) == 1 \
+		and int(p6_act_p["bombs"]) == 1 and GameState.pickups.is_empty()
+	# 炸弹果：脚下爆炸伤敌且不消耗库存
+	p6_act_p["bombs"] = 0
+	p6_act_p["invincible"] = 0.0
+	var p6_bomb_e: Dictionary = EnemySystem.make_enemy("piglet", float(p6_act_p["x"]) + 24.0, float(p6_act_p["y"]))
+	p6_bomb_e["id"] = 99503
+	p6_bomb_e["hp"] = 100.0; p6_bomb_e["maxHp"] = 100.0
+	GameState.enemies = [p6_bomb_e]
+	ItemEffects.use_active_with(p6_act_p, "bombfruit")
+	p6_active_ok = p6_active_ok and float(p6_bomb_e["hp"]) < 100.0 and float(p6_act_p["invincible"]) > 0.0
+	# 魂契：红心转魂心 + 护盾
+	p6_act_p["redHp"] = 4
+	p6_act_p["soulHp"] = 0
+	p6_act_p["soulCapBonus"] = 0
+	ItemEffects.use_active_with(p6_act_p, "soulpact")
+	p6_active_ok = p6_active_ok and int(p6_act_p["redHp"]) == 3 and int(p6_act_p["soulHp"]) == 2 and float(p6_act_p["shield"]) >= 1.0
+	_ok("P6-ITEMS-02", p6_active_ok,
+		"8 件新主动：泥扇 8 弹/疾风糖双加速/泥沼陷阱/圣水回血红心清弹/铁皮护盾击退/招财铃吸物/炸弹果无库存爆炸/魂契转魂心")
+
+	# 敌人逐层成长与第 3 章伤害
+	GameState.new_run("duoduo", 9904, {})
+	GameState.floor = 1
+	var es1: Dictionary = EnemySystem.make_enemy("piglet", 60.0, 60.0)
+	GameState.floor = 6
+	var es6: Dictionary = EnemySystem.make_enemy("piglet", 60.0, 60.0)
+	var p6_scale_ok: bool = is_equal_approx(float(es1["hp"]), 3.0) and is_equal_approx(float(es6["hp"]), 3.0 * Enemies.floor_hp_mul(6)) \
+		and int(es1["dmg"]) == 1 and int(es6["dmg"]) == 2
+	_ok("P6-SCALE-01", p6_scale_ok,
+		"普怪逐层 HP×(1+0.15×(floor-1))、第3章伤害+1半格；第6层猪 HP=%.2f dmg=%d" % [float(es6["hp"]), int(es6["dmg"])])
+
+	# 商店刷新金币出口（5 金币）
+	GameState.new_run("duoduo", 9905, {})
+	var p6_shop_p: Dictionary = GameState.player
+	var shop_room6 := {"type": "shop", "shopkeep": {"x": 100.0, "y": 80.0}, "shopItems": [
+		{"id": 1, "x": 100.0, "y": 120.0, "kind": "item", "item": GameState.roll_item("shop"), "basePrice": 12, "price": 12, "bought": false},
+		{"id": 2, "x": 148.0, "y": 120.0, "kind": "item", "item": GameState.roll_item("shop"), "basePrice": 12, "price": 12, "bought": false},
+		{"id": 3, "x": 196.0, "y": 120.0, "kind": "consumable", "item": Consumables.by_id("cons_key").duplicate(true), "basePrice": 5, "price": 5, "bought": false},
+	]}
+	GameState.room = shop_room6
+	p6_shop_p["x"] = 100.0; p6_shop_p["y"] = 80.0; p6_shop_p["coins"] = 7
+	var reroll1 := PickupSystem.try_reroll_shop(p6_shop_p)
+	var p6_shop_ok: bool = reroll1 and int(p6_shop_p["coins"]) == 2 and String(shop_room6["shopItems"][2]["item"]["id"]) != "cons_key" \
+		and String(shop_room6["shopItems"][0]["item"]["id"]) != ""
+	p6_shop_p["coins"] = 1
+	PickupSystem.try_reroll_shop(p6_shop_p)
+	p6_shop_ok = p6_shop_ok and int(p6_shop_p["coins"]) == 1
+	_ok("P6-ECON-01", p6_shop_ok, "商店老板处 E 花 5 金币刷新 3 格未购商品；金币不足拒绝且不扣费")
+
+	# 局外解锁：新增 3 件锁定道具与提示
+	var p6_prof: Dictionary = MetaStore.default_profile()
+	var p6_meta_ok: bool = (MetaStore.unlock_hints(p6_prof) as Array).size() == 8 \
+		and not MetaStore.default_unlocked_items().has("sprayfan") \
+		and not MetaStore.default_unlocked_items().has("blastpowder") \
+		and not MetaStore.default_unlocked_items().has("soulpact")
+	p6_prof["wins"] = 3
+	p6_prof["runs"] = 6
+	p6_prof["endings"] = ["归一", "清白者"]
+	p6_prof = MetaStore.evaluate_unlocks(p6_prof)
+	p6_meta_ok = p6_meta_ok and (p6_prof["unlockedItems"] as Array).has("sprayfan") \
+		and (p6_prof["unlockedItems"] as Array).has("blastpowder") \
+		and (p6_prof["unlockedItems"] as Array).has("soulpact")
+	_ok("P6-META-01", p6_meta_ok, "新增 3 件锁定道具（3 胜/2 结局/6 局）与 8 条解锁提示；达成后自动解锁")
+
 func _suite_scene() -> void:
 	# 进房/锁门/清房
 	var s := _new_session(1201)
@@ -2317,8 +2493,8 @@ func _run_extra_boss_floor(floor_n: int) -> Dictionary:
 			b = e
 	if b.is_empty():
 		return {"ok": false, "name": "", "ticks": 0}
-	# P3 完整版测试模式满 36 道具后 DPS 显著提高；为保证新 Boss 的预警阶段可被观测，单独放大测试用血量。
-	b["maxHp"] = float(b["maxHp"]) * 8.0
+	# P6 测试模式满 80 道具后 DPS 显著提高；为保证新 Boss 的预警阶段可被观测，单独放大测试用血量。
+	b["maxHp"] = float(b["maxHp"]) * 24.0
 	b["hp"] = b["maxHp"]
 	var saw_phase2 := false
 	var saw_telegraph := false
@@ -2359,7 +2535,7 @@ func _suite_boss() -> void:
 		_ok("BOSS-01", false, "boss enemy missing")
 		return
 	var boss_name := String(boss["name"])
-	# 测试模式满 48 道具后 DPS 很高：放大 Boss/核心血量，保证预警与阶段转换可被观测。
+	# 测试模式满 80 道具后 DPS 很高：放大 Boss/核心血量，保证预警与阶段转换可被观测。
 	boss["maxHp"] = float(boss["maxHp"]) * 6.0
 	boss["hp"] = boss["maxHp"]
 	boss["coreMaxHp"] = float(boss.get("coreMaxHp", 0.0)) * 6.0

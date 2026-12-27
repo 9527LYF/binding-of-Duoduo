@@ -28,6 +28,11 @@ const DEFS := [
 		"pieces": ["soulbloom", "soulprism", "soulcage"],
 		"desc": "3 件：魂心上限再 +2 颗；每拥有一整颗魂心额外获得 2% 伤害加成",
 	},
+	{
+		"key": "blast_expert", "cn": "爆破专家",
+		"pieces": ["blastpowder", "pepper", "bombfruit"],
+		"desc": "3 件：炸弹与爆炸伤害 +30%，爆炸半径 +25%",
+	},
 ]
 
 static func pieces_of(key: String) -> Array:

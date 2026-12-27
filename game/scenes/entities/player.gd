@@ -33,13 +33,35 @@ static func _tick(p: Dictionary, dt: float) -> void:
 	p["frenzyT"] = maxf(0.0, float(p.get("frenzyT", 0.0)) - dt)
 	p["speedBoostT"] = maxf(0.0, float(p.get("speedBoostT", 0.0)) - dt)
 	p["gluttonT"] = maxf(0.0, float(p.get("gluttonT", 0.0)) - dt)
+	p["hasteT"] = maxf(0.0, float(p.get("hasteT", 0.0)) - dt)
 	ItemEffects.tick_turret(p, dt)
+	_tick_trap(p, dt)
 	if bool(p.get("dino", false)):
 		p["dinoT"] = float(p["dinoT"]) - dt
 		if float(p["dinoT"]) <= 0.0:
 			p["dino"] = false
 			p["dinoT"] = 0.0
 			Effects.world_text(p["x"], p["y"] - 24.0, "变回原样")
+
+## 泥沼陷阱主动：4 秒领域，每 0.25 秒对 60 范围内敌人造成 0.75 伤害并减速。
+static func _tick_trap(p: Dictionary, dt: float) -> void:
+	var trap_t := float(p.get("trapT", 0.0))
+	if trap_t <= 0.0:
+		return
+	trap_t = maxf(0.0, trap_t - dt)
+	p["trapT"] = trap_t
+	var tx := float(p.get("trapX", 0.0))
+	var ty := float(p.get("trapY", 0.0))
+	p["trapTick"] = float(p.get("trapTick", 0.0)) - dt
+	if float(p["trapTick"]) <= 0.0:
+		p["trapTick"] = 0.25
+		var tick_dmg := 0.75 * Depth.damage_mult()
+		for e in GameState.enemies:
+			if bool(e.get("dead", false)):
+				continue
+			if Rng.dist(tx, ty, float(e["x"]), float(e["y"])) < 60.0 + float(e.get("r", 0.0)):
+				e["slow"] = maxf(float(e.get("slow", 0.0)), 0.6)
+				Combat.apply_dot(e, tick_dmg)
 
 static func _move(p: Dictionary, dt: float) -> void:
 	var vx := 0.0
@@ -164,4 +186,3 @@ static func _aim(p: Dictionary, _dt: float) -> void:
 	GameState.fx["aiming"] = kb_len > 0.0 or Controls.live_mouse_shooting()
 	if firing and float(p["fireT"]) <= 0.0:
 		ProjectileSystem.fire_tear(p)
-		p["fireT"] = float(p["fireCd"]) * (0.4 if bool(p.get("dino", false)) else 1.0)

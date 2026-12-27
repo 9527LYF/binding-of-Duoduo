@@ -47,7 +47,7 @@ add('角色显示名与旧 IP 名称清零',
 	/\"name\":\s*\"朵朵\"/.test(chars) && /\"name\":\s*\"蓝豆\"/.test(chars) && /\"name\":\s*\"卷卷\"/.test(chars) && /\"name\":\s*\"糖糖\"/.test(chars));
 
 const itemIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)"/g)].map((m) => m[1]);
-add('道具集合 = 48 且 id 唯一（P4 扩充池道具）', itemIds.length === 48 && new Set(itemIds).size === 48, itemIds.length);
+add('道具集合 = 80 且 id 唯一（P6 扩充池道具）', itemIds.length === 80 && new Set(itemIds).size === 80, itemIds.length);
 
 const enemyKeys = [...enemies.matchAll(/^\s*"([a-z0-9]+)":\s*\{/gm)].map((m) => m[1]);
 add('敌人集合 = 19', enemyKeys.length === 19 && new Set(enemyKeys).size === 19, enemyKeys.length);
@@ -61,8 +61,9 @@ const missingStates = states.filter((s) => !gameState.includes('ST_' + s + ' :='
 add('游戏状态 = 7', missingStates.length === 0, missingStates.join(','));
 
 const baselineConsts = {
-	RAGE_MAX: 100, DINO_DURATION: 8, BOMB_FUSE: 1.25, BOMB_RADIUS: 52,
+	RAGE_MAX: 100, DINO_DURATION: 5, BOMB_FUSE: 1.25, BOMB_RADIUS: 52,
 	BOMB_DMG: 6, CHEST_OPEN_DIST: 30, MAX_HEARTS: 12, MAX_RED_HALF: 24, SOUL_CAP_HALF: 12, ROOM_COLS: 17, ROOM_ROWS: 11,
+	RUN_POOL_SIZE: 36, SOUL_DROP_ROOM_CLEAR_CHANCE: 0.08, SOUL_DROP_ELITE_CHANCE: 0.35, SHOP_REROLL_COST: 5,
 };
 const badConsts = [];
 for (const [name, want] of Object.entries(baselineConsts)) {
@@ -82,7 +83,7 @@ const syn = read('data/synergies.gd');
 const aff = read('data/room_affixes.gd');
 const trait = read('data/elite_traits.gd');
 const keysOf = (s) => [...s.matchAll(/\{"key":\s*"([a-z_]+)"/g)].map((m) => m[1]);
-add('协同组数 = 30', keysOf(syn).length === 30, keysOf(syn).length);
+add('协同组数 = 36', keysOf(syn).length === 36, keysOf(syn).length);
 add('房间词缀数 = 7', keysOf(aff).length === 7, keysOf(aff).length);
 add('精英词缀数 = 4', keysOf(trait).length === 4, keysOf(trait).length);
 const needs = [...syn.matchAll(/"need":\s*\[([^\]]+)\]/g)]
@@ -207,7 +208,7 @@ const hdMap = JSON.parse(read('assets/sprites_hd/sprites.json'));
 const baseKeys = Object.keys(baseMap);
 const missingHd = baseKeys.filter((k) => !hdMap[k]);
 add('精修覆盖包索引完整', missingHd.length === 0, `基线 ${baseKeys.length} / 覆盖 ${Object.keys(hdMap).length} / 缺失 ${missingHd.length}`);
-add('基线索引 = 306 且键唯一（含 8 组角色 12 帧/19 组敌人 6 帧、48 个池道具图标与契约商人 NPC）', baseKeys.length === 306 && new Set(baseKeys).size === 306, baseKeys.length);
+add('基线索引 = 338 且键唯一（含 8 组角色 12 帧/19 组敌人 6 帧、80 个池道具图标与契约商人 NPC）', baseKeys.length === 338 && new Set(baseKeys).size === 338, baseKeys.length);
 
 const hdDir = path.join(GAME_DIR, 'assets/sprites_hd');
 const hearts = ['heartFull', 'heartEmpty', 'heartItem'];
@@ -229,11 +230,17 @@ const NEW_ITEM_ICON_KEYS = ['itemIcons_blink', 'itemIcons_purify', 'itemIcons_no
 	'itemIcons_mint', 'itemIcons_turret', 'itemIcons_lullaby', 'itemIcons_snowbloom', 'itemIcons_luckycat', 'itemIcons_magnet',
 	'itemIcons_soulshard', 'itemIcons_knockback', 'itemIcons_battery', 'itemIcons_guard', 'itemIcons_spike', 'itemIcons_coil', 'dealKeeper',
 	'itemIcons_echo', 'itemIcons_splash', 'itemIcons_ricochet', 'itemIcons_bigtear', 'itemIcons_soulbloom', 'itemIcons_soulprism',
-	'itemIcons_soulcage', 'itemIcons_frenzy', 'itemIcons_jackpot', 'itemIcons_moss', 'itemIcons_slowfield', 'itemIcons_greedy'];
+	'itemIcons_soulcage', 'itemIcons_frenzy', 'itemIcons_jackpot', 'itemIcons_moss', 'itemIcons_slowfield', 'itemIcons_greedy',
+	'itemIcons_slingshot', 'itemIcons_luckyboot', 'itemIcons_bandage', 'itemIcons_soulamber', 'itemIcons_crit', 'itemIcons_claw',
+	'itemIcons_syrup', 'itemIcons_pepper', 'itemIcons_frostskin', 'itemIcons_blastpowder', 'itemIcons_keyring', 'itemIcons_scrapmetal',
+	'itemIcons_meat', 'itemIcons_miser', 'itemIcons_berserk', 'itemIcons_focus', 'itemIcons_fan', 'itemIcons_spikeball',
+	'itemIcons_boulder', 'itemIcons_magnetite', 'itemIcons_leech', 'itemIcons_gilded', 'itemIcons_capacitor', 'itemIcons_aegis',
+	'itemIcons_sprayfan', 'itemIcons_syrupspeed', 'itemIcons_mudtrap', 'itemIcons_holywater', 'itemIcons_ironhide', 'itemIcons_goldmagnet',
+	'itemIcons_bombfruit', 'itemIcons_soulpact'];
 const oldRedrawRows = redraw.rows.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
 const oldChanged = changed.filter((r) => !NEW_ITEM_ICON_KEYS.includes(r.key));
 add('关键图标与角色门已重画且尺寸合规', redraw.rows.length >= 84 && oldChanged.length === oldRedrawRows.length && sizeOK,
-	`报告 ${redraw.rows.length} / 旧键实际变更 ${oldChanged.length}/${oldRedrawRows.length} / 新图标 31（基线即 PD-16 画法，与 HD 字节相同）`);
+	`报告 ${redraw.rows.length} / 旧键实际变更 ${oldChanged.length}/${oldRedrawRows.length} / 新图标 63（基线即 PD-16 画法，与 HD 字节相同）`);
 add('重画清单覆盖全部重画键', [...REDRAW_KEYS].every((k) => redraw.rows.some((r) => r.key === k)), REDRAW_KEYS.size);
 
 const heroKeys = Object.keys(ART_TARGETS).filter((k) => k.startsWith('hero'));
@@ -526,7 +533,7 @@ try {
 	const cpOK = ex.checkpoints.length >= 1 && ex.checkpoints.every((c, i) => Number.isInteger(c.tick) && hex64.test(c.digest) && (i === 0 || c.tick > ex.checkpoints[i - 1].tick));
 	replayExampleOK = req.every((k) => k in ex) && ex.schemaVersion === 'replay-v6' && ex.digestVersion === 'digest-v6'
 		&& ex.snapshotVersion === 'snapshot-v6' && ex.tickRate === 60 && /^4\.7\.2\.stable\./.test(ex.godotVersion)
-		&& ex.rulesetVersion === 'ruleset-p4-1' && ex.contentVersion === 'content-p4-1'
+		&& ex.rulesetVersion === 'ruleset-p6-1' && ex.contentVersion === 'content-p6-1'
 		&& hex64.test(ex.initialDigest) && hex64.test(ex.final.digest) && inputsOK && cpOK;
 	replayDetail = `${ex.inputs.length} inputs / ${ex.checkpoints.length} checkpoints`;
 } catch (e) { replayDetail = `解析失败: ${e.message}`; }
@@ -604,18 +611,19 @@ add('P3 池：5 主池（treasure/shop/boss/deal/risk）',
 	&& itemPools.includes('static func pool_for'), poolIds.join(','));
 const activeIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)",\s*"kind":\s*"active"/g)].map((m) => m[1]);
 const poolCount = (poolId) => (items.match(new RegExp('"' + poolId + '"', 'g')) || []).length;
-add('P3 池：48 件池道具/9 主动/池成员引用与图标',
-	activeIds.length === 9 && itemIds.length === 48 && ['blink', 'purify', 'nova', 'sprout', 'orbit', 'souljar', 'mint', 'turret', 'lullaby', 'frenzy'].every((id) => itemIds.includes(id))
+add('P3 池：80 件池道具/17 主动/池成员引用与图标',
+	activeIds.length === 17 && itemIds.length === 80 && ['blink', 'purify', 'nova', 'sprout', 'orbit', 'souljar', 'mint', 'turret', 'lullaby', 'frenzy',
+		'sprayfan', 'syrupspeed', 'mudtrap', 'holywater', 'ironhide', 'goldmagnet', 'bombfruit', 'soulpact'].every((id) => itemIds.includes(id))
 	&& itemIds.every((id) => baseMap[`itemIcons_${id}`] && hdMap[`itemIcons_${id}`])
-	&& poolCount('treasure') >= 30 && poolCount('deal_devil') >= 6 && poolCount('deal_angel') >= 6 && poolCount('risk') >= 4,
+	&& poolCount('treasure') >= 50 && poolCount('deal_devil') >= 10 && poolCount('deal_angel') >= 10 && poolCount('risk') >= 8,
 	`池道具 ${itemIds.length} / 主动 ${activeIds.length} / devil=${poolCount('deal_devil')} angel=${poolCount('deal_angel')} risk=${poolCount('risk')}`);
 
 const setKeys = [...setsGd.matchAll(/"key":\s*"([a-z_]+)"/g)].map((m) => m[1]);
 const setPieceIds = [...setsGd.matchAll(/"pieces":\s*\[([^\]]+)\]/g)]
 	.flatMap((m) => [...m[1].matchAll(/"([a-zA-Z]+)"/g)].map((x) => x[1]));
-add('P3 套装：5 套各 3 件且套件均为池道具',
-	setKeys.length === 5 && ['sticky_family', 'froststar', 'glutton', 'storm', 'soul_weave'].every((k) => setKeys.includes(k))
-	&& setPieceIds.length === 15 && new Set(setPieceIds).size === 15
+add('P3 套装：6 套各 3 件且套件均为池道具',
+	setKeys.length === 6 && ['sticky_family', 'froststar', 'glutton', 'storm', 'soul_weave', 'blast_expert'].every((k) => setKeys.includes(k))
+	&& setPieceIds.length === 18 && new Set(setPieceIds).size === 18
 	&& setPieceIds.every((id) => itemIds.includes(id)) && setsGd.includes('static func active_for')
 	&& resolverGd.includes('Sets.active_for(owned)'), setPieceIds.join(','));
 
@@ -673,12 +681,12 @@ add('P3 Boss：6 Boss（3 原 + 3 新）各 3 个数据表招式且走权重/冷
 	&& enemyGd.includes('static func _update_boss4') && enemyGd.includes('static func _update_boss5') && enemyGd.includes('static func _update_boss6')
 	&& projGd.includes('"novaHasteT"') && playerGd.includes('func _update_orbit'), `cdMin=${(bossGd.match(/"cdMin":/g) || []).length}`);
 
-add('P3 版本与快照：ruleset-p4-1 / content-p4-1 / snapshot-v6 / digest-v6',
-	/const GAME_VERSION := "0\.7\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p4-1"/.test(cfg) && /const CONTENT_VERSION := "content-p4-1"/.test(cfg)
+add('P3 版本与快照：ruleset-p6-1 / content-p6-1 / snapshot-v6 / digest-v6',
+	/const GAME_VERSION := "0\.8\.0"/.test(cfg) && /const RULESET_VERSION := "ruleset-p6-1"/.test(cfg) && /const CONTENT_VERSION := "content-p6-1"/.test(cfg)
 	&& gdText.get('systems/replay.gd').includes('const Schema := "replay-v6"') && gdText.get('cli/run_session.gd').includes('"schemaVersion": "replay-v6"')
 	&& digestGd.includes('"sealed", "challenge", "dealType"') && digestGd.includes('"devilDealsTaken": GameState.devilDealsTaken')
 	&& digestGd.includes('"dealsSkipped": GameState.dealsSkipped') && digestGd.includes('"ending": GameState.ending')
-	&& digestGd.includes('"vaultPaid"') && digestGd.includes('"deepMode": GameState.deep_mode'), 'v0.7.0');
+	&& digestGd.includes('"vaultPaid"') && digestGd.includes('"deepMode": GameState.deep_mode'), 'v0.8.0');
 
 /* ---------------- 7. P3-A：3 章 6 层 / 生成器 v2 / 房间生态 ---------------- */
 const floorsCount = (floorsGd.match(/"floorIndex":/g) || []).length;
@@ -728,11 +736,14 @@ add('P3-A 文档：ADR 0004 地图生成规则与楼层表存在',
 	fs.existsSync(path.join(REPO_ROOT, 'docs/adr/0004-map-generation-rules.md')));
 
 add('P3-C 完整：天使/恶魔概率、炸弹清岩与隐藏门、诅咒/牺牲支付',
-	dealsGd.includes('static func angel_chance') && dealsGd.includes('SKIP_ANGEL_BONUS := 0.2')
-	&& dealsGd.includes('MAX_ANGEL_CHANCE := 0.9') && shopGd.includes('deal_angel')
+	dealsGd.includes('static func angel_chance') && dealsGd.includes('SKIP_ANGEL_BONUS := 0.15')
+	&& dealsGd.includes('BASE_ANGEL_CHANCE := 0.40') && dealsGd.includes('NO_HIT_BONUS := 0.04')
+	&& dealsGd.includes('DEVIL_PENALTY := 0.18') && dealsGd.includes('HIT_PENALTY := 0.06')
+	&& dealsGd.includes('MAX_ANGEL_CHANCE := 0.95') && shopGd.includes('deal_angel')
 	&& pickupsGd.includes('dealPicked') && pickupsGd.includes('angelDealsTaken')
+	&& shopGd.includes('Deals.roll_type') && combatGd.includes('Deals.roll_type')
 	&& gen.includes('static func clear_rocks') && gen.includes('static func open_secret_if_bomb')
-	&& combatGd.includes('clear_rocks(room, bx, by, Config.BOMB_RADIUS)')
+	&& combatGd.includes('clear_rocks(room, bx, by, bomb_r)') && combatGd.includes('bombDmgMul')
 	&& roomsGd.includes('static func try_sacrifice') && roomsGd.includes('static func grant_curse_rewards')
 	&& mainGd.includes('Rooms.grant_curse_rewards(room)') && mainGd.includes('Economy.pay_half_heart(p)'),
 	'deals+bomb+curse+sacrifice');
@@ -848,9 +859,9 @@ add('P5-M1：整数像素缩放 / 章节调色 shader / 画质档位 / 环境粒
 	'integer scales + post grade shader + quality presets + ambient/hazard/lights');
 
 add('P5-M2～M5：角色 12 帧 / 场景道具与房型纹章 / 2× 资产与 2× 缓存 / 1920×1080 输出',
-	heroKeys.length === 96 && baseKeys.length === 306
+	heroKeys.length === 96 && baseKeys.length === 338
 	&& fs.existsSync(path.join(GAME_DIR, 'assets/sprites_2x/sprites.json'))
-	&& Object.keys(JSON.parse(fs.readFileSync(path.join(GAME_DIR, 'assets/sprites_2x/sprites.json'), 'utf8'))).length === 306
+	&& Object.keys(JSON.parse(fs.readFileSync(path.join(GAME_DIR, 'assets/sprites_2x/sprites.json'), 'utf8'))).length === 338
 	&& fs.existsSync(path.join(REPO_ROOT, 'qa/tools/build_2x_assets.mjs'))
 	&& readTool('icon_art.mjs').includes('HERO_EXTRA')
 	&& readTool('extend_actor_frames.mjs').includes('6, 7, 8, 9, 10, 11')
@@ -862,7 +873,7 @@ add('P5-M2～M5：角色 12 帧 / 场景道具与房型纹章 / 2× 资产与 2�
 	&& factory.includes('func pixel_size_of') && factory.includes('func density')
 	&& project.includes('window_width_override=1920') && project.includes('window_height_override=1080')
 	&& fx.includes('Color(0.80, 0.90, 0.98)') && fx.includes('SettingsStore.quality_level()'),
-	'hero 12 frames + 2x pack(306) + room props/foreground + 1920 output');
+	'hero 12 frames + 2x pack(338) + room props/foreground + 1920 output');
 
 add('P5-M6：探索式小地图（大面板 + 房型图标 + 邻房轮廓揭示 + 连廊）',
 	fs.existsSync(path.join(GAME_DIR, 'systems/minimap_view.gd'))

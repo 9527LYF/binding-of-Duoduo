@@ -34,6 +34,10 @@ var devilDealsTaken: int = 0
 var dealsSkipped: int = 0
 var angelDealsTaken: int = 0
 var floorDealBought: bool = false
+## 当前层交易概率表现（P6）：清房无伤 +天使概率，受击 −天使概率；随 start_floor 重置。
+var floorNoHitRooms: int = 0
+var floorHits: int = 0
+var roomHits: int = 0
 var ending: String = ""
 var deep_mode: bool = false
 var titleContracts: Array = []
@@ -57,6 +61,8 @@ var archiveSelected: int = 0
 var archiveListPage: int = 0
 var unlocked_items: Array = []
 var unlocked_characters: Array = ["duoduo", "landou", "juanjuan"]
+## P6：本局可用池（按种子从全部池道具中抽 Config.RUN_POOL_SIZE 件；非本局池道具视为不可用）。
+var run_pool: Array = []
 var seenEnemies: Dictionary = {}
 var poolExhausted: int = 0
 var chainBudgetHits: int = 0
@@ -160,6 +166,9 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	dealsSkipped = 0
 	angelDealsTaken = 0
 	floorDealBought = false
+	floorNoHitRooms = 0
+	floorHits = 0
+	roomHits = 0
 	ending = ""
 	unlocked_items = (cfg.get("unlockedItems", []) as Array).duplicate()
 	unlocked_characters = (cfg.get("unlockedCharacters", Characters.base_ids()) as Array).duplicate()
@@ -210,6 +219,7 @@ func new_run(char_id: String, run_seed: int = -1, cfg: Dictionary = {}) -> void:
 	cam_ready = false
 	shake = 0.0
 	shake_offset = Vector2.ZERO
+	run_pool = ItemPools.roll_run_pool(seed, Items.all_ids(), Config.RUN_POOL_SIZE)
 	items = roll_run_items()
 	player = make_player(char_id)
 	start_floor()
@@ -223,11 +233,9 @@ func start_floor() -> void:
 	world = DungeonGenerator.gen_floor(floor, curse)
 	world["secretOpened"] = false
 	floorDealBought = false
-	for rk in (world.get("rooms", {}) as Dictionary).keys():
-		var dr: Dictionary = world["rooms"][rk]
-		if String(dr.get("type", "")) == "deal":
-			dr["dealType"] = Deals.roll_type(devilDealsTaken, dealsSkipped)
-			dr["dealPicked"] = false
+	floorNoHitRooms = 0
+	floorHits = 0
+	roomHits = 0
 	world_serial += 1
 	room = {}
 	enemies = []
@@ -267,10 +275,15 @@ func goto_next_floor() -> void:
 	AudioDirector.next_floor()
 
 func roll_run_items() -> Array:
+	var pool: Dictionary = {}
+	for pid in run_pool:
+		pool[String(pid)] = true
 	var out: Array = []
 	for d in Items.DEFS:
 		var copy: Dictionary = d.duplicate(true)
-		copy["_used"] = not unlocked_items.is_empty() and not unlocked_items.has(String(d.get("id", "")))
+		var id := String(d.get("id", ""))
+		var locked := not unlocked_items.is_empty() and not unlocked_items.has(id)
+		copy["_used"] = locked or not pool.has(id)
 		out.append(copy)
 	return out
 
@@ -489,7 +502,7 @@ func unleash_rage() -> void:
 		Effects.ring_wave(player["x"], player["y"])
 		Effects.ring_wave(player["x"], player["y"])
 		for e in enemies:
-			Combat.hit_enemy(e, 16.0 + float(player["plusDmg"]), 0.0, false)
+			Combat.hit_enemy(e, 18.0 + float(player.get("damage", 1.5)) * 2.0, 0.0, false)
 		bullets.clear()
 		Effects.world_text(player["x"], player["y"] - 26.0, "泥团震击！")
 	elif id == "landou":
@@ -499,7 +512,7 @@ func unleash_rage() -> void:
 		add_shake(18.0)
 		bullets.clear()
 		for e in enemies:
-			Combat.hit_enemy(e, 14.0 + float(player["plusDmg"]), 0.0, false)
+			Combat.hit_enemy(e, 14.0 + float(player.get("damage", 1.5)) * 1.5, 0.0, false)
 			e["slow"] = maxf(float(e.get("slow", 0.0)), 2.0)
 	elif id == "tangtang":
 		player["invincible"] = maxf(float(player["invincible"]), 1.0)
@@ -509,7 +522,7 @@ func unleash_rage() -> void:
 		Effects.ring_wave(player["x"], player["y"])
 		bullets.clear()
 		for e in enemies:
-			Combat.hit_enemy(e, 10.0 + float(player["plusDmg"]), 0.0, false)
+			Combat.hit_enemy(e, 10.0 + float(player.get("damage", 2.0)) * 1.5, 0.0, false)
 			if not bool(e.get("dead", false)):
 				e["slow"] = maxf(float(e.get("slow", 0.0)), 3.0)
 		Effects.world_text(player["x"], player["y"] - 26.0, "糖潮回响！")

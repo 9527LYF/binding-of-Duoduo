@@ -1,9 +1,13 @@
 # 接手文档（HANDOFF）
 
-> 更新时间：2026-12-25 ｜ 当前分支：`main`（以 `git log -1` 为准）
-> 当前版本：`GAME_VERSION=0.7.0`、`RULESET_VERSION=ruleset-p4-1`、`CONTENT_VERSION=content-p4-1`
+> 更新时间：2026-12-27 ｜ 当前分支：`main`（以 `git log -1` 为准）
+> 当前版本：`GAME_VERSION=0.8.0`、`RULESET_VERSION=ruleset-p6-1`、`CONTENT_VERSION=content-p6-1`
 > 确定性格式：`snapshot-v6` / `digest-v6` / `replay-v6`
 > 阶段：**P0 + P1 + P2 + P3 完整版 + P3-L + P4 四阶段改进 + P5 视觉升级 M1–M5 + 探索式小地图 P5-M6（更大面板/房型图标/清房解锁邻房轮廓/门连廊/图标图例）已完成并本机实测**。P4 见 §10、P5 视觉见 §11 与 `docs/qa/quality-report.md` §17、小地图见 §12 与质量报告 §18；**真人试玩、实体手机触控、`nightly` 与跨平台确定性未执行**。
+
+> **P6 当前状态（2026-12-27，权威）**：P6 玩法/体验改进已落地并本机实测——80 件池 + 每局 36 件本局池、交易概率公式/恶魔不再清零/魂心来源/恶魔池权重、敌人逐层成长（HP×1+0.15×(floor-1)、第3章伤害+半格、深层加强）、角色与怒气重配、聚宝盆每层首次+6 金币与商店 5 金币刷新、新机制道具 24 被动 + 8 主动、6 新协同（36）/1 新套装（6 套「爆破专家」）、HUD 左侧属性与天使/恶魔概率面板、暂停属性面板+机制手册、标题/选角/图鉴信息透明、测试模式不写档案。验证：guards **147/147**、runtime **133/133**（unit 106/scene 12/prop 5/boss 7/perf 3，0 引擎错误）、prop 500 种子×6 层 0 违反、smoke PASS、example replay-v6 PASS（final `706869e3…`）、`qa:sprites` 338 张 PASS、`qa:hero-art` 96/96 PASS；sweep 29 局 0 错误（0 通关/16 死亡/13 超时）、balance 12 局 0 错误（0 通关/7 死亡/5 超时，Bot 代理）。**P6 改动后未重跑**：Web 构建、Playwright E2E、QA Bridge、截图重拍、真人试玩、nightly、跨平台。方案与未纳入项见 `docs/p6-gameplay-improvement-plan.md`。
+>
+> 以下 P4/P5 段落为历史记录，版本号/数量以 P6 当前状态与 `README.md` 为准。
 
 ---
 

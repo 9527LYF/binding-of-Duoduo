@@ -31,6 +31,9 @@ static func apply_item(p: Dictionary, def: Dictionary, silent: bool = false) -> 
 	if is_active:
 		GameState.equip_active(p, def)
 	var info: Dictionary = BuildResolver.resolve(p)
+	if is_new and (id == "soulcage" or id == "soulprism"):
+		# P6：魂系道具自带 1 颗魂心，避免没有魂心来源时效果落空。
+		Economy.heal_soul_half(p, 2)
 	if not is_new:
 		return
 	if not silent:
@@ -46,6 +49,16 @@ static func apply_item(p: Dictionary, def: Dictionary, silent: bool = false) -> 
 ## 兼容旧调用：直接增加红心容器（半格单位）。heal_half 为同时回复的红心量。
 static func add_max_heart(p: Dictionary, n: int) -> void:
 	Economy.add_red_containers(p, n * 2, n * 2)
+
+## 测试/调试辅助：直接临时装备指定主动并立即使用（正式流程仍走 equip_active）。
+static func use_active_with(p: Dictionary, id: String) -> void:
+	var def: Dictionary = Items.by_id(id)
+	if def.is_empty():
+		return
+	p["active"] = {"def": def, "kind": id, "name": def.get("cn", ""), "cooldown": float(def.get("cooldown", 4.0))}
+	p["activeReady"] = true
+	p["activeCharge"] = 1.0
+	use_active(p)
 
 static func use_active(p: Dictionary) -> void:
 	if p["active"].is_empty() or not bool(p.get("activeReady", false)):
@@ -156,8 +169,14 @@ static func use_active(p: Dictionary) -> void:
 			GameState.add_shake(6.0)
 			AudioDirector.boom()
 		"mint":
-			p["coins"] = int(p.get("coins", 0)) + 4
-			Effects.world_text(px, py - 22.0, "聚宝盆 +4 金币", true, Color(1.0, 0.84, 0.42))
+			if int(p.get("mintFloor", -1)) == GameState.floor:
+				Effects.world_text(px, py - 20.0, "本层已使用过聚宝盆")
+				AudioDirector.denied()
+				return
+			p["mintFloor"] = GameState.floor
+			var mint_gain := 6 + (2 if Synergies.has_syn(p, "mint_charge") else 0)
+			p["coins"] = int(p.get("coins", 0)) + mint_gain
+			Effects.world_text(px, py - 22.0, "聚宝盆 +%d 金币" % mint_gain, true, Color(1.0, 0.84, 0.42))
 			AudioDirector.coin()
 		"turret":
 			p["turretT"] = 6.0 + (2.0 if Synergies.has_syn(p, "turretlink") else 0.0)
@@ -179,10 +198,102 @@ static func use_active(p: Dictionary) -> void:
 			Effects.ring_wave(px, py, Color(0.62, 0.86, 1.0))
 			Effects.ring_wave(px, py, Color(0.86, 0.94, 1.0))
 			AudioDirector.charge_up()
+		"sprayfan":
+			var fan_dmg := float(p["damage"]) * float(p.get("synDmgMult", 1.0)) * Depth.damage_mult() * 0.6
+			for fi in range(8):
+				var fa := TAU * float(fi) / 8.0 + Rng.frnd("combat", -0.06, 0.06)
+				GameState.tears.append({
+					"id": GameState.next_id(), "x": px + cos(fa) * 10.0, "y": py + sin(fa) * 10.0,
+					"vx": cos(fa) * 250.0, "vy": sin(fa) * 250.0, "r": 5.0,
+					"dmg": fan_dmg, "life": 0.6,
+					"homing": bool(p.get("homing", false)), "pierce": false,
+					"hit": {}, "dead": false, "spark": false, "bounce": false, "bounces": 0,
+					"explosive": false, "splitOnBounce": false, "splitDone": true, "trailT": 0.0,
+				})
+			Effects.ring_wave(px, py, Color(0.78, 0.62, 0.44))
+			AudioDirector.shoot()
+		"syrupspeed":
+			p["speedBoostT"] = maxf(float(p.get("speedBoostT", 0.0)), 3.0)
+			p["hasteT"] = maxf(float(p.get("hasteT", 0.0)), 3.0)
+			Effects.ring_wave(px, py, Color(1.0, 0.82, 0.46))
+			Effects.world_text(px, py - 22.0, "疾风糖！", true, Color(1.0, 0.86, 0.48))
+			AudioDirector.charge_up()
+		"mudtrap":
+			p["trapT"] = 4.0
+			p["trapX"] = px
+			p["trapY"] = py
+			p["trapTick"] = 0.0
+			Effects.ring_wave(px, py, Color(0.62, 0.5, 0.32))
+			Effects.world_text(px, py - 22.0, "泥沼领域", true, Color(0.82, 0.68, 0.42))
+			AudioDirector.charge_up()
+		"holywater":
+			var healed := Economy.heal_red_half(p, 1)
+			var cleared2 := GameState.bullets.size()
+			GameState.bullets.clear()
+			Effects.ring_wave(px, py, Color(0.72, 0.92, 1.0))
+			Effects.ring_wave(px, py, Color(1.0, 1.0, 0.88))
+			var holy_msg := "圣水 · " + ("回复半格红心" if healed > 0 else "红心已满")
+			if cleared2 > 0:
+				holy_msg += " · 净化 %d 发" % cleared2
+			Effects.world_text(px, py - 22.0, holy_msg, true, Color(0.78, 0.94, 1.0))
+			AudioDirector.charge_up()
+		"ironhide":
+			p["shield"] = maxf(float(p.get("shield", 0.0)), 2.0)
+			p["shieldFlash"] = 0.3
+			for e in GameState.enemies:
+				if bool(e.get("dead", false)):
+					continue
+				var ihd := Rng.dist(px, py, float(e["x"]), float(e["y"]))
+				if ihd < 96.0 + float(e["r"]):
+					var iha := Rng.ang_to(px, py, float(e["x"]), float(e["y"]))
+					e["kbx"] = float(e.get("kbx", 0.0)) + cos(iha) * 160.0
+					e["kby"] = float(e.get("kby", 0.0)) + sin(iha) * 160.0
+			Effects.ring_wave(px, py, Color(0.62, 0.82, 1.0))
+			Effects.world_text(px, py - 22.0, "铁皮护盾", true, Color(0.72, 0.86, 1.0))
+			AudioDirector.charge_up()
+		"goldmagnet":
+			var gained_coins := 0
+			for gi in range(GameState.pickups.size() - 1, -1, -1):
+				var pk: Dictionary = GameState.pickups[gi]
+				match String(pk.get("kind", "")):
+					"coin":
+						var gain := 1
+						if (p.get("owned", {}) as Dictionary).has("jackpot") and Rng.chance("loot", 0.15):
+							gain += 2
+						if Synergies.has_syn(p, "goldrush"):
+							gain *= 2
+						gained_coins += gain
+					"key":
+						p["keys"] = int(p.get("keys", 0)) + 1
+					"bomb":
+						p["bombs"] = int(p.get("bombs", 0)) + 1
+				Effects.sparkle_pickup(float(pk["x"]), float(pk["y"]))
+				GameState.pickups.remove_at(gi)
+			p["coins"] = int(p.get("coins", 0)) + gained_coins
+			Effects.ring_wave(px, py, Color(1.0, 0.84, 0.42))
+			Effects.world_text(px, py - 22.0, "招财铃 +%d 金币" % gained_coins, true, Color(1.0, 0.86, 0.46))
+			AudioDirector.coin()
+		"bombfruit":
+			p["invincible"] = maxf(float(p.get("invincible", 0.0)), 0.4)
+			Effects.world_text(px, py - 22.0, "炸弹果！", true, Color(1.0, 0.62, 0.32))
+			Combat.explode_bomb({"x": px, "y": py, "blasted": false})
+		"soulpact":
+			if int(p.get("redHp", 0)) <= 0:
+				Effects.world_text(px, py - 22.0, "红心不足")
+				AudioDirector.denied()
+				return
+			if int(p.get("soulHp", 0)) >= Economy.soul_cap(p):
+				Effects.world_text(px, py - 22.0, "魂心已满")
+				AudioDirector.denied()
+				return
+			p["redHp"] = int(p["redHp"]) - 1
+			Economy.heal_soul_half(p, 2)
+			p["shield"] = maxf(float(p.get("shield", 0.0)), 1.0)
+			Effects.ring_wave(px, py, Color(0.62, 0.86, 1.0))
+			Effects.world_text(px, py - 22.0, "魂契 · 红心 → 魂心", true, Color(0.68, 0.88, 1.0))
+			AudioDirector.charge_up()
 	p["activeReady"] = false
 	p["activeCharge"] = 0.0
-	if Synergies.has_syn(p, "mint_charge"):
-		p["coins"] = int(p.get("coins", 0)) + 2
 
 static func _nearest_enemies(p: Dictionary, n: int) -> Array:
 	var scored: Array = []

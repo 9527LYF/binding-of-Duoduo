@@ -737,6 +737,7 @@ func _enter_room(room: Dictionary, from_dir: String) -> void:
 	GameState.lastRoom = GameState.room
 	GameState.nextRoomEnter = {}
 	GameState.room = room
+	GameState.roomHits = 0
 	GameState.enemies = room["enemies"]
 	GameState.chests = room["chests"]
 	GameState.pickups = room["pickups"]

@@ -30,6 +30,26 @@ const FLOOR_POOLS := {
 }
 
 const BOSS_IDS := ["boss", "boss2", "boss3", "boss4", "boss5", "boss6"]
+## P6 难度曲线：普怪逐层成长；Boss 仍用 boss_hp(层数)。
+const FLOOR_HP_GROWTH := 0.15
+const DEEP_HP_GROWTH := 0.20
+const DEEP_SPEED_GROWTH := 0.03
+const DEEP_DMG_STEP := 3
+
+static func floor_hp_mul(floor_n: int) -> float:
+	return 1.0 + FLOOR_HP_GROWTH * float(maxi(0, floor_n - 1))
+
+static func floor_dmg_bonus_half(floor_n: int) -> int:
+	return 1 if Floors.chapter_for(floor_n) >= 3 else 0
+
+static func deep_index(floor_n: int, deep_mode: bool) -> int:
+	return maxi(0, floor_n - Config.MAX_FLOOR) if deep_mode else 0
+
+static func deep_hp_mul(deep_n: int) -> float:
+	return 1.0 + DEEP_HP_GROWTH * float(maxi(0, deep_n))
+
+static func deep_speed_mul(deep_n: int) -> float:
+	return 1.0 + DEEP_SPEED_GROWTH * float(mini(maxi(0, deep_n), 6))
 const BOSS_NAMES := {
 	"boss": "泥沼巨像", "boss2": "霜铃守卫", "boss3": "熔核暴君",
 	"boss4": "腐沼巨蟾", "boss5": "霜羽雪鸮", "boss6": "熔心炎兽",

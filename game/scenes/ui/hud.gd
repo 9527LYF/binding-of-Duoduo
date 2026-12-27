@@ -355,6 +355,59 @@ func _draw_hud() -> void:
 	_draw_rage_bar()
 	_draw_active_slot()
 	_draw_minimap()
+	if GameState.state == GameState.ST_PLAY:
+		_draw_player_stats_panel()
+
+## P6：游戏画面左侧常驻属性与天使/恶魔交易概率面板（半透明，不挡操作）。
+func _draw_player_stats_panel() -> void:
+	var p: Dictionary = GameState.player
+	if p.is_empty() or bool(p.get("dead", false)):
+		return
+	var chance := Deals.display_angel_chance()
+	var fixed_type := Deals.resolved_type_current_floor()
+	var rows: Array = [
+		["伤害", "%.2f" % float(p.get("damage", 1.0))],
+		["射速", "%.2f/s" % (1.0 / maxf(0.08, float(p.get("fireCd", 0.42))))],
+		["移动", "%d" % int(p.get("moveSpeed", 0.0))],
+		["射程", "%.2f" % float(p.get("range", 0.5))],
+		["多重", "%d" % maxi(1, int(p.get("multishot", 1)))],
+		["暴击", "%.0f%%×%.1f" % [float(p.get("critChance", 0.0)) * 100.0, float(p.get("critMul", 2.0))]],
+		["幸运", "%.1f" % float(p.get("luck", 0.0))],
+		["折扣", "%.0f%%" % (Economy.shop_discount(float(p.get("luck", 0.0)), BuildResolver.price_coupon(p)) * 100.0)],
+		["魂心", "%d/%d 半格" % [int(p.get("soulHp", 0)), Economy.soul_cap(p)]],
+	]
+	var x := 6.0
+	var y := 68.0
+	var w := 136.0
+	var h := 28.0 + float(rows.size()) * 14.0 + 48.0
+	draw_rect(Rect2(x, y, w, h), Color(0.025, 0.024, 0.042, 0.62))
+	draw_rect(Rect2(x, y, w, h), Color(0.62, 0.47, 0.30, 0.32), false, 1.0)
+	draw_rect(Rect2(x, y, 3.0, h), Color(0.62, 0.47, 0.30, 0.55))
+	var ly := y + 6.0
+	_txt("角色属性", x + 9.0, ly, 0.82, Color(1.0, 0.84, 0.42))
+	ly += 15.0
+	for row in rows:
+		_txt(String(row[0]), x + 9.0, ly, 0.76, Color(0.72, 0.78, 0.92))
+		var vs := String(row[1])
+		var vw := BitmapFont.text_width(vs, 0.8)
+		_txt(vs, x + w - vw - 8.0, ly, 0.8, Color(0.95, 0.95, 1.0))
+		ly += 14.0
+	draw_rect(Rect2(x + 6.0, ly + 1.0, w - 12.0, 1.0), Color(0.62, 0.47, 0.30, 0.35))
+	ly += 6.0
+	_txt("交易概率" + ("（已定）" if not fixed_type.is_empty() else ""), x + 9.0, ly, 0.76, Color(1.0, 0.84, 0.42))
+	ly += 15.0
+	var angel_pct := int(round(chance * 100.0))
+	var devil_pct := 100 - angel_pct
+	_txt("天使房", x + 9.0, ly, 0.76, Color(0.72, 0.9, 1.0))
+	var asx := "%d%%" % angel_pct
+	_txt(asx, x + w - BitmapFont.text_width(asx, 0.82) - 8.0, ly, 0.82, Color(0.62, 0.9, 1.0))
+	ly += 14.0
+	_txt("恶魔房", x + 9.0, ly, 0.76, Color(0.95, 0.66, 0.82))
+	var dsx := "%d%%" % devil_pct
+	_txt(dsx, x + w - BitmapFont.text_width(dsx, 0.82) - 8.0, ly, 0.82, Color(1.0, 0.58, 0.78))
+	ly += 14.0
+	_txt("无伤清房 %d · 受击 %d" % [GameState.floorNoHitRooms, GameState.floorHits], x + 9.0, ly, 0.7,
+		Color(0.72, 0.76, 0.9))
 
 func _draw_screen_fx() -> void:
 	var p: Dictionary = GameState.player
@@ -942,12 +995,16 @@ func _stat_rows() -> Array:
 	var luck := float(p.get("luck", 0.0))
 	var disc := Economy.shop_discount(luck, BuildResolver.price_coupon(p))
 	var soul_cap_h := Economy.soul_cap(p)
+	var angel_ch := Deals.display_angel_chance()
+	var deal_fixed := Deals.resolved_type_current_floor()
 	return [
 		["单发伤害", "%.2f" % dmg, "每秒伤害", "%.1f" % dps, "射击间隔", "%.2fs" % cd, "多重射击", "%d" % shots],
 		["移动速度", "%d" % int(p.get("moveSpeed", 0.0)), "射程", "%.2f" % float(p.get("range", 0.5)),
 			"弹速", "%d" % int(p.get("shotSpeed", 0.0)), "暴击", "%.0f%%×%.1f" % [crit * 100.0, crit_mul]],
 		["幸运", "%.1f" % luck, "商店折扣", "%.0f%%" % (disc * 100.0), "魂心上限", "%.1f 颗" % (float(soul_cap_h) * 0.5),
 			"魂心", "%d/%d 半格" % [int(p.get("soulHp", 0)), soul_cap_h]],
+		["天使概率", "%.0f%%" % (angel_ch * 100.0), "恶魔概率", "%.0f%%" % ((1.0 - angel_ch) * 100.0),
+			"本层无伤清房", "%d" % GameState.floorNoHitRooms, "本层受击", "%d%s" % [GameState.floorHits, "（已定）" if not deal_fixed.is_empty() else ""]],
 	]
 
 func _draw_pause_build() -> void:
@@ -994,18 +1051,18 @@ func _draw_pause_build() -> void:
 	if defs.is_empty():
 		_txt("尚未获得任何道具", 480, 170, 1.4, Color(0.65, 0.68, 0.8), true)
 	# 属性面板
-	var box := Rect2(78, 262, 788, 88)
+	var box := Rect2(78, 256, 788, 100)
 	draw_rect(box, Color(0.055, 0.05, 0.088, 0.92))
 	draw_rect(box, Color(0.62, 0.47, 0.30, 0.35), false, 1.0)
-	_txt("角色属性", 88, 268, 0.9, Color(1.0, 0.84, 0.42))
+	_txt("角色属性", 88, 262, 0.9, Color(1.0, 0.84, 0.42))
 	var rows := _stat_rows()
 	for ri in range(rows.size()):
 		var row: Array = rows[ri]
 		for ci in range(4):
 			var tx := 88.0 + float(ci) * 194.0
-			var ty := 286.0 + float(ri) * 18.0
-			_txt(String(row[ci * 2]), tx, ty, 0.78, Color(0.68, 0.74, 0.9))
-			_txt(String(row[ci * 2 + 1]), tx + 68.0, ty, 0.84, Color(0.95, 0.95, 1.0))
+			var ty := 280.0 + float(ri) * 17.0
+			_txt(String(row[ci * 2]), tx, ty, 0.76, Color(0.68, 0.74, 0.9))
+			_txt(String(row[ci * 2 + 1]), tx + 68.0, ty, 0.82, Color(0.95, 0.95, 1.0))
 	# 协同列表
 	var syn_names: Array = []
 	var syn: Dictionary = GameState.player.get("synergies", {})
@@ -1014,17 +1071,17 @@ func _draw_pause_build() -> void:
 		if not sd.is_empty():
 			syn_names.append(String(sd.get("cn", k)))
 	syn_names.sort()
-	draw_rect(Rect2(92, 356, 776, 1), Color(0.62, 0.47, 0.30, 0.35))
+	draw_rect(Rect2(92, 360, 776, 1), Color(0.62, 0.47, 0.30, 0.35))
 	var syn_line := "协同：无" if syn_names.is_empty() else "协同：" + " ｜ ".join(syn_names)
 	var syn_lines := _wrap_text(syn_line, 0.86, 760.0)
 	for i in range(mini(syn_lines.size(), 2)):
-		_txt(String(syn_lines[i]), 100, 364 + i * 13, 0.86, Color(0.95, 0.85, 0.62))
+		_txt(String(syn_lines[i]), 100, 366 + i * 13, 0.86, Color(0.95, 0.85, 0.62))
 	# 套装进度
 	var set_parts: Array = []
 	for sp in Sets.progress(GameState.player):
 		set_parts.append("%s %d/%d%s" % [String(sp["cn"]), int(sp["have"]), int(sp["need"]),
 			"已成形" if bool(sp["active"]) else ""])
-	_txt("套装：" + "  ".join(set_parts), 100, 394, 0.86, Color(0.72, 0.9, 0.78))
+	_txt("套装：" + "  ".join(set_parts), 100, 396, 0.86, Color(0.72, 0.9, 0.78))
 	_txt("魂心规则：魂心先扣、红心掉落/药水不回魂心；魂心完全吸收伤害不打断连击；玻璃心额外半格仅在红心受损时生效",
 		100, 414, 0.8, Color(0.66, 0.76, 0.92))
 	_txt("Tab 下一页 · A/D 翻页 · 6/O 设置 · P/ESC 继续", 480, 466, 1.05, Color(1.0, 0.84, 0.42), true)
@@ -1066,8 +1123,8 @@ func _draw_pause_manual() -> void:
 		"挑战：两波清完得风险道具。诅咒房进门付 1 半心换风险道具与宝箱。",
 		"牺牲房最多献祭 4 次（每次 1 半心），第 4 次大奖。宝库用 1 把钥匙换 2 件道具。",
 		"隐藏房需贴邻两间普通房，在相邻房贴近隐藏门处放炸弹炸开。",
-		"每局从 80 件池中抽 36 件本局池；每日模式由日期固定种子与池子。",
-		"靠近商店/基座会提示将激活的协同与套装进度；暂停构筑页可查看完整属性。",
+		"靠近商店老板按 E 花 5 金币刷新未购买商品；靠近商店/基座会提示协同与套装进度。",
+		"暂停构筑页可查看完整属性、协同与套装；每局从 80 件池中抽 36 件本局池。",
 	], 628.0, 68.0, 248.0)
 	_txt("Tab 下一页 · 6/O 设置 · P/ESC 继续", 480, 466, 1.05, Color(1.0, 0.84, 0.42), true)
 

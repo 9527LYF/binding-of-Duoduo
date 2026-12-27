@@ -1,6 +1,6 @@
 # 工程架构说明
 
-> 适用版本：P4（2026-12-25，`0.7.0/ruleset-p4-1/content-p4-1`，`snapshot-v6/digest-v6/replay-v6`）。本文描述当前仓库实际结构与数据流；P1 确定性核心、P2 测试金字塔/CI/性能门禁、P3-S/P3-A/P3-A+、P3-B/C/D（36 道具/24 协同/3 套装、天使/恶魔交易、炸弹破门、契约/挑战/结局/每日/种子码/档案/ExplorerBot/批量仿真）与 P3-L（糖糖/宝库房/雷暴/凶暴）已实现，详见 `docs/adr/0001-*` 至 `0010-*`、`docs/determinism.md` 与 `docs/qa/quality-report.md`。
+> 当前版本（P6，2026-12-27）：`0.8.0 / ruleset-p6-1 / content-p6-1 / snapshot-v6 / digest-v6 / replay-v6`。P6 变更：80 件池道具（17 主动/63 被动）+ 每局 36 件本局池（`GameState.run_pool`，`ItemPools.roll_run_pool` 纯整数哈希）、36 协同/6 套装（新增「爆破专家」）、交易概率/魂心来源/恶魔池权重改版、HUD 左侧属性与天使/恶魔概率面板、暂停属性页+机制手册、敌人逐层成长、新机制（暴击/减速/灼烧/散布等）与 8 个新主动、`assets/sprites` 338 键（含 80 个池道具图标，HD/2× 各 338）。历史 P1-P5 细节见下文与 `docs/p6-gameplay-improvement-plan.md`。
 
 ## 1. 总览
 

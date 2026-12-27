@@ -1,4 +1,4 @@
-// P4 批量仿真：读取 matrix.json，调用 scripts/cli/sim.mjs，落原始 JSONL，汇总 JSON/CSV 与报告。
+// P6 批量仿真：读取 matrix.json，调用 scripts/cli/sim.mjs，落原始 JSONL，汇总 JSON/CSV 与报告。
 // 用法: node qa/sim/sweep.mjs [--matrix=qa/sim/matrix.json] [--raw=qa/reports/p3/sweep-raw.jsonl]
 import fs from 'node:fs';
 import os from 'node:os';
@@ -129,7 +129,7 @@ try {
 const rawSha = crypto.createHash('sha256').update(fs.readFileSync(rawPath)).digest('hex');
 const generatedAt = new Date().toISOString();
 const meta = {
-	schemaVersion: 'p4-sweep-v1', generatedAt, commit, dirty, matrix: path.relative(ROOT, matrixPath).replaceAll('\\', '/'),
+	schemaVersion: 'p6-sweep-v1', generatedAt, commit, dirty, matrix: path.relative(ROOT, matrixPath).replaceAll('\\', '/'),
 	maxTicks, rawPath: path.relative(ROOT, rawPath).replaceAll('\\', '/'), rawSha256: rawSha,
 	environment: { node: process.version, platform: process.platform, arch: process.arch, os: `${os.type()} ${os.release()}`, godotVersion, godotPath },
 };
@@ -148,14 +148,14 @@ const cfgSrc = fs.readFileSync(path.join(ROOT, 'game/autoload/config.gd'), 'utf8
 const rulesetFallback = (cfgSrc.match(/const RULESET_VERSION := "([^"]+)"/) || [])[1] || '';
 const contentFallback = (cfgSrc.match(/const CONTENT_VERSION := "([^"]+)"/) || [])[1] || '';
 const report = [];
-report.push('# P4 批量仿真报告（小矩阵）');
+report.push('# P6 批量仿真报告（小矩阵）');
 report.push('');
 report.push(`- 生成时间（UTC）：${generatedAt}`);
 report.push(`- 代码 commit：\`${commit}\`${dirty ? '（生成时工作区有未提交改动）' : '（工作区干净）'}`);
 report.push(`- 规则：\`${rows[0].rulesetVersion || rulesetFallback}\` / 内容：\`${rows[0].contentVersion || contentFallback}\` / Godot：\`${godotVersion || 'unknown'}\``);
 report.push(`- 环境：Node ${process.version} · ${os.type()} ${os.release()} · ${process.platform}/${process.arch} · 原始 JSONL：\`${path.relative(ROOT, rawPath).replaceAll('\\', '/')}\`（被忽略，不提交）`);
 report.push(`- 原始数据 SHA-256：\`${rawSha}\``);
-report.push(`- 矩阵：\`${path.relative(ROOT, matrixPath).replaceAll('\\', '/')}\`；单局最大 tick=${maxTicks}；总 ${rows.length} 局；\`p4-sweep-v1\`。`);
+report.push(`- 矩阵：\`${path.relative(ROOT, matrixPath).replaceAll('\\', '/')}\`；单局最大 tick=${maxTicks}；总 ${rows.length} 局；\`p6-sweep-v1\`。`);
 report.push('');
 report.push('> 解释限制：Bot 是确定性规则代理，**不代表人类通关率/体验**；超时是达到 maxTicks 后截断，不等于死亡。样本为小矩阵（29 局），结论只能说明“当前样本未观察到 X”，不是平衡结论。');
 report.push('');
@@ -181,7 +181,7 @@ report.push('');
 report.push('## 局限与下一步');
 report.push('');
 report.push('- `ExplorerBot` 复用 GreedyBot 的战斗/交互/寻路，已加入弹幕/Boss 预警规避与更多主动使用；但仍不是人类策略，超时与死亡主要反映代理策略。');
-report.push('- 矩阵覆盖 5 契约 / 6 挑战 / 3 每日 / 3 基础角色；未包含全部 30 协同/5 套装的逐项触发验证（由 unit/scene 断言覆盖）。');
+report.push('- 矩阵覆盖 5 契约 / 6 挑战 / 3 每日 / 3 基础角色；未包含全部 36 协同/6 套装的逐项触发验证（由 unit/scene 断言覆盖）。');
 report.push('- 原始逐局行见 `docs/qa/p3-sweep-runs.csv` 与未提交的原始 JSONL；汇总 JSON 见 `docs/qa/p3-sweep-summary.json`。');
 report.push('- 复跑：`npm run test:p3-sweep`（或 `node qa/sim/sweep.mjs`）。');
 report.push('');

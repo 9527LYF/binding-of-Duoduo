@@ -28,6 +28,8 @@ static func try_interact(p: Dictionary) -> void:
 		return
 	if try_sacrifice(p):
 		return
+	if try_reroll_shop(p):
+		return
 	try_buy_shop_item(p)
 
 static func _on_heart_picked(p: Dictionary) -> void:
@@ -54,6 +56,60 @@ static func try_open_chest(p: Dictionary) -> bool:
 			open_chest(c)
 			return true
 	return false
+
+## P6 金币出口：站在商店老板旁按 E，花 5 金币刷新尚未购买的商品（可重复）。
+static func try_reroll_shop(p: Dictionary) -> bool:
+	var room: Dictionary = GameState.room
+	if String(room.get("type", "")) != "shop":
+		return false
+	var sk: Dictionary = room.get("shopkeep", {})
+	if sk.is_empty() or Rng.dist(p["x"], p["y"], sk["x"], sk["y"]) >= 30.0:
+		return false
+	var slots: Array = []
+	for it in room.get("shopItems", []):
+		if not bool(it.get("bought", false)):
+			slots.append(it)
+	if slots.is_empty():
+		Effects.world_text(float(sk["x"]), float(sk["y"]) - 16.0, "商品已售罄")
+		AudioDirector.denied()
+		return true
+	var cost := int(Config.SHOP_REROLL_COST)
+	if int(p.get("coins", 0)) < cost:
+		Effects.world_text(float(sk["x"]), float(sk["y"]) - 16.0, "刷新需要 %d 金币" % cost)
+		AudioDirector.denied()
+		return true
+	p["coins"] = int(p["coins"]) - cost
+	var luck := float(p.get("luck", 0.0))
+	var coupon := BuildResolver.price_coupon(p)
+	var reserved: Array = []
+	for old in slots:
+		var old_item: Dictionary = old.get("item", {})
+		var old_id := String(old_item.get("id", ""))
+		if not old_id.is_empty() and String(old.get("kind", "")) != "consumable":
+			reserved.append(old_id)
+	for it2 in slots:
+		if String(it2.get("kind", "")) == "consumable":
+			var pool: Array = []
+			for cid in Consumables.SHOP_IDS:
+				if String(cid) != String((it2.get("item", {}) as Dictionary).get("id", "")):
+					pool.append(cid)
+			var cons_id := String(Rng.pick("loot", pool))
+			var cons: Dictionary = Consumables.by_id(cons_id).duplicate(true)
+			it2["item"] = cons
+			it2["basePrice"] = int(cons.get("basePrice", 6))
+			it2["price"] = Economy.shop_price(int(it2["basePrice"]), luck, coupon)
+		else:
+			var item: Dictionary = GameState.roll_item("shop", reserved)
+			if String(item.get("id", "")) != "fallback":
+				reserved.append(String(item.get("id", "")))
+			it2["item"] = item
+			var bp := Economy.item_base_price(item)
+			it2["basePrice"] = bp
+			it2["price"] = Economy.shop_price(bp, luck, coupon)
+	Effects.world_text(float(sk["x"]), float(sk["y"]) - 18.0, "商店刷新 -%d 金币" % cost, true,
+		Color(1.0, 0.84, 0.42))
+	AudioDirector.coin()
+	return true
 
 ## 商店交互：金币不足/已售/消耗品已满时只提示、不扣费；扣费与发货在同一分支完成。
 static func try_buy_shop_item(p: Dictionary) -> void:
@@ -107,9 +163,11 @@ static func try_buy_deal(p: Dictionary) -> bool:
 			GameState.floorDealBought = true
 			GameState.angelDealsTaken += 1
 			ItemEffects.apply_item(p, item)
+			var angel_soul := Economy.heal_soul_half(p, 2)
 			AudioDirector.pickup()
 			Effects.sparkle_pickup(offer["x"], offer["y"])
-			Effects.world_text(float(offer["x"]), float(offer["y"]) - 24.0, "天使交易 · 二选一")
+			Effects.world_text(float(offer["x"]), float(offer["y"]) - 24.0,
+				"天使交易 · 二选一" + (" · 魂心 +1" if angel_soul > 0 else ""))
 			return true
 		return false
 	for offer in room.get("dealOffers", []):

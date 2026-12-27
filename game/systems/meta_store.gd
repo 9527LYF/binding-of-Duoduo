@@ -5,7 +5,8 @@ class_name MetaStore
 const PROFILE_SCHEMA := 1
 const HISTORY_SCHEMA := 1
 const HISTORY_LIMIT := 50
-const LOCKED := {"turret": "unlock_win", "lullaby": "unlock_runs", "coil": "unlock_items"}
+const LOCKED := {"turret": "unlock_win", "lullaby": "unlock_runs", "coil": "unlock_items",
+	"sprayfan": "unlock_wins_3", "blastpowder": "unlock_endings_2", "soulpact": "unlock_runs_6"}
 const BASE_CHARACTERS := ["duoduo", "landou", "juanjuan"]
 
 static var base_dir: String = "user://"
@@ -88,6 +89,7 @@ static func unlock_hints(profile: Dictionary) -> Array:
 	var discovered := _str_array(profile.get("discoveredItems", []))
 	var unlocked := _str_array(profile.get("unlockedItems", default_unlocked_items()))
 	var chars := _str_array(profile.get("unlockedCharacters", BASE_CHARACTERS))
+	var endings := _str_array(profile.get("endings", []))
 	var hints: Array = [
 		{"kind": "mode", "id": "deep", "name": "深层模式", "desc": "通关任意结局 1 次解锁（标题 7 切换）",
 			"progress": "%d/1" % mini(wins, 1), "done": wins >= 1},
@@ -99,6 +101,12 @@ static func unlock_hints(profile: Dictionary) -> Array:
 			"progress": "%d/3" % mini(runs, 3), "done": unlocked.has("lullaby") or runs >= 3},
 		{"kind": "item", "id": "coil", "name": "连锁线圈", "desc": "图鉴发现 12 件道具解锁",
 			"progress": "%d/12" % mini(discovered.size(), 12), "done": unlocked.has("coil") or discovered.size() >= 12},
+		{"kind": "item", "id": "sprayfan", "name": "泥扇", "desc": "通关任意结局 3 次解锁",
+			"progress": "%d/3" % mini(wins, 3), "done": unlocked.has("sprayfan") or wins >= 3},
+		{"kind": "item", "id": "blastpowder", "name": "火药桶", "desc": "达成 2 个不同结局解锁",
+			"progress": "%d/2" % mini(endings.size(), 2), "done": unlocked.has("blastpowder") or endings.size() >= 2},
+		{"kind": "item", "id": "soulpact", "name": "魂契", "desc": "完成 6 局游戏解锁",
+			"progress": "%d/6" % mini(runs, 6), "done": unlocked.has("soulpact") or runs >= 6},
 	]
 	return hints
 
@@ -108,12 +116,19 @@ static func evaluate_unlocks(profile: Dictionary) -> Dictionary:
 		if not unlocked.has(String(id)):
 			unlocked.append(String(id))
 	var discovered := _str_array(profile.get("discoveredItems", []))
+	var endings := _str_array(profile.get("endings", []))
 	if int(profile.get("wins", 0)) >= 1 and not unlocked.has("turret"):
 		unlocked.append("turret")
 	if int(profile.get("runs", 0)) >= 3 and not unlocked.has("lullaby"):
 		unlocked.append("lullaby")
 	if discovered.size() >= 12 and not unlocked.has("coil"):
 		unlocked.append("coil")
+	if int(profile.get("wins", 0)) >= 3 and not unlocked.has("sprayfan"):
+		unlocked.append("sprayfan")
+	if endings.size() >= 2 and not unlocked.has("blastpowder"):
+		unlocked.append("blastpowder")
+	if int(profile.get("runs", 0)) >= 6 and not unlocked.has("soulpact"):
+		unlocked.append("soulpact")
 	unlocked.sort()
 	profile["unlockedItems"] = unlocked
 	var chars := _str_array(profile.get("unlockedCharacters", BASE_CHARACTERS))

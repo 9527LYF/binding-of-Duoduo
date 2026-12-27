@@ -270,3 +270,13 @@
 - **回放示例（重录并回放通过）**：seed 42 / 朵朵 / ScriptedBot / 360 tick，initial `b1339222765255c82d6f0b18a790d3ac48546f9fcdb557dc524d29fba79851d4`，final `f9bd149cd33e176f1729611567b310cbd5be0e60c3995e87e02b9ad1423d4551`（6 checkpoints，result=timeout）。
 - **随机流边界**：全部新玩法随机仍走 `combat`/`loot`/`generation`/`bot` 命名流（回声/溅射使用 `combat`；jackpot 金币判定使用 `loot`；房间模板选择/贴图使用 `generation`；Bot 规避不消费随机流）；`presentation` 仍仅用于表现与音频抖动。
 - **实测**：见 `docs/qa/quality-report.md` §16（守卫 143/143、runtime 124/124、prop 3000 层 0 违反、smoke PASS、sprites 258、hero-art 48/48、E2E 17/17、bridge 13/13）。
+
+## 18. P6 玩法/体验改进（v0.8.0 / ruleset-p6-1 / content-p6-1 / snapshot-v6 / digest-v6 / replay-v6，2026-12-27）
+
+- **版本**：`GAME_VERSION=0.8.0`、`RULESET_VERSION=ruleset-p6-1`、`CONTENT_VERSION=content-p6-1`；快照/摘要/回放结构保持 `snapshot-v6 / digest-v6 / replay-v6`（`Digest` 仅在 `run` 内新增字段，`player` 自身字段随玩家字典进入快照）。
+- **新增快照/摘要字段**：`run.floorNoHitRooms` / `run.floorHits` / `run.roomHits` / `run.runPool`；`player` 内新增 `critChance/critMul/tearSlow/burnTime/spreadMul/freezeDurMul/bombDmgMul/bombRadiusMul/keyDropBonus/bombDropBonus/redDropBonus/gildChance/lowHpDmgMul/coinDmgCap/hasteT/trapT/trapX/trapY/trapTick/mintFloor` 等派生/状态字段；`run_config.testMode` 仅在测试模式开局为 true。仍然排除渲染/音频/相机/粒子/界面字段。
+- **本局池确定性**：`GameState.new_run` 调 `ItemPools.roll_run_pool(seed, Items.all_ids(), 36)`——只用整数 FNV/混合哈希排序取前 36 件，**不消费** `combat/loot/generation/bot` 任何玩法 Rng 流；`roll_run_items` 把未抽中本局池与未解锁道具标 `_used=true`，`roll_item` 仍只在本局池内按池权重不放回抽取（池空降级余烬）。每日模式同种子同 36 件，不受本地档案解锁影响。
+- **交易概率与掷出时机**：`Deals.angel_chance(devil_taken, skipped, no_hit_rooms, hits)` 纯函数（常量见 `game/data/deals.gd`）；`dealType` 不再在 `start_floor` 预掷，改为在 Boss 清场 `Combat.activate_boss_exit` 时按当层表现调用 `Deals.roll_type` 并写入房间；`ShopSystem.populate_deal` 仅在空值时兜底补掷。`GameState.roomHits` 在进房清零、实际掉血（`Combat.hurt_player` 非护盾吸收路径）+1；清房时 `roomHits==0` 则 `floorNoHitRooms+1`。
+- **随机流边界**：新道具/机制仍走 `combat`（暴击判定、治疗/减速等条件）与 `loot`（镀金掉币、清房/精英魂心掉落、商店刷新消耗品、房间奖励）；`generation` 只用于生成/交易类型/词缀；`bot` 仅 Bot 策略；`presentation` 纯表现。`roll_run_pool` 不使用 Rng。
+- **示例回放（重录并回放通过）**：`qa/replay/example-replay-v6.json`（seed 42 / 朵朵 / ScriptedBot / 360 tick / `ruleset-p6-1` / `content-p6-1`），final digest `706869e373f3dc39cfebaf54e691adfc3622dd38cd3b6d5c9f7e82fe1fbe98b0`，6 checkpoints，result=timeout；旧 `example-replay-v5.json` 继续保留为版本不匹配拒绝样本。
+- **实测**：`test:guards` **147/147**（静态检查）；`test:runtime` **133/133**（unit 106 / scene 12 / prop 5 / boss 7 / perf 3，0 引擎错误；新增 `P6-ITEMS-01/02`、`P6-SCALE-01`、`P6-ECON-01`、`P6-META-01` 并更新 P3/P4 旧断言）；`test:prop` 500 种子×6 层=3000 层 0 违反 + fast-check 500 runs PASS；`test:smoke` PASS（80 道具/36 协同/6 套装）；`qa:sprites` 338 张 PASS；`qa:hero-art` 96/96 PASS；`p3-balance` 12 局 0 错误、`p3-sweep` 29 局 0 错误（Bot 代理，不代表人类）。**未重跑**：Web 构建、E2E、Bridge、真人试玩、nightly、跨平台。

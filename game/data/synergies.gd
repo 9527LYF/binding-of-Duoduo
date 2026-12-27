@@ -26,7 +26,7 @@ const DEFS := [
 	{"key": "bulwark", "cn": "壁垒", "desc": "护身符+弹簧拳套：进房护盾延长至 2 秒，击退 +50%", "need": ["guard", "knockback"]},
 	{"key": "thornburst", "cn": "尖刺爆裂", "desc": "尖刺甲+果酱心：受伤时释放大范围尖刺反击", "need": ["spike", "heartup"]},
 	{"key": "turretlink", "cn": "双联炮塔", "desc": "泡塔+双叶芽：泡塔持续 +2 秒，每次齐射 +1 发", "need": ["turret", "sprout"]},
-	{"key": "mint_charge", "cn": "聚财充能", "desc": "聚宝盆+发条电池：使用主动后额外获得 2 金币，主动冷却 -20%", "need": ["mint", "battery"]},
+	{"key": "mint_charge", "cn": "聚财充能", "desc": "聚宝盆+发条电池：聚宝盆每层首次使用额外 +2 金币，主动冷却 -20%", "need": ["mint", "battery"]},
 	{"key": "frostsoul", "cn": "霜魂", "desc": "霜花+魂片：击杀冻结敌人回复半格魂心", "need": ["snowbloom", "soulshard"]},
 	{"key": "echoes", "cn": "回声共鸣", "desc": "回声铃+三叶草：回声概率 +15%，回声伤害提升至 80%", "need": ["echo", "triple"]},
 	{"key": "bigbang", "cn": "大爆炸", "desc": "大泪滴+爆爆弹：爆炸范围 +50%，爆炸伤害 +30%", "need": ["bigtear", "explosive"]},
@@ -34,6 +34,13 @@ const DEFS := [
 	{"key": "bloodgreed", "cn": "血金", "desc": "吸血酱+贪心偶像：金币掉落 +8%，商店折扣再 -5%", "need": ["lifesteal", "greedy"]},
 	{"key": "overdrive", "cn": "过载", "desc": "辣椒酱+泡泡：狂暴持续 +1.5 秒，主动冷却 -20%", "need": ["frenzy", "rate"]},
 	{"key": "soul_fortress", "cn": "魂堡", "desc": "魂笼+魂片：魂心未满时受伤回复半格魂心，受伤护盾额外 +0.5 秒", "need": ["soulcage", "soulshard"]},
+	# ---- P6 新增 6 组协同（新机制联动；总数 30→36）----
+	{"key": "triggerhappy", "cn": "暴击本能", "desc": "锐牙+利爪：暴击率 +8%，暴击伤害 +25%", "need": ["crit", "claw"]},
+	{"key": "caramel", "cn": "焦糖", "desc": "辣椒粉+糖浆：命中减速 +0.4 秒，灼烧持续 +2 秒", "need": ["pepper", "syrup"]},
+	{"key": "sharpshooter", "cn": "狙击手", "desc": "聚焦镜+弹弓：泪弹散布再 ×0.6，弹速 +15%", "need": ["focus", "slingshot"]},
+	{"key": "soulwell", "cn": "魂井", "desc": "魂珀+魂契：魂心上限 +1 颗；受伤且魂心未满时回复半格魂心", "need": ["soulamber", "soulpact"]},
+	{"key": "blastcore", "cn": "爆破核心", "desc": "火药桶+血怒：炸弹伤害再 +25%，红心未满时伤害加成额外 +15%", "need": ["blastpowder", "berserk"]},
+	{"key": "miserly", "cn": "守财通道", "desc": "守财奴+镀金弹：金币增伤上限 +0.6，镀金弹掉币概率 +6%", "need": ["miser", "gilded"]},
 ]
 
 ## 仅计算当前满足的协同 key 列表（不写玩家字段、不改属性）。BuildResolver 负责汇总。
