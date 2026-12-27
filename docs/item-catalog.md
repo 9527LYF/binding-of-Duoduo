@@ -1,9 +1,10 @@
-# 道具目录（P6，v0.8.0）
+# 道具目录（P6.1，v0.8.1）
 
 > 冻结数量：**80 件池道具**（17 主动 + 63 被动）、**36 组协同**、**6 套套装（18 个唯一套件）**、4 个角色专属初始物（不在池、不可抽）。  
-> 对应版本：`ruleset-p6-1` / `content-p6-1` / `snapshot-v6` / `digest-v6` / `replay-v6`。数据源：`game/data/items.gd`、`sets.gd`、`synergies.gd`、`characters.gd`、`item_pools.gd`。  
+> 对应版本：`ruleset-p6-2` / `content-p6-2` / `snapshot-v6` / `digest-v6` / `replay-v6`。数据源：`game/data/items.gd`、`sets.gd`、`synergies.gd`、`characters.gd`、`item_pools.gd`。  
 > **本局池（P6）**：每局按种子从 80 件中确定性抽取 **36 件**（`Config.RUN_POOL_SIZE`，`GameState.run_pool`）；所有奖励/商店/交易池只在 36 件本局池内不放回抽取，池空降级为余烬。每日模式同种子同 36 件，不受本地档案解锁影响。  
-> 池缩写：**T**=treasure，**S**=shop，**B**=boss，**DD**=deal_devil，**DA**=deal_angel，**R**=risk。`deal` 是 DD/DA 的上位池。
+> 池缩写：**T**=treasure，**S**=shop，**B**=boss，**DD**=deal_devil，**DA**=deal_angel，**R**=risk。`deal` 是 DD/DA 的上位池。  
+> **P6.1 叠加规则**：32 件数值型被动标记 `stack: true`（如叉子/泡泡/暴击/金币增伤等），全部 36 件本局池道具获得后可重复抽到并叠层结算；特殊效果、唯一被动与主动道具不叠加；只有没有任何可叠加候选时才出现余烬。连击/评级机制已取消。
 
 ## 1. 池道具（80 件）
 

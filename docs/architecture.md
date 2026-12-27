@@ -1,6 +1,6 @@
 # 工程架构说明
 
-> 当前版本（P6，2026-12-27）：`0.8.0 / ruleset-p6-1 / content-p6-1 / snapshot-v6 / digest-v6 / replay-v6`。P6 变更：80 件池道具（17 主动/63 被动）+ 每局 36 件本局池（`GameState.run_pool`，`ItemPools.roll_run_pool` 纯整数哈希）、36 协同/6 套装（新增「爆破专家」）、交易概率/魂心来源/恶魔池权重改版、HUD 左侧属性与天使/恶魔概率面板、暂停属性页+机制手册、敌人逐层成长、新机制（暴击/减速/灼烧/散布等）与 8 个新主动、`assets/sprites` 338 键（含 80 个池道具图标，HD/2× 各 338）。历史 P1-P5 细节见下文与 `docs/p6-gameplay-improvement-plan.md`。
+> 当前版本（P6.1，2026-12-27）：`0.8.1 / ruleset-p6-2 / content-p6-2 / snapshot-v6 / digest-v6 / replay-v6`。P6 变更：80 件池道具（17 主动/63 被动）+ 每局 36 件本局池、36 协同/6 套装（「爆破专家」）、交易概率/魂心来源/恶魔池权重、HUD 左侧属性与交易概率、暂停属性+机制手册、敌人逐层成长、新机制+8 新主动、338 资产键；P6.1：取消连击/评级/奖励、32 件可叠加被动（`itemStacks`）、门洞通行走廊（`door_grace`）、满心提示节流、战斗房怪物图标与 15 项图例、牺牲房靠近提示。历史 P1-P5 细节见下文与 `docs/p6-gameplay-improvement-plan.md`。
 
 ## 1. 总览
 

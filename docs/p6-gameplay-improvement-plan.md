@@ -1,7 +1,7 @@
 # P6 玩法与整体体验改进方案（执行记录）
 
 > 起始日期：2026-12-27 ｜ 基线：`0.7.0 / ruleset-p4-1 / content-p4-1 / snapshot-v6 / digest-v6 / replay-v6`
-> 当前版本：`0.8.0 / ruleset-p6-1 / content-p6-1 / snapshot-v6 / digest-v6 / replay-v6`
+> 当前版本：`0.8.1 / ruleset-p6-2 / content-p6-2 / snapshot-v6 / digest-v6 / replay-v6`（P6 初版 0.8.0/ruleset-p6-1 + P6.1 试玩反馈修复）
 > 执行方式：逐项落地，每个工作包完成并本地验证后提交推送 `origin/main`。
 > 本文件不出现受版权保护作品的名称；玩法结构参考经典地牢射击。
 
@@ -28,7 +28,7 @@
 | A8 | 新增 3 件锁定道具（泥扇 3 胜 / 火药桶 2 结局 / 魂契 6 局），局外成长不止前 3 局 | [x] |
 | A9 | 修复历史文档中的版权作品名称导致配置守卫失败的问题（基线 147/147 恢复） | [x] |
 
-## 工作包 B：数值与难度曲线（`ruleset-p6-1`）
+## 工作包 B：数值与难度曲线（`ruleset-p6-2`）
 
 | 项 | 内容 | 状态 |
 |---|---|---|
@@ -39,7 +39,7 @@
 | B5 | 聚宝盆重做：主动 · **每层首次使用**获得 6 金币（单层限一次，不再 7 秒无限刷钱）；`mint_charge` 协同改为首次额外 +2 金币 | [x] |
 | B6 | 金币出口：靠近商店老板按 E 花 5 金币**刷新**未购买商品（可重复，金币不足拒绝），世界内显示“E 刷新 -5 金币”提示 | [x] |
 
-## 工作包 C：交易房与魂心体系（`ruleset-p6-1`）
+## 工作包 C：交易房与魂心体系（`ruleset-p6-2`）
 
 | 项 | 内容 | 状态 |
 |---|---|---|
@@ -65,13 +65,27 @@
 
 | 项 | 内容 | 状态 |
 |---|---|---|
-| E1 | `npm run test:guards`：**147/147 PASS**（静态检查；新增/更新 P6 相关计数、图标、版本） | [x] |
-| E2 | `npm run test:runtime`：**133/133 PASS**（unit 106、scene 12、prop 5、boss 7、perf 3），0 引擎错误 | [x] |
+| E1 | `npm run test:guards`：**140/140 PASS**（静态检查；移除连击接线/旧断言并更新 P6 计数、图标、版本） | [x] |
+| E2 | `npm run test:runtime`：**134/134 PASS**（unit 107、scene 12、prop 5、boss 7、perf 3），0 引擎错误；新增 `P6-DOOR-01` | [x] |
 | E3 | `npm run test:prop`：**PASS**（500 种子 × 6 层 = 3000 层 0 违反；fast-check 500 runs） | [x] |
-| E4 | `npm run test:smoke`：**PASS**（80 道具/36 协同/6 套装）；`example-replay-v6.json` 重录并回放 **PASS**（final `706869e3…`） | [x] |
-| E5 | `npm run test:p3-balance`：12 局 0 错误（0 通关/7 死亡/5 超时）；`npm run test:p3-sweep`：29 局 0 错误（0 通关/16 死亡/13 超时）；Bot 只是规则代理，不代表人类难度 | [x] |
-| E6 | `npm run build:web` / `build:web:qa`：干净工作区 `491b6ba` 构建成功（生产 45,606,642 B / `97277c1e…`；QA 45,635,698 B / `000bed06…`）；`qa:bridge` **13/13 PASS**；`test:e2e` **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`） | [x] |
+| E4 | `npm run test:smoke`：**PASS**（80 道具/36 协同/6 套装）；`example-replay-v6.json` 重录并回放 **PASS**（final `326ac8c9…`） | [x] |
+| E5 | `npm run test:p3-balance`：12 局 0 错误（0 通关/5 死亡/7 超时）；`npm run test:p3-sweep`：29 局 0 错误（0 通关/12 死亡/17 超时）；Bot 只是规则代理，不代表人类难度 | [x] |
+| E6 | `npm run build:web` / `build:web:qa`：干净工作区 `cfa16ee` 构建成功（生产 45,645,902 B / `87e6a4d1…`；QA 45,645,906 B / `ded0ecbb…`）；`qa:bridge` **13/13 PASS**；`test:e2e` **18/18 PASS**（critical 4 用例×3 连 + P3-D 5 用例 + `p4_mouse_ui`） | [x] |
 | E7 | 文档收口：README、architecture/determinism、item-catalog、quality-report/HANDOFF 更新版本与限制；每个工作包推送 `origin/main` | [x] |
+
+## 工作包 F：P6.1 试玩反馈修复（0.8.1 / `ruleset-p6-2` / `content-p6-2`）
+
+> 来源：2026-12-27 用户试玩截图与反馈。本阶段优先修复影响体验的 6 项；规则/内容变化同时使摘要变化。
+
+| 项 | 内容 | 状态 |
+|---|---|---|
+| F1 | **取消连击机制**：删除 `GameState.combo/comboT/bestCombo`、`Depth` 的连击/评级/连击奖励/0.02×连击增伤/0.006×连击移速、`Combat`/projectile/player 的连击调用；HUD 顶部“连击/评级”改为“房间（已探）”计数；教程/暂停/构筑说明移除连击文案；`run` 快照不再包含 combo 字段 | [x] |
+| F2 | **可叠加被动**：32 件数值型被动标记 `"stack": true`；全部本局池道具获得后，`roll_item` 优先在请求池、其次本局池内重复抽取可叠加道具并写 `itemStacks`；`BuildResolver.resolve` 按层数重复结算；特殊/主动/唯一效果不叠加；仅当没有任何可叠加候选时才降级余烬；构筑页显示 `×N`、图鉴标注“可叠加” | [x] |
+| F3 | **门洞通行走廊**：`Config.DOOR_PASS_HALF=18` + `DungeonGenerator.in_open_door_corridor`；`point_hits_solid(..., door_grace)` 仅对玩家碰撞生效且锁定房不生效；`PlayerSystem._can_be_at` 启用宽限；不再需要上下对齐 1px 才能进门 | [x] |
+| F4 | **满心提示只提示一次**：`PickupSystem.collect_nearby` 用 `GameState.fx.heartHintShown` 记录本次靠近是否已提示，离开满心范围后重置；每次靠近只显示一次“红心已满/魂心已满” | [x] |
+| F5 | **小地图图标**：普通战斗房（未探明轮廓/进行中）改用怪物头像 `battle` 图标，与隐藏房 `?` 区分；已清战斗仍为对勾；暂停图例扩为 15 项（含天使/恶魔、战斗/已清） | [x] |
+| F6 | **牺牲房靠近提示**：靠近中央祭坛（46px 内）显示 `E 献祭 · -半格生命（档位/4）`、生命不足或“祭坛已枯竭”提示条 | [x] |
+| F7 | 版本/回放/测试：`0.8.1 / ruleset-p6-2 / content-p6-2`；示例回放重录（final `326ac8c9…`）；守卫 140/140、runtime 134/134（unit 107）、prop PASS、smoke PASS、Web 两套构建 `cfa16ee`、Bridge 13/13、E2E 18/18、balance/sweep 重跑 0 错误 | [x] |
 
 ## 未纳入本轮 / 后续候选（如实记录）
 
@@ -79,12 +93,12 @@
 - **敌人网格寻路（流场）**：未在本轮加；保持现有直线追踪 + 滑动 + 脱困兜底。
 - **标签式协同重构**：保留既有 30 组配方并新增 6 组，不重构为标签系统。
 - **新角色 / 真结局 / 每日排行榜**：本轮只新增 3 件锁定道具与解锁提示；角色仍为 4 名，结局仍为 3 种。
-- **未重拍的截图 / 未跑的浏览器附加脚本 / 真人试玩**：P6 已重跑两套 Web 构建、Bridge、Playwright E2E；但 `docs/art/screenshots/` 仍为 P5 时点截图（含 P6 HUD 左侧面板/暂停手册的截图未重拍），`web_smoke`/`web_visual`/`web_char_select`/`web_test_x`/GPU/音频/性能脚本未重跑；`docs/qa/playtest-plan.md` 的真人试玩仍未执行。所有 Bot 样本不代表人类难度或手感。
+- **未重拍的截图 / 未跑的浏览器附加脚本 / 完整真人试玩**：P6.1 已重跑两套 Web 构建、Bridge、Playwright E2E；但 `docs/art/screenshots/` 仍为 P5 时点截图（含 P6 HUD 左侧面板/新图例/暂停手册的截图未重拍），`web_smoke`/`web_visual`/`web_char_select`/`web_test_x`/GPU/音频/性能脚本未重跑；`docs/qa/playtest-plan.md` 的正式真人试玩仍未执行（本次仅收到一轮试玩反馈）。所有 Bot 样本不代表人类难度或手感。
 
 ## 验证口径与限制
 
 - 配置守卫是静态源码/配置/资产检查，不是单元测试。
 - 运行时套件以 `npm run test:runtime` 实际输出为准；属性以 `npm run test:prop` 实际输出为准。
 - 未执行项必须标注“未执行”，不得写成通过。
-- 新规则/内容的数值平衡尚未经真人试玩验证；`ruleset-p6-1` 是根据源码推算 + Bot/属性测试得到的首版，后续应结合真人试玩再调。
-- 快照/摘要/回放格式仍为 `snapshot-v6 / digest-v6 / replay-v6`；示例回放已按新版本字段重录（`ruleset-p6-1 / content-p6-1`）。
+- 新规则/内容的数值平衡尚未经完整真人试玩验证；`ruleset-p6-2` 是在一次试玩反馈后的迭代版（取消连击、可叠加被动、门洞走廊等），数值仍需后续真人反馈再调。
+- 快照/摘要/回放格式仍为 `snapshot-v6 / digest-v6 / replay-v6`；示例回放已按新版本字段重录（`ruleset-p6-2 / content-p6-2`）。

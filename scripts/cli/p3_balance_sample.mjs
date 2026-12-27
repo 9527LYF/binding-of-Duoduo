@@ -65,7 +65,7 @@ fs.writeFileSync(path.join(reportDir, 'balance-sample-summary.json'), JSON.strin
 const lines = [
 	'# 平衡 / 健壮性样本报告（P6 小样本）',
 	'',
-	`> 生成时间：${summary.generatedAt} ｜ 脚本：\`scripts/cli/p3_balance_sample.mjs\` ｜ 规则版本：\`ruleset-p6-1\` ｜ 原始日志：\`qa/reports/p3/balance-sample.jsonl\`（被忽略）`,
+	`> 生成时间：${summary.generatedAt} ｜ 脚本：\`scripts/cli/p3_balance_sample.mjs\` ｜ 规则版本：\`ruleset-p6-2\` ｜ 原始日志：\`qa/reports/p3/balance-sample.jsonl\`（被忽略）`,
 	'> **口径**：GreedyBot 只是确定性规则代理，**不是人类通关率/难度/体验结论**；样本小，仅用于确认 P6 阶段规则（6 层/6 独立 Boss/生成器 v2 房间/80 件池+36 本局池/36 协同/6 套装/新协同与主动/交易概率与魂心来源/敌人逐层成长/商店刷新/挑战/契约/结局/深层模式）在连续对局中不崩溃、不产生非法值。更大矩阵见 `docs/qa/p3-sweep-report.md`。',
 	'',
 	'## 矩阵与环境',
