@@ -12,21 +12,21 @@
 
 俯视角像素地牢射击：`WASD` 移动，方向键或鼠标左键/手柄右摇杆瞄准射击，清光当前房间的敌人后房门解锁，逐层深入；3 章 6 层（深层模式可继续循环到 12 层）、规则化房间图与章节地形、6 个各不相同的 Boss、85 件池道具（17 主动 + 68 被动，每局抽 36 件本局池）、36 组协同、6 个三件套、楼层诅咒、房间词缀与精英词缀、交易/爆破/诅咒/牺牲/宝库房组成每局变化。
 
-- 3 名基础原创角色：**朵朵**（均衡，怒气「泥团震击」）、**蓝豆**（重击/高容器，怒气「蛮牛冲撞」）、**卷卷**（高射速/低基础伤害，怒气「云绒屏障」）；隐藏角色 **糖糖**（小男孩，通关任意结局解锁，怒气「糖潮回响」）。
+- 3 名基础原创角色：**朵朵**（粉猪，均衡，怒气「泥团震击」）、**紫黄**（黑牛，重击/高容器，怒气「蛮牛冲撞」）、**公爵**（海星公爵，高射速/低基础伤害，怒气「星辉壁垒」）；隐藏角色 **阳阴**（戴黑框眼镜的奶龙，通关任意结局解锁，怒气「阴阳吐息」）。内部角色 id 沿用 `duoduo/landou/juanjuan/tangtang` 以保持存档、每日与回放兼容。
 - 3 章 6 层（`1-1`～`3-2`）、6 个独立 Boss：**泥沼巨像**（`boss`，1-1）、**腐沼巨蟾**（`boss4`，1-2）、**霜铃守卫**（`boss2`，2-1）、**霜羽雪鸮**（`boss5`，2-2）、**熔核暴君**（`boss3`，3-1）、**熔心炎兽**（`boss6`，3-2）；P4 为 6 个 Boss 各加入二阶段专属招式层/视觉变化（1-1 Boss 也补齐二阶段）。
 - 19 个敌人定义（13 小怪 + 6 Boss）：第 2/3 章不再是换皮——`bat/orbiter`（环绕射击）、`wraith/phaser`（瞬移）、`golem/slammer`（预警砸地）、`cinder/bomber`（死亡弹幕）、`imp/shielded`（周期护盾）、`magma/charger`（冲锋预警）。
 - 85 件池道具（17 主动）、5 个权重池（+deal_devil/deal_angel 子池）、36 组协同、6 个三件套（黏黏家族/霜星/贪吃鬼/雷暴/魂织/爆破专家，18 个唯一套件）、4 种楼层诅咒、7 种房间词缀、4 种精英词缀；角色专属初始被动/主动不进池；每局从 85 件中按种子抽 36 件本局池。
 - 半心整数生命（红心容器/魂心，1 整心 = 2 半格）：P4 强化魂心差异——魂心先扣、红心掉落/药水不回魂心；魂心优先扣除、红心掉落/药水不回魂心；玻璃心额外 +半格只在红心受损时生效；诅咒/牺牲支付后至少保留 1 半格；魂织套装扩展魂心上限并提供按魂心数量增伤。
 - 3 章地形与房间模板：第 1 章泥沼减速，第 2 章冰面滑行加速，第 3 章熔岩踩踏伤害；普通/精英/诅咒/牺牲/宝库/隐藏/Boss 房均带布局模板，门与中央安全区不被阻断。
 - 商店 3 格（2 道具 + 1 消耗品）与幸运折扣；安全宝藏房、2 波挑战房、Boss 清场后按概率开启天使/恶魔交易房、炸弹破岩与隐藏门爆破、诅咒房半心支付+风险奖励、牺牲房 4 档支付/奖励。
-- 深层模式：通关任意结局解锁，标题 `7` 切换；第 6 层后循环 1-6 层主题/Boss 数据并放大敌人与 Boss 血量/速度/伤害，第 12 层 Boss 胜利结算；局外成长含 3 件锁定道具、糖糖、深层模式与图鉴/解锁条件展示。
+- 深层模式：通关任意结局解锁，标题 `7` 切换；第 6 层后循环 1-6 层主题/Boss 数据并放大敌人与 Boss 血量/速度/伤害，第 12 层 Boss 胜利结算；局外成长含 3 件锁定道具、阳阴、深层模式与图鉴/解锁条件展示。
 
 ### P6 玩法改进要点（0.8.3）
 
 - **道具池 85 件 + 本局 36 件池**：`GameState.run_pool` 按种子（纯整数哈希）抽取 36 件，所有池抽取只在本局池内不放回；每日模式同种子同池。
 - **交易房**：天使/恶魔概率实时显示于 HUD 左侧并计入无伤清房（+4%/房，上限 +32%）、受击（−6%/次，上限 −24%）、跳过交易（+15%/次）、已买恶魔（−18%/次，不再永久清零）；交易类型在 Boss 清场时掷出；天使免费二选一并附带 1 颗魂心；恶魔池独立权重（common 1.5 / rare 5.0 / epic 3.2）。
 - **魂心来源**：Boss 1 颗、精英 35%、非 Boss 清房 8%、天使交易 1 颗、`soulbloom` 每 2 房半格、`soulcage`/`soulprism` 拾取时各注入 1 颗。
-- **难度与角色**：普怪 HP × `(1 + 0.15 × (floor-1))`、第 3 章伤害 +半格、深层额外 HP/速度/伤害成长；朵朵 1.7/0.40/152、卷卷 4 心、蓝豆 dino 5s/×2.0/额外 1 弹；怒气伤害随 `damage` 成长。
+- **难度与角色**：普怪 HP × `(1 + 0.15 × (floor-1))`、第 3 章伤害 +半格、深层额外 HP/速度/伤害成长；朵朵 1.7/0.40/152、公爵 4 心、紫黄 dino 5s/×2.0/额外 1 弹；怒气伤害随 `damage` 成长。
 - **HUD/信息**：画面左侧常驻角色属性 + 天使/恶魔概率；暂停页新增属性面板与机制手册（操作/核心规则/房间/成长）；标题挑战/契约说明、选角初始物展示；商店/基座 tooltip 预览将激活协同与套装进度；图鉴显示相关协同。
 - **经济**：聚宝盆改为每层首次 +6 金币（`mint_charge` 再 +2）；靠近商店老板按 E 花 5 金币刷新未购买商品。
 - **新机制道具**：暴击、命中减速、灼烧 DoT、聚焦/折扇散布、金币动态增伤、低血增伤、炸弹强化、掉落加成、镀金掉币、冻结延长等；8 个新主动（泥扇/疾风糖/泥沼陷阱/圣水/铁皮/招财铃/炸弹果/魂契）。
@@ -43,6 +43,22 @@
 - **角色/敌人/Boss**：8 个角色朝向各 **12 帧**（行走 4 + 攻击 2 + 受击 1 + 待机 2 + 特殊/倒地 3）；角色签名浮游微粒、狂暴/闪现残影、多层护盾气泡；精英金冠；Boss 二阶段暖红染色/光环。
 - **场景与房型**：`RoomLayouts` 布局模板 + 房型地面纹章（Boss/挑战/诅咒/牺牲/天使/恶魔/宝库/商店/隐藏/精英）、章节道具（木箱/骨堆/蘑菇/树根、冰晶/霜罐/雪堆、黑曜石/火盆/焦骨/熔岩块）、墙面挂饰（藤蔓/冰棱/锁链/房型挂旗）、前景遮挡层（顶部垂挂藤蔓/冰棱/锁链）。
 - **画质档位**：设置页 `画质` 高/中/低（`SettingsStore.quality`，持久化到 `user://settings.json`，不进快照/回放）：高=全开（调色+热浪+粒子/光源/粒子上限 460）；中=调色+基础光效+半量粒子（上限 300）；低=纯像素基础（无全屏 shader，粒子上限 150）。
+
+### 美术升级 v2 · 垂直切片（进行中）
+
+> 完整共识、资产规范与阶段 B 待办见 [docs/art/art-upgrade-plan.md](docs/art/art-upgrade-plan.md)；实机截图见 [docs/art/screenshots_v2/](docs/art/screenshots_v2/README.md)；第 1 章场景定稿说明见 [docs/art/scene-v3/](docs/art/scene-v3/README.md)。
+
+- **方向**：精品像素 Roguelike —— 暗色氛围地牢 + 暖光光池 + 伪 2.5D 厚度 + 高饱和角色/弹幕/道具 + 精修 UI；角色保留辨识度与设定，资产全部可重画；只动表现层，不改玩法规则/数值/确定性。
+- **新资产包 `game/assets/art_v2/`**：358 张原生高精度像素图（**1 美术像素 = 1 逻辑像素**，1920×1080 下整数 2× 最近邻），由 `qa/tools/art_v2_gen.py`（Pillow + numpy，确定性）一键重建；`SpriteFactory` 自动合并覆盖包，旧三套资产包只读保留并作为未覆盖键的回退。
+- **第 1 章场景定稿（v3 · 青苔遗迹 / C 变体）**：在 art_v2 切片基础上重做墙地并加现代 2.5D 光影——青灰苔绿大块错缝石板（48–96px，去逐块亮边与棋盘格）+ 青绿厚石砌墙（三层压石/墙面/墙脚线 + 粗凿倒角转角石墩 + 少量缺口/裂纹/苔藓/垂藤）+ 烘焙暖橙壁灯光池与内沿 AO + 引擎内动态火光/柔光/暗角。`game/assets/scene_v3/c/` 含 9 种房间尺寸底图、8 张门洞（开/锁）、4 张覆盖物、1 张标题背景；默认启用，`?scene=a|b|c` 或 `DUODUO_SCENE_VARIANT` 可切换（a/b 仅存对比截图与本地归档）。前两版墙地（原 art_v2 场景）与手绘 HD 参考路线已弃用/撤除。
+- **切片范围（第 1 章泥沼地窖）**：
+  - 环境：48px 逻辑地砖 8 变体、砖墙 6 变体、墙脚压边、转角石柱、地面贴花（水洼/苔藓/裂纹/碎石/骸骨/蘑菇/铁栅）、4 向石拱门洞（开/锁/解锁反馈）、木箱/骨堆/蘑菇/树根道具、4 帧壁灯火把、垂藤前景与蛛网；`world_view.gd` 的 `_room_shell_v2` 整房烘焙（含内沿 AO，按房间缓存）。
+  - 角色：朵朵（粉猪）/ 紫黄（黑牛）/ 公爵（海星公爵）/ 阳阴（黑框眼镜奶龙）× 正/翻转 × **24 帧**（待机 4 含眨眼 / 行走 8 / 射击后坐 3 / 受击 1 / 倒地 4 / 施放 4），78×84 原生像素。
+  - 敌人（1-1 池 7 种 × 12 帧）：泥沼小猪、泡泡鸭、飞羽鸟、荒原狼、慢壳蜗牛、跳跳蛙、疾行蛛。
+  - 拾取物与 UI：金币/炸弹/钥匙/红心/泪弹/敌弹/基座/岩石/泥潭/草丛/宝箱/出口新图；HUD 顶栏底图 + 新图标 + 九宫格石质面板；主菜单像素艺术字 Logo + 预烘焙地牢大厅背景 + 动态火把/火星；选角页新角色展示与属性面板；暂停/设置/档案等页面通过 `_panel_frame`/`_ui_panel_btn` 同步换肤。
+- **命令**：`npm run assets:art-v2`（重建资产，需带 Pillow + numpy 的 Python 3）｜`python qa/tools/scene_v3_gen.py c all_sizes`（重建 v3 场景资产）｜`npm run qa:art-v2`（资产包 QA）｜`npm run qa:art-v2-shots`（1920×1080 实机连拍，需 `CHROME_PATH` 与 `npm run build:web`）。
+- **本机实测（2026-12-29，已合并 P6 0.8.3 基线）**：`test:guards` 140/140 PASS；`qa:art-v2` 13/13 PASS；`test:runtime` 140/140 PASS（unit 113 / scene 12 / prop 5 / boss 7 / perf 3）；`--smoke` PASS；`build:web` 成功（9 个产物，48,362,110 字节）；1920×1080 实机截图 0 控制台错误。
+- **阶段 B 待办**：第 2/3 章主题与房型陈设、其余 6 种敌人与 6 个 Boss（含二阶段）、85 件道具图标精修（P6 新增 37 件暂用旧包图标）、图鉴/暂停/设置等页面深度重做、三档画质效果层分级验收与全量文档/截图收尾。
 
 ### 探索式小地图（P5-M6）
 
@@ -235,7 +251,7 @@ npm run ci:full
 binding-of-Duoduo/
 ├─ game/                          Godot 4.7.2 工程（project.godot 含 Input Map / export_presets.cfg 含 Web + WebQA）
 │  ├─ autoload/                   Config / Rng / Controls / EventBus / GameState / SpriteFactory / AudioDirector / QaBridge
-│  ├─ data/                       角色（4，含隐藏糖糖）、85 件道具、5 池（item_pools）、6 套装（sets）、消耗品、敌人、Boss 招式表（bosses）、诅咒、36 组协同、房间词缀（7）、精英词缀、房间规则（room_rules）、楼层表（floors）、房间类型表（rooms）、契约（contracts）、挑战（challenges）、交易（deals）
+│  ├─ data/                       角色（4，含隐藏阳阴）、85 件道具、5 池（item_pools）、6 套装（sets）、消耗品、敌人、Boss 招式表（bosses）、诅咒、36 组协同、房间词缀（7）、精英词缀、房间规则（room_rules）、楼层表（floors）、房间类型表（rooms）、契约（contracts）、挑战（challenges）、交易（deals）
 │  ├─ systems/                    战斗、道具效果、构筑解析（build_resolver）、经济/半心（economy）、商店/交易（shop_system）、地牢生成器 v2、房间布局模板（room_layouts）、小地图表现层（minimap_view）、深潜协议、modifiers、endings、seed_codec、daily、meta_store、settings_store、digest（快照/摘要 v6）、replay（v6）、failure_bundle、位图字体
 │  ├─ scenes/                     主场景、世界绘制、HUD、实体（player/enemy/pickups/projectiles）与特效
 │  ├─ cli/                        cli_main.tscn（轻量无头场景）、cli_runner.gd、run_session.gd、bots.gd
@@ -302,7 +318,7 @@ binding-of-Duoduo/
 ## 字体、素材与 AI 声明
 
 - **字体**：中文使用 TakWolf 的 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font) `12px proportional zh_Hans`（release `2026.11.10`），许可为 **SIL OFL 1.1**。字体文件与原始许可文本随包放在 `game/assets/font/`（`fusion-pixel-12px-proportional-zh_hans.ttf`、`FusionPixel-OFL.txt`、`FusionPixel-LICENSES/` 下的第三方 OFL/Galmuri 许可、`NOTICE.md`）。旧的中文黑体 `SimHei.ttf` 已移除。ASCII 使用仓库内 5x7 位图字模 `bitmap5x7.json`。
-- **像素素材**：`game/assets/sprites/`、`assets/sprites_hd/` 与 `assets/sprites_2x/` 下各 **343 张** PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修/EPX 2× 提升（含 85 个池道具图标与契约商人 NPC、Boss 扩展 boss4/5/6 各 6 帧、糖糖 12 帧、P4 新增 12 个道具图标；P5 为 8 个角色朝向新增待机/攻击蓄力/受击/倒地 6 帧，共 12 帧，并以 2× 资产与 2× 缓存支持 1920×1080 渲染）；敌人/Boss 27 组中的 19 组保持 6 帧（行走 0..3 / 攻击 4 / 受击 5）。P0 用新的原创角色设计重绘三角色 HD 帧与对应基线图；P3-L 新增糖糖；P4 新增 12 个程序化道具图标（回声铃/溅射水珠/弹珠/大泪滴/魂花/魂棱镜/魂笼/辣椒酱/招财金币/苔藓/凝霜领域/贪心偶像）。
+- **像素素材**：`game/assets/sprites/`、`assets/sprites_hd/` 与 `assets/sprites_2x/` 下各 **343 张** PNG 全部由 `qa/tools/` 的脚本逐像素程序化绘制/精修/EPX 2× 提升（含 85 个池道具图标与契约商人 NPC、Boss 扩展 boss4/5/6 各 6 帧、阳阴 12 帧、P4 新增 12 个道具图标；P5 为 8 个角色朝向新增待机/攻击蓄力/受击/倒地 6 帧，共 12 帧，并以 2× 资产与 2× 缓存支持 1920×1080 渲染）；敌人/Boss 27 组中的 19 组保持 6 帧（行走 0..3 / 攻击 4 / 受击 5）。P0 用新的原创角色设计重绘三角色 HD 帧与对应基线图；P3-L 新增第 4 角色（现形象为阳阴）；P4 新增 12 个程序化道具图标（回声铃/溅射水珠/弹珠/大泪滴/魂花/魂棱镜/魂笼/辣椒酱/招财金币/苔藓/凝霜领域/贪心偶像）。实机角色美术现由 `assets/art_v2/` 原生 24 帧版本提供（朵朵/紫黄/公爵/阳阴）。
 - **音频**：仓库不含任何外部音频文件，音效/BGM 由 `game/autoload/audio_director.gd` 运行时合成。
 - **AI 使用**：代码、像素绘制算法、工具脚本与文档在 AI 编程助手辅助下生成/改写，由用户给出需求、视觉取舍与验收结论；未使用文生图/图生视频模型。详见 [`docs/ai-usage.md`](docs/ai-usage.md) 与 [`docs/asset-sources.md`](docs/asset-sources.md)。
 - **授权说明**：仓库目前未附整体开源许可证（`package.json` 标为 `UNLICENSED`），代码与原创美术的授权方式待作者确认；字体按 OFL 1.1 随附许可。公开前请自行完成名称查重与商标/著作权风险评估。
@@ -350,7 +366,7 @@ binding-of-Duoduo/
 - [docs/adr/0006-health-economy-and-deals.md](docs/adr/0006-health-economy-and-deals.md) — P3-C 天使/恶魔、炸弹破岩/隐藏门、诅咒/牺牲
 - [docs/adr/0007-modifiers-meta-progression.md](docs/adr/0007-modifiers-meta-progression.md) — P3-D 修正器/契约/挑战/结局/种子码/每日/档案/批量仿真
 - [docs/adr/0008-p3-b-items-synergies-sets.md](docs/adr/0008-p3-b-items-synergies-sets.md) — P3-B 36 道具/24 协同/3 套装
-- [docs/adr/0009-p3-l-expansion.md](docs/adr/0009-p3-l-expansion.md) — P3-L 糖糖/宝库/雷暴/凶暴
+- [docs/adr/0009-p3-l-expansion.md](docs/adr/0009-p3-l-expansion.md) — P3-L 第 4 角色（现阳阴）/宝库/雷暴/凶暴
 - [docs/adr/0010-p3-quality-gaps.md](docs/adr/0010-p3-quality-gaps.md) — E2E-09～13/独立断言/诅咒支付/霜爆修复
 - [qa/replay/replay-v5.schema.json](qa/replay/replay-v5.schema.json) — 回放 JSON Schema；示例 [example-replay-v5.json](qa/replay/example-replay-v5.json)（`ruleset-p3-6`）
 

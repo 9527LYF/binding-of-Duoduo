@@ -22,6 +22,7 @@ var _rage_full_at := -99.0
 var _title_bg: ImageTexture
 var _title_glow: ImageTexture
 var _title_vignette: ImageTexture
+var _title_bg_v3: Texture2D = null
 
 func _radial_tex(n: int, inner: Color, outer: Color) -> ImageTexture:
 	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
@@ -177,6 +178,24 @@ func _icon(key: String, x: float, y: float, w: float, h: float,
 	if tex != null:
 		draw_texture_rect(tex, Rect2(x, y, w, h), false, color)
 
+## 九宫格贴图绘制（对称边距 m，逻辑像素）：四角 1:1，边/中拉伸。
+func _draw_nine(tex: Texture2D, rect: Rect2, m: float, mod: Color = Color.WHITE) -> void:
+	if tex == null:
+		return
+	var tw := float(tex.get_width())
+	var th := float(tex.get_height())
+	var mm := minf(m, minf(rect.size.x, rect.size.y) * 0.5)
+	var sx := [0.0, m, tw - m, tw]
+	var sy := [0.0, m, th - m, th]
+	var dx := [rect.position.x, rect.position.x + mm, rect.end.x - mm, rect.end.x]
+	var dy := [rect.position.y, rect.position.y + mm, rect.end.y - mm, rect.end.y]
+	for iy in range(3):
+		for ix in range(3):
+			var src := Rect2(float(sx[ix]), float(sy[iy]), float(sx[ix + 1]) - float(sx[ix]), float(sy[iy + 1]) - float(sy[iy]))
+			var dst := Rect2(float(dx[ix]), float(dy[iy]), float(dx[ix + 1]) - float(dx[ix]), float(dy[iy + 1]) - float(dy[iy]))
+			if src.size.x > 0.0 and src.size.y > 0.0 and dst.size.x > 0.0 and dst.size.y > 0.0:
+				draw_texture_rect_region(tex, dst, src, mod)
+
 func _draw() -> void:
 	match GameState.state:
 		GameState.ST_TITLE:
@@ -249,19 +268,23 @@ func _draw_hud() -> void:
 	_last_items = items_now
 	var hurt_pulse := clampf(1.0 - (now - _hurt_at) / 0.35, 0.0, 1.0)
 	var coin_pulse := clampf(1.0 - (now - _coin_at) / 0.30, 0.0, 1.0)
-	# HUD 石质底 + 铜边外框（纯表现）
-	draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.HUD_H), Config.HUD_BG)
-	draw_rect(Rect2(0, 0, Config.CANVAS_W, 18), Color(0.10, 0.10, 0.145, 0.50))
-	draw_rect(Rect2(0, 18, Config.CANVAS_W, 22), Color(0.065, 0.065, 0.10, 0.50))
-	draw_rect(Rect2(0, 40, Config.CANVAS_W, 22), Color(0.046, 0.046, 0.072, 0.70))
-	draw_rect(Rect2(0, 0, Config.CANVAS_W, 2), Color(0.20, 0.18, 0.24, 0.85))
-	draw_rect(Rect2(0, 62, Config.CANVAS_W, 2), Color(0.028, 0.025, 0.040, 1.0))
-	draw_rect(Rect2(0, 62, Config.CANVAS_W, 1), Color(0.62, 0.47, 0.30, 0.62))
-	for sx in [4.0, Config.CANVAS_W - 8.0]:
-		draw_rect(Rect2(sx, 5, 4, 4), Color(0.62, 0.47, 0.30, 0.55))
-		draw_rect(Rect2(sx + 1, 6, 2, 2), Color(0.18, 0.13, 0.10, 0.9))
-	for sx in [386.0, 512.0, 864.0]:
-		draw_line(Vector2(sx, 6), Vector2(sx, 58), Color(1, 1, 1, 0.055), 1.0)
+	# HUD 底栏（纯表现）：art_v2 使用预烘焙暗石质顶栏；旧包回落矩形拼接。
+	var _v2_hud := SpriteFactory.has_v2("ui_hud_bar")
+	if _v2_hud:
+		draw_texture_rect(SpriteFactory.tex("ui_hud_bar"), Rect2(0, 0, Config.CANVAS_W, Config.HUD_H), false)
+	else:
+		draw_rect(Rect2(0, 0, Config.CANVAS_W, Config.HUD_H), Config.HUD_BG)
+		draw_rect(Rect2(0, 0, Config.CANVAS_W, 18), Color(0.10, 0.10, 0.145, 0.50))
+		draw_rect(Rect2(0, 18, Config.CANVAS_W, 22), Color(0.065, 0.065, 0.10, 0.50))
+		draw_rect(Rect2(0, 40, Config.CANVAS_W, 22), Color(0.046, 0.046, 0.072, 0.70))
+		draw_rect(Rect2(0, 0, Config.CANVAS_W, 2), Color(0.20, 0.18, 0.24, 0.85))
+		draw_rect(Rect2(0, 62, Config.CANVAS_W, 2), Color(0.028, 0.025, 0.040, 1.0))
+		draw_rect(Rect2(0, 62, Config.CANVAS_W, 1), Color(0.62, 0.47, 0.30, 0.62))
+		for sx in [4.0, Config.CANVAS_W - 8.0]:
+			draw_rect(Rect2(sx, 5, 4, 4), Color(0.62, 0.47, 0.30, 0.55))
+			draw_rect(Rect2(sx + 1, 6, 2, 2), Color(0.18, 0.13, 0.10, 0.9))
+		for sx in [386.0, 512.0, 864.0]:
+			draw_line(Vector2(sx, 6), Vector2(sx, 58), Color(1, 1, 1, 0.055), 1.0)
 	# 心（半心整数模型）：红心容器按整心槽位绘制，支持半心；魂心独立蓝心槽位，按总槽数自适应缩放。
 	var cap_half := int(p["redContainers"])
 	var red_half := int(p["redHp"])
@@ -274,9 +297,12 @@ func _draw_hud() -> void:
 	var hw := roundf(13.0 * 2.3) * hscale
 	var hh := roundf(12.0 * 2.3) * hscale
 	var heart_panel := Rect2(4, 4, minf(8.0 + float(total_slots) * slot_w, 372.0), 33.0)
-	draw_rect(heart_panel, Color(0.035, 0.035, 0.06, 0.80))
-	draw_rect(heart_panel, Color(0.62, 0.47, 0.30, 0.38), false, 1.0)
-	draw_rect(Rect2(5, 5, heart_panel.size.x - 2.0, 1.0), Color(1, 1, 1, 0.06))
+	if _v2_hud:
+		_draw_nine(SpriteFactory.tex("ui_chip"), heart_panel, 10.0, Color(1, 1, 1, 0.92))
+	else:
+		draw_rect(heart_panel, Color(0.035, 0.035, 0.06, 0.80))
+		draw_rect(heart_panel, Color(0.62, 0.47, 0.30, 0.38), false, 1.0)
+		draw_rect(Rect2(5, 5, heart_panel.size.x - 2.0, 1.0), Color(1, 1, 1, 0.06))
 	if hurt_pulse > 0.0:
 		draw_rect(heart_panel, Color(1.0, 0.22, 0.28, 0.22 * hurt_pulse))
 	var hs := 1.0 + hurt_pulse * 0.16
@@ -314,16 +340,22 @@ func _draw_hud() -> void:
 	# 资源：金币 / 炸弹 / 钥匙各一块铜边小底板
 	for chip in [[8.0, 52.0], [70.0, 56.0], [128.0, 58.0]]:
 		var cr := Rect2(float(chip[0]), 37.0, float(chip[1]), 25.0)
-		draw_rect(cr, Color(0.035, 0.035, 0.06, 0.80))
-		draw_rect(cr, Color(0.62, 0.47, 0.30, 0.30), false, 1.0)
+		if _v2_hud:
+			_draw_nine(SpriteFactory.tex("ui_chip"), cr, 8.0, Color(1, 1, 1, 0.92))
+		else:
+			draw_rect(cr, Color(0.035, 0.035, 0.06, 0.80))
+			draw_rect(cr, Color(0.62, 0.47, 0.30, 0.30), false, 1.0)
 	var cs := 1.0 + coin_pulse * 0.16
-	_icon("coin", 24.0 - 12.0 * cs, 50.0 - 12.0 * cs, 24.0 * cs, 24.0 * cs)
+	var ic_coin := "ui_coin" if _v2_hud else "coin"
+	var ic_bomb := "ui_bomb" if _v2_hud else "bombPickup"
+	var ic_key := "ui_key" if _v2_hud else "key"
+	_icon(ic_coin, 24.0 - 12.0 * cs, 50.0 - 12.0 * cs, 24.0 * cs, 24.0 * cs)
 	_txt(str(p["coins"]), 38, 44, 1.5, Color(1, 0.84, 0.42))
-	_icon("bombPickup", 76, 38, 24, 24)
+	_icon(ic_bomb, 76, 38, 24, 24)
 	_txt(str(p["bombs"]), 102, 44, 1.5, Color(1, 1, 1))
-	_icon("key", 136, 38, 24, 24)
+	_icon(ic_key, 136, 38, 24, 24)
 	_txt(str(p["keys"]), 162, 44, 1.5, Color(1, 1, 1))
-	_txt("B炸弹 E交互", 196, 43, 1.25, Color(0.416, 0.416, 0.510))
+	_txt("B炸弹 E交互", 196, 43, 1.25, Color(0.56, 0.54, 0.68) if _v2_hud else Color(0.416, 0.416, 0.510))
 	# 统计：2 列 × 3 行（行高 19px，互不重叠）；限时挑战第一行显示剩余时间。
 	var _tick_limit := Modifiers.int_param("tickLimit", 0)
 	var _time_text := "时间 %dS" % int(GameState.runTimer)
@@ -549,15 +581,20 @@ func _draw_banners() -> void:
 func _draw_rage_bar() -> void:
 	var frac := clampf(GameState.rage / Config.RAGE_MAX, 0.0, 1.0)
 	# 铜边外框 + 内槽 + 刻度 + 顶部高光
-	draw_rect(Rect2(266, 40, 128, 22), Color(0.035, 0.033, 0.055, 0.86))
-	draw_rect(Rect2(266, 40, 128, 22), Color(0.62, 0.47, 0.30, 0.48), false, 1.0)
+	if SpriteFactory.has_v2("ui_chip"):
+		_draw_nine(SpriteFactory.tex("ui_chip"), Rect2(264, 38, 132, 25), 8.0, Color(1, 1, 1, 0.95))
+	else:
+		draw_rect(Rect2(266, 40, 128, 22), Color(0.035, 0.033, 0.055, 0.86))
+		draw_rect(Rect2(266, 40, 128, 22), Color(0.62, 0.47, 0.30, 0.48), false, 1.0)
 	draw_rect(Rect2(270, 44, 120, 16), Color(0.095, 0.09, 0.135))
 	var col := Color(1.0, 0.55, 0.25) if frac < 1.0 else Color(1.0, 0.83, 0.30)
 	if frac >= 1.0 and int(floor(GameState.time * 6.0)) % 2 == 0:
 		col = Color.WHITE
 	if frac > 0.0:
 		draw_rect(Rect2(270, 44, 120.0 * frac, 16.0), col)
-		draw_rect(Rect2(270, 44, 120.0 * frac, 4.0), Color(1, 1, 1, 0.22))
+		draw_rect(Rect2(270, 44, 120.0 * frac, 4.0), Color(1, 1, 1, 0.28))
+		draw_rect(Rect2(270, 56, 120.0 * frac, 4.0), Color(0.35, 0.10, 0.16, 0.32))
+		draw_rect(Rect2(272, 46, 116.0 * frac, 2.0), Color(1, 0.86, 0.6, 0.35))
 	for k in range(1, 4):
 		var tx := 270.0 + float(k) * 30.0
 		draw_line(Vector2(tx, 45.0), Vector2(tx, 59.0), Color(0, 0, 0, 0.30), 1.0)
@@ -643,9 +680,13 @@ func _draw_active_slot() -> void:
 	var active: Dictionary = p.get("active", {})
 	var x0 := 584.0
 	# 主动槽：左侧 42×42，右侧文字区 636..796（不与小地图/统计重叠）
-	draw_rect(Rect2(x0, 4, 42, 42), Color(0.035, 0.035, 0.06, 0.80))
+	if SpriteFactory.has_v2("ui_chip"):
+		_draw_nine(SpriteFactory.tex("ui_chip"), Rect2(x0 - 2, 3, 46, 46), 12.0, Color(1, 1, 1, 0.95))
+	else:
+		draw_rect(Rect2(x0, 4, 42, 42), Color(0.035, 0.035, 0.06, 0.80))
 	if active.is_empty():
-		draw_rect(Rect2(x0, 4, 42, 42), Color(0.62, 0.47, 0.30, 0.30), false, 1.0)
+		if not SpriteFactory.has_v2("ui_chip"):
+			draw_rect(Rect2(x0, 4, 42, 42), Color(0.62, 0.47, 0.30, 0.30), false, 1.0)
 		_txt("无", x0 + 21.0, 14, 1.2, Color(0.5, 0.5, 0.6), true)
 		_txt("空", x0 + 21.0, 30, 1.1, Color(0.45, 0.45, 0.55), true)
 		_txt("无主动", 636, 4, 1.05, Color(0.62, 0.62, 0.72))
@@ -654,7 +695,11 @@ func _draw_active_slot() -> void:
 		var charge := clampf(float(p.get("activeCharge", 0.0)), 0.0, 1.0)
 		var ready := charge >= 1.0
 		var frame_pulse := 0.5 + 0.5 * sin(GameState.time * 6.0) if ready else 0.0
-		draw_rect(Rect2(x0, 4, 42, 42), Color(0.62, 0.47, 0.30, 0.35 + 0.40 * frame_pulse), false, 1.0)
+		if SpriteFactory.has_v2("ui_btn_hover"):
+			if ready:
+				_draw_nine(SpriteFactory.tex("ui_btn_hover"), Rect2(x0 - 2, 3, 46, 46), 12.0, Color(1, 1, 1, 0.55 + 0.45 * frame_pulse))
+		else:
+			draw_rect(Rect2(x0, 4, 42, 42), Color(0.62, 0.47, 0.30, 0.35 + 0.40 * frame_pulse), false, 1.0)
 		_icon("itemIcons_" + String(def["id"]), x0 + 6, 8, 30, 30)
 		draw_rect(Rect2(x0 + 6, 41, 30, 3), Color(0.10, 0.10, 0.15))
 		draw_rect(Rect2(x0 + 6, 41, 30.0 * charge, 3),
@@ -686,15 +731,18 @@ func _draw_minimap() -> void:
 	if cells.is_empty():
 		return
 	var pr := MinimapView.panel_rect()
-	# 镜头外扩的小地图底板：半透明暗底 + 铜边 + 四角铜饰
-	draw_rect(pr, Color(0.024, 0.024, 0.042, 0.82))
-	draw_rect(Rect2(pr.position.x + 2, pr.position.y + 2, pr.size.x - 4, pr.size.y - 4),
-		Color(0.62, 0.47, 0.30, 0.20), false, 1.0)
-	draw_rect(pr, Color(0.68, 0.52, 0.33, 0.62), false, 1.0)
-	for cx in [pr.position.x, pr.end.x - 6.0]:
-		for cy in [pr.position.y, pr.end.y - 6.0]:
-			draw_rect(Rect2(cx, cy, 6, 2), Color(1.0, 0.84, 0.56, 0.85))
-			draw_rect(Rect2(cx, cy, 2, 6), Color(1.0, 0.84, 0.56, 0.85))
+	# art_v2：九宫格石质面板；旧包回落矩形拼接底板
+	if SpriteFactory.has_v2("ui_panel"):
+		_draw_nine(SpriteFactory.tex("ui_panel"), pr, 16.0, Color(1, 1, 1, 0.98))
+	else:
+		draw_rect(pr, Color(0.024, 0.024, 0.042, 0.82))
+		draw_rect(Rect2(pr.position.x + 2, pr.position.y + 2, pr.size.x - 4, pr.size.y - 4),
+			Color(0.62, 0.47, 0.30, 0.20), false, 1.0)
+		draw_rect(pr, Color(0.68, 0.52, 0.33, 0.62), false, 1.0)
+		for cx in [pr.position.x, pr.end.x - 6.0]:
+			for cy in [pr.position.y, pr.end.y - 6.0]:
+				draw_rect(Rect2(cx, cy, 6, 2), Color(1.0, 0.84, 0.56, 0.85))
+				draw_rect(Rect2(cx, cy, 2, 6), Color(1.0, 0.84, 0.56, 0.85))
 	# 标题：楼层 + 已探索房间数
 	_txt("%s 地图" % Floors.code_for(GameState.floor), pr.position.x + 9,
 		pr.position.y + 5, 0.95, Color(0.94, 0.82, 0.60))
@@ -922,6 +970,11 @@ func _draw_room_toast() -> void:
 
 ## 统一结算/菜单面板框：深底 + 外框 + 内描边 + 四角铜饰。
 func _panel_frame(rect: Rect2, border: Color, fill: Color) -> void:
+	if SpriteFactory.has_v2("ui_panel"):
+		_draw_nine(SpriteFactory.tex("ui_panel"), rect, 16.0)
+		draw_rect(Rect2(rect.position.x + 9, rect.position.y + 9, rect.size.x - 18, rect.size.y - 18),
+			Color(border.r, border.g, border.b, 0.20), false, 1.0)
+		return
 	draw_rect(rect, fill)
 	draw_rect(rect, border, false, 2.0)
 	draw_rect(Rect2(rect.position.x + 5, rect.position.y + 5,
@@ -1212,6 +1265,9 @@ func _draw_win() -> void:
 func _draw_title_backdrop() -> void:
 	if _title_bg == null:
 		_build_title_assets()
+	if SpriteFactory.has_v2("ui_title_bg"):
+		_draw_title_backdrop_v2()
+		return
 	if _title_bg != null:
 		draw_texture_rect(_title_bg, Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H),
 			false, Color(0.58, 0.56, 0.66))
@@ -1234,29 +1290,84 @@ func _draw_title_backdrop() -> void:
 	if _title_vignette != null:
 		draw_texture_rect(_title_vignette, Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), false)
 
+## art_v2 标题背景：预烘焙地窖大厅 + 动态壁炉火把 + 上升火星 + 暗角。
+func _draw_title_backdrop_v2() -> void:
+	# 场景 v3 定稿（青苔遗迹）标题背景：与对局场景同配色；缺失时回落旧标题背景。
+	var v3p := "res://assets/scene_v3/c/title_bg.png"
+	if _title_bg_v3 == null and ResourceLoader.exists(v3p):
+		var r3 := load(v3p)
+		if r3 is Texture2D:
+			_title_bg_v3 = r3
+	var bg: Texture2D = _title_bg_v3 if _title_bg_v3 != null else SpriteFactory.tex("ui_title_bg")
+	if bg != null:
+		draw_texture_rect(bg, Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), false)
+	var tm := GameState.time
+	# 两侧壁灯（新火把帧 + 暖光呼吸）
+	for i in range(2):
+		var tx := 104.0 if i == 0 else 856.0
+		var top_y := 52.0
+		var f := int(floor(tm * 9.0 + float(i) * 1.9)) & 3
+		var tex := SpriteFactory.tex("torch_%d" % f)
+		if _title_glow != null:
+			var fl := 1.0 + 0.07 * sin(tm * 9.0 + float(i) * 2.1) + 0.03 * sin(tm * 17.0 + float(i))
+			var gr := 118.0 * fl
+			draw_texture_rect(_title_glow, Rect2(tx - gr, top_y + 28.0 - gr, gr * 2.0, gr * 2.0),
+				false, Color(1.0, 0.56, 0.24, 0.30))
+		if tex != null:
+			draw_texture_rect(tex, Rect2(tx - 36.0, top_y, 72.0, 108.0), false)
+	# 飘浮火星
+	for i in range(26):
+		var seed := float(i)
+		var dx := fposmod(seed * 137.0 + sin(tm * 0.5 + seed) * 24.0, 960.0)
+		var dy := 170.0 + fposmod(seed * 83.0 - tm * (9.0 + float(i % 3) * 4.0), 330.0)
+		var da := 0.16 + 0.24 * (0.5 + 0.5 * sin(tm * 1.9 + seed * 1.3))
+		draw_rect(Rect2(roundf(dx), roundf(dy), 2.0, 2.0), Color(1.0, 0.72, 0.36, da))
+	if _title_vignette != null:
+		draw_texture_rect(_title_vignette, Rect2(0, 0, Config.CANVAS_W, Config.CANVAS_H), false, Color(1, 1, 1, 0.85))
+
 func _draw_title() -> void:
 	_draw_title_backdrop()
-	_outline("朵朵的结合", 480, 34, 6.2, Color(1, 0.62, 0.70), true)
-	_txt("主菜单", 480, 108, 2.0, Color(0.85, 0.85, 0.92), true)
-	draw_rect(Rect2(396, 128, 168, 2), Color(1.0, 0.62, 0.70, 0.50))
-	draw_rect(Rect2(388, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
-	draw_rect(Rect2(566, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
-	# Main menu panel: no character selection here; selection is the next screen.
-	draw_rect(Rect2(300, 136, 360, 270), Color(0.045, 0.04, 0.075, 0.94))
-	draw_rect(Rect2(300, 136, 360, 270), Color(0.80, 0.60, 0.36, 0.78), false, 2.0)
-	draw_rect(Rect2(305, 141, 350, 260), Color(0.80, 0.60, 0.36, 0.26), false, 1.0)
-	for cx in [300.0, 660.0]:
-		for cy in [136.0, 406.0]:
-			draw_rect(Rect2(cx, cy - 2, 10, 2), Color(1.0, 0.82, 0.52, 0.85))
-			draw_rect(Rect2(cx, cy - 2, 2, 10), Color(1.0, 0.82, 0.52, 0.85))
+	var _v2_logo := SpriteFactory.has_v2("logo_title")
+	if _v2_logo:
+		var logo := SpriteFactory.tex("logo_title")
+		# 标题呼吸微光（纯表现）
+		var glow_pulse := 0.86 + 0.14 * sin(GameState.time * 1.6)
+		if _title_glow != null:
+			draw_texture_rect(_title_glow, Rect2(480.0 - 260.0, 8.0 - 20.0, 520.0, 150.0),
+				false, Color(1.0, 0.62, 0.72, 0.10 * glow_pulse))
+		draw_texture_rect(logo, Rect2(210, 2, 540, 132), false)
+		_draw_nine(SpriteFactory.tex("ui_panel"), Rect2(300, 134, 360, 274), 16.0)
+	else:
+		_outline("朵朵的结合", 480, 34, 6.2, Color(1, 0.62, 0.70), true)
+		_txt("主菜单", 480, 108, 2.0, Color(0.85, 0.85, 0.92), true)
+		draw_rect(Rect2(396, 128, 168, 2), Color(1.0, 0.62, 0.70, 0.50))
+		draw_rect(Rect2(388, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
+		draw_rect(Rect2(566, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
+		# Main menu panel: no character selection here; selection is the next screen.
+		draw_rect(Rect2(300, 136, 360, 270), Color(0.045, 0.04, 0.075, 0.94))
+		draw_rect(Rect2(300, 136, 360, 270), Color(0.80, 0.60, 0.36, 0.78), false, 2.0)
+		draw_rect(Rect2(305, 141, 350, 260), Color(0.80, 0.60, 0.36, 0.26), false, 1.0)
+		for cx in [300.0, 660.0]:
+			for cy in [136.0, 406.0]:
+				draw_rect(Rect2(cx, cy - 2, 10, 2), Color(1.0, 0.82, 0.52, 0.85))
+				draw_rect(Rect2(cx, cy - 2, 2, 10), Color(1.0, 0.82, 0.52, 0.85))
 	_txt("主菜单", 480, 148, 1.7, Color(1, 0.84, 0.42), true)
 	var start_rect := UiLayout.TITLE_START
 	var start_hover := GameState.titleHover == 7
-	draw_rect(start_rect, Color(0.38, 0.20, 0.30, 0.95) if start_hover else Color(0.30, 0.16, 0.24, 0.92))
-	draw_rect(start_rect, Color(1.0, 0.92, 0.62, 1.0) if start_hover else Color(1.0, 0.82, 0.52, 0.90), false, 2.0 if start_hover else 2.0)
-	if start_hover:
-		draw_rect(Rect2(start_rect.position.x + 4, start_rect.position.y + 4, start_rect.size.x - 8, 2), Color(1, 1, 1, 0.22))
-	_txt("开始游戏", 480, 188, 2.3, Color(1.0, 1.0, 0.9) if start_hover else Color(1.0, 0.94, 0.80), true)
+	if _v2_logo:
+		var _bpulse := 0.5 + 0.5 * sin(GameState.time * 3.0)
+		if _title_glow != null:
+			# 主按钮常亮暖光，悬停时更亮（纯表现）
+			draw_texture_rect(_title_glow, Rect2(480.0 - 170.0, 166.0, 340.0, 140.0),
+				false, Color(1.0, 0.70, 0.40, (0.20 if start_hover else 0.11) + 0.05 * _bpulse))
+		_draw_nine(SpriteFactory.tex("ui_btn_active"), start_rect, 12.0, Color(1.0, 1.0, 1.0, 1.0 if start_hover else 0.94))
+		_txt("开始游戏", 480, 189, 2.2, Color(1.0, 1.0, 0.94) if start_hover else Color(1.0, 0.95, 0.84), true)
+	else:
+		draw_rect(start_rect, Color(0.38, 0.20, 0.30, 0.95) if start_hover else Color(0.30, 0.16, 0.24, 0.92))
+		draw_rect(start_rect, Color(1.0, 0.92, 0.62, 1.0) if start_hover else Color(1.0, 0.82, 0.52, 0.90), false, 2.0 if start_hover else 2.0)
+		if start_hover:
+			draw_rect(Rect2(start_rect.position.x + 4, start_rect.position.y + 4, start_rect.size.x - 8, 2), Color(1, 1, 1, 0.22))
+		_txt("开始游戏", 480, 188, 2.3, Color(1.0, 1.0, 0.9) if start_hover else Color(1.0, 0.94, 0.80), true)
 	var _tprof: Dictionary = MetaStore.load_profile()
 	var _deep_unlocked := int(_tprof.get("wins", 0)) >= 1
 	var _deep_label := "7 深层（通关解锁）"
@@ -1267,9 +1378,15 @@ func _draw_title() -> void:
 		var mr := UiLayout.title_menu_rect(i)
 		var mhover := GameState.titleHover == i
 		if mhover:
-			draw_rect(mr, Color(0.24, 0.19, 0.32, 0.92))
-			draw_rect(mr, Color(1.0, 0.84, 0.52, 0.75), false, 1.0)
-			draw_rect(Rect2(mr.position.x + 2, mr.position.y + 4, 3, mr.size.y - 8), Color(1.0, 0.84, 0.52, 0.9))
+			if _v2_logo:
+				_draw_nine(SpriteFactory.tex("ui_btn_hover"), mr, 8.0)
+				var dx := mr.position.x + 12.0
+				var dy := mr.position.y + 10.0
+				draw_colored_polygon(PackedVector2Array([Vector2(dx, dy - 4.0), Vector2(dx + 4.0, dy), Vector2(dx, dy + 4.0), Vector2(dx - 4.0, dy)]), Color(1.0, 0.9, 0.6, 0.95))
+			else:
+				draw_rect(mr, Color(0.24, 0.19, 0.32, 0.92))
+				draw_rect(mr, Color(1.0, 0.84, 0.52, 0.75), false, 1.0)
+				draw_rect(Rect2(mr.position.x + 2, mr.position.y + 4, 3, mr.size.y - 8), Color(1.0, 0.84, 0.52, 0.9))
 		var mcol := Color(1.0, 0.92, 0.62) if mhover else (Color(1.0, 0.84, 0.42) if (i == 6 and GameState.titleDeep) else Color(0.85, 0.85, 0.92))
 		_txt(items[i], 480, 238 + i * 21, 1.2, mcol, true)
 	_txt("开始游戏后选择角色（每日/挑战固定角色）", 480, 384, 0.9, Color(0.66, 0.66, 0.76), true)
@@ -1328,18 +1445,30 @@ func _draw_title() -> void:
 
 func _draw_select() -> void:
 	_draw_title_backdrop()
-	_outline("选择你的角色", 480, 30, 5.2, Color(1, 0.62, 0.70), true)
-	_txt("选择后按回车开始冒险", 480, 104, 1.8, Color(0.85, 0.85, 0.92), true)
+	var _v2_ui := SpriteFactory.has_v2("ui_panel")
 	var _forced := ""
 	if not GameState.titleDaily.is_empty():
 		_forced = "每日模式固定角色"
 	elif not GameState.titleChallenge.is_empty():
 		_forced = "挑战模式固定角色"
-	if not _forced.is_empty():
-		_txt(_forced + " · 自动选择", 480, 148, 1.25, Color(1.0, 0.84, 0.42), true)
-	draw_rect(Rect2(396, 128, 168, 2), Color(1.0, 0.62, 0.70, 0.50))
-	draw_rect(Rect2(388, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
-	draw_rect(Rect2(566, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
+	if _v2_ui:
+		if _title_glow != null:
+			draw_texture_rect(_title_glow, Rect2(480.0 - 210.0, 4.0, 420.0, 100.0), false, Color(1.0, 0.62, 0.72, 0.12))
+		_outline("选择你的角色", 480, 22, 4.8, Color(1.0, 0.86, 0.60), true)
+		draw_rect(Rect2(396, 70, 168, 2), Color(1.0, 0.78, 0.52, 0.55))
+		draw_rect(Rect2(388, 68, 6, 6), Color(1.0, 0.84, 0.56, 0.9))
+		draw_rect(Rect2(566, 68, 6, 6), Color(1.0, 0.84, 0.56, 0.9))
+		_txt("选择后按回车开始冒险", 480, 78, 1.6, Color(0.92, 0.88, 0.9), true)
+		if not _forced.is_empty():
+			_txt(_forced + " · 自动选择", 480, 104, 1.25, Color(1.0, 0.84, 0.42), true)
+	else:
+		_outline("选择你的角色", 480, 30, 5.2, Color(1, 0.62, 0.70), true)
+		_txt("选择后按回车开始冒险", 480, 104, 1.8, Color(0.85, 0.85, 0.92), true)
+		if not _forced.is_empty():
+			_txt(_forced + " · 自动选择", 480, 148, 1.25, Color(1.0, 0.84, 0.42), true)
+		draw_rect(Rect2(396, 128, 168, 2), Color(1.0, 0.62, 0.70, 0.50))
+		draw_rect(Rect2(388, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
+		draw_rect(Rect2(566, 126, 6, 6), Color(1.0, 0.78, 0.52, 0.85))
 	var sel_indices: Array = Characters.selectable_indices(GameState.unlocked_characters)
 	if sel_indices.is_empty():
 		sel_indices = [0]
@@ -1361,37 +1490,69 @@ func _draw_select() -> void:
 		var tex := SpriteFactory.tex(key + "_0")
 		if tex == null:
 			continue
-		var sc := 2.7 + 1.5 * (1.0 - d)
-		var lsz := SpriteFactory.size_of(key + "_0")
-		var w := lsz.x * sc
-		var h := lsz.y * sc
+		var w := 0.0
+		var h := 0.0
+		var _hero_v2 := SpriteFactory.has_v2(key + "_0")
+		if _hero_v2:
+			# art_v2 原生高精度精灵：按美术像素展示（中心约 1.95×，两侧 1.32×）
+			var psz := SpriteFactory.pixel_size_of(key + "_0")
+			var ks := 1.32 + 0.62 * (1.0 - d)
+			w = psz.x * ks
+			h = psz.y * ks
+		else:
+			var sc := 2.7 + 1.5 * (1.0 - d)
+			var lsz := SpriteFactory.size_of(key + "_0")
+			w = lsz.x * sc
+			h = lsz.y * sc
 		var px := 480.0 + float(item["signed"]) * 236.0
-		var alpha := 0.4 + 0.6 * (1.0 - d)
+		var alpha := (0.78 + 0.22 * (1.0 - d)) if _hero_v2 else (0.4 + 0.6 * (1.0 - d))
 		var bob := sin(GameState.time * 2.2) * 2.2 if d < 0.5 else 0.0
 		if d < 0.5 and _title_glow != null:
 			var cc := Color(String(c["color"]))
-			draw_texture_rect(_title_glow, Rect2(px - 100.0, 242.0 - 150.0, 200.0, 190.0),
-				false, Color(cc.r, cc.g, cc.b, 0.18))
-		draw_set_transform(Vector2(px, 242.0 + 2.0), 0.0, Vector2(1.0, 0.28))
-		draw_circle(Vector2.ZERO, 54.0 * (1.0 - 0.22 * d), Color(0.02, 0.015, 0.04, 0.52 * alpha))
+			draw_texture_rect(_title_glow, Rect2(px - 132.0, 264.0 - 192.0, 264.0, 238.0),
+				false, Color(cc.r, cc.g, cc.b, 0.26))
+		draw_set_transform(Vector2(px, 264.0 + 2.0), 0.0, Vector2(1.0, 0.28))
+		draw_circle(Vector2.ZERO, 58.0 * (1.0 - 0.22 * d), Color(0.02, 0.015, 0.04, 0.56 * alpha))
+		if d < 0.5:
+			# 选中角色的地面光环（角色主色）
+			var rc := Color(String(c["color"]))
+			var pr := 0.6 + 0.4 * sin(GameState.time * 2.6)
+			draw_arc(Vector2.ZERO, 72.0 + 3.0 * pr, 0.0, TAU, 36, Color(rc.r, rc.g, rc.b, 0.55 + 0.25 * pr), 3.0)
+			draw_arc(Vector2.ZERO, 82.0 + 3.0 * pr, -0.4, 0.4, 10, Color(1.0, 0.9, 0.7, 0.55), 2.0)
+			draw_arc(Vector2.ZERO, 82.0 + 3.0 * pr, PI - 0.4, PI + 0.4, 10, Color(1.0, 0.9, 0.7, 0.55), 2.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_texture_rect(tex, Rect2(px - w * 0.5, 242.0 + bob - h, w, h), false,
+		draw_texture_rect(tex, Rect2(px - w * 0.5, 264.0 + bob - h, w, h), false,
 			Color(1, 1, 1, alpha))
 	var lh := GameState.selectHover == 0
 	var rh := GameState.selectHover == 1
-	draw_rect(UiLayout.SELECT_LEFT, Color(0.24, 0.19, 0.32, 0.55 if lh else 0.0))
-	draw_rect(UiLayout.SELECT_RIGHT, Color(0.24, 0.19, 0.32, 0.55 if rh else 0.0))
-	_outline("<", 34, 228, 4.0, Color(1.0, 0.94, 0.66) if lh else Color(1, 0.84, 0.42), true)
-	_outline(">", 926, 228, 4.0, Color(1.0, 0.94, 0.66) if rh else Color(1, 0.84, 0.42), true)
+	if _v2_ui:
+		if _title_glow != null:
+			for side in [0, 1]:
+				var hov := lh if side == 0 else rh
+				var gx := 44.0 if side == 0 else 916.0
+				draw_texture_rect(_title_glow, Rect2(gx - 54.0, 264.0 - 54.0, 108.0, 108.0), false,
+					Color(1.0, 0.78, 0.46, 0.24 if hov else 0.07))
+		_outline("<", 32, 248, 3.4, Color(1.0, 0.96, 0.74) if lh else Color(1, 0.84, 0.52, 0.85), true)
+		_outline(">", 924, 248, 3.4, Color(1.0, 0.96, 0.74) if rh else Color(1, 0.84, 0.52, 0.85), true)
+	else:
+		draw_rect(UiLayout.SELECT_LEFT, Color(0.24, 0.19, 0.32, 0.55 if lh else 0.0))
+		draw_rect(UiLayout.SELECT_RIGHT, Color(0.24, 0.19, 0.32, 0.55 if rh else 0.0))
+		_outline("<", 34, 228, 4.0, Color(1.0, 0.94, 0.66) if lh else Color(1, 0.84, 0.42), true)
+		_outline(">", 926, 228, 4.0, Color(1.0, 0.94, 0.66) if rh else Color(1, 0.84, 0.42), true)
 	var sel: Dictionary = Characters.by_index(center)
-	draw_rect(Rect2(170, 322, 620, 100), Color(0.045, 0.04, 0.075, 0.90))
-	draw_rect(Rect2(170, 322, 620, 100), Color(0.80, 0.60, 0.36, 0.78), false, 2.0)
-	draw_rect(Rect2(175, 327, 610, 90), Color(0.80, 0.60, 0.36, 0.26), false, 1.0)
-	for cx in [170.0, 786.0]:
-		for cy in [322.0, 422.0]:
-			draw_rect(Rect2(cx, cy - 2, 10, 2), Color(1.0, 0.82, 0.52, 0.85))
-			draw_rect(Rect2(cx, cy - 2, 2, 10), Color(1.0, 0.82, 0.52, 0.85))
-	draw_rect(Rect2(170, 322, 620, 2), Color(1.0, 0.82, 0.52, 0.65))
+	if _v2_ui:
+		_draw_nine(SpriteFactory.tex("ui_panel"), Rect2(160, 318, 640, 108), 16.0)
+		draw_rect(Rect2(192, 342, 4, 48), Color(String(sel["color"])))
+		draw_rect(Rect2(788, 342, 4, 48), Color(String(sel["color"])))
+	else:
+		draw_rect(Rect2(170, 322, 620, 100), Color(0.045, 0.04, 0.075, 0.90))
+		draw_rect(Rect2(170, 322, 620, 100), Color(0.80, 0.60, 0.36, 0.78), false, 2.0)
+		draw_rect(Rect2(175, 327, 610, 90), Color(0.80, 0.60, 0.36, 0.26), false, 1.0)
+		for cx in [170.0, 786.0]:
+			for cy in [322.0, 422.0]:
+				draw_rect(Rect2(cx, cy - 2, 10, 2), Color(1.0, 0.82, 0.52, 0.85))
+				draw_rect(Rect2(cx, cy - 2, 2, 10), Color(1.0, 0.82, 0.52, 0.85))
+		draw_rect(Rect2(170, 322, 620, 2), Color(1.0, 0.82, 0.52, 0.65))
 	_txt(String(sel["name"]), 480, 330, 3.2, Color(String(sel["color"])), true)
 	_txt("大招 · " + String(sel["rageName"]), 480, 366, 1.8, Color(1, 0.84, 0.42), true)
 	_txt("生命 %d  伤害 %.1f  射速 %.2f  移速 %d" % [
@@ -1414,6 +1575,13 @@ func _draw_select() -> void:
 	_txt("%s · 点击角色 / 回车开始 · Esc / Q 返回主菜单" % _nav_hint, 480, 470, 1.2, Color(0.72, 0.76, 0.9), true)
 
 func _ui_panel_btn(rect: Rect2, label: String, active: bool, hover: bool, alpha: float = 1.0) -> void:
+	if SpriteFactory.has_v2("ui_btn"):
+		var v2k := "ui_btn_active" if active else ("ui_btn_hover" if hover else "ui_btn")
+		_draw_nine(SpriteFactory.tex(v2k), rect, 8.0, Color(1, 1, 1, alpha))
+		var col2 := Color(1.0, 0.94, 0.72, alpha) if (active or hover) else Color(0.82, 0.84, 0.94, alpha)
+		var ty2 := rect.position.y + maxf(3.0, (rect.size.y - 12.0) * 0.5)
+		_txt(label, rect.position.x + rect.size.x * 0.5, ty2, 1.0, col2, true)
+		return
 	var fill := Color(0.2, 0.16, 0.28, 0.95) if active else (Color(0.16, 0.13, 0.23, 0.95) if hover else Color(0.06, 0.055, 0.09, 0.8))
 	var border := Color(1.0, 0.84, 0.52, 0.95) if (active or hover) else Color(0.5, 0.42, 0.36, 0.45)
 	draw_rect(rect, Color(fill.r, fill.g, fill.b, fill.a * alpha))

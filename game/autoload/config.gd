@@ -20,7 +20,7 @@ const PLAY_ROWS := 9
 const ROOM_W := 272
 const ROOM_H := 176
 const DT := 1.0 / 60.0
-## 版本与时间基线（P3-L：隐藏角色糖糖 + 宝库房 + 雷暴套装/凶暴词缀；历史见 docs/determinism.md）
+## 版本与时间基线（P3-L：隐藏角色阳阴 + 宝库房 + 雷暴套装/凶暴词缀；历史见 docs/determinism.md）
 const GAME_VERSION := "0.8.3"
 const RULESET_VERSION := "ruleset-p6-4"
 const CONTENT_VERSION := "content-p6-4"

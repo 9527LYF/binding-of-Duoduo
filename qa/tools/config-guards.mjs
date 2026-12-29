@@ -39,12 +39,12 @@ const project = read('project.godot');
 const quickCi = readRepo('scripts/ci/quick.mjs');
 
 const charIds = [...chars.matchAll(/"id":\s*"([a-z]+)",\s*"name"/g)].map((m) => m[1]);
-add('角色集合 = 朵朵/蓝豆/卷卷/糖糖（隐藏）', JSON.stringify(charIds) === JSON.stringify(['duoduo', 'landou', 'juanjuan', 'tangtang']), charIds.join(','));
+add('角色集合 = 朵朵/紫黄/公爵/阳阴（隐藏）', JSON.stringify(charIds) === JSON.stringify(['duoduo', 'landou', 'juanjuan', 'tangtang']), charIds.join(','));
 const godotImportStep = quickCi.indexOf("push(runStep('godot-import', 'scripts/cli/godot_import.mjs'));");
 const runtimeSuites = quickCi.indexOf("for (const suite of ['unit', 'scene', 'boss', 'perf'])");
 add('quick CI imports Godot before runtime suites', godotImportStep >= 0 && runtimeSuites > godotImportStep);
 add('角色显示名与旧 IP 名称清零',
-	/\"name\":\s*\"朵朵\"/.test(chars) && /\"name\":\s*\"蓝豆\"/.test(chars) && /\"name\":\s*\"卷卷\"/.test(chars) && /\"name\":\s*\"糖糖\"/.test(chars));
+	/\"name\":\s*\"朵朵\"/.test(chars) && /\"name\":\s*\"紫黄\"/.test(chars) && /\"name\":\s*\"公爵\"/.test(chars) && /\"name\":\s*\"阳阴\"/.test(chars));
 
 const itemIds = [...items.matchAll(/\{"id":\s*"([a-zA-Z]+)"/g)].map((m) => m[1]);
 add('道具集合 = 85 且 id 唯一（P6 扩充池道具）', itemIds.length === 85 && new Set(itemIds).size === 85, itemIds.length);

@@ -1,0 +1,2156 @@
+{
+ "_meta": {
+  "pipeline": "qa/tools/art_v2_gen.py",
+  "density": "1 art px = 1 logical px",
+  "generated_by": "qa/tools/art_v2_gen.py",
+  "group": "actors"
+ },
+ "cobweb": {
+  "file": "env/cobweb.png",
+  "w": 72,
+  "h": 72,
+  "d": 1.0
+ },
+ "corner_bl": {
+  "file": "env/corner_bl.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "corner_br": {
+  "file": "env/corner_br.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "corner_tl": {
+  "file": "env/corner_tl.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "corner_tr": {
+  "file": "env/corner_tr.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "decal_bones_0": {
+  "file": "env/decal_bones_0.png",
+  "w": 70,
+  "h": 50,
+  "d": 1.0
+ },
+ "decal_crack_0": {
+  "file": "env/decal_crack_0.png",
+  "w": 86,
+  "h": 60,
+  "d": 1.0
+ },
+ "decal_crack_1": {
+  "file": "env/decal_crack_1.png",
+  "w": 86,
+  "h": 60,
+  "d": 1.0
+ },
+ "decal_grate_0": {
+  "file": "env/decal_grate_0.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "decal_moss_0": {
+  "file": "env/decal_moss_0.png",
+  "w": 76,
+  "h": 44,
+  "d": 1.0
+ },
+ "decal_moss_1": {
+  "file": "env/decal_moss_1.png",
+  "w": 76,
+  "h": 44,
+  "d": 1.0
+ },
+ "decal_mushroom_0": {
+  "file": "env/decal_mushroom_0.png",
+  "w": 54,
+  "h": 48,
+  "d": 1.0
+ },
+ "decal_puddle_0": {
+  "file": "env/decal_puddle_0.png",
+  "w": 100,
+  "h": 60,
+  "d": 1.0
+ },
+ "decal_puddle_1": {
+  "file": "env/decal_puddle_1.png",
+  "w": 100,
+  "h": 60,
+  "d": 1.0
+ },
+ "decal_rubble_0": {
+  "file": "env/decal_rubble_0.png",
+  "w": 60,
+  "h": 40,
+  "d": 1.0
+ },
+ "decal_rubble_1": {
+  "file": "env/decal_rubble_1.png",
+  "w": 60,
+  "h": 40,
+  "d": 1.0
+ },
+ "doorway_e_locked": {
+  "file": "env/doorway_e_locked.png",
+  "w": 96,
+  "h": 96,
+  "d": 1.0
+ },
+ "doorway_e_open": {
+  "file": "env/doorway_e_open.png",
+  "w": 96,
+  "h": 96,
+  "d": 1.0
+ },
+ "doorway_n_locked": {
+  "file": "env/doorway_n_locked.png",
+  "w": 96,
+  "h": 96,
+  "d": 1.0
+ },
+ "doorway_n_open": {
+  "file": "env/doorway_n_open.png",
+  "w": 96,
+  "h": 96,
+  "d": 1.0
+ },
+ "doorway_s_locked": {
+  "file": "env/doorway_s_locked.png",
+  "w": 96,
+  "h": 96,
+  "d": 1.0
+ },
+ "doorway_s_open": {
+  "file": "env/doorway_s_open.png",
+  "w": 96,
+  "h": 96,
+  "d": 1.0
+ },
+ "doorway_w_locked": {
+  "file": "env/doorway_w_locked.png",
+  "w": 96,
+  "h": 96,
+  "d": 1.0
+ },
+ "doorway_w_open": {
+  "file": "env/doorway_w_open.png",
+  "w": 96,
+  "h": 96,
+  "d": 1.0
+ },
+ "fg_vine_0": {
+  "file": "env/fg_vine_0.png",
+  "w": 40,
+  "h": 86,
+  "d": 1.0
+ },
+ "fg_vine_1": {
+  "file": "env/fg_vine_1.png",
+  "w": 40,
+  "h": 86,
+  "d": 1.0
+ },
+ "fg_vine_2": {
+  "file": "env/fg_vine_2.png",
+  "w": 40,
+  "h": 86,
+  "d": 1.0
+ },
+ "fg_vine_3": {
+  "file": "env/fg_vine_3.png",
+  "w": 40,
+  "h": 86,
+  "d": 1.0
+ },
+ "prop_bones": {
+  "file": "env/prop_bones.png",
+  "w": 56,
+  "h": 42,
+  "d": 1.0
+ },
+ "prop_crate": {
+  "file": "env/prop_crate.png",
+  "w": 56,
+  "h": 58,
+  "d": 1.0
+ },
+ "prop_mushroom": {
+  "file": "env/prop_mushroom.png",
+  "w": 56,
+  "h": 52,
+  "d": 1.0
+ },
+ "prop_root": {
+  "file": "env/prop_root.png",
+  "w": 60,
+  "h": 46,
+  "d": 1.0
+ },
+ "tile_floor_0": {
+  "file": "env/tile_floor_0.png",
+  "w": 48,
+  "h": 48,
+  "d": 1
+ },
+ "tile_floor_1": {
+  "file": "env/tile_floor_1.png",
+  "w": 48,
+  "h": 48,
+  "d": 1
+ },
+ "tile_floor_2": {
+  "file": "env/tile_floor_2.png",
+  "w": 48,
+  "h": 48,
+  "d": 1
+ },
+ "tile_floor_3": {
+  "file": "env/tile_floor_3.png",
+  "w": 48,
+  "h": 48,
+  "d": 1
+ },
+ "tile_floor_4": {
+  "file": "env/tile_floor_4.png",
+  "w": 48,
+  "h": 48,
+  "d": 1
+ },
+ "tile_floor_5": {
+  "file": "env/tile_floor_5.png",
+  "w": 48,
+  "h": 48,
+  "d": 1
+ },
+ "tile_floor_6": {
+  "file": "env/tile_floor_6.png",
+  "w": 48,
+  "h": 48,
+  "d": 1
+ },
+ "tile_floor_7": {
+  "file": "env/tile_floor_7.png",
+  "w": 48,
+  "h": 48,
+  "d": 1
+ },
+ "tile_wall_0": {
+  "file": "env/tile_wall_0.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "tile_wall_1": {
+  "file": "env/tile_wall_1.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "tile_wall_2": {
+  "file": "env/tile_wall_2.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "tile_wall_3": {
+  "file": "env/tile_wall_3.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "tile_wall_4": {
+  "file": "env/tile_wall_4.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "tile_wall_5": {
+  "file": "env/tile_wall_5.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "torch_0": {
+  "file": "env/torch_0.png",
+  "w": 36,
+  "h": 54,
+  "d": 1.0
+ },
+ "torch_1": {
+  "file": "env/torch_1.png",
+  "w": 36,
+  "h": 54,
+  "d": 1.0
+ },
+ "torch_2": {
+  "file": "env/torch_2.png",
+  "w": 36,
+  "h": 54,
+  "d": 1.0
+ },
+ "torch_3": {
+  "file": "env/torch_3.png",
+  "w": 36,
+  "h": 54,
+  "d": 1.0
+ },
+ "trim_bottom": {
+  "file": "env/trim_bottom.png",
+  "w": 48,
+  "h": 16,
+  "d": 1.0
+ },
+ "trim_left": {
+  "file": "env/trim_left.png",
+  "w": 12,
+  "h": 48,
+  "d": 1.0
+ },
+ "trim_right": {
+  "file": "env/trim_right.png",
+  "w": 12,
+  "h": 48,
+  "d": 1.0
+ },
+ "trim_top": {
+  "file": "env/trim_top.png",
+  "w": 48,
+  "h": 16,
+  "d": 1.0
+ },
+ "bird_0": {
+  "file": "enemies/bird_0.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_1": {
+  "file": "enemies/bird_1.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_10": {
+  "file": "enemies/bird_10.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_11": {
+  "file": "enemies/bird_11.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_2": {
+  "file": "enemies/bird_2.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_3": {
+  "file": "enemies/bird_3.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_4": {
+  "file": "enemies/bird_4.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_5": {
+  "file": "enemies/bird_5.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_6": {
+  "file": "enemies/bird_6.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_7": {
+  "file": "enemies/bird_7.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_8": {
+  "file": "enemies/bird_8.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "bird_9": {
+  "file": "enemies/bird_9.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "ducky_0": {
+  "file": "enemies/ducky_0.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_1": {
+  "file": "enemies/ducky_1.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_10": {
+  "file": "enemies/ducky_10.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_11": {
+  "file": "enemies/ducky_11.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_2": {
+  "file": "enemies/ducky_2.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_3": {
+  "file": "enemies/ducky_3.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_4": {
+  "file": "enemies/ducky_4.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_5": {
+  "file": "enemies/ducky_5.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_6": {
+  "file": "enemies/ducky_6.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_7": {
+  "file": "enemies/ducky_7.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_8": {
+  "file": "enemies/ducky_8.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "ducky_9": {
+  "file": "enemies/ducky_9.png",
+  "w": 66,
+  "h": 68,
+  "d": 4.0
+ },
+ "frog_0": {
+  "file": "enemies/frog_0.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_1": {
+  "file": "enemies/frog_1.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_10": {
+  "file": "enemies/frog_10.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_11": {
+  "file": "enemies/frog_11.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_2": {
+  "file": "enemies/frog_2.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_3": {
+  "file": "enemies/frog_3.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_4": {
+  "file": "enemies/frog_4.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_5": {
+  "file": "enemies/frog_5.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_6": {
+  "file": "enemies/frog_6.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_7": {
+  "file": "enemies/frog_7.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_8": {
+  "file": "enemies/frog_8.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "frog_9": {
+  "file": "enemies/frog_9.png",
+  "w": 70,
+  "h": 64,
+  "d": 4.0
+ },
+ "heroDuoduoF_0": {
+  "file": "heroes/heroDuoduoF_0.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_1": {
+  "file": "heroes/heroDuoduoF_1.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_10": {
+  "file": "heroes/heroDuoduoF_10.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_11": {
+  "file": "heroes/heroDuoduoF_11.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_12": {
+  "file": "heroes/heroDuoduoF_12.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_13": {
+  "file": "heroes/heroDuoduoF_13.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_14": {
+  "file": "heroes/heroDuoduoF_14.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_15": {
+  "file": "heroes/heroDuoduoF_15.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_16": {
+  "file": "heroes/heroDuoduoF_16.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_17": {
+  "file": "heroes/heroDuoduoF_17.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_18": {
+  "file": "heroes/heroDuoduoF_18.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_19": {
+  "file": "heroes/heroDuoduoF_19.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_2": {
+  "file": "heroes/heroDuoduoF_2.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_20": {
+  "file": "heroes/heroDuoduoF_20.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_21": {
+  "file": "heroes/heroDuoduoF_21.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_22": {
+  "file": "heroes/heroDuoduoF_22.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_23": {
+  "file": "heroes/heroDuoduoF_23.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_3": {
+  "file": "heroes/heroDuoduoF_3.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_4": {
+  "file": "heroes/heroDuoduoF_4.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_5": {
+  "file": "heroes/heroDuoduoF_5.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_6": {
+  "file": "heroes/heroDuoduoF_6.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_7": {
+  "file": "heroes/heroDuoduoF_7.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_8": {
+  "file": "heroes/heroDuoduoF_8.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduoF_9": {
+  "file": "heroes/heroDuoduoF_9.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_0": {
+  "file": "heroes/heroDuoduo_0.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_1": {
+  "file": "heroes/heroDuoduo_1.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_10": {
+  "file": "heroes/heroDuoduo_10.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_11": {
+  "file": "heroes/heroDuoduo_11.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_12": {
+  "file": "heroes/heroDuoduo_12.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_13": {
+  "file": "heroes/heroDuoduo_13.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_14": {
+  "file": "heroes/heroDuoduo_14.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_15": {
+  "file": "heroes/heroDuoduo_15.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_16": {
+  "file": "heroes/heroDuoduo_16.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_17": {
+  "file": "heroes/heroDuoduo_17.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_18": {
+  "file": "heroes/heroDuoduo_18.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_19": {
+  "file": "heroes/heroDuoduo_19.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_2": {
+  "file": "heroes/heroDuoduo_2.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_20": {
+  "file": "heroes/heroDuoduo_20.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_21": {
+  "file": "heroes/heroDuoduo_21.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_22": {
+  "file": "heroes/heroDuoduo_22.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_23": {
+  "file": "heroes/heroDuoduo_23.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_3": {
+  "file": "heroes/heroDuoduo_3.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_4": {
+  "file": "heroes/heroDuoduo_4.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_5": {
+  "file": "heroes/heroDuoduo_5.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_6": {
+  "file": "heroes/heroDuoduo_6.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_7": {
+  "file": "heroes/heroDuoduo_7.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_8": {
+  "file": "heroes/heroDuoduo_8.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroDuoduo_9": {
+  "file": "heroes/heroDuoduo_9.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_0": {
+  "file": "heroes/heroJuanjuanF_0.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_1": {
+  "file": "heroes/heroJuanjuanF_1.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_10": {
+  "file": "heroes/heroJuanjuanF_10.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_11": {
+  "file": "heroes/heroJuanjuanF_11.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_12": {
+  "file": "heroes/heroJuanjuanF_12.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_13": {
+  "file": "heroes/heroJuanjuanF_13.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_14": {
+  "file": "heroes/heroJuanjuanF_14.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_15": {
+  "file": "heroes/heroJuanjuanF_15.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_16": {
+  "file": "heroes/heroJuanjuanF_16.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_17": {
+  "file": "heroes/heroJuanjuanF_17.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_18": {
+  "file": "heroes/heroJuanjuanF_18.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_19": {
+  "file": "heroes/heroJuanjuanF_19.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_2": {
+  "file": "heroes/heroJuanjuanF_2.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_20": {
+  "file": "heroes/heroJuanjuanF_20.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_21": {
+  "file": "heroes/heroJuanjuanF_21.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_22": {
+  "file": "heroes/heroJuanjuanF_22.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_23": {
+  "file": "heroes/heroJuanjuanF_23.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_3": {
+  "file": "heroes/heroJuanjuanF_3.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_4": {
+  "file": "heroes/heroJuanjuanF_4.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_5": {
+  "file": "heroes/heroJuanjuanF_5.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_6": {
+  "file": "heroes/heroJuanjuanF_6.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_7": {
+  "file": "heroes/heroJuanjuanF_7.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_8": {
+  "file": "heroes/heroJuanjuanF_8.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuanF_9": {
+  "file": "heroes/heroJuanjuanF_9.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_0": {
+  "file": "heroes/heroJuanjuan_0.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_1": {
+  "file": "heroes/heroJuanjuan_1.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_10": {
+  "file": "heroes/heroJuanjuan_10.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_11": {
+  "file": "heroes/heroJuanjuan_11.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_12": {
+  "file": "heroes/heroJuanjuan_12.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_13": {
+  "file": "heroes/heroJuanjuan_13.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_14": {
+  "file": "heroes/heroJuanjuan_14.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_15": {
+  "file": "heroes/heroJuanjuan_15.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_16": {
+  "file": "heroes/heroJuanjuan_16.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_17": {
+  "file": "heroes/heroJuanjuan_17.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_18": {
+  "file": "heroes/heroJuanjuan_18.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_19": {
+  "file": "heroes/heroJuanjuan_19.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_2": {
+  "file": "heroes/heroJuanjuan_2.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_20": {
+  "file": "heroes/heroJuanjuan_20.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_21": {
+  "file": "heroes/heroJuanjuan_21.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_22": {
+  "file": "heroes/heroJuanjuan_22.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_23": {
+  "file": "heroes/heroJuanjuan_23.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_3": {
+  "file": "heroes/heroJuanjuan_3.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_4": {
+  "file": "heroes/heroJuanjuan_4.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_5": {
+  "file": "heroes/heroJuanjuan_5.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_6": {
+  "file": "heroes/heroJuanjuan_6.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_7": {
+  "file": "heroes/heroJuanjuan_7.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_8": {
+  "file": "heroes/heroJuanjuan_8.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroJuanjuan_9": {
+  "file": "heroes/heroJuanjuan_9.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_0": {
+  "file": "heroes/heroLandouF_0.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_1": {
+  "file": "heroes/heroLandouF_1.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_10": {
+  "file": "heroes/heroLandouF_10.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_11": {
+  "file": "heroes/heroLandouF_11.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_12": {
+  "file": "heroes/heroLandouF_12.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_13": {
+  "file": "heroes/heroLandouF_13.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_14": {
+  "file": "heroes/heroLandouF_14.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_15": {
+  "file": "heroes/heroLandouF_15.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_16": {
+  "file": "heroes/heroLandouF_16.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_17": {
+  "file": "heroes/heroLandouF_17.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_18": {
+  "file": "heroes/heroLandouF_18.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_19": {
+  "file": "heroes/heroLandouF_19.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_2": {
+  "file": "heroes/heroLandouF_2.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_20": {
+  "file": "heroes/heroLandouF_20.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_21": {
+  "file": "heroes/heroLandouF_21.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_22": {
+  "file": "heroes/heroLandouF_22.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_23": {
+  "file": "heroes/heroLandouF_23.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_3": {
+  "file": "heroes/heroLandouF_3.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_4": {
+  "file": "heroes/heroLandouF_4.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_5": {
+  "file": "heroes/heroLandouF_5.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_6": {
+  "file": "heroes/heroLandouF_6.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_7": {
+  "file": "heroes/heroLandouF_7.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_8": {
+  "file": "heroes/heroLandouF_8.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandouF_9": {
+  "file": "heroes/heroLandouF_9.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_0": {
+  "file": "heroes/heroLandou_0.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_1": {
+  "file": "heroes/heroLandou_1.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_10": {
+  "file": "heroes/heroLandou_10.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_11": {
+  "file": "heroes/heroLandou_11.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_12": {
+  "file": "heroes/heroLandou_12.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_13": {
+  "file": "heroes/heroLandou_13.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_14": {
+  "file": "heroes/heroLandou_14.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_15": {
+  "file": "heroes/heroLandou_15.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_16": {
+  "file": "heroes/heroLandou_16.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_17": {
+  "file": "heroes/heroLandou_17.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_18": {
+  "file": "heroes/heroLandou_18.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_19": {
+  "file": "heroes/heroLandou_19.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_2": {
+  "file": "heroes/heroLandou_2.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_20": {
+  "file": "heroes/heroLandou_20.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_21": {
+  "file": "heroes/heroLandou_21.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_22": {
+  "file": "heroes/heroLandou_22.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_23": {
+  "file": "heroes/heroLandou_23.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_3": {
+  "file": "heroes/heroLandou_3.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_4": {
+  "file": "heroes/heroLandou_4.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_5": {
+  "file": "heroes/heroLandou_5.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_6": {
+  "file": "heroes/heroLandou_6.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_7": {
+  "file": "heroes/heroLandou_7.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_8": {
+  "file": "heroes/heroLandou_8.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroLandou_9": {
+  "file": "heroes/heroLandou_9.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_0": {
+  "file": "heroes/heroTangtangF_0.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_1": {
+  "file": "heroes/heroTangtangF_1.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_10": {
+  "file": "heroes/heroTangtangF_10.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_11": {
+  "file": "heroes/heroTangtangF_11.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_12": {
+  "file": "heroes/heroTangtangF_12.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_13": {
+  "file": "heroes/heroTangtangF_13.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_14": {
+  "file": "heroes/heroTangtangF_14.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_15": {
+  "file": "heroes/heroTangtangF_15.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_16": {
+  "file": "heroes/heroTangtangF_16.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_17": {
+  "file": "heroes/heroTangtangF_17.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_18": {
+  "file": "heroes/heroTangtangF_18.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_19": {
+  "file": "heroes/heroTangtangF_19.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_2": {
+  "file": "heroes/heroTangtangF_2.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_20": {
+  "file": "heroes/heroTangtangF_20.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_21": {
+  "file": "heroes/heroTangtangF_21.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_22": {
+  "file": "heroes/heroTangtangF_22.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_23": {
+  "file": "heroes/heroTangtangF_23.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_3": {
+  "file": "heroes/heroTangtangF_3.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_4": {
+  "file": "heroes/heroTangtangF_4.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_5": {
+  "file": "heroes/heroTangtangF_5.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_6": {
+  "file": "heroes/heroTangtangF_6.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_7": {
+  "file": "heroes/heroTangtangF_7.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_8": {
+  "file": "heroes/heroTangtangF_8.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtangF_9": {
+  "file": "heroes/heroTangtangF_9.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_0": {
+  "file": "heroes/heroTangtang_0.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_1": {
+  "file": "heroes/heroTangtang_1.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_10": {
+  "file": "heroes/heroTangtang_10.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_11": {
+  "file": "heroes/heroTangtang_11.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_12": {
+  "file": "heroes/heroTangtang_12.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_13": {
+  "file": "heroes/heroTangtang_13.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_14": {
+  "file": "heroes/heroTangtang_14.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_15": {
+  "file": "heroes/heroTangtang_15.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_16": {
+  "file": "heroes/heroTangtang_16.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_17": {
+  "file": "heroes/heroTangtang_17.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_18": {
+  "file": "heroes/heroTangtang_18.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_19": {
+  "file": "heroes/heroTangtang_19.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_2": {
+  "file": "heroes/heroTangtang_2.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_20": {
+  "file": "heroes/heroTangtang_20.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_21": {
+  "file": "heroes/heroTangtang_21.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_22": {
+  "file": "heroes/heroTangtang_22.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_23": {
+  "file": "heroes/heroTangtang_23.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_3": {
+  "file": "heroes/heroTangtang_3.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_4": {
+  "file": "heroes/heroTangtang_4.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_5": {
+  "file": "heroes/heroTangtang_5.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_6": {
+  "file": "heroes/heroTangtang_6.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_7": {
+  "file": "heroes/heroTangtang_7.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_8": {
+  "file": "heroes/heroTangtang_8.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "heroTangtang_9": {
+  "file": "heroes/heroTangtang_9.png",
+  "w": 78,
+  "h": 84,
+  "d": 3.0
+ },
+ "piglet_0": {
+  "file": "enemies/piglet_0.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_1": {
+  "file": "enemies/piglet_1.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_10": {
+  "file": "enemies/piglet_10.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_11": {
+  "file": "enemies/piglet_11.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_2": {
+  "file": "enemies/piglet_2.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_3": {
+  "file": "enemies/piglet_3.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_4": {
+  "file": "enemies/piglet_4.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_5": {
+  "file": "enemies/piglet_5.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_6": {
+  "file": "enemies/piglet_6.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_7": {
+  "file": "enemies/piglet_7.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_8": {
+  "file": "enemies/piglet_8.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "piglet_9": {
+  "file": "enemies/piglet_9.png",
+  "w": 64,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_0": {
+  "file": "enemies/snail_0.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_1": {
+  "file": "enemies/snail_1.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_10": {
+  "file": "enemies/snail_10.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_11": {
+  "file": "enemies/snail_11.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_2": {
+  "file": "enemies/snail_2.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_3": {
+  "file": "enemies/snail_3.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_4": {
+  "file": "enemies/snail_4.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_5": {
+  "file": "enemies/snail_5.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_6": {
+  "file": "enemies/snail_6.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_7": {
+  "file": "enemies/snail_7.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_8": {
+  "file": "enemies/snail_8.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "snail_9": {
+  "file": "enemies/snail_9.png",
+  "w": 72,
+  "h": 64,
+  "d": 4.0
+ },
+ "spider_0": {
+  "file": "enemies/spider_0.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_1": {
+  "file": "enemies/spider_1.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_10": {
+  "file": "enemies/spider_10.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_11": {
+  "file": "enemies/spider_11.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_2": {
+  "file": "enemies/spider_2.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_3": {
+  "file": "enemies/spider_3.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_4": {
+  "file": "enemies/spider_4.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_5": {
+  "file": "enemies/spider_5.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_6": {
+  "file": "enemies/spider_6.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_7": {
+  "file": "enemies/spider_7.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_8": {
+  "file": "enemies/spider_8.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "spider_9": {
+  "file": "enemies/spider_9.png",
+  "w": 68,
+  "h": 60,
+  "d": 4.0
+ },
+ "wolf_0": {
+  "file": "enemies/wolf_0.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_1": {
+  "file": "enemies/wolf_1.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_10": {
+  "file": "enemies/wolf_10.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_11": {
+  "file": "enemies/wolf_11.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_2": {
+  "file": "enemies/wolf_2.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_3": {
+  "file": "enemies/wolf_3.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_4": {
+  "file": "enemies/wolf_4.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_5": {
+  "file": "enemies/wolf_5.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_6": {
+  "file": "enemies/wolf_6.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_7": {
+  "file": "enemies/wolf_7.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_8": {
+  "file": "enemies/wolf_8.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "wolf_9": {
+  "file": "enemies/wolf_9.png",
+  "w": 78,
+  "h": 72,
+  "d": 4.0
+ },
+ "bombPickup": {
+  "file": "pickups/bombPickup.png",
+  "w": 36,
+  "h": 36,
+  "d": 1.0
+ },
+ "bullet": {
+  "file": "pickups/bullet.png",
+  "w": 32,
+  "h": 32,
+  "d": 1.0
+ },
+ "bulletPink": {
+  "file": "pickups/bulletPink.png",
+  "w": 32,
+  "h": 32,
+  "d": 1.0
+ },
+ "chest": {
+  "file": "pickups/chest.png",
+  "w": 48,
+  "h": 42,
+  "d": 1.0
+ },
+ "chestOpen": {
+  "file": "pickups/chestOpen.png",
+  "w": 48,
+  "h": 42,
+  "d": 1.0
+ },
+ "coin": {
+  "file": "pickups/coin.png",
+  "w": 36,
+  "h": 36,
+  "d": 1.0
+ },
+ "exit": {
+  "file": "pickups/exit.png",
+  "w": 48,
+  "h": 42,
+  "d": 1.0
+ },
+ "grass": {
+  "file": "pickups/grass.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "heartEmpty": {
+  "file": "pickups/heartEmpty.png",
+  "w": 30,
+  "h": 28,
+  "d": 1.0
+ },
+ "heartFull": {
+  "file": "pickups/heartFull.png",
+  "w": 30,
+  "h": 28,
+  "d": 1.0
+ },
+ "heartItem": {
+  "file": "pickups/heartItem.png",
+  "w": 34,
+  "h": 32,
+  "d": 1.0
+ },
+ "key": {
+  "file": "pickups/key.png",
+  "w": 36,
+  "h": 36,
+  "d": 1.0
+ },
+ "logo_title": {
+  "file": "ui/logo_title.png",
+  "w": 540,
+  "h": 132,
+  "d": 1.0
+ },
+ "mud": {
+  "file": "pickups/mud.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "pedestal": {
+  "file": "pickups/pedestal.png",
+  "w": 48,
+  "h": 38,
+  "d": 1.0
+ },
+ "rock": {
+  "file": "pickups/rock.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "rock2": {
+  "file": "pickups/rock2.png",
+  "w": 48,
+  "h": 48,
+  "d": 1.0
+ },
+ "tear": {
+  "file": "pickups/tear.png",
+  "w": 32,
+  "h": 32,
+  "d": 1.0
+ },
+ "ui_bomb": {
+  "file": "ui/ui_bomb.png",
+  "w": 24,
+  "h": 24,
+  "d": 1.0
+ },
+ "ui_btn": {
+  "file": "ui/ui_btn.png",
+  "w": 64,
+  "h": 64,
+  "d": 1.0
+ },
+ "ui_btn_active": {
+  "file": "ui/ui_btn_active.png",
+  "w": 64,
+  "h": 64,
+  "d": 1.0
+ },
+ "ui_btn_hover": {
+  "file": "ui/ui_btn_hover.png",
+  "w": 64,
+  "h": 64,
+  "d": 1.0
+ },
+ "ui_chip": {
+  "file": "ui/ui_chip.png",
+  "w": 64,
+  "h": 64,
+  "d": 1.0
+ },
+ "ui_coin": {
+  "file": "ui/ui_coin.png",
+  "w": 24,
+  "h": 24,
+  "d": 1.0
+ },
+ "ui_hud_bar": {
+  "file": "ui/ui_hud_bar.png",
+  "w": 960,
+  "h": 64,
+  "d": 1.0
+ },
+ "ui_key": {
+  "file": "ui/ui_key.png",
+  "w": 24,
+  "h": 24,
+  "d": 1.0
+ },
+ "ui_panel": {
+  "file": "ui/ui_panel.png",
+  "w": 64,
+  "h": 64,
+  "d": 1.0
+ },
+ "ui_title_bg": {
+  "file": "ui/ui_title_bg.png",
+  "w": 960,
+  "h": 540,
+  "d": 1.0
+ }
+}

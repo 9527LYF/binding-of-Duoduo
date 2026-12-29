@@ -661,7 +661,7 @@ func _suite_unit() -> void:
 	GameState.titleDaily = ""
 	main.start_run_explicit(str(dcfg["character"]), int(dcfg["seed"]), cli_cfg, false)
 	var cli_snap := Digest.state_digest()
-	# 构造高解锁档案（全部解锁 + 糖糖）后再进每日：仍应同一初始摘要
+	# 构造高解锁档案（全部解锁 + 阳阴）后再进每日：仍应同一初始摘要
 	var high_prof: Dictionary = MetaStore.default_profile()
 	high_prof["unlockedItems"] = Items.all_ids()
 	high_prof["unlockedCharacters"] = ["duoduo", "landou", "juanjuan", "tangtang"]
@@ -1740,10 +1740,10 @@ func _suite_unit() -> void:
 	_ok("P3D-BOT-01", Bots.create("explorer") != null and Bots.create("greedy") != null,
 		"ExplorerBot 与 GreedyBot 均可创建")
 
-	# ================= P3-L：糖糖 / 雷暴 / 凶暴 / 宝库 =================
+	# ================= P3-L：阳阴（原隐藏角色槽位）/ 雷暴 / 凶暴 / 宝库 =================
 	var cdef: Dictionary = Characters.by_id("tangtang")
 	var cprof: Dictionary = MetaStore.default_profile()
-	var c_ok: bool = String(cdef["name"]) == "糖糖" and bool(cdef.get("hidden", false)) \
+	var c_ok: bool = String(cdef["name"]) == "阳阴" and bool(cdef.get("hidden", false)) \
 		and String(cdef["startPassive"]["id"]) == "bond_candy" \
 		and not MetaStore.unlocked_characters(cprof).has("tangtang") \
 		and Characters.selectable_indices(MetaStore.unlocked_characters(cprof)) == [0, 1, 2]
@@ -1761,7 +1761,7 @@ func _suite_unit() -> void:
 	cp["shield"] = 0.0
 	BuildResolver.dispatch(cp, "on_room_enter", {})
 	c_ok = c_ok and float(cp["shield"]) >= 0.8
-	_ok("P3L-CHARACTER-01", c_ok, "糖糖：隐藏小男孩/2 红心/糖纸护符/通关解锁/选角门控/每日不选隐藏")
+	_ok("P3L-CHARACTER-01", c_ok, "阳阴：隐藏黑框眼镜奶龙/2 红心/镜框护符/通关解锁/选角门控/每日不选隐藏")
 
 	GameState.new_run("tangtang", 8813, {})
 	var cr: Dictionary = GameState.player
@@ -1774,7 +1774,7 @@ func _suite_unit() -> void:
 	GameState.unleash_rage()
 	var cr_ok: bool = GameState.rage < Config.RAGE_MAX and float(re["slow"]) >= 3.0 \
 		and float(cr["invincible"]) >= 1.0 and float(re["hp"]) < 100.0 and GameState.bullets.is_empty()
-	_ok("P3L-CHARACTER-02", cr_ok, "糖糖怒气：清弹/短暂无敌/伤害/减速，怒气清零")
+	_ok("P3L-CHARACTER-02", cr_ok, "阳阴怒气（阴阳吐息）：清弹/短暂无敌/伤害/减速，怒气清零")
 
 	GameState.new_run("duoduo", 8814, {})
 	var st: Dictionary = GameState.player

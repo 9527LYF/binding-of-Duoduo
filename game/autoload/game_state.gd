@@ -536,7 +536,7 @@ func unleash_rage() -> void:
 			Combat.hit_enemy(e, 10.0 + float(player.get("damage", 2.0)) * 1.5, 0.0, false)
 			if not bool(e.get("dead", false)):
 				e["slow"] = maxf(float(e.get("slow", 0.0)), 3.0)
-		Effects.world_text(player["x"], player["y"] - 26.0, "糖潮回响！")
+		Effects.world_text(player["x"], player["y"] - 26.0, "阴阳吐息！")
 	else:
 		player["shield"] = 5.0
 		player["invincible"] = maxf(float(player["invincible"]), 0.8)

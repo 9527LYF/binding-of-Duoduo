@@ -1,5 +1,6 @@
 class_name Characters
-## 三角色配置：属性、像素配色、怒气名与初始主动/专属初始被动道具。
+## 四角色配置：属性、像素配色、怒气名与初始主动/专属初始被动道具。
+## 2026-12-29：第 2/3/4 名角色换新形象（紫黄/公爵/阳阴）；内部 id 沿用旧值以保持存档/每日/回放兼容。
 
 const DEFS := [
 	{
@@ -10,28 +11,28 @@ const DEFS := [
 		"startPassive": {"id": "bond_flower", "cn": "花种护符", "desc": "专属初始被动：泪弹弹射 +1，移速 +8"},
 	},
 	{
-		"id": "landou", "name": "蓝豆", "maxHearts": 4,
+		"id": "landou", "name": "紫黄", "maxHearts": 4,
 		"damage": 1.5, "shotSpeed": 300.0, "fireCd": 0.62, "moveSpeed": 150.0,
 		"rageName": "蛮牛冲撞", "rageDesc": "无敌冲撞·横扫全场敌人",
-		"color": "#7db4ff", "startActive": null,
+		"color": "#c79bff", "startActive": null,
 		"startPassive": {"id": "bond_horn", "cn": "牛角护符", "desc": "专属初始被动：击退 +50%，伤害 +0.2"},
 	},
 	{
-		"id": "juanjuan", "name": "卷卷", "maxHearts": 4,
+		"id": "juanjuan", "name": "公爵", "maxHearts": 4,
 		"damage": 1.0, "shotSpeed": 330.0, "fireCd": 0.28, "moveSpeed": 150.0,
-		"rageName": "云绒屏障", "rageDesc": "生成 5 秒免疫所有伤害的护盾",
-		"color": "#c9a9f5",
+		"rageName": "星辉壁垒", "rageDesc": "生成 5 秒免疫所有伤害的护盾",
+		"color": "#ff8fb0",
 		"startActive": {
 			"id": "potion", "kind": "active", "name": "Milk", "cn": "药瓶",
 			"desc": "主动·喝一口立刻回复 1 颗心", "cooldown": 6.0,
 		},
 	},
 	{
-		"id": "tangtang", "name": "糖糖", "hidden": true, "maxHearts": 2,
+		"id": "tangtang", "name": "阳阴", "hidden": true, "maxHearts": 2,
 		"damage": 2.0, "shotSpeed": 300.0, "fireCd": 0.50, "moveSpeed": 162.0,
-		"rageName": "糖潮回响", "rageDesc": "清空敌弹、短暂无敌并减速全场敌人",
-		"color": "#ffcf6b", "startActive": null,
-		"startPassive": {"id": "bond_candy", "cn": "糖纸护符", "desc": "专属初始被动：进入新房间获得 0.8 秒护盾，移速 +12"},
+		"rageName": "阴阳吐息", "rageDesc": "清空敌弹、短暂无敌并减速全场敌人",
+		"color": "#ffe08a", "startActive": null,
+		"startPassive": {"id": "bond_candy", "cn": "镜框护符", "desc": "专属初始被动：进入新房间获得 0.8 秒护盾，移速 +12"},
 	},
 ]
 

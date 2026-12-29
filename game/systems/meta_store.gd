@@ -93,7 +93,7 @@ static func unlock_hints(profile: Dictionary) -> Array:
 	var hints: Array = [
 		{"kind": "mode", "id": "deep", "name": "深层模式", "desc": "通关任意结局 1 次解锁（标题 7 切换）",
 			"progress": "%d/1" % mini(wins, 1), "done": wins >= 1},
-		{"kind": "character", "id": "tangtang", "name": "隐藏角色 · 糖糖",
+		{"kind": "character", "id": "tangtang", "name": "隐藏角色 · 阳阴",
 			"desc": "通关任意结局 1 次解锁", "progress": "%d/1" % mini(wins, 1), "done": chars.has("tangtang") or wins >= 1},
 		{"kind": "item", "id": "turret", "name": "泡塔", "desc": "通关任意结局 1 次解锁",
 			"progress": "%d/1" % mini(wins, 1), "done": unlocked.has("turret") or wins >= 1},
