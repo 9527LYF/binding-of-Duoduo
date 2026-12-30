@@ -20,6 +20,9 @@ var _scene_variant_cache := ""
 var _scene_v3_shells: Dictionary = {}
 var _scene_v3_tex_cache: Dictionary = {}
 var _scene_v3_active := false
+## v3 低照度动态光照的光源暂存（xy=画布逻辑像素位置，z=半径px，w 未用；颜色 rgb+强度 a）。
+var _lk_pos: Array = []
+var _lk_col: Array = []
 ## Boss 血条延迟残影（纯表现，不写玩法状态）。
 var _boss_ghost_id := -1
 var _boss_ghost_from := 1.0
@@ -105,12 +108,15 @@ func _update_post() -> void:
 	_post_mat.set_shader_parameter("grain", 0.028 if ql >= 2 else 0.016)
 	_post_mat.set_shader_parameter("bloom_lift", 0.10 if ql >= 2 else 0.04)
 	_post_mat.set_shader_parameter("heat", float(g.get("heat", 0.0)) if ql >= 2 else 0.0)
+	_post_mat.set_shader_parameter("lowkey", 0.0)
+	_post_mat.set_shader_parameter("edge_dark", 0.0)
 	if _scene_v3_active and ql >= 2:
 		# 精修像素场景 v3：略强对比/饱和/柔光与暗角，强化「冷底暖光」的 2.5D 光影感。
 		_post_mat.set_shader_parameter("contrast", float(g.get("contrast", 1.05)) + 0.05)
 		_post_mat.set_shader_parameter("saturation", float(g.get("sat", 1.04)) + 0.04)
-		_post_mat.set_shader_parameter("vignette", 0.40)
+		_post_mat.set_shader_parameter("vignette", 0.42)
 		_post_mat.set_shader_parameter("bloom_lift", 0.15)
+		_update_lowkey(theme)
 	var p: Dictionary = GameState.player
 	var red := 0.0
 	if not p.is_empty():
@@ -121,6 +127,77 @@ func _update_post() -> void:
 			red = maxf(red, clampf(float(p["flashHit"]) / 0.25, 0.0, 1.0) * 0.55)
 	_post_mat.set_shader_parameter("flash_red", red)
 	_post_mat.set_shader_parameter("fade_black", 0.0)
+
+## 收集一帧的低照度光源（纯表现）：角色主光、泪弹拖光、两盏壁灯、出口、熔岩裂隙。
+func _push_lowkey_light(screen_pos: Vector2, radius: float, inten: float, col: Color) -> void:
+	if _lk_pos.size() >= 8 or inten <= 0.001 or radius <= 0.0:
+		return
+	_lk_pos.append(Vector4(screen_pos.x, screen_pos.y, radius, 0.0))
+	_lk_col.append(Vector4(col.r, col.g, col.b, inten))
+
+func _update_lowkey(theme: int) -> void:
+	_lk_pos.clear()
+	_lk_col.clear()
+	var tm := GameState.time
+	var p: Dictionary = GameState.player
+	if not p.is_empty():
+		var pcol := Color(1.0, 0.86, 0.68)
+		if theme == 2:
+			pcol = Color(0.78, 0.90, 1.0)
+		elif theme == 3:
+			pcol = Color(1.0, 0.78, 0.56)
+		var ps := _screen(float(p["x"]), float(p["y"]) - 3.0)
+		var breathe := 1.0 + 0.035 * sin(tm * 2.2)
+		_push_lowkey_light(ps, 292.0 * breathe, 0.95 if GameState.state == GameState.ST_PLAY else 0.72, pcol)
+		var accent := _hero_accent()
+		var ti := 0
+		for tt in GameState.tears:
+			if ti >= 3:
+				break
+			_push_lowkey_light(_screen(float(tt["x"]), float(tt["y"])), 68.0, 0.58, accent)
+			ti += 1
+	var tpal := _torch_palette()
+	var tcol: Color = tpal[0]
+	var tpts := _torch_points()
+	for i in range(mini(tpts.size(), 2)):
+		var tp: Vector2 = tpts[i]
+		var flick := 0.90 + 0.08 * sin(tm * 8.0 + float(i) * 2.1) + 0.04 * sin(tm * 15.0 + float(i))
+		_push_lowkey_light(_screen(tp.x, tp.y) + Vector2(0.0, 10.0), 178.0 * flick, 0.86, tcol)
+	var room: Dictionary = GameState.room
+	if Config.QUALITY_ENABLED and bool(room.get("exit", false)):
+		var es := _screen(float(room["exitX"]) - float(Config.TILE) * 0.5, float(room["exitY"]) + 7.0)
+		_push_lowkey_light(es, 132.0, 0.65, Color(0.55, 1.0, 0.72))
+	if theme == 3 and not _lava_centers.is_empty():
+		for li in range(mini(_lava_centers.size(), 2)):
+			var lc: Vector2 = _lava_centers[li]
+			_push_lowkey_light(_screen(lc.x, lc.y), 142.0, 0.62, Color(1.0, 0.48, 0.18))
+	var lp := PackedVector4Array()
+	var lc2 := PackedVector4Array()
+	lp.resize(8)
+	lc2.resize(8)
+	for i in range(8):
+		if i < _lk_pos.size():
+			lp[i] = _lk_pos[i]
+			lc2[i] = _lk_col[i]
+		else:
+			lp[i] = Vector4.ZERO
+			lc2[i] = Vector4.ZERO
+	_post_mat.set_shader_parameter("light_pos", lp)
+	_post_mat.set_shader_parameter("light_col", lc2)
+	var lowkey := 0.43
+	var edge_dark := 0.45
+	var tint := Color(0.72, 0.86, 1.0)
+	if theme == 2:
+		lowkey = 0.50
+		edge_dark = 0.48
+		tint = Color(0.62, 0.78, 1.0)
+	elif theme == 3:
+		lowkey = 0.46
+		edge_dark = 0.50
+		tint = Color(1.0, 0.72, 0.56)
+	_post_mat.set_shader_parameter("lowkey", lowkey)
+	_post_mat.set_shader_parameter("edge_dark", edge_dark)
+	_post_mat.set_shader_parameter("lowkey_tint", tint)
 
 func _on_state_changed(_from: String, to: String) -> void:
 	if to == GameState.ST_TITLE or to == GameState.ST_SELECT:
@@ -955,8 +1032,8 @@ func _draw_tiles() -> void:
 	var tile_px := Config.TILE * Config.SCALE
 	var origin := _screen(0.0, 0.0)
 	var pseudo := Config.QUALITY_ENABLED and Config.QUALITY_PSEUDO_3D
-	# 精修像素场景 v3（B 选项）：第 1 章且对应尺寸底图存在时优先生效（?scene=a|b|c 切换变体）。
-	if pseudo and floor_n == 1 and _scene_shell(cols, rows) != null:
+	# 精修像素场景 v3：三章主题（青苔遗迹 c / 霜铃回廊 frost / 熔核深渊 magma）对应尺寸底图存在时优先生效。
+	if pseudo and _scene_shell(cols, rows, floor_n) != null:
 		_draw_tiles_v3(room, grid, cols, rows, rw, rh, floor_n, dv)
 		return
 	# art_v2：泥沼地窖（第 1 章）走原生高精度烘焙路径；其余章节仍走旧管线（后续阶段推广）。
@@ -1512,7 +1589,7 @@ func _draw_one_door(room: Dictionary, near: bool, dir: String) -> void:
 	var pulse := 0.5 + 0.5 * sin(GameState.time * (5.2 if locked else 2.6))
 	var deny := clampf(GameState.doorDenyT / 0.45, 0.0, 1.0)
 	if _scene_v3_active:
-		var ptex := _scene_tex("door_%s_%s" % [dir, "locked" if locked else "open"])
+		var ptex := _scene_tex("door_%s_%s" % [dir, "locked" if locked else "open"], Floors.theme_for(GameState.floor))
 		if ptex != null:
 			_draw_one_door_v3(ptex, near, locked, unlock_t, deny, pulse)
 			return
@@ -3111,8 +3188,17 @@ func _scene_variant() -> String:
 	_scene_variant_cache = v
 	return v
 
-func _scene_tex(tname: String) -> Texture2D:
-	var v := _scene_variant()
+## 主题 -> scene_v3 资产目录：第 1 章用对比选定的变体（默认 c 青苔遗迹，?scene=a|b|c 可覆盖），
+## 第 2 章 frost（霜铃回廊）、第 3 章 magma（熔核深渊）。深层模式循环复用同一映射。
+func _scene_theme_key(theme_n: int) -> String:
+	if theme_n == 2:
+		return "frost"
+	if theme_n == 3:
+		return "magma"
+	return _scene_variant()
+
+func _scene_tex(tname: String, theme_n: int = 1) -> Texture2D:
+	var v := _scene_theme_key(theme_n)
 	var key := v + "/" + tname
 	if _scene_v3_tex_cache.has(key):
 		return _scene_v3_tex_cache[key]
@@ -3125,8 +3211,8 @@ func _scene_tex(tname: String) -> Texture2D:
 	_scene_v3_tex_cache[key] = tex
 	return tex
 
-func _scene_shell(cols: int, rows: int) -> Texture2D:
-	var v := _scene_variant()
+func _scene_shell(cols: int, rows: int, theme_n: int = 1) -> Texture2D:
+	var v := _scene_theme_key(theme_n)
 	var key := "%s/%dx%d" % [v, cols, rows]
 	if _scene_v3_shells.has(key):
 		return _scene_v3_shells[key]
@@ -3140,7 +3226,7 @@ func _scene_shell(cols: int, rows: int) -> Texture2D:
 	return tex
 
 func _draw_tiles_v3(room: Dictionary, grid: Array, cols: int, rows: int, rw: float, rh: float, floor_n: int, dv: int) -> void:
-	var shell := _scene_shell(cols, rows)
+	var shell := _scene_shell(cols, rows, floor_n)
 	if shell == null:
 		return
 	_scene_v3_active = true
@@ -3156,15 +3242,15 @@ func _draw_tiles_v3(room: Dictionary, grid: Array, cols: int, rows: int, rw: flo
 			var overlay: Texture2D = null
 			match t:
 				Config.G_ROCK:
-					overlay = _scene_tex("ov_rock" if (c + r) % 2 == 0 else "ov_rock2")
+					overlay = _scene_tex("ov_rock" if (c + r) % 2 == 0 else "ov_rock2", floor_n)
 					if overlay == null:
 						overlay = SpriteFactory.tex("rock" if (c + r) % 2 == 0 else "rock2")
 				Config.G_MUD:
-					overlay = _scene_tex("ov_mud")
+					overlay = _scene_tex("ov_mud", floor_n)
 					if overlay == null:
 						overlay = SpriteFactory.tex("mud")
 				Config.G_GRASS:
-					overlay = _scene_tex("ov_grass")
+					overlay = _scene_tex("ov_grass", floor_n)
 					if overlay == null:
 						overlay = SpriteFactory.tex("grass")
 			if overlay != null:
@@ -3183,24 +3269,44 @@ func _draw_wall_torches_v3() -> void:
 		return
 	var floor_y := _screen(0.0, Config.TILE).y
 	var tm := GameState.time
+	var theme_n := Floors.theme_for(GameState.floor)
+	var flame_tint := Color(1.0, 1.0, 1.0)
+	var spark_col := Color(1.0, 0.82, 0.52)
+	if theme_n == 2:
+		# 霜铃：冷蓝白霜火 + 冰蓝火星
+		flame_tint = Color(0.52, 0.76, 1.0)
+		spark_col = Color(0.74, 0.92, 1.0)
+	elif theme_n == 3:
+		# 熔核：炽红火焰 + 橙金余烬
+		flame_tint = Color(1.0, 0.82, 0.72)
+		spark_col = Color(1.0, 0.62, 0.28)
 	var idx := 0
 	for tp in _torch_points():
 		var s := _screen(tp.x, tp.y)
 		var f := int(floor(tm * 10.0 + float(idx) * 1.7)) & 3
 		var tex := SpriteFactory.tex("torch_%d" % f)
 		if tex != null:
-			draw_texture_rect(tex, Rect2(roundf(s.x - 18.0), roundf(floor_y - 44.0), 36.0, 54.0), false)
+			draw_texture_rect(tex, Rect2(roundf(s.x - 18.0), roundf(floor_y - 44.0), 36.0, 54.0), false, flame_tint)
 		# 壁灯火星（暖色像素上升，2.5D 氛围）
-		for k in range(3):
+		for k in range(3 if theme_n != 3 else 4):
 			var life := fposmod(tm * (0.55 + 0.12 * float(k)) + float(k) * 0.37 + float(idx) * 0.5, 1.0)
 			var ex := s.x + sin(tm * 2.6 + float(k) * 2.1 + float(idx)) * 9.0
 			var ey := floor_y - 26.0 - life * 42.0
-			draw_rect(Rect2(roundf(ex), roundf(ey), 2.0, 2.0), Color(1.0, 0.72 + 0.2 * (1.0 - life), 0.36, (1.0 - life) * 0.85))
+			var sc := spark_col
+			if theme_n == 1:
+				sc = Color(1.0, 0.72 + 0.2 * (1.0 - life), 0.36)
+			draw_rect(Rect2(roundf(ex), roundf(ey), 2.0, 2.0), Color(sc.r, sc.g, sc.b, (1.0 - life) * 0.85))
+			if theme_n == 2 and (k + idx) % 2 == 0:
+				# 霜铃：飘落的细雪粒
+				var sy := floor_y - 6.0 + fposmod(tm * 14.0 + float(k) * 19.0 + float(idx) * 11.0, 34.0)
+				draw_rect(Rect2(roundf(s.x + float(k - 1) * 13.0 + sin(tm + float(k)) * 3.0), roundf(sy), 1.0, 1.0),
+					Color(0.86, 0.95, 1.0, 0.55))
 		idx += 1
 
 func _draw_foreground_v3() -> void:
 	var room: Dictionary = GameState.room
 	var cols := DungeonGenerator.room_cols(room)
+	var theme_n := Floors.theme_for(GameState.floor)
 	var gx := int(room.get("gx", 0))
 	var gy := int(room.get("gy", 0))
 	var tm := GameState.time
@@ -3212,9 +3318,14 @@ func _draw_foreground_v3() -> void:
 			continue
 		var sx := _screen(float(cols) * Config.TILE * float(slots[i]), 0.0).x
 		var sway := sin(tm * 1.0 + float(i) * 1.4 + float(gx)) * 1.6
-		var tex := SpriteFactory.tex("fg_vine_%d" % (i % 4))
+		var tex: Texture2D = _scene_tex("fg_%d" % (i % 4), theme_n)
+		if tex == null:
+			tex = SpriteFactory.tex("fg_vine_%d" % (i % 4))
 		if tex != null:
-			draw_texture_rect(tex, Rect2(roundf(sx - 20.0 + sway), roundf(floor_y - 16.0), 40.0, 86.0), false)
+			var fy := floor_y - 16.0
+			if theme_n == 2:
+				fy = floor_y - 22.0
+			draw_texture_rect(tex, Rect2(roundf(sx - 20.0 + sway), roundf(fy), 40.0, 86.0), false)
 
 func _draw_one_door_v3(tex: Texture2D, near: bool, locked: bool, unlock_t: float, deny: float, pulse: float) -> void:
 	var w := float(tex.get_width())

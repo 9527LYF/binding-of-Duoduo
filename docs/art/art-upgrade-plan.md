@@ -79,6 +79,7 @@
 | 2026-12-29 | 需求更新：第 2/3/4 名角色换新形象与名字（紫黄=黑牛、公爵=海星公爵、阳阴=黑框眼镜奶龙）；`characters.gd`、`meta_store.gd`、`game_state.gd` 文案、`heroes_v2.py` 美术、守卫/运行时断言同步更新；重拍 1920×1080 截图 | 完成（见「角色换新」） |
 | 2026-12-29 | 需求更新：角色冻结，第 1 章场景改走「精修像素 + 现代 2.5D 光影」（大块错缝石板 / 厚石砌墙+粗凿转角+少量破败 / 冷蓝灰石+暖橙火光）；手绘 HD 参考路线被否，半成品已撤除；先在引擎内出 a/b/c 三套变体实机对比图待选 | 对比截图见 `docs/art/scene-v3/`，待选定变体后生成全部 9 种尺寸并替换正式截图 |
 | 2026-12-29 | 需求方选定场景 v3 **C 变体「青苔遗迹」** 并设为默认第 1 章场景：生成全部 9 种房间尺寸 + 8 门洞 + 4 覆盖物 + 标题背景（`game/assets/scene_v3/c/`）；a/b 资产归档不入库；重拍 `docs/art/screenshots_v2/`；合并远端 P6（0.8.3）基线后复测 | 完成（见「场景 v3 定稿（C · 青苔遗迹）」） |
+| 2026-12-30 | 需求更新：不止第 1 章——三章场景全部换新，并做出参考图的「暗调聚焦光池」效果 | 完成（见「全章节场景 + 低照度动态光照」） |
 
 ### 场景 v3 定稿（C · 青苔遗迹，2026-12-29）
 
@@ -88,6 +89,18 @@
 - **合并 P6 基线**：本切片原先基于 `eb50826`（0.7.0）开发，提交前已 rebase 到 `origin/main` 的 `94eff00`（P6.3 / 0.8.3 / `ruleset-p6-4`）。冲突仅 4 个文件：`characters.gd` 保留 P6 数值（朵朵 1.7/0.40/152、公爵 4 心）并套用新名字/配色/怒气名；`config.gd` 保留 0.8.3 版本号并更新角色注释；`hud.gd` 保留 P6 移除连击后的 HUD + 左侧属性/交易概率面板 + 新小地图图例，同时保留 art_v2 的顶栏底图/九宫格面板/标题 Logo/选角重排；`README.md` 合并 P6 说明与美术章节。P6 新增的 37 个旧包道具图标未纳入 art_v2（自动回落旧包），art_v2 仍为 358 张。
 - **验收实测（合并 P6 后，本机 2026-12-29）**：`npm run test:guards` **140/140 PASS**；`npm run qa:art-v2` **13/13 PASS**；`npm run test:runtime` **140/140 PASS**（unit 113 / scene 12 / prop 5 / boss 7 / perf 3，0 errors）；无头 `--smoke` **PASS**；`npm run build:web` 成功（9 个产物，48,362,110 字节，`bundleSha256=60d7aac8…`）；`node qa/tools/art_slice_shots.mjs qa/reports/art_slice_p6` 在 1920×1080 无头 Chrome 实机抓图，**0 控制台错误**。
 - **正式截图**：`docs/art/screenshots_v2/` 全部重拍为 v3 C 场景 + P6 HUD：`01_title.png`、`02_select.png`、`03_gameplay_combat.png`（中场交战）、`04_gameplay_combat_b.png`（东侧锁门）、`05_gameplay_combat_c.png`（北墙火把区）、`06_heroes_lineup.png`（四角色代表帧）。
+
+### 全章节场景 + 低照度动态光照（2026-12-30）
+
+- **需求**：三章场景全部换新（原先仅第 1 章为 v3 青苔遗迹，第 2/3 章仍是旧像素墙地），并做出参考图的暗调聚焦观感：房间四周沉入暗部，角色/火光周围形成柔和光池，整体更暗、更有氛围与纵深。
+- **第 2 章 `frost` 霜铃回廊**（`game/assets/scene_v3/frost/`，服务 2-1/2-2 与深层循环）：冰蓝灰大块错缝石板 + 蓝灰厚石墙 + 墙顶/墙脚/转角积雪 + 顶墙/侧墙垂挂冰锥 + 地面霜斑/霜晶蕨 + 冷蓝白烘焙光池；墙地深冷暗部，去掉暖色碎石。`ov_*` 为霜岩/冰霜草/冰面配色，4 张 `fg_*` 为雪檐冰锥，8 张门洞台阶/门槛冷蓝改色。
+- **第 3 章 `magma` 熔核深渊**（`game/assets/scene_v3/magma/`，服务 3-1/3-2 与深层循环）：黑曜石炭黑石板 + 暗红厚石墙 + 地面熔岩裂隙（焦黑边/橙红熔体/亮黄脉络/分支，并计入烘焙辉光）+ 墙面熔岩脉 + 黑曜石反光条 + 墙脚余烬；`ov_*` 为黑曜石/火苔/熔岩池配色，4 张 `fg_*` 为垂挂黑曜石余烬链，门洞台阶炽红改色。
+- **生成器**：`qa/tools/scene_v3_gen.py` 扩展为三主题调色板 + 主题专属装饰（`put_snow/put_icicle/put_frost_patch/put_frost_fern/put_lava_fissure/put_ember_cluster/paint_foreground`）；种子码 `vcode()` 保持 `a/b/c` 输出逐字节不变（已用哈希校验 `c/` 无差异）；新增 `all_themes` 一次生成三章全部资产。每主题 25 张 PNG（9 底图 + 8 门洞 + 4 覆盖物 + 4 前景；第 1 章另有标题背景），三章合计 75 张资产（`frost`/`magma` 新增 50 张 + `c` 25 张）。`qa/tools/scene_v3_qa.mjs`（`npm run qa:scene-v3`）静态校验三主题资产齐全与尺寸合规（15 项）。
+- **全主题接入**：`world_view.gd` 新增 `_scene_theme_key(theme_n)`（1→`_scene_variant()` 默认 c；2→`frost`；3→`magma`），`_scene_shell/_scene_tex` 带主题参数；`_draw_tiles` 不再限定 `floor_n == 1`，三章与深层循环全部走 v3（缺失资产才回落旧路径）；`_draw_wall_torches_v3` 按主题给火焰着色与火星/雪粒；`_draw_foreground_v3` 优先使用主题 `fg_*`（第 1 章回落 art_v2 垂藤）。
+- **低照度动态光照（`post_grade.gdshader` + `world_view.gd::_update_lowkey`，仅表现层）**：高画质（`ql >= 2`）且 v3 场景生效；最多 8 个光源（角色主光半径约 292px 呼吸、最多 3 颗泪弹拖光、两盏壁灯约 178px 闪烁、出口绿光、熔核最多 2 处熔岩中心），按像素平滑衰减叠加；未受光区乘 `lowkey_tint*(1-lowkey)` 沉入主题暗部，受光区恢复本色并叠色；再叠椭圆边缘压暗与既有暗角/颗粒。逐章参数：第 1 章 lowkey 0.43 / edge 0.45 / tint(0.72,0.86,1.0)；第 2 章 0.50 / 0.48 / (0.62,0.78,1.0)；第 3 章 0.46 / 0.50 / (1.0,0.72,0.56)。标题/选角/非 v3 回落/中低画质整段跳过。首版光源半径偏小导致第 3 章下半近乎全黑，已调大半径并放宽受光阈值，复查三章实机可达「暗而可读」。
+- **QA 预览参数**：`main.gd::start_run_explicit` 在 `OS.has_feature("qa") and OS.has_feature("web")` 时读取 `?qaFloor=1..6` 直接开指定楼层起始房（仅 WebQA 预览构建，用于 `qa/tools/scene_theme_shots.mjs` 三章截图；正式构建无该特性）。
+- **验收实测（2026-12-30，本机）**：`npm run test:guards` **140/140 PASS**；`npm run qa:art-v2` **13/13 PASS**；`npm run qa:scene-v3` **15/15 PASS**；`npm run test:runtime` **140/140 PASS**（unit 113 / scene 12 / prop 5 / boss 7 / perf 3，0 errors）；无头 `--smoke` **PASS**；`npm run build:web` 成功（9 个产物，51,124,391 字节，`bundleSha256=aea8a143…`）；`node qa/tools/scene_theme_shots.mjs`（WebQA 构建）三章实机截图 **0 控制台错误**；`node qa/tools/art_slice_shots.mjs`（生产构建）重拍战斗实机 **0 控制台错误**。
+- **截图**：`docs/art/scene-v3/theme_moss.png` / `theme_frost.png` / `theme_magma.png`（三章起始房，低照度生效）；`docs/art/screenshots_v2/01..05` 全部重拍为带低照度光照的新版（`03` 右侧火把下射击、`04` 双发泪弹、`05` 走位点射），`06_heroes_lineup.png` 不变。
 
 ### 角色换新（2026-12-29）
 

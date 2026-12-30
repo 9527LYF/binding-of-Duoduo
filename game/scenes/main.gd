@@ -353,6 +353,13 @@ func start_run_explicit(character_id: String, run_seed: int, cfg: Dictionary = {
 		test_mode: bool = false) -> void:
 	var c: Dictionary = Characters.by_id(character_id)
 	GameState.new_run(String(c["id"]), run_seed, cfg)
+	# 仅 QA 预览构建（custom_features=qa）：?qaFloor=1..6 直接跳到指定楼层起始房，用于三章场景/光影截图核对；正式构建不包含。
+	if OS.has_feature("qa") and OS.has_feature("web"):
+		var qf: Variant = JavaScriptBridge.eval("parseInt((new URLSearchParams(location.search)).get('qaFloor') || '0', 10) || 0", true)
+		var qfn := int(qf) if qf != null else 0
+		if qfn >= 1 and qfn <= Config.MAX_FLOOR:
+			GameState.floor = qfn
+			GameState.start_floor()
 	if test_mode:
 		GameState.run_config["testMode"] = true
 	Controls.stop_text_input()

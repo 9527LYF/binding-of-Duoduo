@@ -16,6 +16,7 @@
     "qa:sprites": "node qa/tools/art_qa.mjs",
     "assets:art-v2": "python qa/tools/art_v2_gen.py all",
     "qa:art-v2": "node qa/tools/art_v2_qa.mjs",
+    "qa:scene-v3": "node qa/tools/scene_v3_qa.mjs",
     "qa:art-v2-shots": "node qa/tools/art_slice_shots.mjs docs/art/screenshots_v2",
     "qa:bridge": "node qa/tools/web_bridge_check.mjs",
     "qa:perf": "node qa/tools/web_perf.mjs",
