@@ -70,6 +70,9 @@ check('world_view 主题映射：第 2/3 章走 frost/magma，v3 不再限定第
 const sh = fs.readFileSync(path.join(GAME_DIR, 'shaders', 'post_grade.gdshader'), 'utf8');
 check('post_grade 含低照度动态光照（lowkey + 8 光源 + 边缘压暗）',
   sh.includes('uniform float lowkey') && sh.includes('uniform vec4 light_pos[8]') && sh.includes('edge_dark'));
+check('低照度为随机房间（约 1/3 概率，种子/楼层/房间坐标确定性哈希；非每关必暗）',
+  wv.includes('const LOWKEY_ROOM_PCT := 34') && wv.includes('func _lowkey_room_enabled()')
+  && wv.includes('if _lowkey_room_enabled():') && wv.includes('func _qa_dark_param()'));
 
 for (const o of oks) console.log('OK  ' + o);
 for (const f of fails) console.log('FAIL ' + f);

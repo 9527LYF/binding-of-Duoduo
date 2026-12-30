@@ -1,8 +1,8 @@
-# 场景重做 v3 · 精修像素 + 2.5D 光影（全三章定稿 + 低照度动态光照）
+# 场景重做 v3 · 精修像素 + 2.5D 光影（全三章定稿 + 随机低照度暗室）
 
 对应决策：Q1 选项 B「精修像素场景 + 现代 2.5D 光影」；Q2-A 大块不规则石板；Q3-A 厚石砌墙 + 真实转角 + 少量破败；Q4-A 冷蓝灰石 + 暖橙火光；Q5-A 先出引擎内对比方案。
 
-**当前状态（2026-12-30 更新）**：三章场景全部换新并统一为「暗调低照度 + 光池聚焦」的观感——
+**当前状态（2026-12-30 更新）**：三章场景全部换新；高画质下**约 1/3 的房间**随机成为「低照度暗室」（角色/火光/泪弹/熔岩光池聚焦、四周沉入暗部），其余约 2/3 房间保持正常亮度的新美术场景，不再每关/每间都压暗——
 
 | 章节 | 主题 | 资产目录 | 视觉 |
 |---|---|---|---|
@@ -12,13 +12,15 @@
 
 ## 实机截图（1920×1080）
 
-### 全三章主题（低照度动态光照启用，WebQA 预览构建 + `?qaFloor=1|3|5` 起始房抓图，0 控制台错误）
+### 全三章主题（WebQA 预览构建 + `?qaFloor=1|3|5` 起始房抓图，0 控制台错误）
 
 | 截图 | 楼层 | 说明 |
 |---|---|---|
 | `theme_moss.png` | 1-1 | 青苔遗迹：角色暖光池 + 两盏壁灯暖橙光池，四周石墙沉入冷调暗部 |
 | `theme_frost.png` | 2-1 | 霜铃回廊：冷蓝角色光 + 霜火蓝白灯池、顶墙积雪与垂挂冰锥、地面霜晶蕨/冻霜斑 |
 | `theme_magma.png` | 3-1 | 熔核深渊：暖红角色光 + 炽红壁灯、墙面熔岩脉与垂挂余烬链、地面发光熔岩裂隙 |
+
+> 上表三张为 `?qaDark=1` 强制低照度时的暗室示例；同目录 `theme_moss_bright.png` / `theme_frost_bright.png` / `theme_magma_bright.png` 为 `?qaDark=0` 强制正常亮度时的同房间对照——正常房间保留全部新墙地/积雪冰锥/熔岩裂隙细节，只是不压暗。实际游玩时每个房间按种子哈希随机落在两者之一。
 
 ### 三套变体对比（历史：同一间 1-1 起始房，对比阶段仅通过 `?scene=a|b|c` 切换）
 
@@ -31,6 +33,8 @@
 a/b 两套变体仅作历史对比保留在本目录的对比截图中，资产已归档到 `qa/reports/archive_scene_v3_ab/`（本地、不入库），游戏内不再随包发布；`?scene=c` 或 `DUODUO_SCENE_VARIANT` 仍只用于覆盖第 1 章变体。
 
 ## 低照度动态光照（经典地牢肉鸽式暗调氛围，纯表现层）
+
+- **随机房间**：不再每个房间都生效。`world_view.gd::_lowkey_room_enabled()` 用 `(种子, 楼层, 房间 gx, gy)` 做确定性整数哈希，约 `LOWKEY_ROOM_PCT = 34%`（实测约 36%）的房间为低照度暗室，其余为正常亮度；同一局/每日/回放中同一房间结果固定、不会闪烁，且不消耗玩法 RNG、不影响任何规则/快照/digest。已有的黑暗诅咒/`Depth.room_dark()` 防空走原遮罩、不叠加低照度。仅 WebQA 预览构建另支持 `?qaDark=1` 强制暗 / `?qaDark=0` 强制正常亮度（正式构建不读取）。
 
 在 `game/shaders/post_grade.gdshader` 的后期上新增低照度动态光照段（`uniform float lowkey`；`lowkey <= 0` 时整段跳过，标题/选角/非 v3 回落/中低画质零影响，仅高画质 `ql >= 2` 且 v3 场景生效）：
 
@@ -52,8 +56,8 @@ a/b 两套变体仅作历史对比保留在本目录的对比截图中，资产�
   - `python qa/tools/scene_v3_gen.py c all_sizes`：第 1 章青苔遗迹（默认无参等价）；
   - `python qa/tools/scene_v3_gen.py frost all_sizes` / `magma all_sizes`：第 2/3 章；
   - `python qa/tools/scene_v3_gen.py all_themes`：三章全部 9 尺寸 + 门洞 + 覆盖物 + 前景（+ 第 1 章标题背景）。
-- 资产 QA：`npm run qa:scene-v3`（15 项：三章 9 尺寸底图/8 门洞/4 覆盖物/前景/标题 + 生成器 + world_view 映射 + post shader 低照度段）。
+- 资产 QA：`npm run qa:scene-v3`（16 项：三章 9 尺寸底图/8 门洞/4 覆盖物/前景/标题 + 生成器 + world_view 映射 + post shader 低照度段 + 低照度随机房间判定）。
 - 实机截图：
-  - 三章主题：`npm run build:web:qa` 后 `node qa/tools/scene_theme_shots.mjs <outDir>`（WebQA 构建的 `?qaFloor=1|3|5` 仅用于预览截图，正式构建不启用该参数，渲染代码一致）；
+  - 三章主题：`npm run build:web:qa` 后 `node qa/tools/scene_theme_shots.mjs <outDir> dark|bright`（WebQA 构建的 `?qaFloor=1|3|5` 与 `?qaDark=1|0` 仅用于预览截图，正式构建不启用这些参数，渲染代码一致）；
   - 正式切片截图（标题/选角/战斗）：`npm run build:web` 后 `node qa/tools/art_slice_shots.mjs <outDir>`，归档到 `docs/art/screenshots_v2/`。
 - 第 2/3 章专属房型陈设（Boss/商店/献祭等主题装饰）与三档画质的效果层分级仍属阶段 B。

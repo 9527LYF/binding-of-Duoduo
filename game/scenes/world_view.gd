@@ -23,6 +23,12 @@ var _scene_v3_active := false
 ## v3 低照度动态光照的光源暂存（xy=画布逻辑像素位置，z=半径px，w 未用；颜色 rgb+强度 a）。
 var _lk_pos: Array = []
 var _lk_col: Array = []
+## 低照度房间随机判定（纯表现、按种子/楼层/房间坐标确定性哈希；不影响玩法随机）。
+const LOWKEY_ROOM_PCT := 34
+var _lowkey_cache_key := ""
+var _lowkey_cached := false
+var _qa_dark_checked := false
+var _qa_dark_override := -1
 ## Boss 血条延迟残影（纯表现，不写玩法状态）。
 var _boss_ghost_id := -1
 var _boss_ghost_from := 1.0
@@ -116,7 +122,9 @@ func _update_post() -> void:
 		_post_mat.set_shader_parameter("saturation", float(g.get("sat", 1.04)) + 0.04)
 		_post_mat.set_shader_parameter("vignette", 0.42)
 		_post_mat.set_shader_parameter("bloom_lift", 0.15)
-		_update_lowkey(theme)
+		# 低照度不再每间都有：约 1/3 房间随机为暗室（同种子/楼层/房间固定，回放与每日一致）。
+		if _lowkey_room_enabled():
+			_update_lowkey(theme)
 	var p: Dictionary = GameState.player
 	var red := 0.0
 	if not p.is_empty():
@@ -127,6 +135,47 @@ func _update_post() -> void:
 			red = maxf(red, clampf(float(p["flashHit"]) / 0.25, 0.0, 1.0) * 0.55)
 	_post_mat.set_shader_parameter("flash_red", red)
 	_post_mat.set_shader_parameter("fade_black", 0.0)
+
+## 仅 WebQA 预览构建可用：?qaDark=1 强制低照度 / ?qaDark=0 强制正常亮度（正式构建不读取）。
+func _qa_dark_param() -> int:
+	if _qa_dark_checked:
+		return _qa_dark_override
+	_qa_dark_checked = true
+	_qa_dark_override = -1
+	if OS.has_feature("qa") and OS.has_feature("web"):
+		var q: Variant = JavaScriptBridge.eval("(new URLSearchParams(location.search)).get('qaDark') || ''", true)
+		if q != null:
+			var qs := String(q).strip_edges()
+			if qs == "1":
+				_qa_dark_override = 1
+			elif qs == "0":
+				_qa_dark_override = 0
+	return _qa_dark_override
+
+## 当前房间是否启用低照度：按 (种子, 楼层, 房间 gx/gy) 的确定性哈希，约 LOWKEY_ROOM_PCT% 概率为暗室。
+## 已有的黑暗诅咒/暗房机制仍走原遮罩，不叠加低照度。
+func _lowkey_room_enabled() -> bool:
+	if Curses.has_flag(GameState.curse, "dark") or Depth.room_dark():
+		return false
+	var qo := _qa_dark_param()
+	if qo >= 0:
+		return qo == 1
+	var room: Dictionary = GameState.room
+	if room.is_empty():
+		return false
+	var gx := int(room.get("gx", 0))
+	var gy := int(room.get("gy", 0))
+	var key := "%d|%d|%d|%d" % [int(GameState.seed), int(GameState.floor), gx, gy]
+	if key == _lowkey_cache_key:
+		return _lowkey_cached
+	_lowkey_cache_key = key
+	var h: int = int(GameState.seed) & 0x7fffffff
+	h = (h * 1103515245 + int(GameState.floor) * 7919 + 12345) & 0x7fffffff
+	h = (h * 1103515245 + gx * 104729 + gy * 1299709 + 12345) & 0x7fffffff
+	h = (h ^ (h >> 13)) & 0x7fffffff
+	h = (h * 1103515245 + 12345) & 0x7fffffff
+	_lowkey_cached = (h % 100) < LOWKEY_ROOM_PCT
+	return _lowkey_cached
 
 ## 收集一帧的低照度光源（纯表现）：角色主光、泪弹拖光、两盏壁灯、出口、熔岩裂隙。
 func _push_lowkey_light(screen_pos: Vector2, radius: float, inten: float, col: Color) -> void:

@@ -80,6 +80,7 @@
 | 2026-12-29 | 需求更新：角色冻结，第 1 章场景改走「精修像素 + 现代 2.5D 光影」（大块错缝石板 / 厚石砌墙+粗凿转角+少量破败 / 冷蓝灰石+暖橙火光）；手绘 HD 参考路线被否，半成品已撤除；先在引擎内出 a/b/c 三套变体实机对比图待选 | 对比截图见 `docs/art/scene-v3/`，待选定变体后生成全部 9 种尺寸并替换正式截图 |
 | 2026-12-29 | 需求方选定场景 v3 **C 变体「青苔遗迹」** 并设为默认第 1 章场景：生成全部 9 种房间尺寸 + 8 门洞 + 4 覆盖物 + 标题背景（`game/assets/scene_v3/c/`）；a/b 资产归档不入库；重拍 `docs/art/screenshots_v2/`；合并远端 P6（0.8.3）基线后复测 | 完成（见「场景 v3 定稿（C · 青苔遗迹）」） |
 | 2026-12-30 | 需求更新：不止第 1 章——三章场景全部换新，并做出参考图的「暗调聚焦光池」效果 | 完成（见「全章节场景 + 低照度动态光照」） |
+| 2026-12-30 | 需求更新：低照度不必每关都有，改为随机 | 完成（见「低照度改为按房间随机（约 1/3 暗室）」） |
 
 ### 场景 v3 定稿（C · 青苔遗迹，2026-12-29）
 
@@ -101,6 +102,14 @@
 - **QA 预览参数**：`main.gd::start_run_explicit` 在 `OS.has_feature("qa") and OS.has_feature("web")` 时读取 `?qaFloor=1..6` 直接开指定楼层起始房（仅 WebQA 预览构建，用于 `qa/tools/scene_theme_shots.mjs` 三章截图；正式构建无该特性）。
 - **验收实测（2026-12-30，本机）**：`npm run test:guards` **140/140 PASS**；`npm run qa:art-v2` **13/13 PASS**；`npm run qa:scene-v3` **15/15 PASS**；`npm run test:runtime` **140/140 PASS**（unit 113 / scene 12 / prop 5 / boss 7 / perf 3，0 errors）；无头 `--smoke` **PASS**；`npm run build:web` 成功（9 个产物，51,124,391 字节，`bundleSha256=aea8a143…`）；`node qa/tools/scene_theme_shots.mjs`（WebQA 构建）三章实机截图 **0 控制台错误**；`node qa/tools/art_slice_shots.mjs`（生产构建）重拍战斗实机 **0 控制台错误**。
 - **截图**：`docs/art/scene-v3/theme_moss.png` / `theme_frost.png` / `theme_magma.png`（三章起始房，低照度生效）；`docs/art/screenshots_v2/01..05` 全部重拍为带低照度光照的新版（`03` 右侧火把下射击、`04` 双发泪弹、`05` 走位点射），`06_heroes_lineup.png` 不变。
+
+### 低照度改为按房间随机（约 1/3 暗室，2026-12-30）
+
+- **反馈**：验收时低照度在每个关卡/房间都生效，暗得过于统一；需求方希望「不用每关都要，这种低照度随机」。
+- **规则**：`world_view.gd::_lowkey_room_enabled()` 以 `(GameState.seed, floor, room.gx, room.gy)` 做确定性整数哈希，`h % 100 < LOWKEY_ROOM_PCT(34)` 的房间启用低照度（实测 50 个种子 × 6 层 × 36 格 = 36.1% 房间为暗室，每个种子 216 格里 63–91 间暗室），其余约 2/3 房间为正常亮度的新美术场景。判定结果按房间缓存（`_lowkey_cache_key`），同一局/每日/回放中同一房间结果固定、不会闪烁；纯表现层自定义哈希，不消耗玩法 `Rng`、不改规则/快照/digest。已有黑暗诅咒 / `Depth.room_dark()` 仍走原遮罩，不叠加低照度。
+- **预览参数**：仅 WebQA 预览构建可用的 `?qaDark=1`（强制低照度）/ `?qaDark=0`（强制正常亮度），与既有 `?qaFloor=` 一样只在 `OS.has_feature("qa") and OS.has_feature("web")` 时读取，正式构建不启用。
+- **验收实测（2026-12-30 追加）**：`npm run test:unit` 113/113 PASS；`npm run test:guards` 140/140 PASS；`npm run qa:scene-v3` **16/16 PASS**（新增「低照度为随机房间」检查）；`npm run build:web:qa` 成功（`bundleSha256=61ebe867…`）；`npm run build:web` 成功（9 个产物，51,128,295 字节，`bundleSha256=89ce1e83…`）；`node qa/tools/scene_theme_shots.mjs <outDir> bright`（`?qaDark=0`）与既有 dark 截图（`?qaDark=1`）均 0 控制台错误。
+- **截图**：`docs/art/scene-v3/` 新增 `theme_moss_bright.png` / `theme_frost_bright.png` / `theme_magma_bright.png` 作为正常亮度对照；既有 `theme_moss.png` / `theme_frost.png` / `theme_magma.png` 为强制低照度暗室示例。`docs/art/screenshots_v2/03..05` 仍为暗室实机（抓图时尚未引入随机开关）。
 
 ### 角色换新（2026-12-29）
 
